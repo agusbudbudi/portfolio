@@ -1,8 +1,10 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
 import { ExternalLink, Rocket, X } from 'lucide-react';
 import type { ProjectEntry, ProjectPlatform, ToolConfig } from '../../../../types/portfolio';
 import { DIALOG_BODY } from '../../../../lib/dialogLayout';
+import { useSheetMotion } from '../../../../hooks/useSheetMotion';
 
 interface ProjectDetailModalProps {
   project: ProjectEntry;
@@ -16,17 +18,18 @@ const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project, tools,
     .map((id) => tools.find((t) => t.id === id))
     .filter((t): t is ToolConfig => Boolean(t?.logo));
   const platformEntries = project.platforms ?? [];
+  const { close, overlay, panel } = useSheetMotion(onClose);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [onClose]);
+  }, [close]);
 
   return createPortal(
     <div
@@ -35,12 +38,12 @@ const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project, tools,
       aria-modal="true"
       aria-labelledby="project-detail-title"
     >
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <motion.div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={close} {...overlay} />
 
-      <div className="relative w-full sm:max-w-2xl sm:mx-4 bg-ld-canvas sm:rounded-xl sm:border border-ld-ash shadow-[var(--shadow-ld-lg)] overflow-hidden flex flex-col h-dvh sm:h-auto sm:max-h-[85vh] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0">
+      <motion.div {...panel} className="relative w-full sm:max-w-2xl sm:mx-4 bg-ld-canvas sm:rounded-xl sm:border border-ld-ash shadow-[var(--shadow-ld-lg)] overflow-hidden flex flex-col h-dvh sm:h-auto sm:max-h-[85vh] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0">
         <button
           type="button"
-          onClick={onClose}
+          onClick={close}
           aria-label="Tutup detail project"
           className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] sm:top-3 right-3 z-10 p-1.5 rounded-full bg-white/90 text-ld-fog hover:text-ld-graphite border border-ld-ash cursor-pointer transition-colors"
         >
@@ -121,7 +124,7 @@ const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project, tools,
             </a>
           </div>
         )}
-      </div>
+      </motion.div>
     </div>,
     document.body
   );

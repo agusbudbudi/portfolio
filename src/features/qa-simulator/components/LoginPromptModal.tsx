@@ -4,6 +4,7 @@ import { Check, X } from 'lucide-react';
 import LockIllustration from './LockIllustration';
 import GoogleSignInButton from '../../../components/common/GoogleSignInButton';
 import type { SimulatorPhase } from '../../../types/qaSimulator';
+import { useSheetMotion } from '../../../hooks/useSheetMotion';
 
 interface LoginPromptModalProps {
   phase: SimulatorPhase;
@@ -22,36 +23,32 @@ const BENEFITS = [
 // Shown when a guest tries to open a phase that needs an account. The page
 // stays on the phase they were on, so closing this loses nothing.
 const LoginPromptModal: React.FC<LoginPromptModalProps> = ({ phase, phaseNumber, onLoggedIn, onClose }) => {
+  const { close, overlay, panel } = useSheetMotion(onClose);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     window.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
-  }, [onClose]);
+  }, [close]);
 
   return (
     <motion.div
       className="fixed inset-0 z-[1100] flex items-end sm:items-center justify-center bg-ld-onyx/50 backdrop-blur-sm sm:p-4 font-ld-sans"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      {...overlay}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}
     >
       <motion.div
         role="dialog"
         aria-modal="true"
         aria-labelledby="login-prompt-title"
         className="relative w-full sm:max-w-md h-dvh sm:h-auto flex flex-col justify-center sm:block overflow-y-auto sm:overflow-hidden bg-white sm:rounded-lg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0"
-        initial={{ y: 32, opacity: 0, scale: 0.98 }}
-        animate={{ y: 0, opacity: 1, scale: 1 }}
-        exit={{ y: 20, opacity: 0 }}
-        transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+        {...panel}
       >
         <button
           type="button"
-          onClick={onClose}
+          onClick={close}
           aria-label="Tutup"
           className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] sm:top-3 right-3 z-10 w-9 h-9 flex items-center justify-center rounded-lg bg-transparent hover:bg-ld-cloud text-ld-slate hover:text-ld-onyx border-none cursor-pointer transition-colors"
         >
@@ -81,7 +78,7 @@ const LoginPromptModal: React.FC<LoginPromptModalProps> = ({ phase, phaseNumber,
           {error && <p className="m-0 text-xs text-red-500 text-center">{error}</p>}
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="px-5 py-2.5 rounded-lg bg-transparent hover:bg-ld-cloud text-sm font-medium text-ld-slate border-none cursor-pointer"
           >
             Nanti dulu

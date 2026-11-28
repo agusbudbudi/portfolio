@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import type { SimulatorInputSpec } from '../../../types/qaSimulator';
 import { isItemFilled } from '../lib/progress';
@@ -7,6 +7,8 @@ import FieldControl from './FieldControl';
 import JiraBugModal from './JiraBugModal';
 import { useLeaveGuard } from '../hooks/useLeaveGuard';
 import { DIALOG_BODY, DIALOG_FOOTER, DIALOG_HEADER } from '../../../lib/dialogLayout';
+import { useSheetMotion } from '../../../hooks/useSheetMotion';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { confirmAction, useConfirmStore } from '../../../store/useConfirmStore';
 
 type ListSpec = Extract<SimulatorInputSpec, { type: 'list' }>;
@@ -30,11 +32,36 @@ const ListItemModal: React.FC<ListItemModalProps> = ({ spec, index, displayNumbe
   const [showErrors, setShowErrors] = useState(false);
   const firstFieldRef = useRef<HTMLDivElement>(null);
   const isNew = index === null;
+  const isJira = spec.itemLabel.toLowerCase() === 'bug';
   const dirty = spec.fields.some((f) => (draft[f.id] ?? '') !== (initial[f.id] ?? ''));
   const complete = isItemFilled(spec, draft);
   const missing = spec.fields.filter((f) => f.required && !(draft[f.id] ?? '').trim());
   // The draft only reaches progress on Save — closing the tab would lose it.
   useLeaveGuard(!readOnly && dirty);
+  const { close, closing, overlay, panel } = useSheetMotion(onClose);
+  // From lg up the form is a left drawer with no scrim, so the sticky PRD
+  // panel on the right stays readable and scrollable while the learner types.
+  const drawer = useMediaQuery('(min-width: 1024px)');
+  const reduce = useReducedMotion() ?? false;
+  // Drawer ends where the left workspace column ends, so it lines up with the
+  // page content and never overlaps the PRD panel.
+  const [drawerWidth, setDrawerWidth] = useState<number | null>(null);
+  useEffect(() => {
+    if (!drawer) return;
+    const measure = () => {
+      const col = document.querySelector<HTMLElement>('[data-sim-workspace]');
+      setDrawerWidth(col ? Math.round(col.getBoundingClientRect().right) : null);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [drawer]);
+  const drawerPanel = {
+    initial: reduce ? { opacity: 0 } : { x: '-100%' },
+    animate: closing ? (reduce ? { opacity: 0 } : { x: '-100%' }) : (reduce ? { opacity: 1 } : { x: 0 }),
+    transition: panel.transition,
+    onAnimationComplete: panel.onAnimationComplete,
+  };
 
   const requestClose = async () => {
     // Esc while the confirm dialog is open belongs to that dialog.
@@ -50,7 +77,10 @@ const ListItemModal: React.FC<ListItemModalProps> = ({ spec, index, displayNumbe
       });
       if (!ok) return;
     }
-    onClose();
+    // The Jira bug modal has its own exit (AnimatePresence in the parent), so
+    // it never plays this hook's panel animation that `close` waits for.
+    if (isJira) onClose();
+    else close();
   };
   const closeRef = useRef(requestClose);
   useEffect(() => { closeRef.current = requestClose; });
@@ -71,7 +101,7 @@ const ListItemModal: React.FC<ListItemModalProps> = ({ spec, index, displayNumbe
   };
 
   // Bug reports get a Jira look-alike so the simulation feels like real work.
-  if (spec.itemLabel.toLowerCase() === 'bug') {
+  if (isJira) {
     return (
       <JiraBugModal
         spec={spec}
@@ -90,31 +120,45 @@ const ListItemModal: React.FC<ListItemModalProps> = ({ spec, index, displayNumbe
     );
   }
 
+  // Two-column grid: a half-width field left alone on its row (next field is a
+  // textarea, or it's the last one) spans both columns instead of leaving a hole.
+  const fullWidth = new Set<string>();
+  {
+    let col = 0;
+    spec.fields.forEach((f, i) => {
+      if (f.type === 'textarea') { fullWidth.add(f.id); col = 0; return; }
+      const next = spec.fields[i + 1];
+      if (col === 0 && (!next || next.type === 'textarea')) { fullWidth.add(f.id); return; }
+      col = col === 0 ? 1 : 0;
+    });
+  }
+
   const title = isNew ? `Tambah ${spec.itemLabel.toLowerCase()}` : `${readOnly ? '' : 'Edit '}${spec.itemLabel} #${displayNumber}`;
 
   return (
     <motion.div
-      className="fixed inset-0 z-[1100] flex items-end sm:items-center justify-center bg-ld-onyx/50 backdrop-blur-sm sm:p-4 font-ld-sans"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose(); }}
+      className={drawer
+        ? 'fixed inset-y-0 left-0 z-[1100] flex font-ld-sans pointer-events-none'
+        : 'fixed inset-0 z-[1100] flex items-end sm:items-center justify-center bg-ld-onyx/50 backdrop-blur-sm sm:p-4 font-ld-sans'}
+      {...(drawer ? {} : overlay)}
+      onMouseDown={drawer ? undefined : (e) => { if (e.target === e.currentTarget) requestClose(); }}
     >
       <motion.form
         role="dialog"
-        aria-modal="true"
+        aria-modal={drawer ? undefined : true}
         aria-labelledby="list-item-modal-title"
-        className="w-full sm:max-w-2xl h-dvh sm:h-auto sm:max-h-[92vh] flex flex-col bg-white sm:rounded-lg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0 overflow-hidden shadow-2xl"
-        initial={{ y: 32, opacity: 0, scale: 0.98 }}
-        animate={{ y: 0, opacity: 1, scale: 1 }}
-        exit={{ y: 20, opacity: 0 }}
-        transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+        className={drawer
+          ? 'pointer-events-auto h-dvh w-[calc(58vw-48px)] flex flex-col bg-white border-r border-ld-frost overflow-hidden shadow-[1px_0_2px_rgba(39,40,53,0.04),4px_0_12px_rgba(39,40,53,0.05),16px_0_48px_rgba(39,40,53,0.08)]'
+          : 'w-full sm:max-w-2xl h-dvh sm:h-auto sm:max-h-[92vh] flex flex-col bg-white sm:rounded-lg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0 overflow-hidden shadow-2xl'}
+        {...(drawer ? drawerPanel : panel)}
+        style={drawer && drawerWidth ? { width: drawerWidth } : undefined}
         onSubmit={(e) => { e.preventDefault(); if (!readOnly) save(false); }}
       >
-        <div className={`${DIALOG_HEADER} flex items-center justify-between gap-3 px-5 py-4 border-b border-ld-frost`}>
+        {/* Drawer header matches ProjectsDrawer (h-14, title only); the required-field hint moves into the body. */}
+        <div className={`${DIALOG_HEADER} flex items-center justify-between gap-3 px-5 border-b border-ld-frost ${drawer ? 'h-14' : 'py-4'}`}>
           <div className="min-w-0">
             <h3 id="list-item-modal-title" className="m-0 text-base font-semibold text-ld-onyx truncate">{title}</h3>
-            {!readOnly && <p className="m-0 mt-0.5 text-xs text-ld-fog">Field bertanda <span className="text-red-500">*</span> wajib diisi.</p>}
+            {!readOnly && !drawer && <p className="m-0 mt-0.5 text-xs text-ld-fog">Field bertanda <span className="text-red-500">*</span> wajib diisi.</p>}
           </div>
           <button
             type="button"
@@ -126,12 +170,13 @@ const ListItemModal: React.FC<ListItemModalProps> = ({ spec, index, displayNumbe
           </button>
         </div>
 
-        <div ref={firstFieldRef} className={`${DIALOG_BODY} px-5 py-5 grid grid-cols-1 md:grid-cols-2 gap-4`}>
+        <div ref={firstFieldRef} className={`${DIALOG_BODY} px-5 py-5 grid grid-cols-1 md:grid-cols-2 content-start gap-4`}>
+          {!readOnly && drawer && <p className="m-0 md:col-span-2 text-xs text-ld-fog">Field bertanda <span className="text-red-500">*</span> wajib diisi.</p>}
           {spec.fields.map((field) => {
             const inputId = `modal-${spec.itemLabel}-${field.id}`;
             const invalid = showErrors && !!field.required && !(draft[field.id] ?? '').trim();
             return (
-              <div key={field.id} className={field.type === 'textarea' ? 'md:col-span-2' : ''}>
+              <div key={field.id} className={fullWidth.has(field.id) ? 'md:col-span-2' : ''}>
                 <label htmlFor={inputId} className="block text-xs font-medium text-ld-slate mb-1.5">
                   {field.label}{field.required && <span className="text-red-500"> *</span>}
                 </label>
@@ -141,6 +186,7 @@ const ListItemModal: React.FC<ListItemModalProps> = ({ spec, index, displayNumbe
                   value={draft[field.id] ?? ''}
                   disabled={readOnly}
                   invalid={invalid}
+                  textareaClass="min-h-[160px]"
                   onChange={(value) => setDraft((d) => ({ ...d, [field.id]: value }))}
                 />
                 {invalid && <p className="m-0 mt-1 text-[11px] text-red-500">Wajib diisi.</p>}
@@ -153,7 +199,7 @@ const ListItemModal: React.FC<ListItemModalProps> = ({ spec, index, displayNumbe
           {readOnly ? (
             <>
               <span className="text-xs text-ld-fog">Tugas sudah disubmit — klik "Edit jawaban" di kartu tugas untuk mengubah.</span>
-              <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg bg-white border border-ld-ash text-sm font-medium text-ld-graphite cursor-pointer">Tutup</button>
+              <button type="button" onClick={close} className="px-4 py-2 rounded-lg bg-white border border-ld-ash text-sm font-medium text-ld-graphite cursor-pointer">Tutup</button>
             </>
           ) : (
             <>
