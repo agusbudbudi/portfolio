@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Check, X } from 'lucide-react';
 import GoogleSignInButton from '../../../components/common/GoogleSignInButton';
 import LockIllustration from '../../qa-simulator/components/LockIllustration';
+import { useSheetMotion } from '../../../hooks/useSheetMotion';
 
 const BENEFITS = [
   'Progress course tersimpan, lanjutkan dari device mana pun.',
@@ -21,23 +23,25 @@ interface CourseLoginModalProps {
 // log in so their progress can be saved.
 const CourseLoginModal: React.FC<CourseLoginModalProps> = ({ courseTitle, lessonTitle, onLoggedIn, onClose }) => {
   const [error, setError] = useState<string | null>(null);
+  const { close, overlay, panel } = useSheetMotion(onClose);
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     window.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
-  }, [onClose]);
+  }, [close]);
 
   return (
-    <div
+    <motion.div
       className="fixed inset-0 z-[1100] flex items-end sm:items-center justify-center bg-ld-onyx/50 backdrop-blur-sm sm:p-4 font-ld-sans"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}
+      {...overlay}
     >
-      <div role="dialog" aria-modal="true" aria-labelledby="course-login-title" className="relative w-full sm:max-w-md h-dvh sm:h-auto flex flex-col justify-center sm:block overflow-y-auto sm:overflow-hidden bg-white sm:rounded-lg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0">
+      <motion.div {...panel} role="dialog" aria-modal="true" aria-labelledby="course-login-title" className="relative w-full sm:max-w-md h-dvh sm:h-auto flex flex-col justify-center sm:block overflow-y-auto sm:overflow-hidden bg-white sm:rounded-lg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0">
         <button
           type="button"
-          onClick={onClose}
+          onClick={close}
           aria-label="Tutup"
           className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] sm:top-3 right-3 z-10 w-9 h-9 flex items-center justify-center rounded-lg bg-transparent hover:bg-ld-cloud text-ld-slate hover:text-ld-onyx border-none cursor-pointer transition-colors"
         >
@@ -63,8 +67,8 @@ const CourseLoginModal: React.FC<CourseLoginModalProps> = ({ courseTitle, lesson
           <GoogleSignInButton onSuccess={onLoggedIn} onError={setError} />
           {error && <p className="m-0 text-xs text-center text-red-600">{error}</p>}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };
 

@@ -7,6 +7,7 @@ import { isAnswered } from '../../lib/feedbackValidation';
 import { DIALOG_BODY, DIALOG_FOOTER, DIALOG_HEADER } from '../../lib/dialogLayout';
 import Checkbox from '../../components/common/Checkbox';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useSheetMotion } from '../../hooks/useSheetMotion';
 import TrophyIllustration from '../qa-simulator/components/TrophyIllustration';
 import PartyPopperIllustration from '../qa-simulator/components/PartyPopperIllustration';
 import SubmittedIllustration from '../qa-simulator/components/SubmittedIllustration';
@@ -304,11 +305,14 @@ const FeedbackCheckpointModal: React.FC<Props> = ({
     }
   };
 
+  // Every way out plays the exit first; snooze / done / don't-ask then run as before.
+  const { closeWith, overlay, panel } = useSheetMotion(onDone);
+
   // Keyboard: Esc = Nanti saja, ← = Sebelumnya. Latest state via ref.
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     keyHandler.current = (e) => {
-      if (e.key === 'Escape') { if (step.kind === 'done') onDone(); else onSnooze(); return; }
+      if (e.key === 'Escape') { closeWith(step.kind === 'done' ? onDone : onSnooze); return; }
       const target = e.target as HTMLElement | null;
       const typing = target?.tagName === 'TEXTAREA' || target?.tagName === 'INPUT';
       if (e.key === 'ArrowLeft' && !typing && step.kind === 'screen' && step.i > 0) go({ kind: 'screen', i: step.i - 1 }, -1);
@@ -330,10 +334,8 @@ const FeedbackCheckpointModal: React.FC<Props> = ({
   return (
     <motion.div
       className="fixed inset-0 z-[1100] flex items-end sm:items-center justify-center bg-ld-onyx/50 backdrop-blur-sm sm:p-4 font-ld-sans"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) { if (step.kind === 'done') onDone(); else onSnooze(); } }}
+      {...overlay}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) closeWith(step.kind === 'done' ? onDone : onSnooze); }}
     >
       <motion.div
         ref={dialogRef}
@@ -341,10 +343,7 @@ const FeedbackCheckpointModal: React.FC<Props> = ({
         aria-modal="true"
         aria-label={flow.title}
         className="w-full sm:max-w-lg h-dvh sm:h-auto sm:max-h-[92vh] flex flex-col outline-none bg-white sm:rounded-lg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0 overflow-hidden shadow-2xl"
-        initial={{ y: 32, opacity: 0, scale: 0.98 }}
-        animate={{ y: 0, opacity: 1, scale: 1 }}
-        exit={{ y: 20, opacity: 0 }}
-        transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+        {...panel}
       >
         <div className={`${DIALOG_HEADER} flex items-center gap-3 px-5 py-3.5 border-b border-ld-frost`}>
           <FeedbackIcon size={32} className="shrink-0" />
@@ -357,7 +356,7 @@ const FeedbackCheckpointModal: React.FC<Props> = ({
           </div>
           <button
             type="button"
-            onClick={step.kind === 'done' ? onDone : onSnooze}
+            onClick={() => closeWith(step.kind === 'done' ? onDone : onSnooze)}
             aria-label={step.kind === 'done' ? 'Tutup' : 'Tutup, isi nanti'}
             className="w-9 h-9 flex items-center justify-center rounded-lg bg-transparent hover:bg-ld-cloud text-ld-slate hover:text-ld-onyx border-none cursor-pointer shrink-0 transition-colors"
           >
@@ -432,8 +431,8 @@ const FeedbackCheckpointModal: React.FC<Props> = ({
           {step.kind === 'intro' && (
             <>
               <div className="flex items-center gap-1">
-                <button type="button" onClick={onSnooze} className={btnGhost}>Nanti saja</button>
-                <button type="button" onClick={onDontAsk} className="px-2 py-2 bg-transparent border-none text-xs text-ld-steel underline underline-offset-2 cursor-pointer hover:text-ld-graphite">Jangan tanya lagi</button>
+                <button type="button" onClick={() => closeWith(onSnooze)} className={btnGhost}>Nanti saja</button>
+                <button type="button" onClick={() => closeWith(onDontAsk)} className="px-2 py-2 bg-transparent border-none text-xs text-ld-steel underline underline-offset-2 cursor-pointer hover:text-ld-graphite">Jangan tanya lagi</button>
               </div>
               <button type="button" autoFocus onClick={() => go({ kind: 'screen', i: 0 })} className={btnPrimary}>Mulai</button>
             </>
@@ -459,7 +458,7 @@ const FeedbackCheckpointModal: React.FC<Props> = ({
           {step.kind === 'done' && (
             <>
               <span />
-              <button type="button" autoFocus onClick={onDone} className={btnPrimary}>Lanjut belajar</button>
+              <button type="button" autoFocus onClick={() => closeWith(onDone)} className={btnPrimary}>Lanjut belajar</button>
             </>
           )}
         </div>

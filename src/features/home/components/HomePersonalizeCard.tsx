@@ -26,7 +26,7 @@ const HomePersonalizeCard: React.FC = () => {
       <Link
         to="/onboarding?next=%2F"
         onClick={() => track('onboarding_banner_clicked', { path: '/', placement: 'home_card' })}
-        className="group relative block rounded-2xl border border-ld-frost bg-white no-underline transition-[border-color,box-shadow] hover:border-ld-violet/40 hover:shadow-[0_12px_32px_-16px_rgba(37,144,255,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ld-violet"
+        className="group relative block rounded-2xl border border-ld-violet/30 bg-white no-underline transition-[border-color,box-shadow] hover:border-ld-violet hover:shadow-[0_12px_32px_-16px_rgba(37,144,255,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ld-violet"
       >
         {/* backdrop clipped to the card; the photo below is not */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">

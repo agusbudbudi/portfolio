@@ -353,7 +353,7 @@ const ProjectWorkspace: React.FC<{ project: SimulatorProject }> = ({ project }) 
 
       {/* ── Workspace: left = what to do, right = what to read ── */}
       <div className="px-4 sm:px-6 lg:px-8 pt-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(380px,42%)] 2xl:grid-cols-[minmax(0,1fr)_640px] gap-6 items-start">
-        <div className="min-w-0 space-y-8">
+        <div data-sim-workspace className="min-w-0 space-y-8">
           {/* Phase header */}
           <div className={`${SIM_CARD} p-5 md:p-6 flex flex-col md:flex-row md:items-center gap-4 justify-between`}>
             <div className="min-w-0">

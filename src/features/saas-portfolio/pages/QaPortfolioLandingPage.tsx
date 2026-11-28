@@ -1320,8 +1320,10 @@ const PortfolioBuildIllustration: React.FC = () => {
     if (reduce) return { initial: false as const, animate: { [key]: 1 } };
     const times = overshoot ? [0, start, start + 0.08, start + 0.13, 0.88, 1] : [0, start, start + 0.14, 0.88, 1];
     const values = overshoot ? [0, 0, 1.2, 1, 1, 0] : [0, 0, 1, 1, 0];
+    // Explicit `initial`, not `initial: false`: false makes framer jump to
+    // the last keyframe (0) on mount and skip the loop, leaving the card blank.
     return {
-      initial: false as const,
+      initial: { [key]: 0 },
       animate: { [key]: values },
       transition: { duration: 3.2, times, repeat: Infinity, ease: 'easeInOut' as const },
     };

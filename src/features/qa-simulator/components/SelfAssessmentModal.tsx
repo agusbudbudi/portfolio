@@ -5,6 +5,7 @@ import type { SimulatorAssignment } from '../../../types/qaSimulator';
 import { rubricScore } from '../lib/progress';
 import SubmittedIllustration from './SubmittedIllustration';
 import { DIALOG_BODY, DIALOG_FOOTER, DIALOG_HEADER } from '../../../lib/dialogLayout';
+import { useSheetMotion } from '../../../hooks/useSheetMotion';
 
 export type AssessmentStep = { kind: 'intro' } | { kind: 'rubric'; i: number } | { kind: 'result' } | { kind: 'key' };
 
@@ -59,6 +60,7 @@ const verdict = (pct: number) =>
 const SelfAssessmentModal: React.FC<SelfAssessmentModalProps> = ({
   assignment, checkedRubric, previouslyAssessed, initialStep, onSetRubric, onAssessed, onClose,
 }) => {
+  const { close, overlay, panel } = useSheetMotion(onClose);
   const rubric = assignment.rubric;
   const [step, setStep] = useState<AssessmentStep>(initialStep);
   const [dir, setDir] = useState(1);
@@ -91,7 +93,7 @@ const SelfAssessmentModal: React.FC<SelfAssessmentModalProps> = ({
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     keyHandler.current = (e) => {
-      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key === 'Escape') { close(); return; }
       if (step.kind !== 'rubric') return;
       const r = rubric[step.i];
       if (e.key === 'y' || e.key === 'Y') answer(r.id, true, step.i);
@@ -246,7 +248,7 @@ const SelfAssessmentModal: React.FC<SelfAssessmentModalProps> = ({
       case 'intro':
         return (
           <>
-            <button type="button" onClick={onClose} className={btnGhost}>Nanti saja</button>
+            <button type="button" onClick={close} className={btnGhost}>Nanti saja</button>
             <button type="button" onClick={() => go({ kind: 'rubric', i: 0 })} className={btnPrimary}>Mulai self-assessment</button>
           </>
         );
@@ -276,14 +278,14 @@ const SelfAssessmentModal: React.FC<SelfAssessmentModalProps> = ({
                 <KeyRound size={15} className="text-amber-500" /> Lihat kunci jawaban
               </button>
             ) : <span />}
-            <button type="button" onClick={onClose} className={btnPrimary}>Selesai</button>
+            <button type="button" onClick={close} className={btnPrimary}>Selesai</button>
           </>
         );
       case 'key':
         return (
           <>
             <button type="button" onClick={() => go({ kind: 'result' }, -1)} className={btnGhost}><ArrowLeft size={15} /> Hasil</button>
-            <button type="button" onClick={onClose} className={btnPrimary}>Selesai</button>
+            <button type="button" onClick={close} className={btnPrimary}>Selesai</button>
           </>
         );
     }
@@ -292,20 +294,15 @@ const SelfAssessmentModal: React.FC<SelfAssessmentModalProps> = ({
   return (
     <motion.div
       className="fixed inset-0 z-[1100] flex items-end sm:items-center justify-center bg-ld-onyx/50 backdrop-blur-sm sm:p-4 font-ld-sans"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      {...overlay}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}
     >
       <motion.div
         role="dialog"
         aria-modal="true"
         aria-label={headerTitle}
         className="w-full sm:max-w-lg h-dvh sm:h-auto sm:max-h-[92vh] flex flex-col bg-white sm:rounded-lg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0 overflow-hidden shadow-2xl"
-        initial={{ y: 32, opacity: 0, scale: 0.98 }}
-        animate={{ y: 0, opacity: 1, scale: 1 }}
-        exit={{ y: 20, opacity: 0 }}
-        transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+        {...panel}
       >
         <div className={`${DIALOG_HEADER} flex items-center gap-3 px-5 py-3.5 border-b border-ld-frost`}>
           <ClipboardCheck size={17} className="text-ld-violet shrink-0" />
@@ -315,7 +312,7 @@ const SelfAssessmentModal: React.FC<SelfAssessmentModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             aria-label="Tutup"
             className="w-9 h-9 flex items-center justify-center rounded-lg bg-transparent hover:bg-ld-cloud text-ld-slate hover:text-ld-onyx border-none cursor-pointer shrink-0 transition-colors"
           >
