@@ -16,6 +16,8 @@ export type ActionResult = { ok: boolean; reason?: string };
 interface PortfolioProfileState {
   portfolio: PortfolioRecord | null;
   loading: boolean;
+  /** True once the first load finished (ok or not); placeholders only show before it. */
+  loaded: boolean;
   loadError: string | null;
 
   load: () => Promise<void>;
@@ -32,6 +34,7 @@ function requireToken(): string | null {
 export const usePortfolioProfileStore = create<PortfolioProfileState>((set, get) => ({
   portfolio: null,
   loading: true,
+  loaded: false,
   loadError: null,
 
   load: async () => {
@@ -45,7 +48,7 @@ export const usePortfolioProfileStore = create<PortfolioProfileState>((set, get)
       if (err instanceof UnauthorizedError) return;
       set({ loadError: err instanceof Error ? err.message : 'Gagal memuat portfolio.' });
     } finally {
-      set({ loading: false });
+      set({ loading: false, loaded: true });
     }
   },
 

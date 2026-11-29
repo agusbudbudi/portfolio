@@ -14,6 +14,8 @@ export type ActionResult = { ok: boolean; reason?: string };
 interface BookingProfileState {
   bookings: BookingConfig[];
   loading: boolean;
+  /** True once the first load finished (ok or not); placeholders only show before it. */
+  loaded: boolean;
   loadError: string | null;
 
   load: () => Promise<void>;
@@ -30,6 +32,7 @@ function requireToken(): string | null {
 export const useBookingProfileStore = create<BookingProfileState>((set, get) => ({
   bookings: [],
   loading: true,
+  loaded: false,
   loadError: null,
 
   load: async () => {
@@ -43,7 +46,7 @@ export const useBookingProfileStore = create<BookingProfileState>((set, get) => 
       if (err instanceof UnauthorizedError) return;
       set({ loadError: err instanceof Error ? err.message : 'Gagal memuat booking.' });
     } finally {
-      set({ loading: false });
+      set({ loading: false, loaded: true });
     }
   },
 
