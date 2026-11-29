@@ -8,8 +8,10 @@ import type { OnboardingMeResponse, ProgramCatalogEntry, ProgramId } from '../..
 import { useOnboardingConfig } from '../hooks/useOnboardingConfig';
 import ProgramIcon from './ProgramIcon';
 import PriceBadge from './PriceBadge';
+import PixelMosaic from '../../../components/illustration/PixelMosaic';
 
 const DISMISS_KEY = 'onboarding-card-dismissed';
+const EMPTY_PROGRAMS: ReadonlySet<ProgramId> = new Set();
 
 function readDismissed(userId: string): boolean {
   try { return localStorage.getItem(`${DISMISS_KEY}:${userId}`) === '1'; } catch { return false; }
@@ -19,7 +21,17 @@ function readDismissed(userId: string): boolean {
 //  A) has a result → recommended program + CTA, secondary, "Ulangi pertanyaan"
 //  B) skipped / no result → invite to take the questionnaire (dismissible)
 // Renders nothing while loading or when /api is unavailable.
-const OnboardingRecommendationCard: React.FC = () => {
+/**
+ * `startedPrograms`: programs the learner already has progress in (null while
+ * that is still loading). A recommendation for one of them is hidden, since the
+ * "Lanjutkan belajar" card already takes them back to it.
+ * `onShownChange`: told which program the card currently recommends (null =
+ * none shown), so siblings can avoid repeating it.
+ */
+const OnboardingRecommendationCard: React.FC<{
+  startedPrograms?: ReadonlySet<ProgramId> | null;
+  onShownChange?: (id: ProgramId | null) => void;
+}> = ({ startedPrograms = EMPTY_PROGRAMS, onShownChange }) => {
   const token = useAdminAuthStore((s) => s.token);
   const userId = useAdminAuthStore((s) => s.user?.id ?? null);
   const config = useOnboardingConfig();
@@ -45,9 +57,7 @@ const OnboardingRecommendationCard: React.FC = () => {
 
   const catalog = useMemo(() => new Map<ProgramId, ProgramCatalogEntry>(config.catalog.map((c) => [c.id, c])), [config.catalog]);
 
-  if (!me) return null;
-
-  const latest = me.latest;
+  const latest = me?.latest;
   // Walk the stored ranking and keep programs still active in the catalog, so a
   // deactivated/removed primary promotes the next one instead of falling back
   // to the "take the questionnaire" invite.
@@ -57,11 +67,22 @@ const OnboardingRecommendationCard: React.FC = () => {
   const primary = top[0] ?? (latest ? available(latest.recommendation.others)[0] : undefined);
   // "Coba juga" stays limited to the recommended secondaries, as before.
   const secondary = top[0] ? top[1] : undefined;
+  // Wait for the progress check so the card doesn't flash and then vanish.
+  const shownId = latest && primary && startedPrograms && !startedPrograms.has(primary.id) ? primary.id : null;
+
+  useEffect(() => { onShownChange?.(shownId); }, [shownId, onShownChange]);
+
+  if (!me) return null;
 
   if (latest && primary) {
+    if (!shownId) return null;
     return (
-      <section className="rounded-xl border border-ld-frost/60 bg-white px-5 py-4 md:px-6 shadow-[0_4px_18px_rgba(30,27,75,0.035)] flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3.5">
+      <section className="overflow-hidden rounded-xl border border-ld-frost/70 bg-white shadow-[0_4px_18px_rgba(30,27,75,0.035)]">
+        {/* Top only, highlighted like DashboardBanner: white where the copy
+            sits, fading into the primary blue, with the brand pixel mosaic. */}
+        <div className="relative overflow-hidden bg-[linear-gradient(100deg,#ffffff_0%,#ffffff_45%,var(--color-ld-lilac)_70%,var(--color-ld-violet)_100%)] px-5 py-4 md:px-6">
+          <PixelMosaic variant="white" className="absolute -top-2 right-4 opacity-80" style={{ width: 'min(30%, 160px)' }} />
+          <div className="relative flex flex-wrap items-center gap-3.5">
           <ProgramIcon id={primary.id} size={44} className="shrink-0" />
           <div className="flex-1 min-w-[180px] flex flex-col gap-0.5">
             <span className="text-[13px] text-ld-slate">Program rekomendasimu</span>
@@ -77,8 +98,9 @@ const OnboardingRecommendationCard: React.FC = () => {
             {primary.cta}
             <ArrowRight size={16} />
           </Link>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ld-frost">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-1 md:px-6 border-t border-ld-frost">
           {secondary ? (
             <Link to={programHref(secondary, 'dashboard')} className="inline-flex items-center gap-2 min-h-11 text-sm text-ld-graphite no-underline hover:underline underline-offset-4 cursor-pointer">
               Coba juga: <span className="font-semibold text-ld-onyx">{secondary.name}</span>

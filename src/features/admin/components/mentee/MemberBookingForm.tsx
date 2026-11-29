@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { track } from '../../../../lib/analytics';
-import { CheckCircle2, Mail, MessageCircle, Phone, User } from 'lucide-react';
+import { Mail, MessageCircle, Phone, User } from 'lucide-react';
 import type { BookingConfig, MentorConfig, TopicConfig } from '../../../../types/mentoring';
 import { getAvailableDates } from '../../../../lib/dates';
 import { generateWhatsAppLink } from '../../../../lib/whatsapp';
@@ -13,6 +13,7 @@ import MentorSelect from '../mentor/MentorSelect';
 import { ADMIN_CARD, ADMIN_CARD_BODY } from '../shared/adminCard';
 import DashboardCardHeader, { CARD_ACTION_PRIMARY, CARD_ACTION_SECONDARY, FORM_FOOTER_STICKY_MOBILE } from '../shared/DashboardCardHeader';
 import { MentoringIcon } from '../../../../components/illustration/ProductIcons';
+import SolidCheckIcon from '../../../../components/common/SolidCheckIcon';
 
 // Self-serve counterpart to AdminBookingForm — same field components, but
 // (a) respects the real public booking window (daysInAdvanceMin/Max +
@@ -157,7 +158,7 @@ const MemberBookingForm: React.FC<MemberBookingFormProps> = ({
       : null;
     return (
       <div className={`${ADMIN_CARD} ${ADMIN_CARD_BODY} text-center py-10`}>
-        <CheckCircle2 size={32} className="text-green-600 mx-auto mb-3" />
+        <SolidCheckIcon size={40} className="block mx-auto mb-3" />
         <p className="text-sm font-semibold text-ld-onyx m-0 mb-1">Booking berhasil dibuat</p>
         <p className="text-xs text-ld-fog m-0 mb-6">Mentor akan konfirmasi jadwal sesi kamu.</p>
         <div className="flex items-center justify-center gap-2">

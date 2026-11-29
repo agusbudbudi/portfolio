@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { track } from '../../../../lib/analytics';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, Building2, CalendarCheck, Check, CheckCircle2, Copy, ExternalLink, Eye, EyeOff,
+  ArrowRight, Building2, CalendarCheck, Check, Copy, ExternalLink, Eye, EyeOff,
   Globe, Menu, Pencil, Plus, X,
 } from 'lucide-react';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
@@ -25,7 +25,8 @@ import MemberBookingForm from '../mentee/MemberBookingForm';
 import ProfileMenu from './ProfileMenu';
 import SimulatorDashboardTab from '../../../qa-simulator/components/SimulatorDashboardTab';
 import CourseDashboardTab from '../../../qa-course/components/CourseDashboardTab';
-import OnboardingRecommendationCard from '../../../onboarding/components/OnboardingRecommendationCard';
+import HomeLearningCards from './HomeLearningCards';
+import { ShortcutCardSkeleton } from './DashboardSkeletons';
 import { DashboardIcon, MentorIcon, MentoringIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
 import EmptyCalendarIllustration from '../../../../components/illustration/EmptyCalendarIllustration';
 import EmptyPortfolioIllustration from '../../../../components/illustration/EmptyPortfolioIllustration';
@@ -46,6 +47,7 @@ import type { BookingConfig, BookingStatus, MentorEmploymentType } from '../../.
 import type { PortfolioData } from '../../../../types/portfolio';
 import { AnimatePresence } from 'framer-motion';
 import PortfolioPublishedDialog from './PortfolioPublishedDialog';
+import SolidCheckIcon from '../../../../components/common/SolidCheckIcon';
 
 const PORTFOLIO_SECTION_COUNT = 9;
 
@@ -140,7 +142,7 @@ const MemberDashboard: React.FC = () => {
   const openConfirm = useConfirmStore((s) => s.open);
   const { mentor, loading, loadError, load, apply, update } = useMentorProfileStore();
   const {
-    portfolio, loading: portfolioLoading, loadError: portfolioLoadError,
+    portfolio, loading: portfolioLoading, loaded: portfolioLoaded, loadError: portfolioLoadError,
     load: loadPortfolio, create: createPortfolio, update: updatePortfolio,
   } = usePortfolioProfileStore();
   const portfolioChecks = portfolio ? portfolioSectionChecks(portfolio.data) : [];
@@ -150,10 +152,12 @@ const MemberDashboard: React.FC = () => {
   // (≥80%) — independent of existing bookings, which may cover other topics.
   const showMentorNudge = portfolioPercent !== null && portfolioPercent >= 80;
   const {
-    bookings: myBookings, loading: bookingsLoading, loadError: bookingsLoadError,
+    bookings: myBookings, loading: bookingsLoading, loaded: bookingsLoaded, loadError: bookingsLoadError,
     load: loadBookings, create: createBooking, cancel: cancelBooking,
   } = useBookingProfileStore();
-  const activeBooking = myBookings.find((b) => b.status === 'booked' || b.status === 'confirmed') ?? myBookings[0] ?? null;
+  // Only an upcoming session counts; a canceled/completed one is history, not "active".
+  const activeBooking = myBookings.find((b) => b.status === 'booked' || b.status === 'confirmed') ?? null;
+  const hadBookings = myBookings.length > 0;
   const {
     bookings: assignedBookings, loading: assignedLoading, loadError: assignedLoadError,
     load: loadAssigned, transition: transitionAssigned,
@@ -240,8 +244,8 @@ const MemberDashboard: React.FC = () => {
   const [cancelingBookingId, setCancelingBookingId] = useState<string | null>(null);
 
   useEffect(() => {
-    load(); loadPortfolio(); loadBookings(); loadAssigned(); loadTools(); loadSkills();
-  }, [load, loadPortfolio, loadBookings, loadAssigned, loadTools, loadSkills]);
+    load(); loadPortfolio(); loadBookings();
+  }, [load, loadPortfolio, loadBookings]);
 
   useEffect(() => {
     const menteeUserId = assignedBookings.find((b) => b.id === assignedBookingDetailId)?.menteeUserId;
@@ -292,6 +296,16 @@ const MemberDashboard: React.FC = () => {
   // In the user view an admin sees the same role badge a member would.
   const isAdminAccount = !!user?.roles.includes('admin');
   const userRole: UserRole = isVerifiedMentor ? 'Mentor' : 'Mentee';
+
+  // Load what only one screen needs when that screen opens, not on every
+  // dashboard visit: mentors' assigned sessions (Mentoring tab) and the
+  // tool/skill catalogs (portfolio form pickers).
+  useEffect(() => {
+    if (activeNav === 'booking' && isVerifiedMentor) loadAssigned();
+  }, [activeNav, isVerifiedMentor, loadAssigned]);
+  useEffect(() => {
+    if (showPortfolioForm) { loadTools(); loadSkills(); }
+  }, [showPortfolioForm, loadTools, loadSkills]);
   const topics = config?.topics ?? [];
   const availableDays = config?.availableDays ?? [];
   const existingIds = (config?.mentors ?? []).map((m) => m.id);
@@ -590,7 +604,7 @@ const MemberDashboard: React.FC = () => {
                 <div className="mt-auto pt-3">
                   {complete ? (
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                      <CheckCircle2 size={13} /> {PORTFOLIO_SECTION_COUNT}/{PORTFOLIO_SECTION_COUNT} section terisi
+                      <SolidCheckIcon size={14} /> {PORTFOLIO_SECTION_COUNT}/{PORTFOLIO_SECTION_COUNT} section terisi
                     </span>
                   ) : (
                     <button
@@ -1106,8 +1120,12 @@ const MemberDashboard: React.FC = () => {
         <main className="flex-1 p-4 md:p-6 w-full">
           {activeNav === 'home' && (
             <div className="space-y-5">
-              <OnboardingRecommendationCard />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <HomeLearningCards
+                onCreatePortfolio={() => { navigate(navPath('portfolios')); setPortfolioFormOpen(true); }}
+                onBook={() => { navigate(navPath('booking')); setBookingFormOpen(true); }}
+                shortcuts={<>
+                {/* First load only: show the shape, not a wrong "Belum ada …" empty state. */}
+                {!portfolioLoaded ? <ShortcutCardSkeleton label="Memuat portfolio" /> : (
                 <DashboardShortcutCard
                   icon={<QaPortfolioIcon size={44} />}
                   eyebrow="Portfolio QA"
@@ -1132,8 +1150,8 @@ const MemberDashboard: React.FC = () => {
                       {showMentorNudge && (
                         <button
                           type="button"
-                          onClick={(e) => { e.stopPropagation(); navigate('/mentoring/booking'); }}
-                          className="mt-3 inline-flex items-center gap-1 p-0 text-xs font-medium text-ld-slate bg-transparent border-none cursor-pointer hover:text-ld-violet transition-colors"
+                          onClick={() => navigate('/mentoring/booking')}
+                          className="relative z-10 pointer-events-auto mt-3 inline-flex items-center gap-1 p-0 text-xs font-medium text-ld-slate bg-transparent border-none cursor-pointer hover:text-ld-violet transition-colors"
                         >
                           Biar makin siap, <span className="font-semibold text-ld-violet">minta mentor review</span>
                           <ArrowRight size={12} className="text-ld-violet" />
@@ -1144,17 +1162,19 @@ const MemberDashboard: React.FC = () => {
                     <p className="m-0 text-sm text-ld-slate">Showcase pengalaman, proyek, dan sertifikasi QA kamu dalam satu halaman publik.</p>
                   )}
                 </DashboardShortcutCard>
+                )}
 
+                {!bookingsLoaded ? <ShortcutCardSkeleton label="Memuat booking" /> : (
                 <DashboardShortcutCard
                   icon={<MentoringIcon size={44} />}
                   eyebrow="Mentoring"
-                  title={activeBooking ? topicLabels(activeBooking.topics) || 'Sesi mentoring' : 'Belum ada booking'}
+                  title={activeBooking ? topicLabels(activeBooking.topics) || 'Sesi mentoring' : hadBookings ? 'Belum ada sesi terjadwal' : 'Belum ada booking'}
                   badge={activeBooking && (
                     <StatusBadge tone={BOOKING_STATUS_TONE[activeBooking.status]} className="shrink-0">
                       {BOOKING_STATUS_LABEL[activeBooking.status]}
                     </StatusBadge>
                   )}
-                  ctaLabel={activeBooking ? 'Lihat Detail' : 'Buat Booking'}
+                  ctaLabel={activeBooking ? 'Lihat Detail' : hadBookings ? 'Booking lagi' : 'Buat Booking'}
                   onOpen={() => {
                     navigate(navPath('booking'));
                     if (activeBooking) setBookingDetailId(activeBooking.id);
@@ -1178,10 +1198,12 @@ const MemberDashboard: React.FC = () => {
                       </div>
                     </div>
                   ) : (
-                    <p className="m-0 text-sm text-ld-slate">Jadwalkan sesi 1:1 dengan mentor QA untuk review portfolio atau diskusi karier.</p>
+                    <p className="m-0 text-sm text-ld-slate">{hadBookings ? 'Lanjutkan dengan sesi berikutnya: review progres, portfolio, atau persiapan interview.' : 'Jadwalkan sesi 1:1 dengan mentor QA untuk review portfolio atau diskusi karier.'}</p>
                   )}
                 </DashboardShortcutCard>
-              </div>
+                )}
+                </>}
+              />
             </div>
           )}
 

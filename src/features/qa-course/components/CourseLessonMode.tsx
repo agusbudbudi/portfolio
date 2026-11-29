@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, ListTree, Lock, X } from 'lucide-react';
 import { useCourse } from '../hooks/useCourse';
@@ -87,6 +87,15 @@ const CourseLessonMode: React.FC<CourseLessonModeProps> = ({ courseSlug, article
   const navigate = useNavigate();
   const { course, lessons, completion, loggedIn, progressLoaded, setArticleDone, state, checkpoints, submitFeedback } = useCourse(courseSlug);
   const { popup: feedbackPopup, openCheckpoint } = useCheckpointPopup({ course, lessons, checkpoints, loggedIn, progressLoaded, submitFeedback });
+  // ?feedback=<checkpoint id> (from the dashboard's "Kasih feedback" chip)
+  // opens that checkpoint once progress is in, then drops the param.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const feedbackParam = searchParams.get('feedback');
+  useEffect(() => {
+    if (!feedbackParam || !progressLoaded) return;
+    if (checkpoints.some((c) => c.item.id === feedbackParam && c.flow && c.reached)) openCheckpoint(feedbackParam);
+    setSearchParams((prev) => { const next = new URLSearchParams(prev); next.delete('feedback'); return next; }, { replace: true });
+  }, [feedbackParam, progressLoaded, checkpoints, openCheckpoint, setSearchParams]);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const closeOutline = useCallback(() => setOutlineOpen(false), []);
   const [loginFor, setLoginFor] = useState<Lesson | null>(null);

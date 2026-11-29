@@ -1,9 +1,12 @@
 import type { QaCourseDetail } from '../../../types/qaCourse';
+import type { FeedbackCheckpointState } from '../../../types/feedback';
 import { courseCompletion, nextLesson, type Lesson } from './courseOutline';
 
 export interface LearnerCourse {
   course: QaCourseDetail;
   lessons: Lesson[];
+  /** Saved feedback per checkpoint (course item id); absent for guests. */
+  feedback?: Record<string, FeedbackCheckpointState>;
 }
 
 export type HeroCourse =

@@ -3,6 +3,7 @@ import type {
   QaCourseDetail, QaCourseMembership, QaCourseProgress, QaCourseSummary, QaCourseWithProgress,
 } from '../../../types/qaCourse';
 import type { FeedbackAnswers, FeedbackCheckpointState, FeedbackResponseStatus } from '../../../types/feedback';
+import { invalidateLearnerData } from '../../../lib/learnerDataCache';
 
 export async function fetchCourses(): Promise<QaCourseSummary[]> {
   const res = await fetch('/api/qa-courses');
@@ -37,6 +38,7 @@ export async function putCourseArticleDone(slug: string, articleId: string, comp
   });
   if (res.status === 401) throw new UnauthorizedError();
   if (!res.ok) throw new ApiError(res.status, `Gagal menyimpan progress (HTTP ${res.status}).`);
+  invalidateLearnerData();
   return res.json();
 }
 
