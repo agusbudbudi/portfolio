@@ -56,12 +56,13 @@ const LearningResultsCard: React.FC<{ courseRows: LearnerCourse[]; simRows: Lear
                 <p className="m-0 text-sm font-semibold text-ld-onyx truncate">{item.title}</p>
                 <p className="m-0 mt-0.5 text-xs text-ld-slate">{item.subtitle}</p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              {/* Phones: actions on their own full-width row, so every item lines up. */}
+              <div className="w-full sm:w-auto flex items-center gap-2 shrink-0">
                 {item.shareUrl && (
                   <button
                     type="button"
                     onClick={() => { track('dashboard_result_clicked', { kind: item.kind, action: 'copy_link' }); void copy(item.shareUrl!); }}
-                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-ld-frost bg-white text-sm font-medium text-ld-graphite cursor-pointer hover:border-ld-violet/50 hover:text-ld-violet transition-colors"
+                    className="flex-1 sm:flex-none justify-center inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-ld-frost bg-white text-sm font-medium text-ld-graphite cursor-pointer hover:border-ld-violet/50 hover:text-ld-violet transition-colors"
                   >
                     <Copy size={14} /> Salin link
                   </button>
@@ -69,7 +70,7 @@ const LearningResultsCard: React.FC<{ courseRows: LearnerCourse[]; simRows: Lear
                 <Link
                   to={item.href}
                   onClick={() => track('dashboard_result_clicked', { kind: item.kind, action: 'open' })}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-ld-midnight text-white text-sm font-medium no-underline hover:bg-ld-onyx transition-colors"
+                  className="flex-1 sm:flex-none justify-center inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-ld-midnight text-white text-sm font-medium no-underline hover:bg-ld-onyx transition-colors"
                 >
                   {item.ctaLabel} <ArrowRight size={14} />
                 </Link>
