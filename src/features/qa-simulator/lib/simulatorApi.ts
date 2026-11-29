@@ -2,6 +2,7 @@ import { ApiError, UnauthorizedError } from '../../../lib/adminApi';
 import type {
   ProjectProgress, ProjectProgressRecord, PublicSimulatorPortfolio, SimulatorIndex, SimulatorProject,
 } from '../../../types/qaSimulator';
+import { invalidateLearnerData } from '../../../lib/learnerDataCache';
 
 const CONFIG_BASE = '/qa-simulator/config';
 
@@ -54,6 +55,7 @@ export async function apiPutSimulatorProgress(projectId: string, data: ProjectPr
     const body = await res.json().catch(() => ({}));
     throw new ApiError(res.status, `Gagal menyimpan progress (HTTP ${res.status}).`, body.errors);
   }
+  invalidateLearnerData();
   return res.json();
 }
 
@@ -67,6 +69,7 @@ export async function apiSetSimulatorShare(projectId: string, enabled: boolean, 
   if (res.status === 401) throw new UnauthorizedError();
   if (res.status === 404) throw new ApiError(404, 'Progress belum tersimpan di akunmu. Coba muat ulang halaman.');
   if (!res.ok) throw new ApiError(res.status, `Gagal mengubah pengaturan share (HTTP ${res.status}).`);
+  invalidateLearnerData();
   return res.json();
 }
 
