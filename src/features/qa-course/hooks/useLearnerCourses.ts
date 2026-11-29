@@ -28,6 +28,7 @@ async function loadLearnerCourses(token: string | null): Promise<LearnerCourse[]
   const simMap: Record<string, ProjectProgress> = Object.fromEntries(simRecords.map((r) => [r.projectId, r.data]));
   return details.map((course) => ({
     course,
+    feedback: progressBySlug.get(course.slug)?.feedback ?? {},
     lessons: buildLessons({
       course,
       projects: projectMap,

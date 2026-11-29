@@ -13,6 +13,7 @@ import { isPhaseComplete, isPortfolioReady, phaseScore, projectCompletion, phase
 import { DIFFICULTY_LABEL } from '../lib/ui';
 import { PROJECT_MOCKUPS } from './landing/projectMockupMap';
 import SolidCheckIcon from '../../../components/common/SolidCheckIcon';
+import { stepGridClass } from '../../admin/components/shared/stepGrid';
 
 const DIFFICULTY_STYLE = {
   beginner: 'bg-emerald-50 text-emerald-700',
@@ -84,7 +85,7 @@ const SimulatorDashboardTab: React.FC = () => {
                         </div>
                       </div>
 
-                      <ol className="m-0 mt-4 p-0 list-none grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 xl:grid-cols-3 gap-2.5">
+                      <ol className={`m-0 mt-4 p-0 list-none ${stepGridClass(project.phases.length)}`}>
                         {project.phases.map((phase, i) => {
                           const done = isPhaseComplete(phase, progress);
                           const score = phaseScore(phase, progress);

@@ -14,6 +14,8 @@ export interface CacheEntry<T> {
 }
 
 const EMPTY: CacheEntry<never> = { at: 0 };
+/** Coming back to the tab refetches data older than this. */
+const FOCUS_REFRESH_MS = 15_000;
 
 export function createSwrCache<T>(ttlMs: number) {
   const entries = new Map<string, CacheEntry<T>>();
@@ -47,6 +49,18 @@ export function createSwrCache<T>(ttlMs: number) {
       if (current.value !== undefined && Date.now() - current.at < ttlMs) return;
       void load(key, fetcher, errorLabel);
       // fetcher is recreated every render; the key fully identifies what it loads.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [key]);
+    // Progress can change in another tab (dashboard links open lessons in a new
+    // tab), which this tab's cache never hears about: refresh on return.
+    useEffect(() => {
+      const onVisible = () => {
+        if (document.visibilityState !== 'visible') return;
+        if (Date.now() - get(key).at < FOCUS_REFRESH_MS) return;
+        void load(key, fetcher, errorLabel);
+      };
+      document.addEventListener('visibilitychange', onVisible);
+      return () => document.removeEventListener('visibilitychange', onVisible);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key]);
     return entry;
