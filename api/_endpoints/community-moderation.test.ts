@@ -26,6 +26,10 @@ interface Body {
   reportCount: number;
   memberCount: number;
   unreadCount: number;
+  pinned: CommunityMessage | null;
+  firstUnreadId: number | null;
+  latestId: number;
+  rejectionReason: string | null;
   purged: number;
 }
 
@@ -164,11 +168,60 @@ describe('purge job', () => {
   });
 });
 
+describe('pin', () => {
+  const pinned = async () => (await call('GET', ['messages'], 'ani')).body.pinned;
+
+  it('is admin only, one at a time, and dropped when the message is deleted', async () => {
+    const first = (await send('ani', 'info pertama')).body.message;
+    const second = (await send('ani', 'info kedua')).body.message;
+    expect((await call('POST', ['messages', String(first.id), 'pin'], 'ani')).status).toBe(403);
+    await call('POST', ['messages', String(first.id), 'pin'], 'admin');
+    await call('POST', ['messages', String(second.id), 'pin'], 'admin');
+    expect((await pinned())?.id).toBe(second.id);
+    // Unpinning a message that is no longer the pin changes nothing.
+    await call('DELETE', ['messages', String(first.id), 'pin'], 'admin');
+    expect((await pinned())?.id).toBe(second.id);
+    await call('DELETE', ['messages', String(second.id)], 'admin');
+    expect(await pinned()).toBeNull();
+    expect((await call('POST', ['messages', String(second.id), 'pin'], 'admin')).status).toBe(400);
+  });
+});
+
+describe('unread boundary and rejection reason', () => {
+  it('points at the first unread message, and marking the newest id clears replies too', async () => {
+    const root = (await send('ani', 'sampai sini')).body.message;
+    await call('POST', ['read'], 'budi', { lastReadId: root.id });
+    expect((await call('GET', ['messages'], 'budi')).body.firstUnreadId).toBeNull();
+    const next = (await send('ani', 'belum dibaca')).body.message;
+    const reply = (await call('POST', ['messages'], 'ani', { body: 'balasan', clientId: 'reply-unread-1', threadRootId: root.id })).body.message;
+    const page = (await call('GET', ['messages'], 'budi')).body;
+    expect(page.firstUnreadId).toBe(next.id);
+    expect(page.latestId).toBe(reply.id);
+    await call('POST', ['read'], 'budi', { lastReadId: page.latestId });
+    expect((await call('GET', [], 'budi')).body.unreadCount).toBe(0);
+  });
+
+  it('shows the reason to the rejected user only until the next request', async () => {
+    const user = await upsertUserByGoogleSub({ googleSub: 'cici', email: 'cici@example.com', name: 'cici' });
+    ids.cici = user.id;
+    tokens.cici = (await signSession('test-secret', user.id, ['mentee'])).token;
+    await saveJoinRequest(user.id, 'Ingin ikut diskusi saja.', null);
+    expect((await member('reject', 'cici', { reason: 'x'.repeat(301) })).status).toBe(400);
+    await member('reject', 'cici', { reason: 'Mohon jelaskan background kamu.' });
+    expect((await call('GET', [], 'cici')).body.rejectionReason).toBe('Mohon jelaskan background kamu.');
+    await getClient().execute({ sql: 'UPDATE community_members SET decided_at = ? WHERE user_id = ?', args: [new Date(0).toISOString(), user.id] });
+    const again = await call('POST', ['join'], 'cici', { answer: 'Junior QA, mau diskusi.', acceptGuidelines: true });
+    expect(again.body.rejectionReason).toBeNull();
+  });
+});
+
 describe('ban', () => {
   it('can hide everything the user sent', async () => {
-    await send('budi', 'satu');
+    const one = (await send('budi', 'satu')).body.message;
     await send('budi', 'dua');
+    await report('ani', one.id);
     await member('ban', 'budi', { deleteMessages: true });
+    expect((await call('GET', ['reports'], 'admin')).body.reports.map((r) => r.messageId)).not.toContain(one.id);
     const mine = (await call('GET', ['messages'], 'ani')).body.messages.filter((m) => m.author.id === ids.budi);
     expect(mine.length).toBe(2);
     expect(mine.every((m) => m.deletedBy === 'admin' && m.body === '')).toBe(true);

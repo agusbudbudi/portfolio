@@ -32,6 +32,7 @@ export function canUnsend(createdAt: string, now = Date.now()): boolean {
 
 export const PURGE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 export const REPORT_REASON_MAX = 300;
+export const REJECT_REASON_MAX = 300;
 export const MUTE_HOURS = [1, 24, 168] as const;
 export const MUTE_LABELS: Record<(typeof MUTE_HOURS)[number], string> = { 1: '1 jam', 24: '24 jam', 168: '7 hari' };
 

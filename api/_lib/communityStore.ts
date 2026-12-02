@@ -19,6 +19,7 @@ export interface MembershipRecord {
   decidedAt: string | null;
   lastSeenAt: string | null;
   mutedUntil: string | null;
+  decisionReason: string | null;
 }
 
 export async function readVisibility(): Promise<CommunityVisibility> {
@@ -35,7 +36,7 @@ export async function writeVisibility(visibility: CommunityVisibility): Promise<
 export async function readMembership(userId: string): Promise<MembershipRecord | null> {
   await migrate();
   const result = await getClient().execute({
-    sql: 'SELECT status, requested_at, decided_at, last_seen_at, muted_until FROM community_members WHERE community_id = ? AND user_id = ?',
+    sql: 'SELECT status, requested_at, decided_at, last_seen_at, muted_until, decision_reason FROM community_members WHERE community_id = ? AND user_id = ?',
     args: [COMMUNITY_ID, userId],
   });
   const row = result.rows[0];
@@ -46,6 +47,7 @@ export async function readMembership(userId: string): Promise<MembershipRecord |
     decidedAt: (row.decided_at as string | null) ?? null,
     lastSeenAt: (row.last_seen_at as string | null) ?? null,
     mutedUntil: (row.muted_until as string | null) ?? null,
+    decisionReason: (row.decision_reason as string | null) ?? null,
   };
 }
 
@@ -75,7 +77,7 @@ export async function saveJoinRequest(userId: string, answer: string, previous: 
       })
     : await db.execute({
         sql: `UPDATE community_members SET status = 'pending', join_answer = ?, guidelines_version = ?,
-                guidelines_accepted_at = ?, requested_at = ?, decided_at = NULL, decided_by = NULL, last_seen_at = NULL
+                guidelines_accepted_at = ?, requested_at = ?, decided_at = NULL, decided_by = NULL, last_seen_at = NULL, decision_reason = NULL
               WHERE community_id = ? AND user_id = ? AND status = ?`,
         args: [answer, GUIDELINES_VERSION, now, now, COMMUNITY_ID, userId, previous],
       });
@@ -113,6 +115,29 @@ export async function countParticipants(): Promise<number> {
   return Number(result.rows[0]?.count ?? 0);
 }
 
+async function readLastReadId(userId: string, isAdmin: boolean): Promise<number> {
+  await migrate();
+  const table = isAdmin ? 'community_admin_reads' : 'community_members';
+  const result = await getClient().execute({
+    sql: `SELECT last_read_message_id AS id FROM ${table} WHERE community_id = ? AND user_id = ?`,
+    args: [COMMUNITY_ID, userId],
+  });
+  return Number(result.rows[0]?.id ?? 0);
+}
+
+export async function readReadState(userId: string, isAdmin: boolean): Promise<{ firstUnreadId: number | null; latestId: number }> {
+  const lastReadId = await readLastReadId(userId, isAdmin);
+  const result = await getClient().execute({
+    sql: `SELECT
+            (SELECT MIN(id) FROM community_messages
+              WHERE community_id = ? AND thread_root_id IS NULL AND deleted_at IS NULL AND user_id != ? AND id > ?) AS first_unread,
+            (SELECT MAX(id) FROM community_messages WHERE community_id = ?) AS latest`,
+    args: [COMMUNITY_ID, userId, lastReadId, COMMUNITY_ID],
+  });
+  const row = result.rows[0];
+  return { firstUnreadId: row.first_unread === null ? null : Number(row.first_unread), latestId: Number(row.latest ?? 0) };
+}
+
 export async function readUnreadCount(userId: string, isAdmin = false): Promise<number> {
   await migrate();
   const table = isAdmin ? 'community_admin_reads' : 'community_members';
@@ -148,13 +173,18 @@ export async function markRead(userId: string, lastReadId: number, isAdmin = fal
   });
 }
 
-export async function applyMemberAction(userId: string, action: CommunityMemberAction, adminId: string): Promise<boolean> {
+export async function applyMemberAction(
+  userId: string,
+  action: CommunityMemberAction,
+  adminId: string,
+  reason: string | null = null,
+): Promise<boolean> {
   await migrate();
   const { from, to } = MEMBER_ACTIONS[action];
   const result = await getClient().execute({
-    sql: `UPDATE community_members SET status = ?, decided_at = ?, decided_by = ?
+    sql: `UPDATE community_members SET status = ?, decided_at = ?, decided_by = ?, decision_reason = ?
           WHERE community_id = ? AND user_id = ? AND status IN (${from.map(() => '?').join(', ')})`,
-    args: [to, new Date().toISOString(), adminId, COMMUNITY_ID, userId, ...from],
+    args: [to, new Date().toISOString(), adminId, reason, COMMUNITY_ID, userId, ...from],
   });
   // A new member can read the whole history, but it shouldn't count as unread.
   if (action === 'approve' && result.rowsAffected > 0) await markRead(userId, Number.MAX_SAFE_INTEGER);

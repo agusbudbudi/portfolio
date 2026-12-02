@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, VolumeX, X } from 'lucide-react';
 import LoadingState from '../../../components/common/LoadingState';
-import { dayLabel, repliesOf, timelineOf } from '../../../lib/communityChat';
+import { dayLabel, draftKey, isContinuation, repliesOf, timelineOf } from '../../../lib/communityChat';
 import { formatDateLabel } from '../../../lib/dates';
 import { REPORT_REASON_MAX, isMuted } from '../../../lib/community';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
@@ -10,6 +10,7 @@ import { confirmAction, useConfirmStore } from '../../../store/useConfirmStore';
 import type { CommunityMessage } from '../../../types/community';
 import { useCommunityChat } from '../hooks/useCommunityChat';
 import MessageComposer from './MessageComposer';
+import { PinnedBar, WelcomeCard } from './ChatBanners';
 import MessageItem from './MessageItem';
 import { MessageScroller, Outbox } from './MessageList';
 import ThreadResizer, { useThreadWidth } from './ThreadResizer';
@@ -30,22 +31,60 @@ const MutedNotice: React.FC<{ until: string }> = ({ until }) => (
   </div>
 );
 
+const WELCOME_DAYS = 7;
+const INTRO_DRAFT = 'Halo semua, aku ';
+
+function readFlag(key: string): boolean {
+  try { return localStorage.getItem(key) !== null; } catch { return true; }
+}
+
+function writeStorage(key: string, value: string) {
+  try { localStorage.setItem(key, value); } catch { /* storage blocked */ }
+}
+
+/** One-time note for a newly approved member, kept until closed or they post. */
+function useWelcome(userId: string, joinedAt: string | null, isAdmin: boolean) {
+  const key = `community-welcome:${userId}:${joinedAt}`;
+  const [dismissed, setDismissed] = useState(() => readFlag(key));
+  const [now] = useState(() => Date.now());
+  const recent = !!joinedAt && now - new Date(joinedAt).getTime() < WELCOME_DAYS * 86_400_000;
+  return {
+    visible: !isAdmin && recent && !dismissed,
+    dismiss: () => { writeStorage(key, '1'); setDismissed(true); },
+  };
+}
+
 /** Timeline plus the thread panel: side by side from lg, one at a time below it. */
-const ChatRoom: React.FC<{ viewerIsAdmin: boolean }> = ({ viewerIsAdmin }) => {
+const ChatRoom: React.FC<{ viewerIsAdmin: boolean; joinedAt: string | null }> = ({ viewerIsAdmin, joinedAt }) => {
   const userId = useAdminAuthStore((s) => s.user?.id ?? '');
   const markSeen = useCommunityStore((s) => s.markSeen);
   const chat = useCommunityChat();
   const { messages, loadThread } = chat;
   const [threadId, setThreadId] = useState<number | null>(null);
   const lastMarked = useRef(0);
+  const welcome = useWelcome(userId, joinedAt, viewerIsAdmin);
+  const [introNonce, setIntroNonce] = useState(0);
+  const [threadFailed, setThreadFailed] = useState(false);
+  const [threadAttempt, setThreadAttempt] = useState(0);
   const { width: threadWidth, setWidth: setThreadWidth } = useThreadWidth();
 
   const timeline = timelineOf(messages, chat.floorId);
   const root = threadId === null ? undefined : messages.get(threadId);
   const replies = threadId === null ? [] : repliesOf(messages, threadId);
-  const newestId = Math.max(0, ...messages.keys());
+  const newestId = Math.max(chat.latestId, ...messages.keys());
 
-  useEffect(() => { if (threadId !== null) loadThread(threadId); }, [threadId, loadThread]);
+  // Refetched after a full reload too, which drops threads of older messages.
+  useEffect(() => {
+    if (threadId === null) return;
+    let current = true;
+    loadThread(threadId).then((ok) => { if (current) setThreadFailed(!ok); });
+    return () => { current = false; };
+  }, [threadId, loadThread, chat.generation, threadAttempt]);
+
+  const openThread = (id: number | null) => {
+    setThreadFailed(false);
+    setThreadId(id);
+  };
 
   // What is on screen counts as read; a hidden tab doesn't.
   useEffect(() => {
@@ -77,13 +116,24 @@ const ChatRoom: React.FC<{ viewerIsAdmin: boolean }> = ({ viewerIsAdmin }) => {
       description: 'Admin akan meninjau pesan ini. Pengirim tidak tahu siapa yang melapor.',
       reasonLabel: `Alasan (maksimal ${REPORT_REASON_MAX} karakter)`,
       reasonPlaceholder: 'Contoh: spam atau promosi',
+      reasonMaxLength: REPORT_REASON_MAX,
       confirmLabel: 'Kirim report',
       onConfirm: (reason) => chat.report(message.id, reason),
     });
   const muted = isMuted(chat.mutedUntil, chat.now);
 
+  const introduce = () => setIntroNonce((n) => n + 1);
+  const sendMain = (body: string) => {
+    if (welcome.visible) welcome.dismiss();
+    chat.send(body, null);
+  };
+  const togglePin = (message: CommunityMessage) => chat.setPin(message.id, chat.pinned?.id !== message.id);
+  const firstUnreadId = chat.firstUnreadId ?? null;
+  // More unread than one page: say so instead of marking the oldest loaded one.
+  const unreadAbove = firstUnreadId !== null && chat.hasMore && firstUnreadId < chat.floorId;
+
   const item = (message: CommunityMessage, extra: Partial<React.ComponentProps<typeof MessageItem>> = {}) => (
-    <MessageItem key={message.id} message={message} now={chat.now} viewerIsAdmin={viewerIsAdmin} onDelete={remove} onReport={report} {...extra} />
+    <MessageItem key={message.id} message={message} now={chat.now} viewerIsAdmin={viewerIsAdmin} onDelete={remove} onReport={report} isPinned={chat.pinned?.id === message.id} {...extra} />
   );
   const outboxOf = (rootId: number | null) => chat.outbox.filter((o) => o.threadRootId === rootId);
 
@@ -99,6 +149,14 @@ const ChatRoom: React.FC<{ viewerIsAdmin: boolean }> = ({ viewerIsAdmin }) => {
           </div>
         ) : (
           <>
+            {chat.pinned && (
+              <PinnedBar
+                message={chat.pinned}
+                onOpen={() => openThread(chat.pinned!.id)}
+                onUnpin={viewerIsAdmin ? () => chat.setPin(chat.pinned!.id, false) : undefined}
+              />
+            )}
+            {welcome.visible && !muted && <WelcomeCard onIntroduce={introduce} onClose={welcome.dismiss} />}
             <MessageScroller messages={timeline} outboxSize={outboxOf(null).length}>
               <div className="mt-auto" />
               {chat.hasMore && (
@@ -106,6 +164,7 @@ const ChatRoom: React.FC<{ viewerIsAdmin: boolean }> = ({ viewerIsAdmin }) => {
                   {chat.loadingOlder ? 'Memuat…' : 'Muat pesan sebelumnya'}
                 </button>
               )}
+              {unreadAbove && <p className="shrink-0 m-0 px-5 text-center text-xs font-semibold text-red-600">Pesan baru dimulai sebelum ini</p>}
               {timeline.length === 0 && outboxOf(null).length === 0 && (
                 <div className="mb-auto self-center text-center py-10">
                   <p className="m-0 text-base font-semibold text-ld-onyx">Belum ada pesan</p>
@@ -119,7 +178,18 @@ const ChatRoom: React.FC<{ viewerIsAdmin: boolean }> = ({ viewerIsAdmin }) => {
                 return (
                   <React.Fragment key={message.id}>
                     {newDay && <Separator>{label}</Separator>}
-                    {item(message, { onOpenThread: setThreadId, highlighted: message.id === threadId })}
+                    {message.id === firstUnreadId && (
+                      <div data-unread-divider role="separator" className="shrink-0 flex items-center gap-3 px-5 py-1 text-xs font-semibold text-red-600">
+                        <span className="flex-1 border-0 border-t border-solid border-red-300" />Pesan baru<span className="flex-1 border-0 border-t border-solid border-red-300" />
+                      </div>
+                    )}
+                    {item(message, {
+                      onOpenThread: openThread,
+                      highlighted: message.id === threadId,
+                      onTogglePin: viewerIsAdmin ? togglePin : undefined,
+                      // A day or unread separator starts a new group.
+                      continuation: !newDay && message.id !== firstUnreadId && isContinuation(previous, message),
+                    })}
                   </React.Fragment>
                 );
               })}
@@ -127,12 +197,14 @@ const ChatRoom: React.FC<{ viewerIsAdmin: boolean }> = ({ viewerIsAdmin }) => {
             </MessageScroller>
             {muted
               ? <MutedNotice until={chat.mutedUntil!} />
-              : <MessageComposer draftKey={`community-draft:${userId}:main`} label="Tulis pesan ke community" onSend={(body) => chat.send(body, null)} />}
+              : <MessageComposer draftKey={draftKey(userId, null)} label="Tulis pesan ke community" prefill={{ text: INTRO_DRAFT, nonce: introNonce }} onSend={sendMain} />}
           </>
         )}
       </div>
 
-      {threadId !== null && root && (
+      {/* Rendered as soon as a thread is chosen: on phones the timeline is hidden,
+          so there must always be a panel with a way back. */}
+      {threadId !== null && (
         // The max-width keeps the conversation usable if the window narrows after resizing.
         <aside
           aria-label="Thread"
@@ -141,22 +213,35 @@ const ChatRoom: React.FC<{ viewerIsAdmin: boolean }> = ({ viewerIsAdmin }) => {
         >
           <ThreadResizer width={threadWidth} onChange={setThreadWidth} />
           <div className="h-14 shrink-0 flex items-center gap-1 px-2 border-0 border-b border-solid border-ld-frost/60">
-            <button type="button" onClick={() => setThreadId(null)} className={`${ICON_BUTTON} lg:hidden`} aria-label="Kembali ke chat"><ChevronLeft size={20} /></button>
+            <button type="button" onClick={() => openThread(null)} className={`${ICON_BUTTON} lg:hidden`} aria-label="Kembali ke chat"><ChevronLeft size={20} /></button>
             <h2 className="m-0 flex-1 px-2 text-[15px] font-semibold text-ld-onyx">Thread</h2>
-            <button type="button" onClick={() => setThreadId(null)} className={`${ICON_BUTTON} max-lg:hidden`} aria-label="Tutup thread"><X size={16} /></button>
+            <button type="button" onClick={() => openThread(null)} className={`${ICON_BUTTON} max-lg:hidden`} aria-label="Tutup thread"><X size={16} /></button>
           </div>
+          {!root ? (
+            threadFailed ? (
+              <div className="flex-1 flex flex-col items-center justify-center gap-3">
+                <p role="alert" className="m-0 text-sm text-red-600">Gagal memuat thread.</p>
+                <button type="button" onClick={() => { setThreadFailed(false); setThreadAttempt((n) => n + 1); }} className="min-h-11 px-4 rounded-lg border border-ld-frost bg-white text-sm font-medium text-ld-graphite cursor-pointer">Coba lagi</button>
+              </div>
+            ) : (
+              <LoadingState label="Memuat thread…" />
+            )
+          ) : (
+          <>
           <MessageScroller key={`list-${threadId}`} messages={replies} outboxSize={outboxOf(threadId).length}>
             {item(root)}
             <div className="shrink-0 flex items-center gap-2.5 px-5 py-2 text-xs text-ld-slate">
               {replies.length ? `${replies.length} balasan` : 'Belum ada balasan'}
               <span className="flex-1 border-0 border-t border-solid border-ld-frost/60" />
             </div>
-            {replies.map((reply) => item(reply))}
+            {replies.map((reply, i) => item(reply, { continuation: isContinuation(replies[i - 1], reply) }))}
             <Outbox items={outboxOf(threadId)} onRetry={chat.retry} onDiscard={chat.discard} />
           </MessageScroller>
           {muted
             ? <MutedNotice until={chat.mutedUntil!} />
-            : <MessageComposer key={`composer-${threadId}`} draftKey={`community-draft:${userId}:${threadId}`} label="Balas di thread" autoFocus onSend={(body) => chat.send(body, threadId)} />}
+            : <MessageComposer key={`composer-${threadId}`} draftKey={draftKey(userId, threadId)} label="Balas di thread" autoFocus onSend={(body) => chat.send(body, threadId)} />}
+          </>
+          )}
         </aside>
       )}
     </div>

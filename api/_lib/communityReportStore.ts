@@ -59,6 +59,16 @@ export async function readOpenReport(id: number): Promise<{ messageId: number } 
   return result.rows[0] ? { messageId: Number(result.rows[0].message_id) } : null;
 }
 
+/** Closes the reports about a user's messages once all of them are hidden. */
+export async function closeReportsAbout(authorId: string, adminId: string): Promise<void> {
+  await migrate();
+  await getClient().execute({
+    sql: `UPDATE community_reports SET status = 'resolved', resolved_at = ?, resolved_by = ?
+          WHERE status = 'open' AND message_id IN (SELECT id FROM community_messages WHERE user_id = ?)`,
+    args: [new Date().toISOString(), adminId, authorId],
+  });
+}
+
 /** Closes one report, or every open report about a message once it is deleted. */
 export async function closeReports(
   target: { id: number } | { messageId: number },

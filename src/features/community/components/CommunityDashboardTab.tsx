@@ -10,6 +10,8 @@ import { COMMUNITY_NAME, GUIDELINES_INTRO, JOIN_ANSWER_MAX, JOIN_ANSWER_MIN, val
 import type { CommunityInfo } from '../../../types/community';
 import ChatRoom from './ChatRoom';
 import CommunityGuidelines from './CommunityGuidelines';
+import CommunityIllustration from './CommunityIllustration';
+import PixelMosaic from '../../../components/illustration/PixelMosaic';
 
 type VisibleInfo = Extract<CommunityInfo, { visible: true }>;
 
@@ -71,6 +73,12 @@ const Notice: React.FC<{ icon: React.ReactNode; title: string; children: React.R
   </section>
 );
 
+const RejectionReason: React.FC<{ reason: string }> = ({ reason }) => (
+  <p className="m-0 text-sm text-ld-graphite [overflow-wrap:anywhere]">
+    <strong className="font-semibold">Alasan dari admin:</strong> {reason}
+  </p>
+);
+
 const StatusPanel: React.FC<{ info: VisibleInfo }> = ({ info }) => {
   const cancel = useCommunityStore((s) => s.cancel);
   const showSnackbar = useSnackbarStore((s) => s.show);
@@ -112,11 +120,21 @@ const StatusPanel: React.FC<{ info: VisibleInfo }> = ({ info }) => {
         icon={<Info size={28} className="text-amber-600" />}
         title={info.status === 'removed' ? 'Kamu dikeluarkan dari community' : 'Permintaanmu belum bisa disetujui'}
       >
+        {info.rejectionReason && <RejectionReason reason={info.rejectionReason} />}
         <p className="m-0 text-sm text-ld-slate">Kamu bisa mengajukan lagi mulai {formatDateLabel(new Date(info.canRequestAt!))}.</p>
       </Notice>
     );
   }
-  return <JoinForm />;
+  return (
+    <>
+      {info.rejectionReason && (
+        <Notice icon={<Info size={28} className="text-amber-600" />} title="Request sebelumnya belum disetujui">
+          <RejectionReason reason={info.rejectionReason} />
+        </Notice>
+      )}
+      <JoinForm />
+    </>
+  );
 };
 
 const Room: React.FC<{ info: VisibleInfo }> = ({ info }) => {
@@ -131,7 +149,7 @@ const Room: React.FC<{ info: VisibleInfo }> = ({ info }) => {
   return (
     // 4rem = the dashboard top bar, so only the message list scrolls.
     <section aria-label={info.name} className="ph-no-capture h-[calc(100dvh-4rem)] min-h-[420px] pb-[env(safe-area-inset-bottom)]">
-      <ChatRoom viewerIsAdmin={info.isAdmin} />
+      <ChatRoom viewerIsAdmin={info.isAdmin} joinedAt={info.joinedAt} />
     </section>
   );
 };
@@ -154,14 +172,22 @@ const CommunityDashboardTab: React.FC = () => {
   if (info.status === 'approved') return <Room info={info} />;
 
   return (
-    <div className="max-w-2xl mx-auto flex flex-col gap-4">
-      <section className={`${ADMIN_CARD} p-5 md:p-7 flex flex-col gap-3.5`}>
-        <div className="flex items-center gap-3">
-          <img src="/shared/img/mentor-logo-96.webp" alt="" width={48} height={48} className="w-12 h-12 rounded-xl object-contain" />
-          <h2 className="m-0 text-xl font-semibold tracking-[-0.02em] text-ld-onyx">{COMMUNITY_NAME}</h2>
+    <div className="flex flex-col gap-4">
+      {/* Copy on the left, art on the right over the dashboard banner's white-to-blue fade. */}
+      <section className={`${ADMIN_CARD} grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(300px,38%)]`}>
+        <div className="p-5 md:p-7 flex flex-col gap-3.5">
+          <div className="flex items-center gap-3">
+            <img src="/shared/img/mentor-logo-96.webp" alt="" width={48} height={48} className="w-12 h-12 rounded-xl object-contain" />
+            <h2 className="m-0 text-xl font-semibold tracking-[-0.02em] text-ld-onyx">{COMMUNITY_NAME}</h2>
+          </div>
+          <p className="m-0 text-sm leading-relaxed text-ld-graphite">{GUIDELINES_INTRO}</p>
+          <CommunityGuidelines />
         </div>
-        <p className="m-0 text-sm leading-relaxed text-ld-graphite">{GUIDELINES_INTRO}</p>
-        <CommunityGuidelines />
+        {/* On small screens the art becomes a band above the copy. */}
+        <div aria-hidden="true" className="relative order-first lg:order-none overflow-hidden flex items-center justify-center px-6 py-5 lg:py-7 bg-[linear-gradient(160deg,var(--color-ld-lilac)_0%,var(--color-ld-violet)_100%)] lg:bg-[linear-gradient(100deg,#ffffff_0%,var(--color-ld-lilac)_32%,var(--color-ld-violet)_100%)]">
+          <PixelMosaic variant="white" className="absolute -top-2 right-4 opacity-80" style={{ width: 'min(40%, 180px)' }} />
+          <CommunityIllustration className="relative w-full max-w-[220px] lg:max-w-[380px] h-auto" />
+        </div>
       </section>
       <StatusPanel info={info} />
     </div>

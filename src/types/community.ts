@@ -22,6 +22,8 @@ export type CommunityInfo =
       memberCount: number | null;
       /** Messages from others since this member or admin last read; 0 for non-members. */
       unreadCount: number;
+      /** Why the admin turned the request down; only set while status is 'rejected'. */
+      rejectionReason: string | null;
       /** Set while an approved member may read but not send. */
       mutedUntil: string | null;
       /** Admin only: reports nobody has handled. */
@@ -84,10 +86,15 @@ export interface CommunityTimeline {
   rev: number;
   hasMore: boolean;
   mutedUntil?: string | null;
+  pinned?: CommunityMessage | null;
+  /** Oldest unread timeline message from someone else, even if not in this page. */
+  firstUnreadId?: number | null;
+  /** Newest message of any kind, thread replies included: what "read" marks. */
+  latestId?: number;
 }
 
 export type CommunityChanges =
-  | { reset: false; messages: CommunityMessage[]; rev: number; mutedUntil?: string | null }
+  | { reset: false; messages: CommunityMessage[]; rev: number; mutedUntil?: string | null; pinned?: CommunityMessage | null }
   /** Too far behind: reload the latest page. */
   | { reset: true };
 

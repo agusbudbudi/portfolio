@@ -11,7 +11,7 @@ import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import {
   apiActOnCommunityMember, apiActOnCommunityReport, apiListCommunityMembers, apiListCommunityReports,
 } from '../../../lib/communityApi';
-import { MUTE_HOURS, MUTE_LABELS, isMuted } from '../../../lib/community';
+import { MUTE_HOURS, MUTE_LABELS, REJECT_REASON_MAX, isMuted } from '../../../lib/community';
 import { ApiError, UnauthorizedError } from '../../../lib/adminApi';
 import { formatDateLabel } from '../../../lib/dates';
 import type { CommunityMemberAction, CommunityMemberRecord, CommunityReport, MembershipStatus } from '../../../types/community';
@@ -91,7 +91,7 @@ const CommunityAdminTab: React.FC = () => {
     name: string,
     action: CommunityMemberAction | 'mute' | 'unmute',
     done: string,
-    extra?: { hours?: number; deleteMessages?: boolean },
+    extra?: { hours?: number; deleteMessages?: boolean; reason?: string },
   ) => run(userId, `${done}: ${name}.`, async (t) => setMembers((await apiActOnCommunityMember(t, userId, action, extra)).members));
 
   const act = async (member: CommunityMemberRecord, action: CommunityMemberAction) => {
@@ -104,7 +104,24 @@ const CommunityAdminTab: React.FC = () => {
         description: CONFIRM.ban,
         checkboxLabel: 'Hapus juga semua pesan user ini',
         confirmLabel: 'Ban',
-        onConfirm: (deleteMessages) => apply(member.userId, member.name, 'ban', 'Ban', { deleteMessages }),
+        onConfirm: async (deleteMessages) => {
+          await apply(member.userId, member.name, 'ban', 'Ban', { deleteMessages });
+          load(); // hiding messages also closes their reports
+        },
+      });
+    }
+    if (action === 'reject') {
+      return useConfirmStore.getState().open({
+        mode: 'reason',
+        variant: 'warning',
+        icon: 'alert',
+        title: `Reject ${member.name}?`,
+        description: CONFIRM.reject,
+        reasonLabel: `Alasan, akan dilihat user (maksimal ${REJECT_REASON_MAX} karakter)`,
+        reasonPlaceholder: 'Contoh: ceritakan background kamu lebih jelas.',
+        reasonMaxLength: REJECT_REASON_MAX,
+        confirmLabel: 'Reject',
+        onConfirm: (reason) => apply(member.userId, member.name, 'reject', 'Reject', { reason }),
       });
     }
     const description = CONFIRM[action];
@@ -217,6 +234,10 @@ const CommunityAdminTab: React.FC = () => {
                     )}
                     <button type="button" disabled={busyId === `report-${report.id}`} onClick={() => handleReport(report, 'dismiss')} className={`${ADMIN_BTN_SECONDARY} disabled:opacity-60`}>Abaikan</button>
                     {author?.status === 'approved' && !isMuted(author.mutedUntil, now) && muteSelect(author.userId, author.name)}
+                    {/* Admins have no member row, so they can't be banned here. */}
+                    {author && author.status !== 'banned' && (
+                      <button type="button" disabled={busyId === author.userId} onClick={() => act(author, 'ban')} className={`${ADMIN_BTN_SECONDARY} !text-red-600 disabled:opacity-60`}>Ban pengirim</button>
+                    )}
                   </div>
                 </li>
               );

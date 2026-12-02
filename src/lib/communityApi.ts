@@ -39,10 +39,12 @@ export const apiActOnCommunityMember = (
   token: string,
   userId: string,
   action: CommunityMemberAction | 'mute' | 'unmute',
-  extra: { hours?: number; deleteMessages?: boolean } = {},
+  extra: { hours?: number; deleteMessages?: boolean; reason?: string } = {},
 ) => request<{ members: CommunityMemberRecord[] }>('/members', token, 'PATCH', { userId, action, ...extra });
 export const apiReportCommunityMessage = (token: string, id: number, reason: string) =>
   request<{ ok: true }>(`/messages/${id}/report`, token, 'POST', { reason });
+export const apiPinCommunityMessage = (token: string, id: number, pin: boolean) =>
+  request<{ pinned: CommunityMessage | null }>(`/messages/${id}/pin`, token, pin ? 'POST' : 'DELETE');
 export const apiListCommunityReports = (token: string) => request<{ reports: CommunityReport[] }>('/reports', token);
 export const apiActOnCommunityReport = (token: string, reportId: number, action: 'delete' | 'dismiss') =>
   request<{ reports: CommunityReport[] }>('/reports', token, 'PATCH', { reportId, action });

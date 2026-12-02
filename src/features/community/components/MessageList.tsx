@@ -29,16 +29,24 @@ export const MessageScroller: React.FC<{ messages: CommunityMessage[]; outboxSiz
     const last = lastMessage?.id ?? 0;
     const grewAtEnd = last > before.last;
     const sending = outboxSize > before.outbox;
-    if (atBottom.current || sending || (grewAtEnd && lastMessage?.mine)) {
+    // Opening a room with unread messages starts at the divider, not the bottom.
+    const divider = before.last === 0 && last > 0 ? el.querySelector<HTMLElement>('[data-unread-divider]') : null;
+    let missed = false;
+    if (divider) {
+      el.scrollTop += divider.getBoundingClientRect().top - el.getBoundingClientRect().top - 8;
+      atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
+      missed = !atBottom.current;
+    } else if (atBottom.current || sending || (grewAtEnd && lastMessage?.mine)) {
       el.scrollTop = el.scrollHeight;
       atBottom.current = true;
     } else if (first && before.first && first < before.first) {
       el.scrollTop += el.scrollHeight - before.height; // older page prepended: stay in place
-    } else if (grewAtEnd) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to a DOM scroll position
-      setUnseen(true);
+    } else {
+      missed = grewAtEnd;
     }
     previous.current = { first, last, height: el.scrollHeight, outbox: outboxSize };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to a DOM scroll position
+    if (missed) setUnseen(true);
   }, [messages, outboxSize]);
 
   // The keyboard or a resize shrinks the area: keep the newest message visible.

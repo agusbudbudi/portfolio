@@ -131,6 +131,22 @@ export async function saveLinkPreview(id: number, preview: CommunityLinkPreview)
   );
 }
 
+/** The one pinned message, or null (also once it has been deleted). */
+export async function readPinned(viewerId: string): Promise<CommunityMessage | null> {
+  await migrate();
+  const result = await getClient().execute({
+    sql: `${SELECT} AND m.deleted_at IS NULL AND m.id = (SELECT pinned_message_id FROM communities WHERE id = ?)`,
+    args: [COMMUNITY_ID, COMMUNITY_ID],
+  });
+  return result.rows[0] ? rowToMessage(result.rows[0], viewerId) : null;
+}
+
+/** Pinning replaces the previous pin; null unpins. */
+export async function setPinned(messageId: number | null): Promise<void> {
+  await migrate();
+  await getClient().execute({ sql: 'UPDATE communities SET pinned_message_id = ? WHERE id = ?', args: [messageId, COMMUNITY_ID] });
+}
+
 /** Hides everything a user has sent (offered when banning). */
 export async function softDeleteAllFrom(userId: string, byUserId: string): Promise<void> {
   await migrate();

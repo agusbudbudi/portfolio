@@ -23,6 +23,7 @@ interface CtaConfirmOptions extends BaseConfirmOptions {
 
 interface ReasonConfirmOptions extends BaseConfirmOptions {
   mode: 'reason';
+  reasonMaxLength?: number;
   reasonLabel?: string;
   reasonPlaceholder?: string;
   onConfirm: (reason: string) => void | Promise<void>;

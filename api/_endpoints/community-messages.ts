@@ -1,14 +1,16 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { SessionPayload } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
-import { readMembership } from '../_lib/communityStore.js';
+import { readMembership, readReadState } from '../_lib/communityStore.js';
 import {
   insertMessage,
   readChanges,
   readMessage,
+  readPinned,
   readThread,
   readTimeline,
   saveLinkPreview,
+  setPinned,
   softDeleteMessage,
 } from '../_lib/communityMessageStore.js';
 import { publishCommunityChange } from '../_lib/communityRealtime.js';
@@ -26,6 +28,7 @@ import { resolveVisibleSession } from './community.js';
 //   DELETE /api/community/messages/:id          unsend (own, 24h) or admin delete
 //   POST   /api/community/messages/:id/preview  fetch the first link's preview (own)
 //   POST   /api/community/messages/:id/report   { reason }
+//   POST   /api/community/messages/:id/pin      (admin; DELETE unpins)
 
 const SEND_RATE_LIMIT = { maxAttempts: 20, windowMs: 60 * 1000 };
 const PREVIEW_RATE_LIMIT = { maxAttempts: 30, windowMs: 60 * 60 * 1000 };
@@ -60,11 +63,17 @@ async function handleList(req: VercelRequest, res: VercelResponse, session: Memb
   if (req.query.after !== undefined) {
     const after = toId(req.query.after);
     if (after === null) return res.status(400).json({ error: 'invalid_cursor' });
-    return res.status(200).json({ ...(await readChanges(session.userId, after)), mutedUntil });
+    const changes = await readChanges(session.userId, after);
+    return res.status(200).json({ ...changes, mutedUntil, pinned: await readPinned(session.userId) });
   }
   const before = req.query.before === undefined ? undefined : toId(req.query.before);
   if (before === null) return res.status(400).json({ error: 'invalid_cursor' });
-  return res.status(200).json({ ...(await readTimeline(session.userId, before)), mutedUntil });
+  const [page, pinned, readState] = await Promise.all([
+    readTimeline(session.userId, before),
+    readPinned(session.userId),
+    readReadState(session.userId, session.roles.includes('admin')),
+  ]);
+  return res.status(200).json({ ...page, ...readState, mutedUntil, pinned });
 }
 
 async function handleSend(req: VercelRequest, res: VercelResponse, session: MemberSession) {
@@ -157,12 +166,29 @@ async function handleReport(req: VercelRequest, res: VercelResponse, session: Se
   return res.status(200).json({ ok: true });
 }
 
+// One pin at a time, top-level messages only.
+async function handlePin(res: VercelResponse, session: SessionPayload, id: number, pin: boolean) {
+  if (!session.roles.includes('admin')) return res.status(403).json({ error: 'forbidden' });
+  if (pin) {
+    const message = await readMessage(session.userId, id);
+    if (!message || message.deletedBy || message.threadRootId !== null) {
+      return res.status(400).json({ error: 'cannot_pin', message: 'Pesan ini tidak bisa di-pin.' });
+    }
+    await setPinned(id);
+  } else if ((await readPinned(session.userId))?.id === id) {
+    await setPinned(null);
+  }
+  await publishCommunityChange();
+  return res.status(200).json({ pinned: await readPinned(session.userId) });
+}
+
 export async function handleMessages(req: VercelRequest, res: VercelResponse, path: string[]) {
   const [rawId, sub, ...extra] = path;
   const method = req.method ?? 'GET';
   const allowed = rawId === undefined ? ['GET', 'POST']
     : sub === 'thread' ? ['GET']
     : sub === 'preview' || sub === 'report' ? ['POST']
+    : sub === 'pin' ? ['POST', 'DELETE']
     : sub === undefined ? ['DELETE']
     : null;
   if (!allowed || extra.length > 0) return res.status(404).json({ error: 'not_found' });
@@ -184,5 +210,6 @@ export async function handleMessages(req: VercelRequest, res: VercelResponse, pa
   }
   if (sub === 'preview') return handlePreview(res, session, id);
   if (sub === 'report') return handleReport(req, res, session, id);
+  if (sub === 'pin') return handlePin(res, session, id, method === 'POST');
   return handleDelete(res, session, id);
 }

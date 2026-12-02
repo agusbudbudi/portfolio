@@ -4,7 +4,7 @@ import { checkRateLimit } from '../_lib/rateLimit.js';
 import { handleMessages } from './community-messages.js';
 import { handlePurge, handleReports } from './community-moderation.js';
 import { softDeleteAllFrom } from '../_lib/communityMessageStore.js';
-import { countOpenReports } from '../_lib/communityReportStore.js';
+import { closeReportsAbout, countOpenReports } from '../_lib/communityReportStore.js';
 import { publishCommunityChange } from '../_lib/communityRealtime.js';
 import { notifyAdmin } from '../_lib/telegram.js';
 import {
@@ -24,7 +24,7 @@ import {
   writeVisibility,
 } from '../_lib/communityStore.js';
 import {
-  COMMUNITY_NAME, MUTE_HOURS, canRequestAt, canRequestJoin, isMemberAction, isMuted, validateJoinAnswer,
+  COMMUNITY_NAME, MUTE_HOURS, REJECT_REASON_MAX, canRequestAt, canRequestJoin, isMemberAction, isMuted, validateJoinAnswer,
 } from '../../src/lib/community.js';
 import type { CommunityInfo } from '../../src/types/community.js';
 
@@ -37,7 +37,7 @@ import type { CommunityInfo } from '../../src/types/community.js';
 //   POST   /api/community/read     { lastReadId? } mark as seen/read (member)
 //   *      /api/community/messages see community-messages.ts
 //   GET    /api/community/members  (admin)
-//   PATCH  /api/community/members  { userId, action, hours?, deleteMessages? } (admin)
+//   PATCH  /api/community/members  { userId, action, hours?, deleteMessages?, reason? } (admin)
 //   *      /api/community/reports, /cron/purge  see community-moderation.ts
 
 const JOIN_RATE_LIMIT = { maxAttempts: 3, windowMs: 24 * 60 * 60 * 1000 };
@@ -65,6 +65,7 @@ async function buildInfo(session: SessionPayload): Promise<CommunityInfo> {
     pendingCount: isAdmin ? await countByStatus('pending') : null,
     reportCount: isAdmin ? await countOpenReports() : null,
     mutedUntil: status === 'approved' && isMuted(member?.mutedUntil) ? member!.mutedUntil : null,
+    rejectionReason: status === 'rejected' ? member?.decisionReason ?? null : null,
     visibility: isAdmin ? visibility : null,
   };
 }
@@ -170,7 +171,7 @@ async function handleMembers(req: VercelRequest, res: VercelResponse) {
   if (!session) return;
 
   if (req.method === 'PATCH') {
-    const { userId, action, hours, deleteMessages } = bodyOf(req);
+    const { userId, action, hours, deleteMessages, reason } = bodyOf(req);
     if (typeof userId !== 'string') return res.status(400).json({ error: 'invalid_action' });
     // Mute and unmute leave the membership status alone.
     if (action === 'mute') {
@@ -180,9 +181,14 @@ async function handleMembers(req: VercelRequest, res: VercelResponse) {
       if (!(await setMute(userId, null))) return stale(res);
     } else {
       if (!isMemberAction(action)) return res.status(400).json({ error: 'invalid_action' });
-      if (!(await applyMemberAction(userId, action, session.userId))) return stale(res);
+      const note = action === 'reject' && typeof reason === 'string' ? reason.trim() : '';
+      if (note.length > REJECT_REASON_MAX) {
+        return res.status(400).json({ error: 'invalid_reason', message: `Alasan maksimal ${REJECT_REASON_MAX} karakter.` });
+      }
+      if (!(await applyMemberAction(userId, action, session.userId, note || null))) return stale(res);
       if (action === 'ban' && deleteMessages === true) {
         await softDeleteAllFrom(userId, session.userId);
+        await closeReportsAbout(userId, session.userId);
         await publishCommunityChange();
       }
     }

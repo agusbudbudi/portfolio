@@ -306,6 +306,8 @@ async function runMigrate(): Promise<void> {
   await ensureColumn(db, 'communities', 'last_rev', 'INTEGER NOT NULL DEFAULT 0');
   await ensureColumn(db, 'community_members', 'last_read_message_id', 'INTEGER');
   await ensureColumn(db, 'community_members', 'muted_until', 'TEXT');
+  await ensureColumn(db, 'community_members', 'decision_reason', 'TEXT');
+  await ensureColumn(db, 'communities', 'pinned_message_id', 'INTEGER');
   await db.execute({
     sql: `INSERT OR IGNORE INTO communities (id, name, created_at) VALUES ('main', 'Mentor.QA Community', ?)`,
     args: [new Date().toISOString()],

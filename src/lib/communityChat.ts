@@ -15,6 +15,16 @@ export function mergeMessages(map: MessageMap, incoming: CommunityMessage[]): Me
   return next ?? map;
 }
 
+/**
+ * True when a message follows one from the same author within the same clock
+ * minute, so it can drop the avatar and name. `previous` is the message shown
+ * directly above it, with no separator in between.
+ */
+export function isContinuation(previous: CommunityMessage | undefined, message: CommunityMessage): boolean {
+  if (!previous || previous.author.id !== message.author.id) return false;
+  return Math.floor(Date.parse(previous.createdAt) / 60_000) === Math.floor(Date.parse(message.createdAt) / 60_000);
+}
+
 /** Top-level messages from `floorId` up (older ones stay hidden until paged in). */
 export function timelineOf(map: MessageMap, floorId: number): CommunityMessage[] {
   return [...map.values()].filter((m) => m.threadRootId === null && m.id >= floorId).sort((a, b) => a.id - b.id);
@@ -37,9 +47,24 @@ export interface TextPart {
   href?: string;
 }
 
+export const draftKey = (userId: string, threadRootId: number | null) => `community-draft:${userId}:${threadRootId ?? 'main'}`;
+
 /** The link a preview is made for. */
 export function firstLink(body: string): string | null {
   return linkParts(body).find((part) => part.href)?.href ?? null;
+}
+
+// Punctuation right after a URL belongs to the sentence. A closing bracket does
+// too, unless it pairs with one inside the URL (e.g. a Wikipedia title).
+function trimUrl(raw: string): string {
+  const count = (text: string, char: string) => text.split(char).length - 1;
+  let url = raw;
+  for (;;) {
+    const last = url.slice(-1);
+    const open = last === ')' ? '(' : last === ']' ? '[' : null;
+    if ('.,!?;:'.includes(last) || (open && count(url, last) > count(url, open))) url = url.slice(0, -1);
+    else return url;
+  }
 }
 
 /** Splits plain text into text and http(s) link parts. Nothing is ever treated as HTML. */
@@ -47,8 +72,7 @@ export function linkParts(body: string): TextPart[] {
   const parts: TextPart[] = [];
   let last = 0;
   for (const match of body.matchAll(/https?:\/\/[^\s<>"']+/g)) {
-    // Sentence punctuation right after a URL belongs to the sentence.
-    const url = match[0].replace(/[.,!?;:)\]]+$/, '');
+    const url = trimUrl(match[0]);
     if (match.index > last) parts.push({ text: body.slice(last, match.index) });
     parts.push({ text: url, href: url });
     last = match.index + url.length;

@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, UnauthorizedError } from '../../../lib/adminApi';
 import {
   apiDeleteCommunityMessage, apiGetCommunityChanges, apiGetCommunityThread, apiGetCommunityTimeline,
-  apiPreviewCommunityMessage, apiReportCommunityMessage, apiSendCommunityMessage,
+  apiPinCommunityMessage, apiPreviewCommunityMessage, apiReportCommunityMessage, apiSendCommunityMessage,
 } from '../../../lib/communityApi';
-import { firstLink, mergeMessages, type MessageMap } from '../../../lib/communityChat';
+import { draftKey, firstLink, mergeMessages, type MessageMap } from '../../../lib/communityChat';
 import { subscribeCommunity } from '../../../lib/communityTransport';
 import { track } from '../../../lib/analytics';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
@@ -36,6 +36,15 @@ const fromPage = (page: CommunityTimeline): ChatState => ({
   hasMore: page.hasMore,
 });
 
+function restoreDraft(key: string, body: string) {
+  try {
+    const current = localStorage.getItem(key);
+    localStorage.setItem(key, current ? `${body}\n${current}` : body);
+  } catch {
+    // Storage blocked: nothing to restore into.
+  }
+}
+
 export function useCommunityChat() {
   const token = useAdminAuthStore((s) => s.token);
   const logout = useAdminAuthStore((s) => s.logout);
@@ -46,6 +55,14 @@ export function useCommunityChat() {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [mutedUntil, setMutedUntil] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<CommunityMessage | null>(null);
+  // Decided once, when the room opens: undefined = not loaded yet, null = nothing unread.
+  const [firstUnreadId, setFirstUnreadId] = useState<number | null | undefined>(undefined);
+  const [latestId, setLatestId] = useState(0);
+  // Bumped on each full (re)load, so an open thread refetches itself.
+  const [generation, setGeneration] = useState(0);
+  // A poll that started before a local pin change must not undo it.
+  const pinVersion = useRef(0);
   const rev = useRef(0);
 
   // 401: the 24h session ended (drafts are kept in localStorage). 403: the
@@ -64,10 +81,15 @@ export function useCommunityChat() {
   const loadLatest = useCallback(async () => {
     if (!token) return;
     try {
+      const version = pinVersion.current;
       const page = await apiGetCommunityTimeline(token);
       rev.current = page.rev;
       setMutedUntil(page.mutedUntil ?? null);
+      if (version === pinVersion.current) setPinned(page.pinned ?? null);
+      setFirstUnreadId((current) => (current === undefined ? page.firstUnreadId ?? null : current));
+      setLatestId(page.latestId ?? 0);
       setState(fromPage(page));
+      setGeneration((g) => g + 1);
     } catch (err) {
       setState((s) => (s.status === 'ready' ? s : { ...s, status: 'error' }));
       handleError(err);
@@ -77,6 +99,7 @@ export function useCommunityChat() {
   const pull = useCallback(async () => {
     if (!token) return false;
     try {
+      const version = pinVersion.current;
       const changes = await apiGetCommunityChanges(token, rev.current);
       setNow(Date.now());
       if (changes.reset) {
@@ -85,6 +108,7 @@ export function useCommunityChat() {
       }
       rev.current = changes.rev;
       setMutedUntil(changes.mutedUntil ?? null);
+      if (version === pinVersion.current) setPinned(changes.pinned ?? null);
       merge(changes.messages);
       return changes.messages.length > 0;
     } catch (err) {
@@ -119,19 +143,21 @@ export function useCommunityChat() {
   };
 
   const loadThread = useCallback(async (rootId: number) => {
-    if (!token) return;
+    if (!token) return false;
     try {
       const { root, replies } = await apiGetCommunityThread(token, rootId);
       merge([root, ...replies]);
+      return true;
     } catch (err) {
       handleError(err);
-      showSnackbar('Gagal memuat thread.', 'error');
+      return false;
     }
-  }, [token, merge, handleError, showSnackbar]);
+  }, [token, merge, handleError]);
 
   // The same clientId is reused on retry, so the server never stores it twice.
   const deliver = useCallback(async (item: OutboxItem) => {
     if (!token) return;
+    const userId = useAdminAuthStore.getState().user?.id ?? '';
     setOutbox((items) => items.map((i) => (i.clientId === item.clientId ? { ...i, failed: false } : i)));
     try {
       const { message } = await apiSendCommunityMessage(token, item.body, item.clientId, item.threadRootId);
@@ -142,6 +168,9 @@ export function useCommunityChat() {
         apiPreviewCommunityMessage(token, message.id).then((r) => merge([r.message]), () => {});
       }
     } catch (err) {
+      // Logging out unmounts the room and the outbox with it, so hand the text
+      // back to the composer's saved draft first.
+      if (err instanceof UnauthorizedError) restoreDraft(draftKey(userId, item.threadRootId), item.body);
       setOutbox((items) => items.map((i) => (i.clientId === item.clientId ? { ...i, failed: true } : i)));
       // 429 = too fast, 403 = muted or removed: say why.
       if (err instanceof ApiError && (err.status === 429 || err.status === 403)) showSnackbar(err.message, 'warning');
@@ -162,6 +191,8 @@ export function useCommunityChat() {
     try {
       const { message } = await apiDeleteCommunityMessage(token, id);
       merge([message]);
+      pinVersion.current += 1;
+      setPinned((current) => (current?.id === id ? null : current));
     } catch (err) {
       handleError(err);
       showSnackbar(err instanceof Error ? err.message : 'Gagal menghapus pesan.', 'error');
@@ -179,5 +210,17 @@ export function useCommunityChat() {
     }
   };
 
-  return { ...state, outbox, now, mutedUntil, report, loadingOlder, loadLatest, loadOlder, loadThread, send, retry: deliver, discard, remove };
+  const setPin = async (id: number, pin: boolean) => {
+    if (!token) return;
+    try {
+      const result = await apiPinCommunityMessage(token, id, pin);
+      pinVersion.current += 1;
+      setPinned(result.pinned);
+    } catch (err) {
+      handleError(err);
+      showSnackbar(err instanceof Error ? err.message : 'Gagal mengubah pin.', 'error');
+    }
+  };
+
+  return { ...state, outbox, now, mutedUntil, pinned, firstUnreadId, latestId, generation, setPin, report, loadingOlder, loadLatest, loadOlder, loadThread, send, retry: deliver, discard, remove };
 }

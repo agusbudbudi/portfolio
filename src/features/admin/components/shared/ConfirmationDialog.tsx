@@ -121,6 +121,7 @@ const Panel: React.FC<{ options: ConfirmOptions; onClose: () => void }> = ({ opt
                   onChange={(e) => setReason(e.target.value)}
                   placeholder={options.reasonPlaceholder ?? 'Tuliskan alasannya di sini…'}
                   rows={3}
+                  maxLength={options.mode === 'reason' ? options.reasonMaxLength : undefined}
                   disabled={loading}
                   autoFocus
                   className="w-full resize-none rounded-lg border border-ld-frost px-3.5 py-2.5 text-sm text-ld-onyx placeholder:text-ld-fog bg-white focus:outline-none focus:border-ld-violet focus:ring-2 focus:ring-ld-lilac disabled:opacity-60"
