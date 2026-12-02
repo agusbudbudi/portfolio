@@ -11,14 +11,15 @@ import {
   readTimeline,
   saveLinkPreview,
   setPinned,
+  setReaction,
   softDeleteMessage,
 } from '../_lib/communityMessageStore.js';
 import { publishCommunityChange } from '../_lib/communityRealtime.js';
-import { createReport } from '../_lib/communityReportStore.js';
+import { closeReports, createReport } from '../_lib/communityReportStore.js';
 import { notifyAdmin } from '../_lib/telegram.js';
 import { fetchPageMetadata } from '../_lib/linkMetadata.js';
 import { firstLink } from '../../src/lib/communityChat.js';
-import { COMMUNITY_NAME, MESSAGE_MAX, REPORT_REASON_MAX, canUnsend, isMuted } from '../../src/lib/community.js';
+import { COMMUNITY_NAME, MESSAGE_MAX, REACTIONS, REPORT_REASON_MAX, canUnsend, isMuted } from '../../src/lib/community.js';
 import { resolveVisibleSession } from './community.js';
 
 // Routes (members and admins only):
@@ -29,9 +30,11 @@ import { resolveVisibleSession } from './community.js';
 //   POST   /api/community/messages/:id/preview  fetch the first link's preview (own)
 //   POST   /api/community/messages/:id/report   { reason }
 //   POST   /api/community/messages/:id/pin      (admin; DELETE unpins)
+//   POST   /api/community/messages/:id/reaction { emoji, on }
 
 const SEND_RATE_LIMIT = { maxAttempts: 20, windowMs: 60 * 1000 };
 const PREVIEW_RATE_LIMIT = { maxAttempts: 30, windowMs: 60 * 60 * 1000 };
+const REACTION_RATE_LIMIT = { maxAttempts: 60, windowMs: 60 * 1000 };
 const REPORT_RATE_LIMIT = { maxAttempts: 10, windowMs: 60 * 60 * 1000 };
 const ADMIN_URL = 'https://www.mentorqa.com/dashboard/community-admin';
 
@@ -115,6 +118,9 @@ async function handleDelete(res: VercelResponse, session: SessionPayload, id: nu
     return res.status(403).json({ error: 'unsend_expired', message: 'Pesan hanya bisa di-unsend dalam 24 jam.' });
   }
   await softDeleteMessage(id, session.userId);
+  // Moderating from the chat handles the report too. An author's own unsend
+  // leaves it open, so the text is kept for the admin to look at.
+  if (!message.mine) await closeReports({ messageId: id }, 'resolved', session.userId);
   await publishCommunityChange();
   return res.status(200).json({ message: await readMessage(session.userId, id) });
 }
@@ -182,12 +188,29 @@ async function handlePin(res: VercelResponse, session: SessionPayload, id: numbe
   return res.status(200).json({ pinned: await readPinned(session.userId) });
 }
 
+// Reacting counts as posting, so a muted member can't.
+async function handleReaction(req: VercelRequest, res: VercelResponse, session: MemberSession, id: number) {
+  if (session.mutedUntil) return res.status(403).json({ error: 'muted', message: 'Kamu sedang di-mute.' });
+  const input = typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {};
+  const { emoji, on } = input;
+  if (typeof emoji !== 'string' || !REACTIONS.some((r) => r === emoji) || typeof on !== 'boolean') {
+    return res.status(400).json({ error: 'invalid_reaction' });
+  }
+  const message = await readMessage(session.userId, id);
+  if (!message || message.deletedBy) return res.status(404).json({ error: 'not_found', message: 'Pesan sudah tidak ada.' });
+  const allowed = await checkRateLimit(`community-reaction:${session.userId}`, REACTION_RATE_LIMIT.maxAttempts, REACTION_RATE_LIMIT.windowMs);
+  if (!allowed) return res.status(429).json({ error: 'rate_limited', message: 'Terlalu cepat. Coba lagi sebentar lagi.' });
+  await setReaction(id, session.userId, emoji, on);
+  await publishCommunityChange();
+  return res.status(200).json({ message: await readMessage(session.userId, id) });
+}
+
 export async function handleMessages(req: VercelRequest, res: VercelResponse, path: string[]) {
   const [rawId, sub, ...extra] = path;
   const method = req.method ?? 'GET';
   const allowed = rawId === undefined ? ['GET', 'POST']
     : sub === 'thread' ? ['GET']
-    : sub === 'preview' || sub === 'report' ? ['POST']
+    : sub === 'preview' || sub === 'report' || sub === 'reaction' ? ['POST']
     : sub === 'pin' ? ['POST', 'DELETE']
     : sub === undefined ? ['DELETE']
     : null;
@@ -210,6 +233,7 @@ export async function handleMessages(req: VercelRequest, res: VercelResponse, pa
   }
   if (sub === 'preview') return handlePreview(res, session, id);
   if (sub === 'report') return handleReport(req, res, session, id);
+  if (sub === 'reaction') return handleReaction(req, res, session, id);
   if (sub === 'pin') return handlePin(res, session, id, method === 'POST');
   return handleDelete(res, session, id);
 }

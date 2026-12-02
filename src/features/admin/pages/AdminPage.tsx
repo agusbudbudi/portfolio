@@ -7,6 +7,7 @@ import MemberDashboard from '../components/shared/MemberDashboard';
 import { Snackbar } from '../components/shared/Snackbar';
 import { ConfirmationDialog } from '../components/shared/ConfirmationDialog';
 import Seo from '../../../components/common/Seo';
+import { useUnreadTitle } from '../../community/hooks/useUnreadTitle';
 
 // Sections that only exist in the user (member) view. Links from the public
 // pages (course/simulator headers, onboarding) point here, so an admin who
@@ -18,6 +19,7 @@ const AdminPage: React.FC = () => {
   const view = useDashboardViewStore(selectDashboardView);
   const forceUserView = useDashboardViewStore((s) => s.forceUserView);
   const location = useLocation();
+  const unreadPrefix = useUnreadTitle();
 
   const isAdmin = !!user?.roles.includes('admin');
   const section = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
@@ -44,7 +46,7 @@ const AdminPage: React.FC = () => {
     <div className="min-h-screen bg-ld-cloud font-ld-sans">
       <Seo
         path="/dashboard"
-        title={showAdmin ? 'Admin Dashboard | Mentor.QA' : 'Dashboard | Mentor.QA'}
+        title={`${unreadPrefix}${showAdmin ? 'Admin Dashboard | Mentor.QA' : 'Dashboard | Mentor.QA'}`}
         description={showAdmin ? 'Dashboard admin mentoring QA.' : 'Dashboard Mentor.QA: QA Simulator, portfolio, dan mentoring.'}
         noindex
       />

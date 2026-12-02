@@ -84,13 +84,25 @@ export async function saveJoinRequest(userId: string, answer: string, previous: 
   return result.rowsAffected > 0;
 }
 
+/**
+ * Withdraws a pending request. Someone who was a member before goes back to
+ * 'left' instead of losing the row, which holds their mute.
+ */
 export async function cancelRequest(userId: string): Promise<boolean> {
   await migrate();
-  const result = await getClient().execute({
+  const db = getClient();
+  const kept = await db.execute({
+    sql: `UPDATE community_members SET status = 'left', decided_at = ?
+          WHERE community_id = ? AND user_id = ? AND status = 'pending'
+            AND (last_read_message_id IS NOT NULL OR muted_until IS NOT NULL)`,
+    args: [new Date().toISOString(), COMMUNITY_ID, userId],
+  });
+  if (kept.rowsAffected > 0) return true;
+  const removed = await db.execute({
     sql: `DELETE FROM community_members WHERE community_id = ? AND user_id = ? AND status = 'pending'`,
     args: [COMMUNITY_ID, userId],
   });
-  return result.rowsAffected > 0;
+  return removed.rowsAffected > 0;
 }
 
 export async function leaveCommunity(userId: string): Promise<boolean> {

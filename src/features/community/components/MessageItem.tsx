@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Copy, Flag, MessageSquareReply, Pin, PinOff, Trash2 } from 'lucide-react';
+import { Copy, Flag, MessageSquareReply, Pin, PinOff, SmilePlus, Trash2 } from 'lucide-react';
 import { linkParts } from '../../../lib/communityChat';
 import { canUnsend } from '../../../lib/community';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
@@ -7,6 +7,7 @@ import type { CommunityMessage } from '../../../types/community';
 import CommunityAvatar from './CommunityAvatar';
 import LinkPreviewCard from './LinkPreviewCard';
 import MessageActionsSheet, { type MessageAction } from './MessageActionsSheet';
+import { ReactionBar, ReactionPicker } from './Reactions';
 
 const LONG_PRESS_MS = 500;
 const MOVE_TOLERANCE_PX = 10;
@@ -35,6 +36,8 @@ interface Props {
   onDelete: (message: CommunityMessage) => void;
   onReport: (message: CommunityMessage) => void;
   isPinned?: boolean;
+  /** Absent while muted: counts stay visible but can't be changed. */
+  onReact?: (id: number, emoji: string, on: boolean) => void;
   /** Same author, same minute as the row above: body only. */
   continuation?: boolean;
   /** Admin, timeline only. */
@@ -43,13 +46,18 @@ interface Props {
 
 const TRAY_BUTTON = 'inline-flex items-center gap-1.5 min-h-8 px-2.5 rounded-md border-none bg-transparent text-xs font-medium text-ld-graphite cursor-pointer hover:bg-ld-lilac hover:text-ld-violet';
 
-const MessageItem: React.FC<Props> = ({ message, now, viewerIsAdmin, highlighted, onOpenThread, onDelete, onReport, isPinned, onTogglePin, continuation }) => {
+const MessageItem: React.FC<Props> = ({ message, now, viewerIsAdmin, highlighted, onOpenThread, onDelete, onReport, isPinned, onTogglePin, continuation, onReact }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
   const [sheetOpen, setSheetOpen] = useState(false);
   const press = useRef<{ timer: number; x: number; y: number } | null>(null);
   // Hides the tray once the thread is opened, even though the pointer is still
   // on the row. Hovering the row again brings it back.
   const [trayDismissed, setTrayDismissed] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pick = onReact && ((emoji: string, on: boolean) => {
+    setPickerOpen(false);
+    onReact(message.id, emoji, on);
+  });
   const openThread = () => {
     setTrayDismissed(true);
     onOpenThread?.(message.id);
@@ -101,7 +109,7 @@ const MessageItem: React.FC<Props> = ({ message, now, viewerIsAdmin, highlighted
       onPointerDown={startPress}
       onPointerMove={movePress}
       onPointerUp={cancelPress}
-      onPointerLeave={() => { cancelPress(); setTrayDismissed(false); }}
+      onPointerLeave={() => { cancelPress(); setTrayDismissed(false); setPickerOpen(false); }}
       onPointerCancel={cancelPress}
       onContextMenu={(e) => { if (window.matchMedia('(hover: none)').matches) e.preventDefault(); }}
       className={`group relative shrink-0 flex gap-2.5 px-5 ${compact ? 'py-0.5' : 'pt-3 pb-0.5'} [@media(hover:none)]:select-none [-webkit-touch-callout:none] hover:bg-ld-cloud/70 focus-visible:outline-2 focus-visible:outline-ld-violet focus-visible:-outline-offset-2 ${highlighted ? 'bg-ld-cream/70' : ''}`}
@@ -124,6 +132,7 @@ const MessageItem: React.FC<Props> = ({ message, now, viewerIsAdmin, highlighted
           <>
             <MessageBody body={message.body} />
             {message.linkPreview && <LinkPreviewCard preview={message.linkPreview} />}
+            <ReactionBar reactions={message.reactions} onPick={pick} />
           </>
         )}
         {onOpenThread && message.replyCount > 0 && (
@@ -136,6 +145,20 @@ const MessageItem: React.FC<Props> = ({ message, now, viewerIsAdmin, highlighted
 
       {!deleted && (
         <div role="toolbar" aria-label="Aksi pesan" className={`${trayDismissed ? '!invisible' : ''} whitespace-nowrap absolute -top-3 right-3 z-10 hidden [@media(hover:hover)]:flex gap-0.5 p-0.5 rounded-lg border border-ld-frost bg-white opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-visible:opacity-100 group-focus-visible:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:pointer-events-auto`}>
+          {pick && (
+            <button type="button" onClick={() => setPickerOpen((open) => !open)} aria-expanded={pickerOpen} aria-label="Tambah reaksi" title="Tambah reaksi" className={TRAY_BUTTON}>
+              <SmilePlus size={14} aria-hidden="true" />
+            </button>
+          )}
+          {pickerOpen && pick && (
+            // Directly under its button, with padding rather than margin: any gap
+            // on the way would count as leaving the row.
+            <div className="absolute top-full left-0 pt-1">
+              <div className="p-1 rounded-lg border border-ld-frost bg-white">
+                <ReactionPicker reactions={message.reactions} onPick={pick} />
+              </div>
+            </div>
+          )}
           {onOpenThread && (
             <button type="button" onClick={openThread} className={TRAY_BUTTON}><MessageSquareReply size={14} aria-hidden="true" />Balas di thread</button>
           )}
@@ -155,7 +178,14 @@ const MessageItem: React.FC<Props> = ({ message, now, viewerIsAdmin, highlighted
       )}
 
     </article>
-      {sheetOpen && <MessageActionsSheet preview={`${message.author.name} · ${message.body}`} actions={actions} onClose={() => setSheetOpen(false)} />}
+      {sheetOpen && (
+        <MessageActionsSheet
+          preview={`${message.author.name} · ${message.body}`}
+          actions={actions}
+          onClose={() => setSheetOpen(false)}
+          top={pick && ((closeThen) => <ReactionPicker large reactions={message.reactions} onPick={(emoji, on) => closeThen(() => pick(emoji, on))} />)}
+        />
+      )}
     </>
   );
 };

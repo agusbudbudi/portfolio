@@ -24,7 +24,7 @@ interface CommunityState {
 
 export const useCommunityStore = create<CommunityState>((set, get) => {
   async function run(call: (token: string) => Promise<CommunityInfo>): Promise<Result> {
-    const { token, user, logout } = useAdminAuthStore.getState();
+    const { token, user, expire } = useAdminAuthStore.getState();
     if (!token || !user) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };
     if (get().ownerId !== user.id) set({ info: null, ownerId: user.id, loadError: null });
     try {
@@ -33,7 +33,7 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
       return { ok: true };
     } catch (err) {
       if (err instanceof UnauthorizedError) {
-        logout();
+        expire(token);
         return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };
       }
       // The row changed elsewhere (approved, banned...): show the current state.

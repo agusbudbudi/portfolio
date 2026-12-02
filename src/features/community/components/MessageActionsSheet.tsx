@@ -12,7 +12,15 @@ export interface MessageAction {
 const ITEM = 'min-h-[52px] px-5 text-left text-[15px] bg-white border-0 border-b border-solid border-ld-frost cursor-pointer active:bg-ld-cloud';
 
 /** Long-press actions on touch screens. */
-const MessageActionsSheet: React.FC<{ preview: string; actions: MessageAction[]; onClose: () => void }> = ({ preview, actions, onClose }) => {
+interface Props {
+  preview: string;
+  actions: MessageAction[];
+  onClose: () => void;
+  /** Shown above the actions; receives a close-then-run helper. */
+  top?: (closeThen: (run: () => void) => void) => React.ReactNode;
+}
+
+const MessageActionsSheet: React.FC<Props> = ({ preview, actions, onClose, top }) => {
   const { close, closeWith, overlay, panel } = useSheetMotion(onClose);
   const trapRef = useFocusTrap<HTMLDivElement>();
   // The sheet opens while the finger is still down; lifting it then fires a
@@ -38,6 +46,11 @@ const MessageActionsSheet: React.FC<{ preview: string; actions: MessageAction[];
     >
       <motion.div {...panel} ref={trapRef} role="dialog" aria-modal="true" aria-label="Aksi pesan" className="w-full sm:max-w-sm flex flex-col bg-white rounded-t-2xl pt-1 pb-[max(16px,env(safe-area-inset-bottom))]">
         <p className="m-0 px-5 py-3 text-[13px] text-ld-slate truncate border-0 border-b border-solid border-ld-frost">{preview}</p>
+        {top && (
+          <div className="px-4 py-2 border-0 border-b border-solid border-ld-frost">
+            {top((run) => closeWith(() => { onClose(); run(); }))}
+          </div>
+        )}
         {actions.map((action) => (
           <button key={action.label} type="button" onClick={() => closeWith(() => { onClose(); action.run(); })} className={`${ITEM} ${action.danger ? 'text-red-600' : 'text-ld-onyx'}`}>
             {action.label}

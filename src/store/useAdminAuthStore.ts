@@ -34,6 +34,9 @@ interface AdminAuthState {
   loggingIn: boolean;
   login: (credential: string) => Promise<void>;
   logout: () => void;
+  /** For a 401 from background work: signs out only if `failedToken` is still
+   *  the stored one, otherwise adopts the newer session from another tab. */
+  expire: (failedToken: string) => void;
   /** Keeps the stored session in sync after onboarding is completed/skipped,
    *  so OnboardingGate stops redirecting without a re-login. */
   setOnboardingStatus: (status: OnboardingStatus) => void;
@@ -58,6 +61,15 @@ export const useAdminAuthStore = create<AdminAuthState>((set, get) => {
       } finally {
         set({ loggingIn: false });
       }
+    },
+
+    expire: (failedToken) => {
+      const current = readStoredSession();
+      if (current && current.token !== failedToken) {
+        set({ token: current.token, expiresAt: current.expiresAt, user: current.user });
+        return;
+      }
+      get().logout();
     },
 
     logout: () => {

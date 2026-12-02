@@ -45,7 +45,7 @@ function actionsFor(status: MembershipStatus): CommunityMemberAction[] {
 
 const CommunityAdminTab: React.FC = () => {
   const token = useAdminAuthStore((s) => s.token);
-  const logout = useAdminAuthStore((s) => s.logout);
+  const expire = useAdminAuthStore((s) => s.expire);
   const showSnackbar = useSnackbarStore((s) => s.show);
   const { info, load: loadInfo, setVisibility } = useCommunityStore();
   const [tab, setTab] = useState<'requests' | 'members' | 'reports'>('requests');
@@ -56,9 +56,9 @@ const CommunityAdminTab: React.FC = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const fail = useCallback((err: unknown) => {
-    if (err instanceof UnauthorizedError) return logout();
+    if (err instanceof UnauthorizedError) return expire(token ?? '');
     setError(err instanceof Error ? err.message : 'Gagal memuat data.');
-  }, [logout]);
+  }, [expire, token]);
 
   const load = useCallback(() => {
     if (!token) return;
@@ -79,7 +79,7 @@ const CommunityAdminTab: React.FC = () => {
       loadInfo();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) load();
-      if (err instanceof UnauthorizedError) logout();
+      if (err instanceof UnauthorizedError) expire(token);
       else showSnackbar(err instanceof Error ? err.message : 'Gagal menyimpan.', 'error');
     } finally {
       setBusyId(null);
@@ -178,7 +178,7 @@ const CommunityAdminTab: React.FC = () => {
         <Link to="/dashboard/community" className={`${ADMIN_BTN_SECONDARY} inline-flex items-center gap-2 no-underline`}>
           <MessagesSquare size={15} aria-hidden="true" />
           Buka chat
-          {unread > 0 && <span className="px-1.5 py-0.5 rounded-md bg-ld-violet text-white text-[11px] font-semibold leading-none">{unread > 99 ? '99+' : unread}<span className="sr-only"> pesan belum dibaca</span></span>}
+          {unread > 0 && <span className="px-1.5 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-semibold leading-none">{unread > 99 ? '99+' : unread}<span className="sr-only"> pesan belum dibaca</span></span>}
         </Link>
         <label className="flex items-center gap-2 py-2 text-[13px] text-ld-graphite">
           Menu terlihat oleh

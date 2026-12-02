@@ -57,7 +57,7 @@ const MessageComposer: React.FC<Props> = ({ draftKey, label, onSend, autoFocus =
   };
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="shrink-0 flex flex-wrap items-end gap-x-2 gap-y-1 px-5 pt-3 pb-2 border-0 border-t border-solid border-ld-frost/60">
+    <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="shrink-0 flex flex-wrap items-end gap-x-2 gap-y-1 px-5 pb-2">
       <textarea
         ref={input}
         aria-label={label}

@@ -64,6 +64,15 @@ export interface CommunityLinkPreview {
   source: string;
 }
 
+export interface CommunityReaction {
+  emoji: string;
+  count: number;
+  /** The viewer reacted with this one. */
+  mine: boolean;
+  /** Display names, for the tooltip. */
+  names: string[];
+}
+
 export interface CommunityMessage {
   id: number;
   /** Set only on the viewer's own messages, to match optimistic sends. */
@@ -73,6 +82,7 @@ export interface CommunityMessage {
   body: string;
   deletedBy: 'self' | 'admin' | null;
   linkPreview: CommunityLinkPreview | null;
+  reactions: CommunityReaction[];
   createdAt: string;
   replyCount: number;
   lastReplyAt: string | null;

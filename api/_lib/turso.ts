@@ -263,6 +263,13 @@ async function runMigrate(): Promise<void> {
         last_read_message_id INTEGER NOT NULL,
         PRIMARY KEY (community_id, user_id)
       )`,
+      `CREATE TABLE IF NOT EXISTS community_reactions (
+        message_id INTEGER NOT NULL,
+        user_id TEXT NOT NULL,
+        emoji TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (message_id, user_id, emoji)
+      )`,
       `CREATE TABLE IF NOT EXISTS community_reports (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         community_id TEXT NOT NULL,

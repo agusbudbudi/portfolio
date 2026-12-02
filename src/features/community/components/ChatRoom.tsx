@@ -64,7 +64,7 @@ const ChatRoom: React.FC<{ viewerIsAdmin: boolean; joinedAt: string | null }> = 
   const lastMarked = useRef(0);
   const welcome = useWelcome(userId, joinedAt, viewerIsAdmin);
   const [introNonce, setIntroNonce] = useState(0);
-  const [threadFailed, setThreadFailed] = useState(false);
+  const [threadState, setThreadState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [threadAttempt, setThreadAttempt] = useState(0);
   const { width: threadWidth, setWidth: setThreadWidth } = useThreadWidth();
 
@@ -77,14 +77,24 @@ const ChatRoom: React.FC<{ viewerIsAdmin: boolean; joinedAt: string | null }> = 
   useEffect(() => {
     if (threadId === null) return;
     let current = true;
-    loadThread(threadId).then((ok) => { if (current) setThreadFailed(!ok); });
+    loadThread(threadId).then((ok) => { if (current) setThreadState(ok ? 'ready' : 'failed'); });
     return () => { current = false; };
   }, [threadId, loadThread, chat.generation, threadAttempt]);
 
   const openThread = (id: number | null) => {
-    setThreadFailed(false);
+    if (id !== threadId) setThreadState('loading');
     setThreadId(id);
   };
+  const retryThread = () => {
+    setThreadState('loading');
+    setThreadAttempt((n) => n + 1);
+  };
+  const threadError = (
+    <div className="flex flex-col items-center justify-center gap-3 py-6">
+      <p role="alert" className="m-0 text-sm text-red-600">Gagal memuat thread.</p>
+      <button type="button" onClick={retryThread} className="min-h-11 px-4 rounded-lg border border-ld-frost bg-white text-sm font-medium text-ld-graphite cursor-pointer">Coba lagi</button>
+    </div>
+  );
 
   // What is on screen counts as read; a hidden tab doesn't.
   useEffect(() => {
@@ -133,7 +143,7 @@ const ChatRoom: React.FC<{ viewerIsAdmin: boolean; joinedAt: string | null }> = 
   const unreadAbove = firstUnreadId !== null && chat.hasMore && firstUnreadId < chat.floorId;
 
   const item = (message: CommunityMessage, extra: Partial<React.ComponentProps<typeof MessageItem>> = {}) => (
-    <MessageItem key={message.id} message={message} now={chat.now} viewerIsAdmin={viewerIsAdmin} onDelete={remove} onReport={report} isPinned={chat.pinned?.id === message.id} {...extra} />
+    <MessageItem key={message.id} message={message} now={chat.now} viewerIsAdmin={viewerIsAdmin} onDelete={remove} onReport={report} isPinned={chat.pinned?.id === message.id} onReact={muted ? undefined : chat.react} {...extra} />
   );
   const outboxOf = (rootId: number | null) => chat.outbox.filter((o) => o.threadRootId === rootId);
 
@@ -218,23 +228,17 @@ const ChatRoom: React.FC<{ viewerIsAdmin: boolean; joinedAt: string | null }> = 
             <button type="button" onClick={() => openThread(null)} className={`${ICON_BUTTON} max-lg:hidden`} aria-label="Tutup thread"><X size={16} /></button>
           </div>
           {!root ? (
-            threadFailed ? (
-              <div className="flex-1 flex flex-col items-center justify-center gap-3">
-                <p role="alert" className="m-0 text-sm text-red-600">Gagal memuat thread.</p>
-                <button type="button" onClick={() => { setThreadFailed(false); setThreadAttempt((n) => n + 1); }} className="min-h-11 px-4 rounded-lg border border-ld-frost bg-white text-sm font-medium text-ld-graphite cursor-pointer">Coba lagi</button>
-              </div>
-            ) : (
-              <LoadingState label="Memuat thread…" />
-            )
+            threadState === 'failed' ? <div className="flex-1 flex flex-col justify-center">{threadError}</div> : <LoadingState label="Memuat thread…" />
           ) : (
           <>
           <MessageScroller key={`list-${threadId}`} messages={replies} outboxSize={outboxOf(threadId).length}>
             {item(root)}
             <div className="shrink-0 flex items-center gap-2.5 px-5 py-2 text-xs text-ld-slate">
-              {replies.length ? `${replies.length} balasan` : 'Belum ada balasan'}
+              {replies.length ? `${replies.length} balasan` : threadState === 'ready' ? 'Belum ada balasan' : threadState === 'loading' ? 'Memuat balasan…' : 'Balasan belum dimuat'}
               <span className="flex-1 border-0 border-t border-solid border-ld-frost/60" />
             </div>
             {replies.map((reply, i) => item(reply, { continuation: isContinuation(replies[i - 1], reply) }))}
+            {threadState === 'failed' && threadError}
             <Outbox items={outboxOf(threadId)} onRetry={chat.retry} onDiscard={chat.discard} />
           </MessageScroller>
           {muted

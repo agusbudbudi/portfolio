@@ -43,6 +43,8 @@ export const apiActOnCommunityMember = (
 ) => request<{ members: CommunityMemberRecord[] }>('/members', token, 'PATCH', { userId, action, ...extra });
 export const apiReportCommunityMessage = (token: string, id: number, reason: string) =>
   request<{ ok: true }>(`/messages/${id}/report`, token, 'POST', { reason });
+export const apiReactToCommunityMessage = (token: string, id: number, emoji: string, on: boolean) =>
+  request<{ message: CommunityMessage }>(`/messages/${id}/reaction`, token, 'POST', { emoji, on });
 export const apiPinCommunityMessage = (token: string, id: number, pin: boolean) =>
   request<{ pinned: CommunityMessage | null }>(`/messages/${id}/pin`, token, pin ? 'POST' : 'DELETE');
 export const apiListCommunityReports = (token: string) => request<{ reports: CommunityReport[] }>('/reports', token);

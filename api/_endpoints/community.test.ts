@@ -90,8 +90,10 @@ describe('community membership API', () => {
     expect((await join_('ani')).body).toMatchObject({ status: 'pending' });
   });
 
-  it('lets a pending user cancel', async () => {
-    expect((await call('DELETE', ['join'], 'ani')).body).toMatchObject({ status: null });
+  it('lets a pending user cancel: a former member goes back to left, a newcomer to nothing', async () => {
+    expect((await call('DELETE', ['join'], 'ani')).body).toMatchObject({ status: 'left' });
+    await join_('budi');
+    expect((await call('DELETE', ['join'], 'budi')).body).toMatchObject({ status: null });
   });
 
   it('bans from the queue, and unban reopens requests', async () => {

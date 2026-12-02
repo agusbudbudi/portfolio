@@ -129,6 +129,8 @@ interface NavItem {
   icon: React.FC<IconProps>;
   /** Small pill after the label, e.g. to flag a newly launched feature. */
   badge?: string;
+  /** Red, for a count of things waiting to be read. */
+  alert?: boolean;
 }
 
 // Dashboard for any logged-in non-admin account (mentee, or mentee +
@@ -188,6 +190,8 @@ const MemberDashboard: React.FC = () => {
       ? (community.unreadCount > 99 ? '99+' : String(community.unreadCount))
     : community.status === null ? 'New'
     : undefined;
+  // Counts are the only badges that start with a digit.
+  const communityAlert = /^\d/.test(communityBadge ?? '');
 
   // Mobile drawer: close on Escape and lock page scroll while open.
   useEffect(() => {
@@ -335,7 +339,7 @@ const MemberDashboard: React.FC = () => {
 
   const NAV_ITEMS: NavItem[] = [
     { id: 'home', label: 'Dashboard', icon: DashboardIcon },
-    ...(community?.visible ? [{ id: 'community' as const, label: 'Community', icon: CommunityIcon, badge: communityBadge }] : []),
+    ...(community?.visible ? [{ id: 'community' as const, label: 'Community', icon: CommunityIcon, badge: communityBadge, alert: communityAlert }] : []),
     { id: 'courses', label: 'QA Course', icon: QaCourseIcon, badge: 'New' },
     { id: 'simulator', label: 'QA Simulator', icon: QaSimulatorIcon, badge: 'New' },
     { id: 'portfolios', label: 'Portfolio', icon: QaPortfolioIcon },
@@ -382,7 +386,7 @@ const MemberDashboard: React.FC = () => {
               <Icon size={mobile ? 36 : 28} className={`shrink-0 ${mobile ? 'rounded-[9px]' : 'rounded-[7px]'} transition-shadow ${active ? 'ring-1 ring-ld-violet/50' : ''}`} />
               <span className={`flex-1 min-w-0 truncate ${mobile ? 'text-[15px]' : 'text-sm'} ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
               {item.badge && (
-                <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-ld-violet text-white text-[10px] font-semibold uppercase tracking-wide leading-none">{item.badge}</span>
+                <span className={`shrink-0 px-1.5 py-0.5 rounded-md text-white text-[10px] font-semibold uppercase tracking-wide leading-none ${item.alert ? 'bg-red-600 min-w-5 text-center' : 'bg-ld-violet'}`}>{item.badge}</span>
               )}
             </button>
           );

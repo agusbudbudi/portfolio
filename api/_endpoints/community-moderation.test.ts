@@ -21,6 +21,7 @@ const ids: Record<string, string> = {};
 interface Body {
   message: CommunityMessage;
   messages: CommunityMessage[];
+  rev: number;
   reports: CommunityReport[];
   mutedUntil: string | null;
   reportCount: number;
@@ -33,7 +34,14 @@ interface Body {
   purged: number;
 }
 
-async function call(method: string, path: string[], who?: string, body?: unknown, authorization?: string) {
+async function call(
+  method: string,
+  path: string[],
+  who?: string,
+  body?: unknown,
+  authorization?: string,
+  query: Record<string, string> = {},
+) {
   const out = { status: 0, body: {} as Body };
   const res = {
     setHeader: () => res,
@@ -41,7 +49,7 @@ async function call(method: string, path: string[], who?: string, body?: unknown
     json: (data: Body) => { out.body = data; return res; },
   };
   const headers = { authorization: authorization ?? (who ? `Bearer ${tokens[who]}` : undefined) };
-  await handler({ method, query: { path }, headers, body } as unknown as VercelRequest, res as unknown as VercelResponse);
+  await handler({ method, query: { ...query, path }, headers, body } as unknown as VercelRequest, res as unknown as VercelResponse);
   return out;
 }
 
@@ -212,6 +220,63 @@ describe('unread boundary and rejection reason', () => {
     await getClient().execute({ sql: 'UPDATE community_members SET decided_at = ? WHERE user_id = ?', args: [new Date(0).toISOString(), user.id] });
     const again = await call('POST', ['join'], 'cici', { answer: 'Junior QA, mau diskusi.', acceptGuidelines: true });
     expect(again.body.rejectionReason).toBeNull();
+  });
+});
+
+describe('reactions', () => {
+  const react = (who: string, id: number, emoji = '👍', on = true) =>
+    call('POST', ['messages', String(id), 'reaction'], who, { emoji, on });
+  const find = async (who: string, id: number) =>
+    (await call('GET', ['messages'], who)).body.messages.find((m) => m.id === id)!;
+
+  it('toggles once per member, tells each viewer which are theirs, and syncs through rev', async () => {
+    const message = (await send('ani', 'beri reaksi')).body.message;
+    const since = (await call('GET', ['messages'], 'ani')).body.rev;
+    await react('budi', message.id);
+    await react('budi', message.id);
+    await react('ani', message.id);
+    await react('ani', message.id, '🎉');
+
+    const changed = await call('GET', ['messages'], 'ani', undefined, undefined, { after: String(since) });
+    expect(changed.body.messages.map((m) => m.id)).toContain(message.id);
+    expect((await find('budi', message.id)).reactions).toEqual([
+      { emoji: '👍', count: 2, mine: true, names: ['budi', 'ani'] },
+      { emoji: '🎉', count: 1, mine: false, names: ['ani'] },
+    ]);
+    await react('budi', message.id, '👍', false);
+    expect((await find('budi', message.id)).reactions[0]).toMatchObject({ count: 1, mine: false });
+  });
+
+  it('refuses unknown emoji, muted members and deleted messages', async () => {
+    const message = (await send('ani', 'terbatas')).body.message;
+    expect((await react('budi', message.id, '💩')).status).toBe(400);
+    await member('mute', 'budi', { hours: 1 });
+    expect((await react('budi', message.id)).status).toBe(403);
+    await member('unmute', 'budi');
+    await react('budi', message.id);
+    await call('DELETE', ['messages', String(message.id)], 'ani');
+    expect((await react('budi', message.id)).status).toBe(404);
+    expect((await find('ani', message.id)).reactions).toEqual([]);
+  });
+});
+
+describe('review fixes', () => {
+  it('closes the report when the admin deletes the message from the chat', async () => {
+    const message = (await send('ani', 'dihapus dari chat')).body.message;
+    await report('budi', message.id);
+    await call('DELETE', ['messages', String(message.id)], 'admin');
+    expect((await call('GET', ['reports'], 'admin')).body.reports.map((r) => r.messageId)).not.toContain(message.id);
+  });
+
+  it('keeps a mute through leave, request and cancel', async () => {
+    await member('mute', 'budi', { hours: 168 });
+    await call('POST', ['leave'], 'budi');
+    await call('POST', ['join'], 'budi', { answer: 'Junior QA, mau diskusi.', acceptGuidelines: true });
+    await call('DELETE', ['join'], 'budi');
+    await call('POST', ['join'], 'budi', { answer: 'Junior QA, mau diskusi.', acceptGuidelines: true });
+    await member('approve', 'budi');
+    expect((await call('GET', [], 'budi')).body.mutedUntil).not.toBeNull();
+    await member('unmute', 'budi');
   });
 });
 

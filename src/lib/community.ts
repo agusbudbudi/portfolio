@@ -30,6 +30,9 @@ export function canUnsend(createdAt: string, now = Date.now()): boolean {
   return now - new Date(createdAt).getTime() < UNSEND_WINDOW_MS;
 }
 
+/** The reactions on offer. Anything else is refused by the server. */
+export const REACTIONS = ['👍', '❤️', '😂', '🎉', '🙏', '👀'] as const;
+
 export const PURGE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 export const REPORT_REASON_MAX = 300;
 export const REJECT_REASON_MAX = 300;

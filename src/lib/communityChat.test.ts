@@ -3,7 +3,7 @@ import { dayLabel, isContinuation, linkParts, mergeMessages, repliesOf, timeline
 import type { CommunityMessage } from '../types/community';
 
 const msg = (id: number, rev: number, extra: Partial<CommunityMessage> = {}): CommunityMessage => ({
-  id, rev, clientId: null, threadRootId: null, body: `m${id}`, deletedBy: null, linkPreview: null, createdAt: '2026-12-02T09:00:00Z',
+  id, rev, clientId: null, threadRootId: null, body: `m${id}`, deletedBy: null, linkPreview: null, reactions: [], createdAt: '2026-12-02T09:00:00Z',
   replyCount: 0, lastReplyAt: null, mine: false, author: { id: '1', name: 'A', avatarUrl: null, isAdmin: false }, ...extra,
 });
 

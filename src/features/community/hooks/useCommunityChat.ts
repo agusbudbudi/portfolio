@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, UnauthorizedError } from '../../../lib/adminApi';
 import {
   apiDeleteCommunityMessage, apiGetCommunityChanges, apiGetCommunityThread, apiGetCommunityTimeline,
-  apiPinCommunityMessage, apiPreviewCommunityMessage, apiReportCommunityMessage, apiSendCommunityMessage,
+  apiPinCommunityMessage, apiPreviewCommunityMessage, apiReactToCommunityMessage, apiReportCommunityMessage, apiSendCommunityMessage,
 } from '../../../lib/communityApi';
 import { draftKey, firstLink, mergeMessages, type MessageMap } from '../../../lib/communityChat';
 import { subscribeCommunity } from '../../../lib/communityTransport';
@@ -47,7 +47,7 @@ function restoreDraft(key: string, body: string) {
 
 export function useCommunityChat() {
   const token = useAdminAuthStore((s) => s.token);
-  const logout = useAdminAuthStore((s) => s.logout);
+  const expire = useAdminAuthStore((s) => s.expire);
   const reloadInfo = useCommunityStore((s) => s.load);
   const showSnackbar = useSnackbarStore((s) => s.show);
   const [state, setState] = useState<ChatState>(EMPTY);
@@ -61,6 +61,10 @@ export function useCommunityChat() {
   const [latestId, setLatestId] = useState(0);
   // Bumped on each full (re)load, so an open thread refetches itself.
   const [generation, setGeneration] = useState(0);
+  // The same count for loadOlder, which must not merge into a reloaded list.
+  const loads = useRef(0);
+  const mounted = useRef(true);
+  const unsent = useRef<OutboxItem[]>([]);
   // A poll that started before a local pin change must not undo it.
   const pinVersion = useRef(0);
   const rev = useRef(0);
@@ -68,9 +72,9 @@ export function useCommunityChat() {
   // 401: the 24h session ended (drafts are kept in localStorage). 403: the
   // member was removed, so re-read the status and the room closes itself.
   const handleError = useCallback((err: unknown) => {
-    if (err instanceof UnauthorizedError) logout();
+    if (err instanceof UnauthorizedError) expire(token ?? '');
     else if (err instanceof ApiError && (err.status === 403 || err.status === 404)) reloadInfo();
-  }, [logout, reloadInfo]);
+  }, [token, expire, reloadInfo]);
 
   const merge = useCallback((incoming: CommunityMessage[]) => {
     setState((s) => ({ ...s, messages: mergeMessages(s.messages, incoming) }));
@@ -88,6 +92,7 @@ export function useCommunityChat() {
       if (version === pinVersion.current) setPinned(page.pinned ?? null);
       setFirstUnreadId((current) => (current === undefined ? page.firstUnreadId ?? null : current));
       setLatestId(page.latestId ?? 0);
+      loads.current += 1;
       setState(fromPage(page));
       setGeneration((g) => g + 1);
     } catch (err) {
@@ -127,7 +132,10 @@ export function useCommunityChat() {
     if (!token || loadingOlder || !state.hasMore) return;
     setLoadingOlder(true);
     try {
+      const load = loads.current;
       const page = await apiGetCommunityTimeline(token, state.floorId);
+      // The list was reloaded meanwhile: this page would leave a gap behind it.
+      if (load !== loads.current) return;
       setState((s) => ({
         ...s,
         messages: mergeMessages(s.messages, page.messages),
@@ -168,9 +176,9 @@ export function useCommunityChat() {
         apiPreviewCommunityMessage(token, message.id).then((r) => merge([r.message]), () => {});
       }
     } catch (err) {
-      // Logging out unmounts the room and the outbox with it, so hand the text
-      // back to the composer's saved draft first.
-      if (err instanceof UnauthorizedError) restoreDraft(draftKey(userId, item.threadRootId), item.body);
+      // The outbox lives with the room. If it is gone, or about to be (logout),
+      // hand the text back to the composer's saved draft.
+      if (!mounted.current || err instanceof UnauthorizedError) restoreDraft(draftKey(userId, item.threadRootId), item.body);
       setOutbox((items) => items.map((i) => (i.clientId === item.clientId ? { ...i, failed: true } : i)));
       // 429 = too fast, 403 = muted or removed: say why.
       if (err instanceof ApiError && (err.status === 429 || err.status === 403)) showSnackbar(err.message, 'warning');
@@ -185,6 +193,20 @@ export function useCommunityChat() {
   };
 
   const discard = (clientId: string) => setOutbox((items) => items.filter((i) => i.clientId !== clientId));
+
+  // Leaving the room with failed sends keeps their text as drafts.
+  useEffect(() => { unsent.current = outbox.filter((i) => i.failed); }, [outbox]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      const userId = useAdminAuthStore.getState().user?.id;
+      if (!userId) return;
+      // Newest first, because each one is put in front of the last.
+      [...unsent.current].reverse().forEach((i) => restoreDraft(draftKey(userId, i.threadRootId), i.body));
+      unsent.current = [];
+    };
+  }, []);
 
   const remove = async (id: number) => {
     if (!token) return;
@@ -205,8 +227,18 @@ export function useCommunityChat() {
       await apiReportCommunityMessage(token, id, reason);
       showSnackbar('Pesan dilaporkan ke admin.', 'success');
     } catch (err) {
-      if (err instanceof UnauthorizedError) logout();
+      if (err instanceof UnauthorizedError) expire(token);
       else showSnackbar(err instanceof Error ? err.message : 'Gagal melaporkan pesan.', 'error');
+    }
+  };
+
+  const react = async (id: number, emoji: string, on: boolean) => {
+    if (!token) return;
+    try {
+      merge([(await apiReactToCommunityMessage(token, id, emoji, on)).message]);
+    } catch (err) {
+      handleError(err);
+      showSnackbar(err instanceof Error ? err.message : 'Gagal memberi reaksi.', 'error');
     }
   };
 
@@ -222,5 +254,5 @@ export function useCommunityChat() {
     }
   };
 
-  return { ...state, outbox, now, mutedUntil, pinned, firstUnreadId, latestId, generation, setPin, report, loadingOlder, loadLatest, loadOlder, loadThread, send, retry: deliver, discard, remove };
+  return { ...state, outbox, now, mutedUntil, pinned, firstUnreadId, latestId, generation, react, setPin, report, loadingOlder, loadLatest, loadOlder, loadThread, send, retry: deliver, discard, remove };
 }
