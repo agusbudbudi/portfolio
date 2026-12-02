@@ -20,7 +20,7 @@ export type CommunityInfo =
       seen: boolean;
       /** Approved members only; null for everyone else. */
       memberCount: number | null;
-      /** Messages from others since the member last read; 0 for admins and non-members. */
+      /** Messages from others since this member or admin last read; 0 for non-members. */
       unreadCount: number;
       /** Set while an approved member may read but not send. */
       mutedUntil: string | null;

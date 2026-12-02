@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { MessagesSquare } from 'lucide-react';
 import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD } from '../../admin/components/shared/adminCard';
 import StatusBadge, { type StatusBadgeTone } from '../../admin/components/shared/StatusBadge';
 import LoadingState from '../../../components/common/LoadingState';
@@ -135,6 +137,7 @@ const CommunityAdminTab: React.FC = () => {
   const pending = members?.filter((m) => m.status === 'pending') ?? [];
   const rows = tab === 'requests' ? pending : members?.filter((m) => m.status !== 'pending') ?? [];
   const visibility = info?.visible ? info.visibility : null;
+  const unread = info?.visible ? info.unreadCount : 0;
 
   return (
     <section className={`${ADMIN_CARD} ph-no-capture`}>
@@ -153,6 +156,13 @@ const CommunityAdminTab: React.FC = () => {
             </button>
           ))}
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+        {/* /dashboard/community is a user-view section, so the admin lands in the chat. */}
+        <Link to="/dashboard/community" className={`${ADMIN_BTN_SECONDARY} inline-flex items-center gap-2 no-underline`}>
+          <MessagesSquare size={15} aria-hidden="true" />
+          Buka chat
+          {unread > 0 && <span className="px-1.5 py-0.5 rounded-md bg-ld-violet text-white text-[11px] font-semibold leading-none">{unread > 99 ? '99+' : unread}<span className="sr-only"> pesan belum dibaca</span></span>}
+        </Link>
         <label className="flex items-center gap-2 py-2 text-[13px] text-ld-graphite">
           Menu terlihat oleh
           <select
@@ -173,6 +183,7 @@ const CommunityAdminTab: React.FC = () => {
             <option value="public">Semua user</option>
           </select>
         </label>
+        </div>
       </div>
 
       {error ? (

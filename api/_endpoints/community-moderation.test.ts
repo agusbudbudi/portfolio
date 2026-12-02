@@ -24,6 +24,8 @@ interface Body {
   reports: CommunityReport[];
   mutedUntil: string | null;
   reportCount: number;
+  memberCount: number;
+  unreadCount: number;
   purged: number;
 }
 
@@ -64,6 +66,23 @@ beforeAll(async () => {
 });
 
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+describe('admin in the group', () => {
+  it('counts toward total members and tracks its own unread', async () => {
+    await getClient().execute({ sql: 'UPDATE users SET roles = ? WHERE id = ?', args: ['["admin"]', ids.admin] });
+    expect((await call('GET', [], 'ani')).body.memberCount).toBe(3);
+
+    const sent = (await send('ani', 'untuk admin')).body.message;
+    await send('admin', 'balasan admin');
+    const info = () => call('GET', [], 'admin');
+    expect((await info()).body.unreadCount).toBe(1);
+    await call('POST', ['read'], 'admin', { lastReadId: sent.id });
+    expect((await info()).body.unreadCount).toBe(0);
+    // The read position never moves backwards.
+    await call('POST', ['read'], 'admin', { lastReadId: 1 });
+    expect((await info()).body.unreadCount).toBe(0);
+  });
+});
 
 describe('mute', () => {
   it('blocks sending but not reading, and lifts again', async () => {

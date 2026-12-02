@@ -101,24 +101,48 @@ export async function leaveCommunity(userId: string): Promise<boolean> {
   return result.rowsAffected > 0;
 }
 
-export async function readUnreadCount(userId: string): Promise<number> {
+/** Approved members plus admins (who are in the group by role). */
+export async function countParticipants(): Promise<number> {
   await migrate();
+  const result = await getClient().execute({
+    sql: `SELECT COUNT(*) AS count FROM users
+          WHERE roles LIKE '%"admin"%'
+             OR id IN (SELECT user_id FROM community_members WHERE community_id = ? AND status = 'approved')`,
+    args: [COMMUNITY_ID],
+  });
+  return Number(result.rows[0]?.count ?? 0);
+}
+
+export async function readUnreadCount(userId: string, isAdmin = false): Promise<number> {
+  await migrate();
+  const table = isAdmin ? 'community_admin_reads' : 'community_members';
   const result = await getClient().execute({
     sql: `SELECT COUNT(*) AS count FROM community_messages
           WHERE community_id = ? AND user_id != ? AND deleted_at IS NULL AND id > COALESCE(
-            (SELECT last_read_message_id FROM community_members WHERE community_id = ? AND user_id = ?), 0)`,
+            (SELECT last_read_message_id FROM ${table} WHERE community_id = ? AND user_id = ?), 0)`,
     args: [COMMUNITY_ID, userId, COMMUNITY_ID, userId],
   });
   return Number(result.rows[0]?.count ?? 0);
 }
 
-/** Only moves forward, and never past the newest message. */
-export async function markRead(userId: string, lastReadId: number): Promise<void> {
+// Never past the newest message, so a bad client value can't hide future ones.
+const CAPPED = 'MIN(?, COALESCE((SELECT MAX(id) FROM community_messages), 0))';
+
+/** Only moves forward. */
+export async function markRead(userId: string, lastReadId: number, isAdmin = false): Promise<void> {
   await migrate();
-  await getClient().execute({
-    sql: `UPDATE community_members SET last_read_message_id = MAX(
-            COALESCE(last_read_message_id, 0),
-            MIN(?, COALESCE((SELECT MAX(id) FROM community_messages), 0)))
+  const db = getClient();
+  if (isAdmin) {
+    await db.execute({
+      sql: `INSERT INTO community_admin_reads (community_id, user_id, last_read_message_id) VALUES (?, ?, ${CAPPED})
+            ON CONFLICT(community_id, user_id) DO UPDATE SET
+              last_read_message_id = MAX(last_read_message_id, excluded.last_read_message_id)`,
+      args: [COMMUNITY_ID, userId, lastReadId],
+    });
+    return;
+  }
+  await db.execute({
+    sql: `UPDATE community_members SET last_read_message_id = MAX(COALESCE(last_read_message_id, 0), ${CAPPED})
           WHERE community_id = ? AND user_id = ? AND status = 'approved'`,
     args: [lastReadId, COMMUNITY_ID, userId],
   });

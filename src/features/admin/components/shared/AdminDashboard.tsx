@@ -136,6 +136,7 @@ const AdminDashboard: React.FC = () => {
   const community = useCommunityStatus();
   // Join requests plus unhandled reports: everything waiting on an admin.
   const communityTodo = community?.visible ? (community.pendingCount ?? 0) + (community.reportCount ?? 0) : 0;
+  const communityUnread = community?.visible ? community.unreadCount : 0;
 
   // Prefetch so tabs that don't fetch mentors themselves (BookingRulesTab,
   // BookingsTab) have them available — mentors has its own loading state
@@ -213,6 +214,12 @@ const AdminDashboard: React.FC = () => {
                   >
                     <Icon size={17} className="shrink-0" />
                     <span className={`flex-1 text-sm ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
+                    {item.id === 'community-admin' && communityUnread > 0 && (
+                      <span className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[11px] font-semibold leading-none ${active ? 'border-ld-violet text-ld-violet' : 'border-white/60 text-white'}`}>
+                        <MessagesSquare size={11} aria-hidden="true" />
+                        {communityUnread > 99 ? '99+' : communityUnread}<span className="sr-only"> pesan belum dibaca</span>
+                      </span>
+                    )}
                     {item.id === 'community-admin' && communityTodo > 0 && (
                       <span className="shrink-0 min-w-5 px-1.5 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-semibold text-center leading-none">
                         {communityTodo}<span className="sr-only"> menunggu ditangani</span>

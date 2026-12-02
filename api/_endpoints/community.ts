@@ -11,6 +11,7 @@ import {
   applyMemberAction,
   cancelRequest,
   countByStatus,
+  countParticipants,
   leaveCommunity,
   listMembers,
   markRead,
@@ -59,8 +60,8 @@ async function buildInfo(session: SessionPayload): Promise<CommunityInfo> {
     canRequestAt: canRequestAt(member),
     joinedAt: status === 'approved' ? member?.decidedAt ?? null : null,
     seen: isAdmin || !!member?.lastSeenAt,
-    memberCount: status === 'approved' ? await countByStatus('approved') : null,
-    unreadCount: !isAdmin && status === 'approved' ? await readUnreadCount(session.userId) : 0,
+    memberCount: status === 'approved' ? await countParticipants() : null,
+    unreadCount: status === 'approved' ? await readUnreadCount(session.userId, isAdmin) : 0,
     pendingCount: isAdmin ? await countByStatus('pending') : null,
     reportCount: isAdmin ? await countOpenReports() : null,
     mutedUntil: status === 'approved' && isMuted(member?.mutedUntil) ? member!.mutedUntil : null,
@@ -158,7 +159,7 @@ async function handleRead(req: VercelRequest, res: VercelResponse) {
   await markSeen(session.userId);
   const { lastReadId } = bodyOf(req);
   if (typeof lastReadId === 'number' && Number.isInteger(lastReadId) && lastReadId > 0) {
-    await markRead(session.userId, lastReadId);
+    await markRead(session.userId, lastReadId, session.roles.includes('admin'));
   }
   return sendInfo(res, session);
 }

@@ -255,6 +255,14 @@ async function runMigrate(): Promise<void> {
       `CREATE UNIQUE INDEX IF NOT EXISTS community_messages_client ON community_messages(user_id, client_id)`,
       `CREATE INDEX IF NOT EXISTS community_messages_rev ON community_messages(community_id, rev)`,
       `CREATE INDEX IF NOT EXISTS community_messages_thread ON community_messages(community_id, thread_root_id, id)`,
+      // Admins are members by role and have no community_members row, so their
+      // read position lives here.
+      `CREATE TABLE IF NOT EXISTS community_admin_reads (
+        community_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        last_read_message_id INTEGER NOT NULL,
+        PRIMARY KEY (community_id, user_id)
+      )`,
       `CREATE TABLE IF NOT EXISTS community_reports (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         community_id TEXT NOT NULL,
