@@ -11,7 +11,7 @@ import Seo from '../../../components/common/Seo';
 // Sections that only exist in the user (member) view. Links from the public
 // pages (course/simulator headers, onboarding) point here, so an admin who
 // follows one lands in the user view instead of the admin home.
-const USER_ONLY_SECTIONS = new Set(['courses', 'simulator', 'booking', 'mentor']);
+const USER_ONLY_SECTIONS = new Set(['courses', 'simulator', 'booking', 'mentor', 'community']);
 
 const AdminPage: React.FC = () => {
   const { token, user } = useAdminAuthStore();

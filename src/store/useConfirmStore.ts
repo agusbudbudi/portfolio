@@ -16,7 +16,9 @@ interface BaseConfirmOptions {
 
 interface CtaConfirmOptions extends BaseConfirmOptions {
   mode: 'cta';
-  onConfirm: () => void | Promise<void>;
+  /** Optional opt-in under the description; its state is passed to onConfirm. */
+  checkboxLabel?: string;
+  onConfirm: (checked: boolean) => void | Promise<void>;
 }
 
 interface ReasonConfirmOptions extends BaseConfirmOptions {
