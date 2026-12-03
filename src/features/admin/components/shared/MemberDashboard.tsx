@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { track } from '../../../../lib/analytics';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, Building2, CalendarCheck, Check, Copy, ExternalLink, Eye, EyeOff,
   Globe, Menu, Pencil, Plus, X,
@@ -25,9 +25,12 @@ import MemberBookingForm from '../mentee/MemberBookingForm';
 import ProfileMenu from './ProfileMenu';
 import SimulatorDashboardTab from '../../../qa-simulator/components/SimulatorDashboardTab';
 import CourseDashboardTab from '../../../qa-course/components/CourseDashboardTab';
+import CommunityDashboardTab from '../../../community/components/CommunityDashboardTab';
+import CommunityHeaderTitle from '../../../community/components/CommunityHeaderTitle';
+import { useCommunityStatus } from '../../../../hooks/useCommunityStatus';
 import HomeLearningCards from './HomeLearningCards';
 import { ShortcutCardSkeleton } from './DashboardSkeletons';
-import { DashboardIcon, MentorIcon, MentoringIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
+import { CommunityIcon, DashboardIcon, MentorIcon, MentoringIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
 import EmptyCalendarIllustration from '../../../../components/illustration/EmptyCalendarIllustration';
 import EmptyPortfolioIllustration from '../../../../components/illustration/EmptyPortfolioIllustration';
 import EmptyInboxIllustration from '../../../../components/illustration/EmptyInboxIllustration';
@@ -118,7 +121,7 @@ function formatMonth(value?: string): string {
   return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
 }
 
-type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses';
+type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses' | 'community';
 
 interface NavItem {
   id: NavId;
@@ -126,6 +129,8 @@ interface NavItem {
   icon: React.FC<IconProps>;
   /** Small pill after the label, e.g. to flag a newly launched feature. */
   badge?: string;
+  /** Red, for a count of things waiting to be read. */
+  alert?: boolean;
 }
 
 // Dashboard for any logged-in non-admin account (mentee, or mentee +
@@ -169,9 +174,24 @@ const MemberDashboard: React.FC = () => {
   const navigate = useNavigate();
   const activeNav: NavId = (() => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
-    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' ? seg : 'home';
+    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'community' ? seg : 'home';
   })();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Hidden for non-admins until an admin opens the community to everyone.
+  const community = useCommunityStatus();
+  // The chat room fills the content area on white; every other page (the join
+  // screens included) keeps the padded, cloud-coloured layout.
+  const fullBleed = activeNav === 'community' && !!community?.visible && community.status === 'approved';
+  const communityBadge = !community?.visible ? undefined
+    : community.status === 'pending' ? 'Menunggu'
+    : community.status === 'approved' && !community.seen ? 'Disetujui'
+    : community.status === 'approved' && community.unreadCount > 0 && activeNav !== 'community'
+      ? (community.unreadCount > 99 ? '99+' : String(community.unreadCount))
+    : community.status === null ? 'New'
+    : undefined;
+  // Counts are the only badges that start with a digit.
+  const communityAlert = /^\d/.test(communityBadge ?? '');
 
   // Mobile drawer: close on Escape and lock page scroll while open.
   useEffect(() => {
@@ -319,6 +339,7 @@ const MemberDashboard: React.FC = () => {
 
   const NAV_ITEMS: NavItem[] = [
     { id: 'home', label: 'Dashboard', icon: DashboardIcon },
+    ...(community?.visible ? [{ id: 'community' as const, label: 'Community', icon: CommunityIcon, badge: communityBadge, alert: communityAlert }] : []),
     { id: 'courses', label: 'QA Course', icon: QaCourseIcon, badge: 'New' },
     { id: 'simulator', label: 'QA Simulator', icon: QaSimulatorIcon, badge: 'New' },
     { id: 'portfolios', label: 'Portfolio', icon: QaPortfolioIcon },
@@ -330,7 +351,9 @@ const MemberDashboard: React.FC = () => {
     },
   ];
 
-  const activeItem = NAV_ITEMS.find((item) => item.id === activeNav) ?? NAV_ITEMS[0];
+  // The menu entry appears only once the status has loaded; keep the title right meanwhile.
+  const activeItem = NAV_ITEMS.find((item) => item.id === activeNav)
+    ?? (activeNav === 'community' ? { id: 'community' as const, label: 'Community', icon: CommunityIcon } : NAV_ITEMS[0]);
   const navPath = (id: NavId) => (id === 'home' ? '/dashboard' : `/dashboard/${id}`);
 
   // Desktop rail is compact; the mobile drawer gets larger icons, text and
@@ -360,10 +383,10 @@ const MemberDashboard: React.FC = () => {
                 : 'bg-transparent text-ld-slate hover:bg-ld-cloud hover:text-ld-graphite'
                 }`}
             >
-              <Icon size={mobile ? 36 : 28} className={`shrink-0 ${mobile ? 'rounded-[9px]' : 'rounded-[7px]'} transition-shadow ${active ? 'ring-1 ring-ld-violet/50' : ''}`} />
+              <Icon size={mobile ? 36 : 28} tile={false} className="shrink-0" />
               <span className={`flex-1 min-w-0 truncate ${mobile ? 'text-[15px]' : 'text-sm'} ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
               {item.badge && (
-                <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-ld-violet text-white text-[10px] font-semibold uppercase tracking-wide leading-none">{item.badge}</span>
+                <span className={`shrink-0 px-1.5 py-0.5 rounded-md text-white text-[10px] font-semibold uppercase tracking-wide leading-none ${item.alert ? 'bg-red-600 min-w-5 text-center' : 'bg-ld-violet'}`}>{item.badge}</span>
               )}
             </button>
           );
@@ -1103,7 +1126,9 @@ const MemberDashboard: React.FC = () => {
               <Menu size={20} />
             </button>
             <div className="min-w-0">
-              <h1 className="m-0 text-base font-semibold text-ld-onyx leading-tight truncate">{activeItem.label}</h1>
+              {fullBleed && community?.visible
+                ? <CommunityHeaderTitle info={community} />
+                : <h1 className="m-0 text-base font-semibold text-ld-onyx leading-tight truncate">{activeItem.label}</h1>}
             </div>
           </div>
 
@@ -1117,7 +1142,7 @@ const MemberDashboard: React.FC = () => {
           )}
         </header>
 
-        <main className="flex-1 p-4 md:p-6 w-full">
+        <main className={`flex-1 w-full ${fullBleed ? 'bg-white' : 'p-4 md:p-6'}`}>
           {activeNav === 'home' && (
             <div className="space-y-5">
               <HomeLearningCards
@@ -1267,6 +1292,7 @@ const MemberDashboard: React.FC = () => {
           )}
 
           {activeNav === 'courses' && <CourseDashboardTab />}
+          {activeNav === 'community' && (community?.visible === false ? <Navigate to="/dashboard" replace /> : <CommunityDashboardTab />)}
           {activeNav === 'simulator' && <SimulatorDashboardTab />}
 
           {activeNav === 'portfolios' && (

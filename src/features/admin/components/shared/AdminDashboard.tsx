@@ -4,7 +4,7 @@ import {
   RefreshCw,
   Users, BookOpen, SlidersHorizontal, CalendarCheck, Menu, X,
   UserSquare2, Wrench, LayoutDashboard, UserCog, Sparkles, Newspaper, Tag, GraduationCap, MessageSquareText,
-  type LucideIcon,
+  type LucideIcon, MessagesSquare,
 } from 'lucide-react';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { useAdminConfigStore } from '../../../../store/useAdminConfigStore';
@@ -28,10 +28,12 @@ import QaLibraryCategoriesTab from '../superadmin/QaLibraryCategoriesTab';
 import QaCoursesTab from '../superadmin/QaCoursesTab';
 import FeedbackTab from '../superadmin/feedback/FeedbackTab';
 import ProfileMenu from './ProfileMenu';
+import CommunityAdminTab from '../../../community/components/CommunityAdminTab';
+import { useCommunityStatus } from '../../../../hooks/useCommunityStatus';
 
 type NavId =
   | 'home' | 'bookings' | 'mentors' | 'users' | 'topics' | 'rules' | 'portfolios' | 'tools' | 'skills'
-  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback';
+  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'community-admin';
 
 interface NavItem {
   id: NavId;
@@ -67,6 +69,13 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Portfolio Mentee',
     items: [
       { id: 'portfolios', label: 'Portfolios', description: 'Portfolio mentee QA', icon: UserSquare2 },
+    ],
+  },
+  {
+    id: 'community',
+    label: 'Community',
+    items: [
+      { id: 'community-admin', label: 'Community', description: 'Request join dan member group chat', icon: MessagesSquare },
     ],
   },
   {
@@ -118,12 +127,16 @@ const AdminDashboard: React.FC = () => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
     const validIds: NavId[] = [
       'bookings', 'mentors', 'users', 'topics', 'rules', 'portfolios', 'tools', 'skills',
-      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback',
+      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'community-admin',
     ];
     return (validIds as string[]).includes(seg) ? (seg as NavId) : 'home';
   })();
   const navPath = (id: NavId) => (id === 'home' ? '/dashboard' : `/dashboard/${id}`);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const community = useCommunityStatus();
+  // Join requests plus unhandled reports: everything waiting on an admin.
+  const communityTodo = community?.visible ? (community.pendingCount ?? 0) + (community.reportCount ?? 0) : 0;
+  const communityUnread = community?.visible ? community.unreadCount : 0;
 
   // Prefetch so tabs that don't fetch mentors themselves (BookingRulesTab,
   // BookingsTab) have them available — mentors has its own loading state
@@ -200,7 +213,18 @@ const AdminDashboard: React.FC = () => {
                       }`}
                   >
                     <Icon size={17} className="shrink-0" />
-                    <span className={`text-sm ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
+                    <span className={`flex-1 text-sm ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
+                    {item.id === 'community-admin' && communityUnread > 0 && (
+                      <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-semibold leading-none">
+                        <MessagesSquare size={11} aria-hidden="true" />
+                        {communityUnread > 99 ? '99+' : communityUnread}<span className="sr-only"> pesan belum dibaca</span>
+                      </span>
+                    )}
+                    {item.id === 'community-admin' && communityTodo > 0 && (
+                      <span className="shrink-0 min-w-5 px-1.5 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-semibold text-center leading-none">
+                        {communityTodo}<span className="sr-only"> menunggu ditangani</span>
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -275,6 +299,7 @@ const AdminDashboard: React.FC = () => {
           {activeNav === 'qa-library-categories' && <QaLibraryCategoriesTab />}
           {activeNav === 'qa-courses' && <QaCoursesTab />}
           {activeNav === 'feedback' && <FeedbackTab />}
+          {activeNav === 'community-admin' && <CommunityAdminTab />}
         </main>
       </div>
     </div>

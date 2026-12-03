@@ -212,6 +212,77 @@ async function runMigrate(): Promise<void> {
         ON feedback_responses(user_id, context_type, context_id, checkpoint_id)`,
       `CREATE INDEX IF NOT EXISTS feedback_responses_context
         ON feedback_responses(context_type, context_id, checkpoint_id)`,
+      // Community group chat (docs: PRD Community Chat). One row today; the
+      // model allows more. visibility 'admin' hides the menu from everyone else.
+      `CREATE TABLE IF NOT EXISTS communities (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        access_type TEXT NOT NULL DEFAULT 'free',
+        visibility TEXT NOT NULL DEFAULT 'admin',
+        created_at TEXT NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS community_members (
+        community_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        status TEXT NOT NULL,
+        join_answer TEXT NOT NULL,
+        guidelines_version INTEGER NOT NULL,
+        guidelines_accepted_at TEXT NOT NULL,
+        requested_at TEXT NOT NULL,
+        decided_at TEXT,
+        decided_by TEXT,
+        last_seen_at TEXT,
+        PRIMARY KEY (community_id, user_id)
+      )`,
+      `CREATE INDEX IF NOT EXISTS community_members_status ON community_members(community_id, status)`,
+      // `rev` is bumped (from communities.last_rev) on every change to a row,
+      // so clients can ask for "everything after rev N", unsends included.
+      `CREATE TABLE IF NOT EXISTS community_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        community_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        client_id TEXT NOT NULL,
+        body TEXT NOT NULL,
+        thread_root_id INTEGER,
+        reply_count INTEGER NOT NULL DEFAULT 0,
+        last_reply_at TEXT,
+        link_preview TEXT,
+        rev INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        deleted_at TEXT,
+        deleted_by TEXT
+      )`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS community_messages_client ON community_messages(user_id, client_id)`,
+      `CREATE INDEX IF NOT EXISTS community_messages_rev ON community_messages(community_id, rev)`,
+      `CREATE INDEX IF NOT EXISTS community_messages_thread ON community_messages(community_id, thread_root_id, id)`,
+      // Admins are members by role and have no community_members row, so their
+      // read position lives here.
+      `CREATE TABLE IF NOT EXISTS community_admin_reads (
+        community_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        last_read_message_id INTEGER NOT NULL,
+        PRIMARY KEY (community_id, user_id)
+      )`,
+      `CREATE TABLE IF NOT EXISTS community_reactions (
+        message_id INTEGER NOT NULL,
+        user_id TEXT NOT NULL,
+        emoji TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (message_id, user_id, emoji)
+      )`,
+      `CREATE TABLE IF NOT EXISTS community_reports (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        community_id TEXT NOT NULL,
+        message_id INTEGER NOT NULL,
+        reporter_id TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open',
+        created_at TEXT NOT NULL,
+        resolved_at TEXT,
+        resolved_by TEXT
+      )`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS community_reports_once ON community_reports(message_id, reporter_id)`,
+      `CREATE INDEX IF NOT EXISTS community_reports_status ON community_reports(community_id, status)`,
     ],
     'write'
   );
@@ -238,6 +309,19 @@ async function runMigrate(): Promise<void> {
   await db.execute(
     'CREATE UNIQUE INDEX IF NOT EXISTS qa_simulator_progress_share_id ON qa_simulator_progress(share_id) WHERE share_id IS NOT NULL'
   );
+
+  await ensureColumn(db, 'communities', 'last_rev', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn(db, 'community_members', 'last_read_message_id', 'INTEGER');
+  await ensureColumn(db, 'community_members', 'muted_until', 'TEXT');
+  await ensureColumn(db, 'community_members', 'decision_reason', 'TEXT');
+  await ensureColumn(db, 'communities', 'pinned_message_id', 'INTEGER');
+  await ensureColumn(db, 'community_messages', 'edited_at', 'TEXT');
+  // The text as it was reported, so a later edit can't hide it from the admin.
+  await ensureColumn(db, 'community_reports', 'body_snapshot', 'TEXT');
+  await db.execute({
+    sql: `INSERT OR IGNORE INTO communities (id, name, created_at) VALUES ('main', 'Mentor.QA Community', ?)`,
+    args: [new Date().toISOString()],
+  });
 
   await carryOverLegacyMentors(db);
 }

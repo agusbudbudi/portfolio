@@ -68,6 +68,18 @@ export const QaCourseIcon: React.FC<IconProps> = (p) => (
   </Frame>
 );
 
+/** Community — three members, the one in front in blue. */
+export const CommunityIcon: React.FC<IconProps> = (p) => (
+  <Frame {...p}>
+    <circle cx="13.5" cy="19" r="4" fill={C.white} stroke={C.graphite} strokeWidth="2" />
+    <path d="M7.5 33.5a6 6.5 0 0 1 11-3.6" fill="none" stroke={C.graphite} strokeWidth="2" strokeLinecap="round" />
+    <circle cx="34.5" cy="19" r="4" fill={C.white} stroke={C.graphite} strokeWidth="2" />
+    <path d="M40.5 33.5a6 6.5 0 0 0-11-3.6" fill="none" stroke={C.graphite} strokeWidth="2" strokeLinecap="round" />
+    <circle cx="24" cy="18" r="5.5" fill={C.blue} />
+    <path d="M14.5 38a9.5 10 0 0 1 19 0z" fill={C.blue} />
+  </Frame>
+);
+
 /** Mentoring — mentee's white bubble answered by the mentor's blue one. */
 export const MentoringIcon: React.FC<IconProps> = (p) => (
   <Frame {...p}>

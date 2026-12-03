@@ -25,6 +25,7 @@ const ICONS: Record<NonNullable<ConfirmOptions['icon']>, LucideIcon> = { delete:
 const Panel: React.FC<{ options: ConfirmOptions; onClose: () => void }> = ({ options, onClose }) => {
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(false);
+  const [checked, setChecked] = useState(false);
   const trapRef = useFocusTrap<HTMLDivElement>();
   const sheet = useIsMobileSheet();
   const dragControls = useDragControls();
@@ -43,7 +44,7 @@ const Panel: React.FC<{ options: ConfirmOptions; onClose: () => void }> = ({ opt
     setLoading(true);
     try {
       if (options.mode === 'reason') await options.onConfirm(reason.trim());
-      else await options.onConfirm();
+      else await options.onConfirm(checked);
       onClose();
     } finally {
       setLoading(false);
@@ -104,6 +105,12 @@ const Panel: React.FC<{ options: ConfirmOptions; onClose: () => void }> = ({ opt
             {options.description && (
               <p id="confirm-desc" className="m-0 mt-1.5 text-sm text-ld-slate leading-relaxed">{options.description}</p>
             )}
+            {options.mode === 'cta' && options.checkboxLabel && (
+              <label className="flex items-center gap-2.5 mt-3 min-h-10 text-sm text-ld-graphite cursor-pointer">
+                <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} disabled={loading} className="w-[18px] h-[18px] accent-ld-violet" />
+                {options.checkboxLabel}
+              </label>
+            )}
             {reasonMode && (
               <label className="block mt-4">
                 <span className="block text-xs font-medium text-ld-graphite mb-1.5">
@@ -114,6 +121,7 @@ const Panel: React.FC<{ options: ConfirmOptions; onClose: () => void }> = ({ opt
                   onChange={(e) => setReason(e.target.value)}
                   placeholder={options.reasonPlaceholder ?? 'Tuliskan alasannya di sini…'}
                   rows={3}
+                  maxLength={options.mode === 'reason' ? options.reasonMaxLength : undefined}
                   disabled={loading}
                   autoFocus
                   className="w-full resize-none rounded-lg border border-ld-frost px-3.5 py-2.5 text-sm text-ld-onyx placeholder:text-ld-fog bg-white focus:outline-none focus:border-ld-violet focus:ring-2 focus:ring-ld-lilac disabled:opacity-60"
