@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { resolveAdminSession } from '../_lib/auth.js';
 import { purgeDeletedBodies, softDeleteMessage } from '../_lib/communityMessageStore.js';
-import { closeReports, listOpenReports, readOpenReport } from '../_lib/communityReportStore.js';
+import { closeReports, listOpenReports, purgeReportSnapshots, readOpenReport } from '../_lib/communityReportStore.js';
 import { publishCommunityChange } from '../_lib/communityRealtime.js';
 import { PURGE_AFTER_MS } from '../../src/lib/community.js';
 
@@ -43,7 +43,9 @@ export async function handleReports(req: VercelRequest, res: VercelResponse) {
 export async function handlePurge(req: VercelRequest, res: VercelResponse) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'unauthorized' });
-  const purged = await purgeDeletedBodies(new Date(Date.now() - PURGE_AFTER_MS).toISOString());
+  const cutoff = new Date(Date.now() - PURGE_AFTER_MS).toISOString();
+  const purged = await purgeDeletedBodies(cutoff);
+  await purgeReportSnapshots(cutoff);
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({ purged });
 }

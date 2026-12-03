@@ -315,6 +315,9 @@ async function runMigrate(): Promise<void> {
   await ensureColumn(db, 'community_members', 'muted_until', 'TEXT');
   await ensureColumn(db, 'community_members', 'decision_reason', 'TEXT');
   await ensureColumn(db, 'communities', 'pinned_message_id', 'INTEGER');
+  await ensureColumn(db, 'community_messages', 'edited_at', 'TEXT');
+  // The text as it was reported, so a later edit can't hide it from the admin.
+  await ensureColumn(db, 'community_reports', 'body_snapshot', 'TEXT');
   await db.execute({
     sql: `INSERT OR IGNORE INTO communities (id, name, created_at) VALUES ('main', 'Mentor.QA Community', ?)`,
     args: [new Date().toISOString()],

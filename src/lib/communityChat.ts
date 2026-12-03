@@ -42,41 +42,4 @@ export function dayLabel(iso: string, now: Date, format: (date: Date) => string)
   return format(date);
 }
 
-export interface TextPart {
-  text: string;
-  href?: string;
-}
-
 export const draftKey = (userId: string, threadRootId: number | null) => `community-draft:${userId}:${threadRootId ?? 'main'}`;
-
-/** The link a preview is made for. */
-export function firstLink(body: string): string | null {
-  return linkParts(body).find((part) => part.href)?.href ?? null;
-}
-
-// Punctuation right after a URL belongs to the sentence. A closing bracket does
-// too, unless it pairs with one inside the URL (e.g. a Wikipedia title).
-function trimUrl(raw: string): string {
-  const count = (text: string, char: string) => text.split(char).length - 1;
-  let url = raw;
-  for (;;) {
-    const last = url.slice(-1);
-    const open = last === ')' ? '(' : last === ']' ? '[' : null;
-    if ('.,!?;:'.includes(last) || (open && count(url, last) > count(url, open))) url = url.slice(0, -1);
-    else return url;
-  }
-}
-
-/** Splits plain text into text and http(s) link parts. Nothing is ever treated as HTML. */
-export function linkParts(body: string): TextPart[] {
-  const parts: TextPart[] = [];
-  let last = 0;
-  for (const match of body.matchAll(/https?:\/\/[^\s<>"']+/g)) {
-    const url = trimUrl(match[0]);
-    if (match.index > last) parts.push({ text: body.slice(last, match.index) });
-    parts.push({ text: url, href: url });
-    last = match.index + url.length;
-  }
-  if (last < body.length) parts.push({ text: body.slice(last) });
-  return parts;
-}

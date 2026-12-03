@@ -1,6 +1,7 @@
 // Strips above the timeline: the pinned message and the welcome note.
 import React from 'react';
 import { Pin, X } from 'lucide-react';
+import { plainText } from '../../../lib/messageFormat';
 import type { CommunityMessage } from '../../../types/community';
 import WavingHandIllustration from './WavingHandIllustration';
 
@@ -11,7 +12,7 @@ export const PinnedBar: React.FC<{ message: CommunityMessage; onOpen: () => void
     <Pin size={14} className="shrink-0 text-ld-violet" aria-hidden="true" />
     <button type="button" onClick={onOpen} className="flex-1 min-w-0 min-h-9 truncate border-none bg-transparent p-0 text-left text-[13px] text-ld-graphite cursor-pointer">
       <span className="sr-only">Pesan di-pin, buka: </span>
-      <strong className="font-semibold text-ld-onyx">{message.author.name}</strong> · {message.body}
+      <strong className="font-semibold text-ld-onyx">{message.author.name}</strong> · {plainText(message.body)}
     </button>
     {onUnpin && <button type="button" onClick={onUnpin} className={CLOSE} aria-label="Lepas pin" title="Lepas pin"><X size={14} /></button>}
   </div>

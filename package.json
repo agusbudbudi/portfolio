@@ -20,6 +20,10 @@
   },
   "dependencies": {
     "@libsql/client": "^0.17.4",
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
     "@vercel/blob": "^2.6.1",
     "framer-motion": "^12.34.2",
     "jose": "^6.2.3",

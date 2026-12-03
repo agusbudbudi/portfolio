@@ -4,6 +4,7 @@ import { MessagesSquare } from 'lucide-react';
 import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD } from '../../admin/components/shared/adminCard';
 import StatusBadge, { type StatusBadgeTone } from '../../admin/components/shared/StatusBadge';
 import LoadingState from '../../../components/common/LoadingState';
+import Select from '../../../components/common/Select';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 import { useCommunityStore } from '../../../store/useCommunityStore';
 import { confirmAction, useConfirmStore } from '../../../store/useConfirmStore';
@@ -138,18 +139,30 @@ const CommunityAdminTab: React.FC = () => {
       setReports((await apiActOnCommunityReport(t, report.id, action)).reports));
   };
 
+  // An action menu rather than a field: it never keeps a value, so "Mute…" stays.
   const muteSelect = (userId: string, name: string) => (
-    <select
+    <Select
       aria-label={`Mute ${name}`}
       value=""
+      placeholder="Mute…"
       disabled={busyId === userId}
-      onChange={(e) => { if (e.target.value) mute(userId, name, Number(e.target.value)); }}
-      className={`${ADMIN_BTN_SECONDARY} disabled:opacity-60`}
-    >
-      <option value="">Mute…</option>
-      {MUTE_HOURS.map((h) => <option key={h} value={h}>{MUTE_LABELS[h]}</option>)}
-    </select>
+      onChange={(hours) => mute(userId, name, Number(hours))}
+      options={MUTE_HOURS.map((h) => ({ value: String(h), label: MUTE_LABELS[h] }))}
+      className={`${ADMIN_BTN_SECONDARY} [&>span]:!text-ld-graphite disabled:opacity-60`}
+    />
   );
+
+  const changeVisibility = async (value: string) => {
+    const next = value === 'public' ? 'public' : 'admin';
+    // The custom Select also reports a re-pick of the current option.
+    if (next === (info?.visible ? info.visibility : null)) return;
+    const confirmed = await confirmAction(next === 'public'
+      ? { title: 'Buka community untuk semua user?', description: 'Menu Community akan muncul di dashboard semua user.', confirmLabel: 'Buka', variant: 'info', icon: 'info' }
+      : { title: 'Tutup community untuk user?', description: 'Menu Community langsung hilang dan semua member kehilangan akses sampai dibuka lagi.', confirmLabel: 'Tutup', variant: 'warning', icon: 'alert' });
+    if (!confirmed) return;
+    const result = await setVisibility(next);
+    if (!result.ok) showSnackbar(result.reason, 'error');
+  };
 
   const pending = members?.filter((m) => m.status === 'pending') ?? [];
   const rows = tab === 'requests' ? pending : members?.filter((m) => m.status !== 'pending') ?? [];
@@ -180,26 +193,17 @@ const CommunityAdminTab: React.FC = () => {
           Buka chat
           {unread > 0 && <span className="px-1.5 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-semibold leading-none">{unread > 99 ? '99+' : unread}<span className="sr-only"> pesan belum dibaca</span></span>}
         </Link>
-        <label className="flex items-center gap-2 py-2 text-[13px] text-ld-graphite">
+        <div className="flex items-center gap-2 py-2 text-[13px] text-ld-graphite">
           Menu terlihat oleh
-          <select
+          <Select
+            aria-label="Menu terlihat oleh"
             value={visibility ?? 'admin'}
             disabled={!visibility}
-            onChange={async (e) => {
-              const next = e.target.value === 'public' ? 'public' : 'admin';
-              const confirmed = await confirmAction(next === 'public'
-                ? { title: 'Buka community untuk semua user?', description: 'Menu Community akan muncul di dashboard semua user.', confirmLabel: 'Buka', variant: 'info', icon: 'info' }
-                : { title: 'Tutup community untuk user?', description: 'Menu Community langsung hilang dan semua member kehilangan akses sampai dibuka lagi.', confirmLabel: 'Tutup', variant: 'warning', icon: 'alert' });
-              if (!confirmed) return;
-              const result = await setVisibility(next);
-              if (!result.ok) showSnackbar(result.reason, 'error');
-            }}
-            className="min-h-9 rounded-lg border border-ld-frost bg-white px-2 text-[13px]"
-          >
-            <option value="admin">Admin saja</option>
-            <option value="public">Semua user</option>
-          </select>
-        </label>
+            onChange={changeVisibility}
+            options={[{ value: 'admin', label: 'Admin saja' }, { value: 'public', label: 'Semua user' }]}
+            className="min-h-9 w-36 rounded-lg border border-ld-frost bg-white px-3 text-[13px] text-ld-graphite disabled:opacity-60"
+          />
+        </div>
         </div>
       </div>
 
@@ -223,6 +227,7 @@ const CommunityAdminTab: React.FC = () => {
                     <CommunityAvatar name={report.authorName} src={report.authorAvatarUrl} size={30} />
                     <p className="m-0 text-sm font-semibold text-ld-onyx">{report.authorName}</p>
                     {report.messageDeleted && <StatusBadge tone="slate">Sudah dihapus</StatusBadge>}
+                    {report.editedSinceReport && <StatusBadge tone="amber">Diedit setelah dilaporkan</StatusBadge>}
                   </div>
                   <p className="m-0 px-3 py-2 rounded-lg bg-ld-cloud text-[13px] leading-relaxed text-ld-graphite whitespace-pre-wrap [overflow-wrap:anywhere]">{report.body}</p>
                   <p className="m-0 text-xs text-ld-slate">

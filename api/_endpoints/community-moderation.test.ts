@@ -84,6 +84,13 @@ describe('admin in the group', () => {
     await getClient().execute({ sql: 'UPDATE users SET roles = ? WHERE id = ?', args: ['["admin"]', ids.admin] });
     expect((await call('GET', [], 'ani')).body.memberCount).toBe(3);
 
+    // The avatar stack: newest join first, name and photo only.
+    await getClient().execute({ sql: 'UPDATE community_members SET decided_at = ? WHERE user_id = ?', args: ['2020-01-01T00:00:00.000Z', ids.budi] });
+    expect((await call('GET', [], 'ani')).body.recentMembers).toEqual([
+      { name: 'ani', avatarUrl: null },
+      { name: 'budi', avatarUrl: null },
+    ]);
+
     const sent = (await send('ani', 'untuk admin')).body.message;
     await send('admin', 'balasan admin');
     const info = () => call('GET', [], 'admin');
@@ -290,5 +297,38 @@ describe('ban', () => {
     const mine = (await call('GET', ['messages'], 'ani')).body.messages.filter((m) => m.author.id === ids.budi);
     expect(mine.length).toBe(2);
     expect(mine.every((m) => m.deletedBy === 'admin' && m.body === '')).toBe(true);
+  });
+});
+
+describe('editing', () => {
+  const patch = (who: string, id: number, body: string) => call('PATCH', ['messages', String(id)], who, { body });
+
+  it('changes own messages only, and keeps what was reported', async () => {
+    const sent = (await send('ani', 'teks kasar')).body.message;
+    expect((await patch('budi', sent.id, 'bukan punyaku')).status).toBe(403);
+    expect((await patch('admin', sent.id, 'ubah punya orang')).status).toBe(403);
+    expect((await patch('ani', sent.id, '   ')).status).toBe(400);
+    // Earlier cases removed budi, so the admin files this report.
+    expect((await report('admin', sent.id)).status).toBe(200);
+
+    const edited = (await patch('ani', sent.id, 'teks sopan')).body.message;
+    expect(edited.body).toBe('teks sopan');
+    expect(edited.editedAt).not.toBeNull();
+    expect(edited.rev).toBeGreaterThan(sent.rev);
+    const reports = (await call('GET', ['reports'], 'admin')).body.reports;
+    expect(reports.find((r) => r.messageId === sent.id)).toMatchObject({ body: 'teks kasar', editedSinceReport: true });
+  });
+
+  it('stops after 24 hours, while muted, and once deleted', async () => {
+    const sent = (await send('ani', 'awal')).body.message;
+    await getClient().execute({ sql: 'UPDATE community_messages SET created_at = ? WHERE id = ?', args: [new Date(Date.now() - 25 * 3_600_000).toISOString(), sent.id] });
+    expect((await patch('ani', sent.id, 'telat')).status).toBe(403);
+
+    const fresh = (await send('ani', 'segar')).body.message;
+    await member('mute', 'ani', { hours: 1 });
+    expect((await patch('ani', fresh.id, 'saat mute')).status).toBe(403);
+    await member('unmute', 'ani');
+    await call('DELETE', ['messages', String(fresh.id)], 'ani');
+    expect((await patch('ani', fresh.id, 'hidup lagi')).status).toBe(404);
   });
 });

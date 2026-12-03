@@ -20,6 +20,8 @@ export type CommunityInfo =
       seen: boolean;
       /** Approved members only; null for everyone else. */
       memberCount: number | null;
+      /** Up to 3 latest approved members, newest first; empty for everyone else. */
+      recentMembers: CommunityMemberPreview[];
       /** Messages from others since this member or admin last read; 0 for non-members. */
       unreadCount: number;
       /** Why the admin turned the request down; only set while status is 'rejected'. */
@@ -33,6 +35,12 @@ export type CommunityInfo =
       /** Admin only. */
       visibility: CommunityVisibility | null;
     };
+
+/** What members may see about each other: never email. */
+export interface CommunityMemberPreview {
+  name: string;
+  avatarUrl: string | null;
+}
 
 /** Admin list row. Carries email: never send this shape to members. */
 export interface CommunityMemberRecord {
@@ -84,6 +92,8 @@ export interface CommunityMessage {
   linkPreview: CommunityLinkPreview | null;
   reactions: CommunityReaction[];
   createdAt: string;
+  /** Set once the author has changed the text. */
+  editedAt: string | null;
   replyCount: number;
   lastReplyAt: string | null;
   rev: number;
@@ -115,7 +125,9 @@ export interface CommunityReport {
   createdAt: string;
   reporterName: string;
   messageId: number;
+  /** As it was when reported. */
   body: string;
+  editedSinceReport: boolean;
   messageDeleted: boolean;
   authorId: string;
   authorName: string;

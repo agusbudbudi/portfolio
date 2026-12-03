@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Ban, Clock, Info } from 'lucide-react';
+import Checkbox from '../../../components/common/Checkbox';
 import LoadingState from '../../../components/common/LoadingState';
 import { ADMIN_CARD } from '../../admin/components/shared/adminCard';
 import { useCommunityStore } from '../../../store/useCommunityStore';
@@ -53,10 +54,9 @@ const JoinForm: React.FC = () => {
         className="ph-no-capture w-full resize-none rounded-lg border border-ld-ash px-3.5 py-2.5 text-sm max-sm:text-base text-ld-onyx bg-white focus:outline-none focus:border-ld-violet focus:ring-2 focus:ring-ld-lilac"
       />
       <p className="m-0 text-xs text-ld-slate">{answer.length}/{JOIN_ANSWER_MAX} karakter, minimal {JOIN_ANSWER_MIN}</p>
-      <label className="flex items-center gap-2.5 min-h-10 text-sm text-ld-graphite cursor-pointer">
-        <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setError(''); }} className="w-[18px] h-[18px] accent-ld-violet" />
+      <Checkbox checked={agreed} onChange={(checked) => { setAgreed(checked); setError(''); }} align="center" className="min-h-10" labelClassName="text-sm text-ld-graphite">
         Saya setuju dengan guidelines community
-      </label>
+      </Checkbox>
       {error && <p role="alert" className="m-0 text-[13px] text-red-600">{error}</p>}
       <button type="submit" disabled={sending} className={`${PRIMARY} self-start`}>{sending ? 'Mengirim…' : 'Minta bergabung'}</button>
     </form>
@@ -186,7 +186,7 @@ const CommunityDashboardTab: React.FC = () => {
         {/* On small screens the art becomes a band above the copy. */}
         <div aria-hidden="true" className="relative order-first lg:order-none overflow-hidden flex items-center justify-center px-6 py-5 lg:py-7 bg-[linear-gradient(160deg,var(--color-ld-lilac)_0%,var(--color-ld-violet)_100%)] lg:bg-[linear-gradient(100deg,#ffffff_0%,var(--color-ld-lilac)_32%,var(--color-ld-violet)_100%)]">
           <PixelMosaic variant="white" className="absolute -top-2 right-4 opacity-80" style={{ width: 'min(40%, 180px)' }} />
-          <CommunityIllustration className="relative w-full max-w-[220px] lg:max-w-[380px] h-auto" />
+          <CommunityIllustration />
         </div>
       </section>
       <StatusPanel info={info} />

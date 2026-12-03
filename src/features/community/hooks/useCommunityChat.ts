@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, UnauthorizedError } from '../../../lib/adminApi';
 import {
-  apiDeleteCommunityMessage, apiGetCommunityChanges, apiGetCommunityThread, apiGetCommunityTimeline,
+  apiDeleteCommunityMessage, apiEditCommunityMessage, apiGetCommunityChanges, apiGetCommunityThread, apiGetCommunityTimeline,
   apiPinCommunityMessage, apiPreviewCommunityMessage, apiReactToCommunityMessage, apiReportCommunityMessage, apiSendCommunityMessage,
 } from '../../../lib/communityApi';
-import { draftKey, firstLink, mergeMessages, type MessageMap } from '../../../lib/communityChat';
+import { draftKey, mergeMessages, type MessageMap } from '../../../lib/communityChat';
+import { firstLink } from '../../../lib/messageFormat';
 import { subscribeCommunity } from '../../../lib/communityTransport';
 import { track } from '../../../lib/analytics';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
@@ -221,6 +222,25 @@ export function useCommunityChat() {
     }
   };
 
+  /** False when it failed, so the editor stays open with the text. */
+  const edit = async (id: number, body: string) => {
+    if (!token) return false;
+    try {
+      const { message } = await apiEditCommunityMessage(token, id, body);
+      merge([message]);
+      pinVersion.current += 1;
+      setPinned((current) => (current?.id === id ? message : current));
+      if (firstLink(message.body) && !message.linkPreview) {
+        apiPreviewCommunityMessage(token, id).then((r) => merge([r.message]), () => {});
+      }
+      return true;
+    } catch (err) {
+      handleError(err);
+      showSnackbar(err instanceof Error ? err.message : 'Gagal menyimpan perubahan.', 'error');
+      return false;
+    }
+  };
+
   const report = async (id: number, reason: string) => {
     if (!token) return;
     try {
@@ -254,5 +274,5 @@ export function useCommunityChat() {
     }
   };
 
-  return { ...state, outbox, now, mutedUntil, pinned, firstUnreadId, latestId, generation, react, setPin, report, loadingOlder, loadLatest, loadOlder, loadThread, send, retry: deliver, discard, remove };
+  return { ...state, outbox, now, mutedUntil, pinned, firstUnreadId, latestId, generation, react, setPin, report, loadingOlder, loadLatest, loadOlder, loadThread, send, retry: deliver, discard, remove, edit };
 }

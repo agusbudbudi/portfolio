@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
 import type { CommunityMessage } from '../../../types/community';
 import type { OutboxItem } from '../hooks/useCommunityChat';
-import { MessageBody } from './MessageItem';
+import MessageBody from './MessageBody';
 
 const NEAR_BOTTOM_PX = 80;
 

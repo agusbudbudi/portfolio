@@ -13,7 +13,11 @@ const CommunityGuidelines: React.FC = () => (
         </li>
       ))}
     </ul>
-    <p className="m-0 text-[13px] leading-relaxed text-ld-slate">{GUIDELINES_NOTE}</p>
+    <p className="m-0 text-[13px] leading-relaxed text-ld-slate">
+      {GUIDELINES_NOTE}{' '}
+      {/* New tab: don't lose a half-written join request. */}
+      <a href="/kebijakan-privasi" target="_blank" rel="noopener" className="text-ld-violet">Kebijakan Privasi</a>
+    </p>
   </>
 );
 

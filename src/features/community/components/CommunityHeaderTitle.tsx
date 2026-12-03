@@ -31,6 +31,7 @@ const CommunityHeaderTitle: React.FC<{ info: Extract<CommunityInfo, { visible: t
         <CommunityInfoModal
           name={info.name}
           memberCount={info.memberCount}
+          recentMembers={info.recentMembers}
           joinedAt={info.joinedAt}
           canLeave={!info.isAdmin}
           onClose={() => setOpen(false)}

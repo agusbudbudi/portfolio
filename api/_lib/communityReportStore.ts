@@ -7,9 +7,9 @@ import type { CommunityReport } from '../../src/types/community.js';
 export async function createReport(messageId: number, reporterId: string, reason: string): Promise<boolean> {
   await migrate();
   const result = await getClient().execute({
-    sql: `INSERT OR IGNORE INTO community_reports (community_id, message_id, reporter_id, reason, created_at)
-          VALUES (?, ?, ?, ?, ?)`,
-    args: [COMMUNITY_ID, messageId, reporterId, reason, new Date().toISOString()],
+    sql: `INSERT OR IGNORE INTO community_reports (community_id, message_id, reporter_id, reason, created_at, body_snapshot)
+          VALUES (?, ?, ?, ?, ?, (SELECT body FROM community_messages WHERE id = ?))`,
+    args: [COMMUNITY_ID, messageId, reporterId, reason, new Date().toISOString(), messageId],
   });
   return result.rowsAffected > 0;
 }
@@ -18,7 +18,7 @@ export async function listOpenReports(): Promise<CommunityReport[]> {
   await migrate();
   const result = await getClient().execute({
     sql: `SELECT r.id, r.reason, r.created_at, r.message_id, reporter.name AS reporter_name,
-                 m.body, m.deleted_at, m.user_id AS author_id, author.name AS author_name, author.avatar_url AS author_avatar
+                 m.body, r.body_snapshot, m.deleted_at, m.user_id AS author_id, author.name AS author_name, author.avatar_url AS author_avatar
           FROM community_reports r
           JOIN community_messages m ON m.id = r.message_id
           LEFT JOIN users reporter ON reporter.id = r.reporter_id
@@ -33,7 +33,8 @@ export async function listOpenReports(): Promise<CommunityReport[]> {
     createdAt: row.created_at as string,
     reporterName: (row.reporter_name as string | null) ?? 'Pengguna',
     messageId: Number(row.message_id),
-    body: row.body as string,
+    body: (row.body_snapshot as string | null) ?? (row.body as string),
+    editedSinceReport: row.body_snapshot !== null && row.deleted_at === null && row.body_snapshot !== row.body,
     messageDeleted: row.deleted_at !== null,
     authorId: row.author_id as string,
     authorName: (row.author_name as string | null) ?? 'Pengguna',
@@ -80,5 +81,15 @@ export async function closeReports(
   await getClient().execute({
     sql: `UPDATE community_reports SET status = ?, resolved_at = ?, resolved_by = ? WHERE ${column} = ? AND status = 'open'`,
     args: [status, new Date().toISOString(), adminId, value],
+  });
+}
+
+/** Drops the kept text of reports closed before `cutoff`. */
+export async function purgeReportSnapshots(cutoff: string): Promise<void> {
+  await migrate();
+  await getClient().execute({
+    sql: `UPDATE community_reports SET body_snapshot = NULL
+          WHERE status != 'open' AND resolved_at < ? AND body_snapshot IS NOT NULL`,
+    args: [cutoff],
   });
 }

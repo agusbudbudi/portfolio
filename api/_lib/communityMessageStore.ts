@@ -37,6 +37,7 @@ function rowToMessage(row: Row, viewerId: string, reactions: CommunityReaction[]
     linkPreview: !deleted && row.link_preview ? (JSON.parse(row.link_preview as string) as CommunityLinkPreview) : null,
     reactions: deleted ? [] : reactions,
     createdAt: row.created_at as string,
+    editedAt: deleted ? null : (row.edited_at as string | null) ?? null,
     replyCount: Number(row.reply_count),
     lastReplyAt: (row.last_reply_at as string | null) ?? null,
     rev: Number(row.rev),
@@ -161,16 +162,33 @@ export async function setReaction(messageId: number, userId: string, emoji: stri
   );
 }
 
-/** Stored once; a deleted message never gets one. */
-export async function saveLinkPreview(id: number, preview: CommunityLinkPreview): Promise<void> {
+/** `dropPreview` when the link changed, so a new preview can be fetched. */
+export async function editMessage(id: number, body: string, dropPreview: boolean): Promise<void> {
+  await migrate();
+  await getClient().batch(
+    [
+      BUMP_REV,
+      {
+        sql: `UPDATE community_messages SET body = ?, edited_at = ?,
+                link_preview = CASE WHEN ? THEN NULL ELSE link_preview END, rev = ${CURRENT_REV}
+              WHERE id = ? AND deleted_at IS NULL`,
+        args: [body, new Date().toISOString(), dropPreview ? 1 : 0, id],
+      },
+    ],
+    'write'
+  );
+}
+
+/** Stored once; never on a deleted message, or one edited while the page was fetched. */
+export async function saveLinkPreview(id: number, preview: CommunityLinkPreview, body: string): Promise<void> {
   await migrate();
   await getClient().batch(
     [
       BUMP_REV,
       {
         sql: `UPDATE community_messages SET link_preview = ?, rev = ${CURRENT_REV}
-              WHERE id = ? AND deleted_at IS NULL AND link_preview IS NULL`,
-        args: [JSON.stringify(preview), id],
+              WHERE id = ? AND deleted_at IS NULL AND link_preview IS NULL AND body = ?`,
+        args: [JSON.stringify(preview), id, body],
       },
     ],
     'write'

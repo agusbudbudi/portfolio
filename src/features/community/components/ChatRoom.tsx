@@ -9,8 +9,8 @@ import { useCommunityStore } from '../../../store/useCommunityStore';
 import { confirmAction, useConfirmStore } from '../../../store/useConfirmStore';
 import type { CommunityMessage } from '../../../types/community';
 import { useCommunityChat } from '../hooks/useCommunityChat';
-import MessageComposer from './MessageComposer';
 import { PinnedBar, WelcomeCard } from './ChatBanners';
+import MessageComposer from './LazyComposer';
 import MessageItem from './MessageItem';
 import { MessageScroller, Outbox } from './MessageList';
 import ThreadResizer, { useThreadWidth } from './ThreadResizer';
@@ -143,7 +143,7 @@ const ChatRoom: React.FC<{ viewerIsAdmin: boolean; joinedAt: string | null }> = 
   const unreadAbove = firstUnreadId !== null && chat.hasMore && firstUnreadId < chat.floorId;
 
   const item = (message: CommunityMessage, extra: Partial<React.ComponentProps<typeof MessageItem>> = {}) => (
-    <MessageItem key={message.id} message={message} now={chat.now} viewerIsAdmin={viewerIsAdmin} onDelete={remove} onReport={report} isPinned={chat.pinned?.id === message.id} onReact={muted ? undefined : chat.react} {...extra} />
+    <MessageItem key={message.id} message={message} now={chat.now} viewerIsAdmin={viewerIsAdmin} onDelete={remove} onReport={report} isPinned={chat.pinned?.id === message.id} onReact={muted ? undefined : chat.react} onEdit={muted ? undefined : chat.edit} {...extra} />
   );
   const outboxOf = (rootId: number | null) => chat.outbox.filter((o) => o.threadRootId === rootId);
 

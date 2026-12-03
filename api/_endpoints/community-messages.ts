@@ -3,6 +3,7 @@ import type { SessionPayload } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
 import { readMembership, readReadState } from '../_lib/communityStore.js';
 import {
+  editMessage,
   insertMessage,
   readChanges,
   readMessage,
@@ -18,7 +19,7 @@ import { publishCommunityChange } from '../_lib/communityRealtime.js';
 import { closeReports, createReport } from '../_lib/communityReportStore.js';
 import { notifyAdmin } from '../_lib/telegram.js';
 import { fetchPageMetadata } from '../_lib/linkMetadata.js';
-import { firstLink } from '../../src/lib/communityChat.js';
+import { firstLink } from '../../src/lib/messageFormat.js';
 import { COMMUNITY_NAME, MESSAGE_MAX, REACTIONS, REPORT_REASON_MAX, canUnsend, isMuted } from '../../src/lib/community.js';
 import { resolveVisibleSession } from './community.js';
 
@@ -26,6 +27,7 @@ import { resolveVisibleSession } from './community.js';
 //   GET    /api/community/messages[?before=id | ?after=rev]
 //   POST   /api/community/messages              { body, clientId, threadRootId? }
 //   GET    /api/community/messages/:id/thread
+//   PATCH  /api/community/messages/:id          { body } edit own, 24h
 //   DELETE /api/community/messages/:id          unsend (own, 24h) or admin delete
 //   POST   /api/community/messages/:id/preview  fetch the first link's preview (own)
 //   POST   /api/community/messages/:id/report   { reason }
@@ -33,6 +35,7 @@ import { resolveVisibleSession } from './community.js';
 //   POST   /api/community/messages/:id/reaction { emoji, on }
 
 const SEND_RATE_LIMIT = { maxAttempts: 20, windowMs: 60 * 1000 };
+const EDIT_RATE_LIMIT = { maxAttempts: 20, windowMs: 60 * 1000 };
 const PREVIEW_RATE_LIMIT = { maxAttempts: 30, windowMs: 60 * 60 * 1000 };
 const REACTION_RATE_LIMIT = { maxAttempts: 60, windowMs: 60 * 1000 };
 const REPORT_RATE_LIMIT = { maxAttempts: 10, windowMs: 60 * 60 * 1000 };
@@ -79,16 +82,22 @@ async function handleList(req: VercelRequest, res: VercelResponse, session: Memb
   return res.status(200).json({ ...page, ...readState, mutedUntil, pinned });
 }
 
+/** The trimmed message text, or null after answering why it won't do. */
+function readText(res: VercelResponse, value: unknown): string | null {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text) res.status(400).json({ error: 'empty_message', message: 'Pesan masih kosong.' });
+  else if (text.length > MESSAGE_MAX) res.status(400).json({ error: 'message_too_long', message: `Maksimal ${MESSAGE_MAX} karakter.` });
+  else return text;
+  return null;
+}
+
 async function handleSend(req: VercelRequest, res: VercelResponse, session: MemberSession) {
   if (session.mutedUntil) {
     return res.status(403).json({ error: 'muted', message: 'Kamu sedang di-mute dan belum bisa mengirim pesan.' });
   }
   const input = typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {};
-  const text = typeof input.body === 'string' ? input.body.trim() : '';
-  if (!text) return res.status(400).json({ error: 'empty_message', message: 'Pesan masih kosong.' });
-  if (text.length > MESSAGE_MAX) {
-    return res.status(400).json({ error: 'message_too_long', message: `Maksimal ${MESSAGE_MAX} karakter.` });
-  }
+  const text = readText(res, input.body);
+  if (text === null) return;
   const { clientId } = input;
   if (typeof clientId !== 'string' || !/^[\w-]{8,64}$/.test(clientId)) return res.status(400).json({ error: 'invalid_client_id' });
 
@@ -107,6 +116,27 @@ async function handleSend(req: VercelRequest, res: VercelResponse, session: Memb
   const message = await insertMessage(session.userId, clientId, text, threadRootId);
   await publishCommunityChange();
   return res.status(200).json({ message });
+}
+
+// Own messages only, in the same window as unsend. Nobody rewrites another's words.
+async function handleEdit(req: VercelRequest, res: VercelResponse, session: MemberSession, id: number) {
+  if (session.mutedUntil) return res.status(403).json({ error: 'muted', message: 'Kamu sedang di-mute.' });
+  const message = await readMessage(session.userId, id);
+  if (!message || message.deletedBy) return res.status(404).json({ error: 'not_found', message: 'Pesan sudah tidak ada.' });
+  if (!message.mine) return res.status(403).json({ error: 'forbidden' });
+  if (!canUnsend(message.createdAt)) {
+    return res.status(403).json({ error: 'edit_expired', message: 'Pesan hanya bisa diedit dalam 24 jam.' });
+  }
+  const input = typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {};
+  const text = readText(res, input.body);
+  if (text === null) return;
+  if (text === message.body) return res.status(200).json({ message });
+
+  const allowed = await checkRateLimit(`community-edit:${session.userId}`, EDIT_RATE_LIMIT.maxAttempts, EDIT_RATE_LIMIT.windowMs);
+  if (!allowed) return res.status(429).json({ error: 'rate_limited', message: 'Terlalu cepat. Coba lagi sebentar lagi.' });
+  await editMessage(id, text, firstLink(text) !== firstLink(message.body));
+  await publishCommunityChange();
+  return res.status(200).json({ message: await readMessage(session.userId, id) });
 }
 
 async function handleDelete(res: VercelResponse, session: SessionPayload, id: number) {
@@ -145,7 +175,7 @@ async function handlePreview(res: VercelResponse, session: SessionPayload, id: n
         description: meta.description ? clip(meta.description, 300) : null,
         thumbnail: meta.thumbnail?.startsWith('https://') && meta.thumbnail.length <= 2000 ? meta.thumbnail : null,
         source: clip(meta.source, 80),
-      });
+      }, message.body);
       await publishCommunityChange();
     }
   } catch {
@@ -212,7 +242,7 @@ export async function handleMessages(req: VercelRequest, res: VercelResponse, pa
     : sub === 'thread' ? ['GET']
     : sub === 'preview' || sub === 'report' || sub === 'reaction' ? ['POST']
     : sub === 'pin' ? ['POST', 'DELETE']
-    : sub === undefined ? ['DELETE']
+    : sub === undefined ? ['PATCH', 'DELETE']
     : null;
   if (!allowed || extra.length > 0) return res.status(404).json({ error: 'not_found' });
   if (!allowed.includes(method)) {
@@ -235,5 +265,5 @@ export async function handleMessages(req: VercelRequest, res: VercelResponse, pa
   if (sub === 'report') return handleReport(req, res, session, id);
   if (sub === 'reaction') return handleReaction(req, res, session, id);
   if (sub === 'pin') return handlePin(res, session, id, method === 'POST');
-  return handleDelete(res, session, id);
+  return method === 'PATCH' ? handleEdit(req, res, session, id) : handleDelete(res, session, id);
 }

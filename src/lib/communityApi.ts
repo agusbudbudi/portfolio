@@ -63,3 +63,5 @@ export const apiPreviewCommunityMessage = (token: string, id: number) =>
   request<{ message: CommunityMessage }>(`/messages/${id}/preview`, token, 'POST');
 export const apiDeleteCommunityMessage = (token: string, id: number) =>
   request<{ message: CommunityMessage }>(`/messages/${id}`, token, 'DELETE');
+export const apiEditCommunityMessage = (token: string, id: number, body: string) =>
+  request<{ message: CommunityMessage }>(`/messages/${id}`, token, 'PATCH', { body });

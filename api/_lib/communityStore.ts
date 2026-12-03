@@ -6,6 +6,7 @@ import { getClient, migrate } from './turso.js';
 import { GUIDELINES_VERSION, MEMBER_ACTIONS } from '../../src/lib/community.js';
 import type {
   CommunityMemberAction,
+  CommunityMemberPreview,
   CommunityMemberRecord,
   CommunityVisibility,
   MembershipStatus,
@@ -125,6 +126,21 @@ export async function countParticipants(): Promise<number> {
     args: [COMMUNITY_ID],
   });
   return Number(result.rows[0]?.count ?? 0);
+}
+
+/** Latest approved members, newest first. Admins never "joined", so they aren't listed. */
+export async function listRecentMembers(limit = 3): Promise<CommunityMemberPreview[]> {
+  await migrate();
+  const result = await getClient().execute({
+    sql: `SELECT u.name, u.avatar_url FROM community_members m JOIN users u ON u.id = m.user_id
+          WHERE m.community_id = ? AND m.status = 'approved' AND u.roles NOT LIKE '%"admin"%'
+          ORDER BY m.decided_at DESC LIMIT ?`,
+    args: [COMMUNITY_ID, limit],
+  });
+  return result.rows.map((row) => ({
+    name: (row.name as string | null) ?? 'Pengguna',
+    avatarUrl: (row.avatar_url as string | null) ?? null,
+  }));
 }
 
 async function readLastReadId(userId: string, isAdmin: boolean): Promise<number> {

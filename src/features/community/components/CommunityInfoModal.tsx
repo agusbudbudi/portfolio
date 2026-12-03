@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, Users, X } from 'lucide-react';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { useSheetMotion } from '../../../hooks/useSheetMotion';
 import { formatDateLabel } from '../../../lib/dates';
+import type { CommunityMemberPreview } from '../../../types/community';
+import CommunityAvatar from './CommunityAvatar';
 import CommunityGuidelines from './CommunityGuidelines';
 
 type View = 'info' | 'rules' | 'leave';
@@ -11,6 +13,8 @@ type View = 'info' | 'rules' | 'leave';
 interface Props {
   name: string;
   memberCount: number | null;
+  /** Newest first; shown as an avatar stack. */
+  recentMembers: CommunityMemberPreview[];
   joinedAt: string | null;
   /** Admins are members by role, so there is nothing to leave. */
   canLeave: boolean;
@@ -23,7 +27,7 @@ const ROW = 'w-full flex items-center justify-between gap-3 min-h-[52px] px-3.5 
 const TITLES: Record<View, string> = { info: 'Info group', rules: 'Guidelines community', leave: 'Keluar dari group?' };
 
 // Group info: centred modal from sm up, bottom sheet below it.
-const CommunityInfoModal: React.FC<Props> = ({ name, memberCount, joinedAt, canLeave, onLeave, onClose }) => {
+const CommunityInfoModal: React.FC<Props> = ({ name, memberCount, recentMembers, joinedAt, canLeave, onLeave, onClose }) => {
   const [view, setView] = useState<View>('info');
   const [leaving, setLeaving] = useState(false);
   const { close, overlay, panel } = useSheetMotion(onClose);
@@ -72,7 +76,18 @@ const CommunityInfoModal: React.FC<Props> = ({ name, memberCount, joinedAt, canL
               Tempat diskusi seputar QA dan karier. Setiap member dikurasi admin Mentor.QA untuk menjaga diskusi tetap nyaman, relevan, dan bebas spam.
             </p>
             <div className="flex items-center justify-between gap-3 min-h-[52px] px-3.5 rounded-lg bg-ld-cloud text-sm text-ld-graphite">
-              <span className="flex items-center gap-2.5"><Users size={18} aria-hidden="true" />Total member</span>
+              <span className="flex items-center gap-2.5">
+                {recentMembers.length > 0 ? (
+                  <span className="flex -space-x-1.5" aria-hidden="true">
+                    {recentMembers.map((member, i) => (
+                      <span key={i} title={member.name} className="flex rounded-lg ring-2 ring-ld-cloud">
+                        <CommunityAvatar name={member.name} src={member.avatarUrl} size={26} />
+                      </span>
+                    ))}
+                  </span>
+                ) : <Users size={18} aria-hidden="true" />}
+                Total member
+              </span>
               <strong className="font-semibold text-ld-onyx">{memberCount ?? '-'}</strong>
             </div>
             <div className="flex flex-col gap-2">
