@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ImagePlus, Loader2, Monitor, Send, Smartphone, Trash2, Users } from 'lucide-react';
 import FormField from '../../shared/FormField';
+import Select from '../../../../../components/common/Select';
 import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER } from '../../shared/adminCard';
 import StatusBadge from '../../shared/StatusBadge';
 import { useAdminAuthStore } from '../../../../../store/useAdminAuthStore';
@@ -362,11 +363,13 @@ const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCre
 
           <div className="rounded-xl border border-ld-frost p-4 space-y-4">
             <FormField label="Penerima" required>
-              <select value={form.segmentKind} onChange={(e) => set('segmentKind', e.target.value as EmailSegmentKind)} className={INPUT_CLASS}>
-                {(Object.keys(EMAIL_SEGMENT_LABEL) as EmailSegmentKind[]).map((k) => (
-                  <option key={k} value={k}>{EMAIL_SEGMENT_LABEL[k]}</option>
-                ))}
-              </select>
+              <Select
+                value={form.segmentKind}
+                onChange={(v) => set('segmentKind', v as EmailSegmentKind)}
+                options={(Object.keys(EMAIL_SEGMENT_LABEL) as EmailSegmentKind[]).map((k) => ({ value: k, label: EMAIL_SEGMENT_LABEL[k] }))}
+                className={INPUT_CLASS}
+                aria-label="Penerima"
+              />
             </FormField>
 
             {form.segmentKind === 'registered_recent' && (
@@ -378,10 +381,13 @@ const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCre
             {form.segmentKind === 'course_incomplete' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField label="Course">
-                  <select value={form.courseId} onChange={(e) => set('courseId', e.target.value)} className={INPUT_CLASS}>
-                    <option value="">Semua course</option>
-                    {publishedCourses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                  </select>
+                  <Select
+                    value={form.courseId}
+                    onChange={(v) => set('courseId', v)}
+                    options={[{ value: '', label: 'Semua course' }, ...publishedCourses.map((c) => ({ value: c.id, label: c.title }))]}
+                    className={INPUT_CLASS}
+                    aria-label="Course"
+                  />
                 </FormField>
                 <FormField label="Tidak aktif minimal (hari)" hint={<p className="m-0 mt-1 text-[11px] text-ld-fog">Kosongkan untuk semua.</p>}>
                   <input type="number" min={1} max={EMAIL_LIMITS.days} value={form.inactiveDays} onChange={(e) => set('inactiveDays', e.target.value)} placeholder="7" className={INPUT_CLASS} />
