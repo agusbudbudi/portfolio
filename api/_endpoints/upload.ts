@@ -44,6 +44,7 @@ const FOLDER_BY_FEATURE = {
   tools: 'Tools',
   qaLibrary: 'QaLibrary',
   topics: 'Topics',
+  email: 'Email',
 } as const;
 type UploadFeature = keyof typeof FOLDER_BY_FEATURE;
 
@@ -107,7 +108,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const folder = FOLDER_BY_FEATURE[feature as UploadFeature];
   const key =
-    folder === 'Tools' || folder === 'Topics'
+    folder === 'Tools' || folder === 'Topics' || folder === 'Email'
       ? `${folder}/${Date.now()}-${filename}`
       : `${folder}/${session.email ?? session.userId}/${Date.now()}-${filename}`;
 

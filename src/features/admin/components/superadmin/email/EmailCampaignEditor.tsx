@@ -1,12 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Monitor, Send, Smartphone, Trash2, Users } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ImagePlus, Loader2, Monitor, Send, Smartphone, Trash2, Users } from 'lucide-react';
 import FormField from '../../shared/FormField';
 import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER } from '../../shared/adminCard';
 import StatusBadge from '../../shared/StatusBadge';
 import { useAdminAuthStore } from '../../../../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../../../../store/useSnackbarStore';
 import { confirmAction, useConfirmStore } from '../../../../../store/useConfirmStore';
-import { UnauthorizedError } from '../../../../../lib/adminApi';
+import { apiUploadImage, UnauthorizedError } from '../../../../../lib/adminApi';
+import { optimizeImage } from '../../../../../lib/imageOptimize';
+import { altFromFileName, insertImageMarkdown } from '../../../../../lib/emailMarkdown';
 import {
   apiCountEmailSegment, apiCreateEmailCampaign, apiDeleteEmailCampaign, apiPreviewEmail, apiSendTestEmail,
   apiUpdateEmailCampaign,
@@ -42,6 +44,11 @@ interface FormState {
   courseId: string;
   inactiveDays: string;
 }
+
+const EMAIL_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+const EMAIL_IMAGE_MAX_RAW = 15 * 1024 * 1024;
+/** Same cap as ImageUploadField / the upload endpoint, checked after optimizing. */
+const EMAIL_IMAGE_MAX_UPLOAD = 2 * 1024 * 1024;
 
 const EMPTY_FORM: FormState = {
   subject: '',
@@ -118,6 +125,11 @@ const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCre
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  // Cursor position when the file picker opened; the textarea loses focus meanwhile.
+  const insertAt = useRef<number | null>(null);
   const [count, setCount] = useState<number | null>(null);
   const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
@@ -222,6 +234,48 @@ const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCre
     }
   };
 
+  const pickImage = () => {
+    insertAt.current = bodyRef.current?.selectionStart ?? form.bodyMd.length;
+    fileRef.current?.click();
+  };
+
+  const uploadImage = async (file: File | undefined) => {
+    if (!file || !token) return;
+    if (!EMAIL_IMAGE_TYPES.has(file.type)) {
+      showSnackbar('Format gambar harus PNG, JPEG, WEBP, atau GIF.', 'error');
+      return;
+    }
+    if (file.size > EMAIL_IMAGE_MAX_RAW) {
+      showSnackbar('Ukuran file maksimal 15MB.', 'error');
+      return;
+    }
+    setUploadingImage(true);
+    try {
+      // 960px = 2x the 480px email column, re-encoded to PNG/JPEG (no WebP: Outlook can't show it).
+      const optimized = await optimizeImage(file, 960, 0.85, 'email');
+      if (Math.ceil((optimized.dataBase64.length * 3) / 4) > EMAIL_IMAGE_MAX_UPLOAD) {
+        showSnackbar('Gambar masih terlalu besar setelah dioptimasi (maks 2MB). Coba gambar lain.', 'error');
+        return;
+      }
+      const { url } = await apiUploadImage({ ...optimized, feature: 'email' }, token);
+      const at = insertAt.current ?? form.bodyMd.length;
+      const next = insertImageMarkdown(form.bodyMd, at, url, altFromFileName(file.name));
+      set('bodyMd', next.text);
+      requestAnimationFrame(() => {
+        const el = bodyRef.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(next.cursor, next.cursor);
+      });
+      showSnackbar('Gambar disisipkan. Ubah teks di dalam [ ] untuk keterangan gambar.', 'success');
+    } catch (err) {
+      handleError(err, 'Gagal mengunggah gambar.');
+    } finally {
+      setUploadingImage(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
   const sendBlocker = !campaign
     ? 'Simpan draft dulu.'
     : dirty
@@ -268,8 +322,27 @@ const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCre
             required
             hint={<p className="m-0 mt-1 text-[11px] text-ld-fog">Markdown. Variabel: <code>{'{{first_name}}'}</code>, <code>{'{{name}}'}</code>. Link ke mentorqa.com otomatis diberi UTM.</p>}
           >
-            <textarea value={form.bodyMd} onChange={(e) => set('bodyMd', e.target.value)} rows={12} className={`${INPUT_CLASS} font-mono resize-y`} />
+            <textarea ref={bodyRef} value={form.bodyMd} onChange={(e) => set('bodyMd', e.target.value)} rows={12} className={`${INPUT_CLASS} font-mono resize-y`} />
           </FormField>
+          <div className="-mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={pickImage}
+              disabled={uploadingImage}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ld-frost bg-white text-xs font-medium text-ld-graphite hover:border-ld-violet hover:text-ld-violet cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {uploadingImage ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
+              {uploadingImage ? 'Mengunggah…' : 'Sisipkan gambar'}
+            </button>
+            <span className="text-[11px] text-ld-fog">Disisipkan di posisi kursor, tampil penuh selebar email. Lebar ideal 960px.</span>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              className="hidden"
+              onChange={(e) => uploadImage(e.target.files?.[0])}
+            />
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label="Teks tombol">
