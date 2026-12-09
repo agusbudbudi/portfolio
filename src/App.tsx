@@ -64,6 +64,7 @@ import OnboardingGate from './features/onboarding/components/OnboardingGate';
 import OnboardingClaimSync from './features/onboarding/components/OnboardingClaimSync';
 const Snackbar = lazy(() => import('./features/admin/components/shared/Snackbar').then((m) => ({ default: m.Snackbar })));
 const PrivacyPolicyPage = lazy(() => import('./features/legal/PrivacyPolicyPage'));
+const EmailUnsubscribePage = lazy(() => import('./features/email/EmailUnsubscribePage'));
 const NotFound = lazy(() => import('./components/NotFound'));
 
 // React Router doesn't reset scroll on navigate — restore top-of-page on
@@ -495,6 +496,20 @@ function App() {
                 description="Data apa yang dikumpulkan Mentor.QA, untuk apa dipakai, siapa yang bisa melihatnya, dan cara meminta penghapusan."
               />
               <PrivacyPolicyPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/email/unsubscribe"
+          element={
+            <LightdashLayout>
+              <Seo
+                path="/email/unsubscribe"
+                title="Berhenti Berlangganan | Mentor.QA"
+                description="Atur langganan email info dan pengingat dari Mentor.QA."
+                noindex
+              />
+              <EmailUnsubscribePage />
             </LightdashLayout>
           }
         />

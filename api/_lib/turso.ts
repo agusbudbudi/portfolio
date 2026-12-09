@@ -2,6 +2,7 @@
 // binding, so it's safe in Vercel's serverless Node runtime.
 import { createClient, type Client } from '@libsql/client';
 import type { MentorConfig } from '../../src/types/mentoring';
+import { EMAIL_SCHEMA } from './emailSchema.js';
 
 let client: Client | null = null;
 
@@ -212,6 +213,7 @@ async function runMigrate(): Promise<void> {
         ON feedback_responses(user_id, context_type, context_id, checkpoint_id)`,
       `CREATE INDEX IF NOT EXISTS feedback_responses_context
         ON feedback_responses(context_type, context_id, checkpoint_id)`,
+      ...EMAIL_SCHEMA,
     ],
     'write'
   );

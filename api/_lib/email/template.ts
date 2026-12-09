@@ -1,0 +1,201 @@
+// Renders a broadcast email: markdown body inside a fixed Mentor.QA layout,
+// with inline styles (email clients drop <style> blocks unevenly), a hidden
+// preheader, an optional CTA button and the unsubscribe footer. Pure: no env,
+// no network, so it is unit tested and reused by the admin preview.
+import { createElement, type ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+
+export interface EmailRecipientVars {
+  name: string;
+}
+
+export interface RenderEmailInput {
+  subject: string;
+  preheader: string;
+  bodyMd: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  /** Goes into utm_campaign. */
+  campaignSlug: string;
+  recipient: EmailRecipientVars;
+  /** Absolute https URLs. */
+  unsubscribeUrl: string;
+  siteUrl: string;
+}
+
+export interface RenderedEmail {
+  subject: string;
+  html: string;
+  text: string;
+}
+
+const COLORS = {
+  brand: '#3b9eff',
+  ink: '#1a1b25',
+  body: '#36394a',
+  muted: '#666d80',
+  border: '#eceff3',
+  canvas: '#f6f8fa',
+};
+
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+const UTM_HOSTS = new Set(['mentorqa.com', 'www.mentorqa.com']);
+
+/** Adds utm_* to links that point at our own site; other links stay untouched. */
+export function withUtm(url: string, campaignSlug: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (!UTM_HOSTS.has(parsed.hostname)) return url;
+  const set = (k: string, v: string) => { if (!parsed.searchParams.has(k)) parsed.searchParams.set(k, v); };
+  set('utm_source', 'email');
+  set('utm_medium', 'broadcast');
+  set('utm_campaign', campaignSlug);
+  return parsed.toString();
+}
+
+/**
+ * First word of the Google display name. Login stores the email as the name
+ * when Google sends none, so an address falls back to a neutral greeting.
+ */
+export function firstNameOf(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.includes('@')) return 'teman';
+  return trimmed.split(/\s+/)[0];
+}
+
+const MD_SPECIAL = /[\\`*_{}[\]()#+\-.!|<>~]/g;
+const escapeMarkdown = (s: string) => s.replace(MD_SPECIAL, (c) => `\\${c}`);
+
+/** Replaces {{first_name}} / {{name}}; `escape` keeps a name from adding markdown. */
+export function fillVars(template: string, recipient: EmailRecipientVars, escape: (s: string) => string = (s) => s): string {
+  const vars: Record<string, string> = {
+    first_name: firstNameOf(recipient.name),
+    name: recipient.name.includes('@') ? 'teman' : recipient.name.trim() || 'teman',
+  };
+  return template.replace(/\{\{\s*(first_name|name)\s*\}\}/g, (_, key: string) => escape(vars[key]));
+}
+
+export function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function markdownComponents(): Components {
+  const p = { margin: '0 0 16px', fontSize: '15px', lineHeight: '1.65', color: COLORS.body };
+  const heading = (size: string) => ({ margin: '24px 0 12px', fontSize: size, lineHeight: '1.3', color: COLORS.ink, fontWeight: 600 });
+  return {
+    p: ({ children }) => createElement('p', { style: p }, children),
+    h1: ({ children }) => createElement('h1', { style: heading('22px') }, children),
+    h2: ({ children }) => createElement('h2', { style: heading('19px') }, children),
+    h3: ({ children }) => createElement('h3', { style: heading('16px') }, children),
+    a: ({ children, href }) => createElement('a', { href, style: { color: COLORS.brand, textDecoration: 'underline' } }, children),
+    ul: ({ children }) => createElement('ul', { style: { margin: '0 0 16px', paddingLeft: '22px', color: COLORS.body } }, children),
+    ol: ({ children }) => createElement('ol', { style: { margin: '0 0 16px', paddingLeft: '22px', color: COLORS.body } }, children),
+    li: ({ children }) => createElement('li', { style: { margin: '0 0 6px', fontSize: '15px', lineHeight: '1.6' } }, children),
+    blockquote: ({ children }) =>
+      createElement('blockquote', { style: { margin: '0 0 16px', padding: '4px 16px', borderLeft: `3px solid ${COLORS.brand}`, color: COLORS.muted } }, children),
+    code: ({ children }) =>
+      createElement('code', { style: { fontFamily: 'Menlo, Consolas, monospace', fontSize: '13px', background: COLORS.canvas, padding: '2px 4px', borderRadius: '4px' } }, children),
+    hr: () => createElement('hr', { style: { border: 'none', borderTop: `1px solid ${COLORS.border}`, margin: '24px 0' } }),
+    img: ({ src, alt }) =>
+      createElement('img', { src, alt: alt ?? '', style: { maxWidth: '100%', height: 'auto', borderRadius: '8px', display: 'block', margin: '0 0 16px' } }),
+    // Raw HTML in the markdown is not rendered (react-markdown default).
+  };
+}
+
+function renderMarkdown(markdown: string, campaignSlug: string): string {
+  const tree: ReactNode = createElement(ReactMarkdown, {
+    remarkPlugins: [remarkGfm],
+    components: markdownComponents(),
+    urlTransform: (url: string) => withUtm(defaultUrlTransform(url), campaignSlug),
+    children: markdown,
+  });
+  return renderToStaticMarkup(tree);
+}
+
+/** Readable plain-text alternative of the markdown body. */
+export function markdownToText(markdown: string, campaignSlug: string): string {
+  return markdown
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '$1')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text: string, url: string) => `${text} (${withUtm(url, campaignSlug)})`)
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/(\*\*|__)(.+?)\1/g, '$2')
+    .replace(/(?<![*\w])[*_](?!\s)(.+?)(?<!\s)[*_](?![*\w])/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\\([\\`*_{}[\]()#+\-.!|<>~])/g, '$1')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+export function renderEmail(input: RenderEmailInput): RenderedEmail {
+  const subject = fillVars(input.subject, input.recipient);
+  const preheader = fillVars(input.preheader, input.recipient);
+  const bodyMd = fillVars(input.bodyMd, input.recipient, escapeMarkdown);
+  const bodyText = fillVars(input.bodyMd, input.recipient);
+  const ctaUrl = input.ctaUrl ? withUtm(input.ctaUrl, input.campaignSlug) : undefined;
+  const privacyUrl = `${input.siteUrl}/kebijakan-privasi`;
+  const logoUrl = `${input.siteUrl}/shared/img/mentor-logo-email.png`;
+
+  const cta = input.ctaLabel && ctaUrl
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px">
+  <tr><td style="border-radius:10px;background:${COLORS.brand}">
+    <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px">${escapeHtml(input.ctaLabel)}</a>
+  </td></tr>
+</table>`
+    : '';
+
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background:${COLORS.canvas}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escapeHtml(preheader)}${'&#847;&zwnj;&nbsp;'.repeat(40)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${COLORS.canvas}">
+  <tr><td align="center" style="padding:32px 16px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;font-family:${FONT}">
+      <tr><td style="padding:0 4px 20px">
+        <a href="${escapeHtml(withUtm(input.siteUrl, input.campaignSlug))}" style="text-decoration:none;color:${COLORS.ink};font-size:16px;font-weight:600">
+          <img src="${escapeHtml(logoUrl)}" width="32" height="32" alt="" style="vertical-align:middle;border:0;border-radius:8px;margin-right:8px">Mentor.QA
+        </a>
+      </td></tr>
+      <tr><td style="background:#ffffff;border:1px solid ${COLORS.border};border-radius:14px;padding:32px 28px">
+        ${renderMarkdown(bodyMd, input.campaignSlug)}
+        ${cta}
+      </td></tr>
+      <tr><td style="padding:20px 4px 0;font-size:12px;line-height:1.6;color:${COLORS.muted}">
+        Kamu menerima email ini karena terdaftar di Mentor.QA. Balas email ini kalau ada pertanyaan.<br>
+        <a href="${escapeHtml(privacyUrl)}" style="color:${COLORS.muted}">Kebijakan Privasi</a> &middot;
+        <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:${COLORS.muted}">Berhenti berlangganan</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>`;
+
+  const text = [
+    markdownToText(bodyText, input.campaignSlug),
+    input.ctaLabel && ctaUrl ? `${input.ctaLabel}: ${ctaUrl}` : '',
+    '---',
+    'Kamu menerima email ini karena terdaftar di Mentor.QA. Balas email ini kalau ada pertanyaan.',
+    `Kebijakan Privasi: ${privacyUrl}`,
+    `Berhenti berlangganan: ${input.unsubscribeUrl}`,
+  ].filter(Boolean).join('\n\n');
+
+  return { subject, html, text };
+}
