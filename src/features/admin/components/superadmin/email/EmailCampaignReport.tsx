@@ -18,6 +18,8 @@ interface Props {
   onContinue: (id: string) => Promise<EmailCampaign | null>;
   sending: boolean;
   sendError: string | null;
+  /** Another campaign's send loop is running; continue this one after it. */
+  otherSending?: boolean;
 }
 
 const FILTERS: (EmailRecipientStatus | 'all')[] = ['all', 'sent', 'failed', 'bounced', 'complained', 'queued'];
@@ -29,7 +31,7 @@ const Stat: React.FC<{ icon: React.ElementType; label: string; value: number; to
   </div>
 );
 
-const EmailCampaignReport: React.FC<Props> = ({ campaign, courseTitles, onBack, onContinue, sending, sendError }) => {
+const EmailCampaignReport: React.FC<Props> = ({ campaign, courseTitles, onBack, onContinue, sending, sendError, otherSending = false }) => {
   const token = useAdminAuthStore((s) => s.token);
   const logout = useAdminAuthStore((s) => s.logout);
   const [recipients, setRecipients] = useState<EmailRecipientRow[] | null>(null);
@@ -116,7 +118,7 @@ const EmailCampaignReport: React.FC<Props> = ({ campaign, courseTitles, onBack, 
               </div>
               {sendError && <p className="m-0 text-sm text-red-600">{sendError}</p>}
               {!sending && (
-                <button type="button" onClick={() => onContinue(campaign.id)} className={`${ADMIN_BTN_PRIMARY} inline-flex items-center gap-1.5`}>
+                <button type="button" onClick={() => onContinue(campaign.id)} disabled={otherSending} title={otherSending ? 'Tunggu campaign lain selesai dikirim.' : undefined} className={`${ADMIN_BTN_PRIMARY} inline-flex items-center gap-1.5`}>
                   <Send size={14} /> Lanjutkan pengiriman
                 </button>
               )}

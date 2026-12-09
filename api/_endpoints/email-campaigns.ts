@@ -4,8 +4,8 @@ import { resolveAdminSession, type SessionPayload } from '../_lib/auth.js';
 import { getClient, migrate } from '../_lib/turso.js';
 import { countRecipients, manualBreakdown } from '../_lib/emailSegments.js';
 import {
-  createCampaign, deleteDraft, finishIfDone, listCampaigns, listRecipients, markFailed, markSent, markTestSent, nextQueued,
-  readCampaign, startSending, testIsCurrent, updateCampaign,
+  acquireSendLock, createCampaign, deleteDraft, finishIfDone, listCampaigns, listRecipients, markFailed, markSent, markTestSent,
+  nextQueued, readCampaign, releaseSendLock, startSending, testIsCurrent, updateCampaign, type QueuedRecipient,
 } from '../_lib/emailStore.js';
 import { composeEmail, siteUrlFromEnv } from '../_lib/email/compose.js';
 import { emailConfigFromEnv, sendBatch, sendEmail, type EmailConfig } from '../_lib/email/resend.js';
@@ -71,6 +71,34 @@ async function adminRecipient(session: SessionPayload): Promise<{ userId: string
   return { userId: row.id as string, email: row.email as string, name: row.name as string };
 }
 
+/** Time budget for one-by-one sends, well inside the Hobby function limit. */
+const SINGLE_SEND_BUDGET_MS = 20_000;
+
+/**
+ * Fallback when Resend rejects a whole batch (it validates batches as a
+ * unit, so one bad address sinks all 100): send one at a time so only the
+ * bad ones are marked failed. Stops at the time budget or a retryable error;
+ * the rest stay queued for the next call.
+ */
+async function sendOneByOne(campaign: EmailCampaign, setup: SendSetup, queued: QueuedRecipient[]): Promise<string | undefined> {
+  const started = Date.now();
+  let lastError: string | undefined;
+  for (const recipient of queued) {
+    if (Date.now() - started > SINGLE_SEND_BUDGET_MS) break;
+    const email = await composeEmail({ campaign, recipient, siteUrl: setup.siteUrl, unsubscribeSecret: setup.unsubscribeSecret });
+    const result = await sendEmail(setup.config, email, `${campaign.id}:${recipient.userId}`);
+    if (result.ok) {
+      await markSent(campaign.id, [{ userId: recipient.userId, messageId: result.ids[0] ?? null }]);
+    } else if (result.retryable) {
+      return result.message;
+    } else {
+      await markFailed(campaign.id, [recipient.userId], result.message);
+      lastError = result.message;
+    }
+  }
+  return lastError ? `Sebagian penerima ditolak Resend: ${lastError}` : undefined;
+}
+
 async function sendNextBatch(campaign: EmailCampaign, setup: SendSetup): Promise<EmailSendBatchResult> {
   let error: string | undefined;
   const queued = await nextQueued(campaign.id, EMAIL_LIMITS.batchSize);
@@ -86,10 +114,7 @@ async function sendNextBatch(campaign: EmailCampaign, setup: SendSetup): Promise
     } else if (result.retryable) {
       error = result.message;
     } else {
-      // Resend rejected the batch itself (e.g. invalid sender): retrying the
-      // same input fails again, so record it on each recipient.
-      await markFailed(campaign.id, queued.map((r) => r.userId), result.message);
-      error = result.message;
+      error = await sendOneByOne(campaign, setup, queued);
     }
   }
   const remaining = await finishIfDone(campaign.id);
@@ -112,8 +137,15 @@ async function handleSend(req: VercelRequest, res: VercelResponse, campaign: Ema
     }
     await startSending(campaign.id, campaign.segment);
   }
-  const fresh = (await readCampaign(campaign.id))!;
-  return res.status(200).json(await sendNextBatch(fresh, setup));
+  if (!(await acquireSendLock(campaign.id))) {
+    return res.status(409).json({ error: 'send_in_progress', message: 'Pengiriman campaign ini sedang berjalan di tab atau proses lain.' });
+  }
+  try {
+    const fresh = (await readCampaign(campaign.id))!;
+    return res.status(200).json(await sendNextBatch(fresh, setup));
+  } finally {
+    await releaseSendLock(campaign.id);
+  }
 }
 
 async function handleTest(req: VercelRequest, res: VercelResponse, campaign: EmailCampaign, session: SessionPayload) {

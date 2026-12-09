@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EMAIL_SCHEMA } from './emailSchema';
 import { countRecipients, manualBreakdown } from './emailSegments';
 import {
+  acquireSendLock, releaseSendLock, SEND_LOCK_MS,
   addSuppression, createCampaign, deleteDraft, finishIfDone, isOptedOut, listRecipients, markDeliveryProblem, markFailed,
   markSent, nextQueued, readCampaign, setOptOut, startSending, testIsCurrent, updateCampaign,
 } from './emailStore';
@@ -142,6 +143,15 @@ describe('campaign flow', () => {
     await startSending(c.id, c.segment, db, NOW);
     await markFailed(c.id, ['ani', 'budi'], 'Resend menolak', db);
     expect((await readCampaign(c.id, db))!.counts).toMatchObject({ failed: 2, queued: 2 });
+  });
+
+  it('lets one /send call hold a campaign at a time, and frees a stale lock', async () => {
+    const c = await createCampaign(data, 'admin', db);
+    expect(await acquireSendLock(c.id, db, NOW)).toBe(true);
+    expect(await acquireSendLock(c.id, db, NOW)).toBe(false);
+    expect(await acquireSendLock(c.id, db, new Date(NOW.getTime() + SEND_LOCK_MS + 1))).toBe(true);
+    await releaseSendLock(c.id, db);
+    expect(await acquireSendLock(c.id, db, NOW)).toBe(true);
   });
 
   it('only edits and deletes drafts', async () => {

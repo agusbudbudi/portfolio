@@ -27,7 +27,8 @@ export const EMAIL_SCHEMA: string[] = [
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     test_sent_at TEXT,
-    sent_at TEXT
+    sent_at TEXT,
+    send_lock_until TEXT
   )`,
   // Snapshot of who a campaign goes to, taken when sending starts, with the
   // delivery status of each. Name and email are copied so the history stays

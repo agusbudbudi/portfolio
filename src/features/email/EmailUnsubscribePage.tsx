@@ -16,8 +16,11 @@ const EmailUnsubscribePage: React.FC = () => {
   const [state, setState] = useState<State>(userId && token ? 'working' : 'invalid');
   const [busy, setBusy] = useState(false);
   const started = useRef(false);
+  // What the last request asked for, so "Coba lagi" repeats it.
+  const lastWanted = useRef(false);
 
   const apply = async (subscribed: boolean) => {
+    lastWanted.current = subscribed;
     setBusy(true);
     try {
       const result = await apiSetSubscription(userId, token, subscribed);
@@ -80,7 +83,7 @@ const EmailUnsubscribePage: React.FC = () => {
           </button>
         )}
         {state === 'error' && (
-          <button type="button" disabled={busy} onClick={() => apply(false)} className="px-4 py-2.5 rounded-lg bg-ld-violet text-white text-sm font-medium border-none cursor-pointer disabled:opacity-60">
+          <button type="button" disabled={busy} onClick={() => apply(lastWanted.current)} className="px-4 py-2.5 rounded-lg bg-ld-violet text-white text-sm font-medium border-none cursor-pointer disabled:opacity-60">
             Coba lagi
           </button>
         )}

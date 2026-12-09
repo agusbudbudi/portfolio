@@ -87,8 +87,8 @@ const EmailCampaignsTab: React.FC = () => {
         onChange={upsert}
         onDeleted={toList}
         onSend={sender.run}
-        sending={sender.sending}
-        sendError={sender.error}
+        sending={false}
+        sendError={null}
       />
     );
   }
@@ -107,8 +107,9 @@ const EmailCampaignsTab: React.FC = () => {
           onChange={upsert}
           onDeleted={() => { setCampaigns((l) => l?.filter((x) => x.id !== current.id) ?? l); setCurrent(null); toList(); }}
           onSend={sender.run}
-          sending={sender.sending}
-          sendError={sender.error}
+          sending={sender.isSending(current.id)}
+          sendError={sender.errorFor(current.id)}
+          otherSending={sender.busy && !sender.isSending(current.id)}
         />
       );
     }
@@ -118,8 +119,9 @@ const EmailCampaignsTab: React.FC = () => {
         courseTitles={courseTitles}
         onBack={toList}
         onContinue={sender.run}
-        sending={sender.sending}
-        sendError={sender.error}
+        sending={sender.isSending(current.id)}
+        sendError={sender.errorFor(current.id)}
+        otherSending={sender.busy && !sender.isSending(current.id)}
       />
     );
   }

@@ -152,6 +152,28 @@ export async function startSending(id: string, segment: EmailSegment, db?: Clien
   return results[0].rowsAffected === 1;
 }
 
+/** Longer than one batch can run, so a crashed call frees the campaign on its own. */
+export const SEND_LOCK_MS = 90_000;
+
+/**
+ * Claims the campaign for one /send call. Two calls at once would pick the
+ * same queued rows; the loser gets false and must not send.
+ */
+export async function acquireSendLock(campaignId: string, db?: Client, now = new Date()): Promise<boolean> {
+  const c = await conn(db);
+  const result = await c.execute({
+    sql: `UPDATE email_campaigns SET send_lock_until = ?
+          WHERE id = ? AND (send_lock_until IS NULL OR send_lock_until < ?)`,
+    args: [new Date(now.getTime() + SEND_LOCK_MS).toISOString(), campaignId, now.toISOString()],
+  });
+  return result.rowsAffected === 1;
+}
+
+export async function releaseSendLock(campaignId: string, db?: Client): Promise<void> {
+  const c = await conn(db);
+  await c.execute({ sql: 'UPDATE email_campaigns SET send_lock_until = NULL WHERE id = ?', args: [campaignId] });
+}
+
 export interface QueuedRecipient {
   userId: string;
   email: string;

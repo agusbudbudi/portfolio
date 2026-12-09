@@ -232,6 +232,8 @@ async function runMigrate(): Promise<void> {
   // are inserted with 'pending' explicitly in userStore.
   await ensureColumn(db, 'users', 'onboarding_status', 'TEXT');
   await ensureColumn(db, 'users', 'onboarding_completed_at', 'TEXT');
+  // One /send batch per campaign at a time (see emailStore.acquireSendLock).
+  await ensureColumn(db, 'email_campaigns', 'send_lock_until', 'TEXT');
   // Public share link for a finished QA Simulator portfolio. NULL = private
   // (the default); a random token = anyone with the link can view it. Turning
   // sharing off clears it, turning it back on mints a new token, so a leaked

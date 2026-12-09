@@ -97,16 +97,7 @@ function markdownComponents(): Components {
   const p = { margin: '0 0 16px', fontSize: '15px', lineHeight: '1.65', color: COLORS.body };
   const heading = (size: string) => ({ margin: '24px 0 12px', fontSize: size, lineHeight: '1.3', color: COLORS.ink, fontWeight: 600 });
   return {
-    p: ({ node, children }) => {
-      // A paragraph that is only an image is laid out full-bleed by
-      // bodyRows(); mark it instead of wrapping it in <p>.
-      const only = node?.children.length === 1 ? node.children[0] : undefined;
-      if (only?.type === 'element' && only.tagName === 'img') {
-        const { src, alt } = only.properties as { src?: string; alt?: string };
-        return createElement(FULL_BLEED_TAG, { 'data-src': src ?? '', 'data-alt': alt ?? '' });
-      }
-      return createElement('p', { style: p }, children);
-    },
+    p: ({ children }) => createElement('p', { style: p }, children),
     h1: ({ children }) => createElement('h1', { style: heading('22px') }, children),
     h2: ({ children }) => createElement('h2', { style: heading('19px') }, children),
     h3: ({ children }) => createElement('h3', { style: heading('16px') }, children),
@@ -130,9 +121,45 @@ const FULL_BLEED_TAG = 'email-full-bleed';
 const COLUMN_WIDTH = 480;
 const SIDE_PADDING = 24;
 
+interface HastNode {
+  type: string;
+  tagName?: string;
+  properties?: Record<string, unknown>;
+  children?: HastNode[];
+}
+
+const isBlank = (n: HastNode) => n.type === 'text' && !String((n as { value?: string }).value ?? '').trim();
+
+/**
+ * Rehype plugin: a top-level paragraph that holds only an image becomes a
+ * marker element, which bodyRows() turns into a full-bleed row. Only the
+ * root's own children: an image inside a list item or quote stays inline,
+ * since splitting there would cut the list or quote across table rows.
+ * Runs before react-markdown's own URL check, so the src is sanitized here.
+ */
+function markFullBleedImages() {
+  return (tree: HastNode) => {
+    tree.children = (tree.children ?? []).map((node) => {
+      if (node.type !== 'element' || node.tagName !== 'p') return node;
+      const kids = (node.children ?? []).filter((k) => !isBlank(k));
+      const img = kids.length === 1 && kids[0].type === 'element' && kids[0].tagName === 'img' ? kids[0] : null;
+      if (!img) return node;
+      const src = defaultUrlTransform(String(img.properties?.src ?? ''));
+      if (!src) return node;
+      return {
+        type: 'element',
+        tagName: FULL_BLEED_TAG,
+        properties: { dataSrc: src, dataAlt: String(img.properties?.alt ?? '') },
+        children: [],
+      };
+    });
+  };
+}
+
 function renderMarkdown(markdown: string, campaignSlug: string): string {
   const tree: ReactNode = createElement(ReactMarkdown, {
     remarkPlugins: [remarkGfm],
+    rehypePlugins: [markFullBleedImages],
     components: markdownComponents(),
     urlTransform: (url: string) => withUtm(defaultUrlTransform(url), campaignSlug),
     children: markdown,

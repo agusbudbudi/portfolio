@@ -21,7 +21,13 @@ export async function optimizeImage(file: File, maxWidth: number, quality = 0.82
     return { dataBase64: await blobToBase64(file), contentType: file.type, filename: file.name };
   }
 
-  const fallback = () => blobToBase64(file).then((dataBase64) => ({ dataBase64, contentType: file.type, filename: file.name }));
+  const fallback = () => {
+    // The original goes up as-is here; for email that must not be WebP.
+    if (target === 'email' && file.type === 'image/webp') {
+      return Promise.reject(new Error('Gambar WebP tidak bisa dikonversi di browser ini. Pakai PNG atau JPEG.'));
+    }
+    return blobToBase64(file).then((dataBase64) => ({ dataBase64, contentType: file.type, filename: file.name }));
+  };
 
   let bitmap: ImageBitmap;
   try {

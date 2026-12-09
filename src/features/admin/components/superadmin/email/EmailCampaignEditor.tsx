@@ -32,6 +32,8 @@ interface Props {
   onSend: (id: string) => Promise<EmailCampaign | null>;
   sending: boolean;
   sendError: string | null;
+  /** Another campaign's send loop is running; start one at a time. */
+  otherSending?: boolean;
 }
 
 interface FormState {
@@ -123,7 +125,7 @@ function useDebounced<T>(key: string | null, delay: number, fn: () => Promise<T>
   }, [key]);
 }
 
-const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCreated, onChange, onDeleted, onSend, sending, sendError }) => {
+const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCreated, onChange, onDeleted, onSend, sending, sendError, otherSending = false }) => {
   const token = useAdminAuthStore((s) => s.token);
   const logout = useAdminAuthStore((s) => s.logout);
   const showSnackbar = useSnackbarStore((s) => s.show);
@@ -266,14 +268,21 @@ const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCre
         return;
       }
       const { url } = await apiUploadImage({ ...optimized, feature: 'email' }, token);
-      const at = insertAt.current ?? form.bodyMd.length;
-      const next = insertImageMarkdown(form.bodyMd, at, url, altFromFileName(file.name));
-      set('bodyMd', next.text);
+      // Insert into the body as it is now: the admin may have kept typing
+      // during the upload. Clamp the saved cursor if text was removed.
+      const alt = altFromFileName(file.name);
+      let cursor = 0;
+      setForm((f) => {
+        const at = Math.min(insertAt.current ?? f.bodyMd.length, f.bodyMd.length);
+        const next = insertImageMarkdown(f.bodyMd, at, url, alt);
+        cursor = next.cursor;
+        return { ...f, bodyMd: next.text };
+      });
       requestAnimationFrame(() => {
         const el = bodyRef.current;
         if (!el) return;
         el.focus();
-        el.setSelectionRange(next.cursor, next.cursor);
+        el.setSelectionRange(cursor, cursor);
       });
       showSnackbar('Gambar disisipkan. Ubah teks di dalam [ ] untuk keterangan gambar.', 'success');
     } catch (err) {
@@ -292,7 +301,9 @@ const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCre
         ? 'Kirim test dulu setelah perubahan terakhir.'
         : count === 0
           ? 'Segmen ini tidak punya penerima.'
-          : null;
+          : otherSending
+            ? 'Tunggu campaign lain selesai dikirim.'
+            : null;
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">

@@ -10,8 +10,17 @@ import type { EmailCampaign } from '../../../../../types/emailCampaign';
  * server, so the page shows progress and can be resumed after a stop.
  */
 export function useEmailSending(onUpdate: (campaign: EmailCampaign) => void) {
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Keyed by campaign: one campaign's progress or error must not show on another.
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const setError = useCallback((id: string, message: string | null) => {
+    setErrors((prev) => {
+      const next = { ...prev };
+      if (message) next[id] = message;
+      else delete next[id];
+      return next;
+    });
+  }, []);
 
   const run = useCallback(async (id: string): Promise<EmailCampaign | null> => {
     const token = useAdminAuthStore.getState().token;
@@ -19,8 +28,8 @@ export function useEmailSending(onUpdate: (campaign: EmailCampaign) => void) {
       useAdminAuthStore.getState().logout();
       return null;
     }
-    setSending(true);
-    setError(null);
+    setSendingId(id);
+    setError(id, null);
     let last: EmailCampaign | null = null;
     try {
       // Upper bound so a server bug can never loop forever.
@@ -29,19 +38,25 @@ export function useEmailSending(onUpdate: (campaign: EmailCampaign) => void) {
         last = result.campaign;
         onUpdate(result.campaign);
         if (result.error) {
-          setError(result.error);
+          setError(id, result.error);
           break;
         }
         if (result.remaining === 0) break;
       }
     } catch (err) {
       if (err instanceof UnauthorizedError) useAdminAuthStore.getState().logout();
-      else setError(err instanceof Error ? err.message : 'Gagal mengirim.');
+      else setError(id, err instanceof Error ? err.message : 'Gagal mengirim.');
     } finally {
-      setSending(false);
+      setSendingId(null);
     }
     return last;
-  }, [onUpdate]);
+  }, [onUpdate, setError]);
 
-  return { run, sending, error };
+  return {
+    run,
+    /** Any campaign is sending: only one send loop runs at a time. */
+    busy: sendingId !== null,
+    isSending: (id: string) => sendingId === id,
+    errorFor: (id: string) => errors[id] ?? null,
+  };
 }

@@ -23,7 +23,7 @@ export interface EmailConfig {
 
 export type SendResult =
   | { ok: true; ids: string[] }
-  /** retryable: rate limit, quota or a server/network error — try the same batch again later. */
+  /** retryable: rate limit, quota, a concurrent idempotent request, or a server/network error — try the same batch again later. */
   | { ok: false; retryable: boolean; message: string };
 
 /** Reads the env vars; null when RESEND_API_KEY or EMAIL_FROM is missing. */
@@ -68,13 +68,18 @@ async function post(config: EmailConfig, path: string, body: unknown, idempotenc
     if (res.status === 429) {
       return { ok: false, retryable: true, message: `Batas kirim Resend tercapai (${detail}). Coba lanjutkan nanti.` };
     }
+    if (res.status === 409) {
+      // Same idempotency key still in flight (or reused with other content):
+      // the emails may well be going out, so never mark them failed.
+      return { ok: false, retryable: true, message: `Pengiriman batch ini masih diproses Resend (${detail}). Coba lanjutkan sebentar lagi.` };
+    }
     return { ok: false, retryable: res.status >= 500, message: `Resend menolak: ${detail}` };
   }
   return { ok: true, ids: [], data: json };
 }
 
-export async function sendEmail(config: EmailConfig, email: OutgoingEmail): Promise<SendResult> {
-  const result = await post(config, '/emails', toPayload(config, email));
+export async function sendEmail(config: EmailConfig, email: OutgoingEmail, idempotencyKey?: string): Promise<SendResult> {
+  const result = await post(config, '/emails', toPayload(config, email), idempotencyKey);
   if (!result.ok) return result;
   const id = (result.data as { id?: string } | null)?.id;
   return { ok: true, ids: id ? [id] : [] };

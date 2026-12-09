@@ -108,6 +108,15 @@ describe('bodyRows', () => {
     expect(html).toContain('<p ');
   });
 
+  it('keeps an image inside a list item or quote inline, without splitting rows', () => {
+    for (const md of ['> ![promo](https://cdn.example.com/a.png)', '- satu\n\n  ![promo](https://cdn.example.com/a.png)\n\n- dua']) {
+      const html = bodyRows(md, 'c', '');
+      expect(html).not.toContain('width="480"');
+      expect(html.match(/<tr>/g)).toHaveLength(1);
+      expect(html).toContain('src="https://cdn.example.com/a.png"');
+    }
+  });
+
   it('escapes image attributes and drops unsafe sources', () => {
     const html = bodyRows('![a" onerror="x](javascript:alert(1))', 'c', '');
     expect(html).not.toContain('javascript:');
