@@ -152,7 +152,7 @@ export function renderEmail(input: RenderEmailInput): RenderedEmail {
   const homeUrl = escapeHtml(withUtm(input.siteUrl, input.campaignSlug));
 
   const cta = input.ctaLabel && ctaUrl
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px">
+    ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:8px auto 24px">
   <tr><td style="border-radius:10px;background:${COLORS.brand}">
     <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px">${escapeHtml(input.ctaLabel)}</a>
   </td></tr>
@@ -200,7 +200,7 @@ export function renderEmail(input: RenderEmailInput): RenderedEmail {
         ${renderMarkdown(bodyMd, input.campaignSlug)}
         ${cta}
       </td></tr>
-      <tr><td style="padding:24px 24px 32px;font-size:12px;line-height:1.6;color:${COLORS.muted}">
+      <tr><td align="center" style="padding:24px 24px 32px;font-size:12px;line-height:1.6;color:${COLORS.muted};text-align:center">
         Kamu menerima email ini karena terdaftar di Mentor.QA. Balas email ini kalau ada pertanyaan.<br>
         <a href="${escapeHtml(privacyUrl)}" style="color:${COLORS.muted}">Kebijakan Privasi</a> &middot;
         <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:${COLORS.muted}">Berhenti berlangganan</a>
