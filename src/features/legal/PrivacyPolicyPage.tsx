@@ -4,9 +4,9 @@ import React from 'react';
 // what the app actually does — update it (and UPDATED_AT) when data handling
 // changes: new third party, new data collected, different retention.
 
-const UPDATED_AT = '3 Desember 2026';
-// Same address the site footer publishes.
-const CONTACT_EMAIL = 'agus.buddiman@gmail.com';
+const UPDATED_AT = '9 Desember 2026';
+// Same inbox that broadcast emails use as Reply-To.
+const CONTACT_EMAIL = 'mentorqa.id@gmail.com';
 
 const SECTIONS: { id: string; title: string; intro?: string; items?: string[]; outro?: string }[] = [
   {
@@ -20,6 +20,7 @@ const SECTIONS: { id: string; title: string; intro?: string; items?: string[]; o
       'Portfolio: semua isi yang kamu masukkan, termasuk gambar yang kamu unggah.',
       'Belajar: progres QA Course, progres dan hasil kerja di QA Simulator, serta jawaban feedback.',
       'Community: jawaban saat request bergabung, pesan, balasan, reaction, report, dan posisi pesan yang sudah dibaca.',
+      'Email: email info dan pengingat yang kami kirim ke kamu, status pengirimannya, dan pilihan berhenti berlangganan.',
       'Pemakaian situs: halaman yang dibuka, tombol yang diklik, informasi perangkat dan browser, serta rekaman layar sesi. Setelah kamu login, data ini terhubung dengan nama, email, dan peran akunmu.',
     ],
   },
@@ -30,6 +31,7 @@ const SECTIONS: { id: string; title: string; intro?: string; items?: string[]; o
       'Membuat akun dan menjaga kamu tetap masuk.',
       'Menjalankan fitur yang kamu pakai: booking, portfolio, course, simulator, dan community.',
       'Mengkurasi member community dan mentor, serta menangani report dan penyalahgunaan.',
+      'Mengirim email info fitur baru dan pengingat belajar, misalnya melanjutkan course atau memulai QA Simulator.',
       'Memahami fitur mana yang dipakai atau bermasalah supaya bisa diperbaiki.',
       'Membatasi permintaan berlebihan untuk menjaga keamanan layanan.',
     ],
@@ -61,6 +63,16 @@ const SECTIONS: { id: string; title: string; intro?: string; items?: string[]; o
     ],
   },
   {
+    id: 'email',
+    title: 'Email dari Mentor.QA',
+    items: [
+      'Setelah mendaftar, kamu bisa menerima email info fitur baru dan pengingat belajar di alamat email akunmu.',
+      'Setiap email punya link berhenti berlangganan. Setelah berhenti, kamu tidak menerima email info dan pengingat lagi, dan bisa berlangganan lagi kapan saja.',
+      'Kami mencatat status pengiriman setiap email. Alamat yang gagal menerima atau menandai email kami sebagai spam tidak dikirimi lagi.',
+      'Link di email diberi penanda kampanye, supaya kami tahu kunjungan ke situs datang dari email yang mana.',
+    ],
+  },
+  {
     id: 'pihak-ketiga',
     title: 'Layanan pihak ketiga',
     intro: 'Kami memakai layanan berikut untuk menjalankan Mentor.QA. Sebagian memproses data di server di luar Indonesia.',
@@ -69,6 +81,7 @@ const SECTIONS: { id: string; title: string; intro?: string; items?: string[]; o
       'Vercel: hosting situs dan penyimpanan file unggahan.',
       'Turso: database.',
       'PostHog: analitik dan rekaman layar sesi. Isian formulir disamarkan dalam rekaman.',
+      'Resend: mengirim email info dan pengingat.',
       'Telegram: memberi tahu admin ada request atau report baru, tanpa nama atau isi pesan.',
       'WhatsApp: jika kamu memilih menghubungi kami lewat WhatsApp, pesan dikirim dari aplikasimu sendiri.',
     ],
