@@ -1,23 +1,11 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { PIXEL_PATTERN as PATTERN } from './pixelPattern';
 
 // The brand's pixel-mosaic ornament (docs/DESIGN.md "Pixel-Art Hero
 // Decoration"). Tiles fan in diagonally when scrolled into view; a few keep
 // twinkling. `variant` picks the tile tints: blue on a white canvas, white on
 // a blue band.
-
-// B strongest, W mid, P faintest. 12 cols × 9 rows, dense toward top-right.
-const PATTERN = [
-  '......PWWBB.',
-  '....P.WBBWBB',
-  '.....PWWBBWB',
-  '...P..PWBWBB',
-  '......PPWWBW',
-  '....P...PWWB',
-  '.........PWW',
-  '.......P..PW',
-  '...........P',
-];
 
 type Tone = 'B' | 'W' | 'P';
 

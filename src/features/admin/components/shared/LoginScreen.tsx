@@ -199,6 +199,9 @@ const LoginScreen: React.FC = () => {
             <p className="text-xs text-ld-fog text-center mt-6">
               Tempat belajar dan berkembang buat #QAEngineer
             </p>
+            <p className="text-xs text-ld-fog text-center mt-2 mb-0">
+              Dengan masuk, kamu bisa menerima email info dan pengingat belajar yang bisa dihentikan kapan saja. Cara kami mengelola datamu ada di <Link to="/kebijakan-privasi" className="text-ld-violet">Kebijakan Privasi</Link>.
+            </p>
           </div>
         </div>
       </div>

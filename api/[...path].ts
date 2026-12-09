@@ -16,6 +16,8 @@ import simulatorHandler from './_endpoints/simulator.js';
 import qaCoursesHandler from './_endpoints/qa-courses.js';
 import onboardingHandler from './_endpoints/onboarding.js';
 import feedbackHandler from './_endpoints/feedback.js';
+import emailCampaignsHandler from './_endpoints/email-campaigns.js';
+import emailHandler from './_endpoints/email.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const segments = req.query.path;
@@ -54,6 +56,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return onboardingHandler(req, res);
     case 'feedback':
       return feedbackHandler(req, res);
+    case 'email-campaigns':
+      return emailCampaignsHandler(req, res);
+    case 'email':
+      return emailHandler(req, res);
     case 'admin-config': {
       // Map the resource parameter from path for the admin-config sub-handler
       const subPath = req.query.path;

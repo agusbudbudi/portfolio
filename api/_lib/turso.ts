@@ -2,6 +2,7 @@
 // binding, so it's safe in Vercel's serverless Node runtime.
 import { createClient, type Client } from '@libsql/client';
 import type { MentorConfig } from '../../src/types/mentoring';
+import { EMAIL_SCHEMA } from './emailSchema.js';
 
 let client: Client | null = null;
 
@@ -212,6 +213,7 @@ async function runMigrate(): Promise<void> {
         ON feedback_responses(user_id, context_type, context_id, checkpoint_id)`,
       `CREATE INDEX IF NOT EXISTS feedback_responses_context
         ON feedback_responses(context_type, context_id, checkpoint_id)`,
+      ...EMAIL_SCHEMA,
     ],
     'write'
   );
@@ -230,6 +232,8 @@ async function runMigrate(): Promise<void> {
   // are inserted with 'pending' explicitly in userStore.
   await ensureColumn(db, 'users', 'onboarding_status', 'TEXT');
   await ensureColumn(db, 'users', 'onboarding_completed_at', 'TEXT');
+  // One /send batch per campaign at a time (see emailStore.acquireSendLock).
+  await ensureColumn(db, 'email_campaigns', 'send_lock_until', 'TEXT');
   // Public share link for a finished QA Simulator portfolio. NULL = private
   // (the default); a random token = anyone with the link can view it. Turning
   // sharing off clears it, turning it back on mints a new token, so a leaked
