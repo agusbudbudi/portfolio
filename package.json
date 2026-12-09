@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "seed:course": "tsx --env-file=.env.local scripts/seed-qa-course.ts",
     "course:thumbs": "tsx scripts/og/course-thumbs.tsx",
+    "email:pixels": "tsx scripts/email/pixel-header.ts",
     "publish:course": "tsx --env-file=.env.local scripts/publish-qa-course.ts",
     "sync:article-meta": "tsx --env-file=.env.local scripts/sync-qa-article-meta.ts",
     "seed:feedback": "tsx --env-file=.env.local scripts/seed-course-feedback.ts"

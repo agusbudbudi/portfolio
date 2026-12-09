@@ -33,6 +33,8 @@ export interface RenderedEmail {
 
 const COLORS = {
   brand: '#3b9eff',
+  /** Gradient end, as on the site's blue CTA bands (from-ld-violet to-[#1f87e6]). */
+  brandDeep: '#1f87e6',
   ink: '#1a1b25',
   body: '#36394a',
   muted: '#666d80',
@@ -146,6 +148,8 @@ export function renderEmail(input: RenderEmailInput): RenderedEmail {
   const ctaUrl = input.ctaUrl ? withUtm(input.ctaUrl, input.campaignSlug) : undefined;
   const privacyUrl = `${input.siteUrl}/kebijakan-privasi`;
   const logoUrl = `${input.siteUrl}/shared/img/mentor-logo-email.png`;
+  const pixelsUrl = `${input.siteUrl}/shared/img/email-header-pixels.png`;
+  const homeUrl = escapeHtml(withUtm(input.siteUrl, input.campaignSlug));
 
   const cta = input.ctaLabel && ctaUrl
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px">
@@ -168,12 +172,29 @@ export function renderEmail(input: RenderEmailInput): RenderedEmail {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${COLORS.canvas}">
   <tr><td align="center" style="padding:32px 16px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;font-family:${FONT}">
-      <tr><td style="padding:0 4px 20px">
-        <a href="${escapeHtml(withUtm(input.siteUrl, input.campaignSlug))}" style="text-decoration:none;color:${COLORS.ink};font-size:16px;font-weight:600">
-          <img src="${escapeHtml(logoUrl)}" width="32" height="32" alt="" style="vertical-align:middle;border:0;border-radius:8px;margin-right:8px">Mentor.QA
-        </a>
+      <tr><td bgcolor="${COLORS.brand}" style="background-color:${COLORS.brand};background-image:linear-gradient(135deg,${COLORS.brand} 0%,${COLORS.brandDeep} 100%);border-radius:14px 14px 0 0">
+        <!-- Brand band: logo left, pixel mosaic right (PNG of the site's PixelMosaic, white variant). -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <td valign="middle" style="padding:28px 0 28px 28px">
+              <a href="${homeUrl}" style="text-decoration:none">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td width="40" height="40" align="center" valign="middle" bgcolor="#ffffff" style="width:40px;height:40px;background-color:#ffffff;border-radius:10px">
+                      <img src="${escapeHtml(logoUrl)}" width="28" height="28" alt="" style="display:block;border:0;width:28px;height:28px">
+                    </td>
+                    <td valign="middle" style="padding-left:10px;font-family:${FONT};font-size:18px;font-weight:700;letter-spacing:-0.01em;color:#ffffff">Mentor.QA</td>
+                  </tr>
+                </table>
+              </a>
+            </td>
+            <td align="right" valign="top" width="140" style="width:140px;padding:0;line-height:0;font-size:0">
+              <img src="${escapeHtml(pixelsUrl)}" width="140" height="104" alt="" style="display:block;border:0;width:140px;height:104px;border-top-right-radius:14px">
+            </td>
+          </tr>
+        </table>
       </td></tr>
-      <tr><td style="background:#ffffff;border:1px solid ${COLORS.border};border-radius:14px;padding:32px 28px">
+      <tr><td style="background:#ffffff;border:1px solid ${COLORS.border};border-top:none;border-radius:0 0 14px 14px;padding:32px 28px">
         ${renderMarkdown(bodyMd, input.campaignSlug)}
         ${cta}
       </td></tr>
