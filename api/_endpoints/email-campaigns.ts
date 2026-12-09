@@ -51,9 +51,12 @@ function sendSetup(res: VercelResponse): SendSetup | null {
   const config = emailConfigFromEnv();
   const unsubscribeSecret = process.env.EMAIL_UNSUBSCRIBE_SECRET;
   if (!config || !unsubscribeSecret) {
+    // Names only, never values.
+    const missing = ['RESEND_API_KEY', 'EMAIL_FROM', 'EMAIL_UNSUBSCRIBE_SECRET'].filter((name) => !process.env[name]);
     res.status(500).json({
       error: 'server_not_configured',
-      message: 'RESEND_API_KEY / EMAIL_FROM / EMAIL_UNSUBSCRIBE_SECRET belum diisi di environment.',
+      missing,
+      message: `${missing.join(', ')} belum diisi di environment.`,
     });
     return null;
   }
