@@ -63,6 +63,8 @@ export async function segmentWhere(db: Client, segment: EmailSegment, now = new 
       return courseIncompleteWhere(db, segment, now);
     case 'registered_recent':
       return { sql: 'u.created_at >= ?', args: [daysAgo(now, segment.days)] };
+    case 'manual':
+      return { sql: `lower(u.email) IN (${segment.emails.map(() => '?').join(', ')})`, args: segment.emails };
   }
 }
 
@@ -76,4 +78,26 @@ export async function countRecipients(db: Client, segment: EmailSegment, now = n
   const where = await recipientWhere(db, segment, now);
   const result = await db.execute({ sql: `SELECT COUNT(*) AS n FROM users u WHERE ${where.sql}`, args: where.args });
   return Number(result.rows[0]?.n ?? 0);
+}
+
+export interface ManualBreakdown {
+  /** Not a registered user: never mailed. */
+  unknown: string[];
+  /** Registered but unsubscribed, or the address bounced / complained. */
+  excluded: string[];
+}
+
+/** Which typed addresses won't be mailed, and why. */
+export async function manualBreakdown(db: Client, emails: string[]): Promise<ManualBreakdown> {
+  if (emails.length === 0) return { unknown: [], excluded: [] };
+  const rows = await db.execute({
+    sql: `SELECT lower(u.email) AS email, CASE WHEN ${SENDABLE_SQL} THEN 1 ELSE 0 END AS sendable
+          FROM users u WHERE lower(u.email) IN (${emails.map(() => '?').join(', ')})`,
+    args: emails,
+  });
+  const found = new Map(rows.rows.map((r) => [r.email as string, Number(r.sendable) === 1]));
+  return {
+    unknown: emails.filter((e) => !found.has(e)),
+    excluded: emails.filter((e) => found.get(e) === false),
+  };
 }

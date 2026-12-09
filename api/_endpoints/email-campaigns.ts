@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash } from 'node:crypto';
 import { resolveAdminSession, type SessionPayload } from '../_lib/auth.js';
 import { getClient, migrate } from '../_lib/turso.js';
-import { countRecipients } from '../_lib/emailSegments.js';
+import { countRecipients, manualBreakdown } from '../_lib/emailSegments.js';
 import {
   createCampaign, deleteDraft, finishIfDone, listCampaigns, listRecipients, markFailed, markSent, markTestSent, nextQueued,
   readCampaign, startSending, testIsCurrent, updateCampaign,
@@ -16,7 +16,7 @@ import { EMAIL_LIMITS, type EmailCampaign, type EmailSendBatchResult } from '../
 // Routes (admin only):
 //   GET    /api/email-campaigns                    { campaigns: EmailCampaign[] }
 //   POST   /api/email-campaigns                    create a draft
-//   POST   /api/email-campaigns/segment-count      { segment } → { count }
+//   POST   /api/email-campaigns/segment-count      { segment } → { count }, plus { unknown, excluded } for a manual list
 //   POST   /api/email-campaigns/preview            campaign data → { subject, html, text } for the admin's own name
 //   GET    /api/email-campaigns/:id                EmailCampaign
 //   PUT    /api/email-campaigns/:id                replace a draft
@@ -187,7 +187,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const segment = validateEmailSegment(readBody(req).segment);
     if (!segment.ok) return res.status(400).json({ error: 'invalid_segment', errors: segment.errors });
     await migrate();
-    return res.status(200).json({ count: await countRecipients(getClient(), segment.value) });
+    const db = getClient();
+    const count = await countRecipients(db, segment.value);
+    if (segment.value.kind === 'manual') {
+      return res.status(200).json({ count, ...(await manualBreakdown(db, segment.value.emails)) });
+    }
+    return res.status(200).json({ count });
   }
 
   if (first === 'preview') {

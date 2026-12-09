@@ -26,6 +26,8 @@ export function segmentSummary(segment: EmailSegment, courseTitles: Record<strin
   switch (segment.kind) {
     case 'registered_recent':
       return `Daftar dalam ${segment.days} hari terakhir`;
+    case 'manual':
+      return `Email tertentu (${segment.emails.length} alamat)`;
     case 'course_incomplete': {
       const course = segment.courseId ? (courseTitles[segment.courseId] ?? 'course terpilih') : 'semua course';
       const idle = segment.inactiveDays ? `, tidak aktif ≥ ${segment.inactiveDays} hari` : '';

@@ -43,8 +43,16 @@ export const apiUpdateEmailCampaign = (id: string, data: EmailCampaignData, toke
 export const apiDeleteEmailCampaign = (id: string, token: string) =>
   request<void>('DELETE', `${BASE}/${enc(id)}`, token);
 
+export interface SegmentCount {
+  count: number;
+  /** Manual list only: addresses that are not registered users. */
+  unknown?: string[];
+  /** Manual list only: registered but unsubscribed or blocked. */
+  excluded?: string[];
+}
+
 export const apiCountEmailSegment = (segment: EmailSegment, token: string) =>
-  request<{ count: number }>('POST', `${BASE}/segment-count`, token, { segment });
+  request<SegmentCount>('POST', `${BASE}/segment-count`, token, { segment });
 
 export const apiPreviewEmail = (data: EmailCampaignData, token: string) =>
   request<{ subject: string; html: string; text: string }>('POST', `${BASE}/preview`, token, data);

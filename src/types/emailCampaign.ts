@@ -9,7 +9,9 @@ export type EmailSegment =
   | { kind: 'no_course' }
   /** Finished at least one article of a published course but not all of them. */
   | { kind: 'course_incomplete'; courseId?: string; inactiveDays?: number }
-  | { kind: 'registered_recent'; days: number };
+  | { kind: 'registered_recent'; days: number }
+  /** Specific registered users by email (lowercased, deduped). Unknown addresses are never mailed. */
+  | { kind: 'manual'; emails: string[] };
 
 export type EmailSegmentKind = EmailSegment['kind'];
 
@@ -19,6 +21,7 @@ export const EMAIL_SEGMENT_LABEL: Record<EmailSegmentKind, string> = {
   no_course: 'Belum mulai QA Course',
   course_incomplete: 'Course belum selesai',
   registered_recent: 'Daftar dalam N hari terakhir',
+  manual: 'Email tertentu',
 };
 
 export type EmailCampaignStatus = 'draft' | 'sending' | 'sent';
@@ -75,6 +78,7 @@ export const EMAIL_LIMITS = {
   ctaLabel: 40,
   ctaUrl: 500,
   days: 365,
+  manualEmails: 500,
   /** Recipients per Resend batch call. */
   batchSize: 100,
 } as const;

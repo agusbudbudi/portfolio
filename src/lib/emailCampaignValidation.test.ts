@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateEmailCampaignData, validateEmailSegment } from './emailCampaignValidation';
+import { parseEmailList, validateEmailCampaignData, validateEmailSegment } from './emailCampaignValidation';
 
 const base = { subject: 'Halo', preheader: '', bodyMd: 'Isi', segment: { kind: 'all' } };
 
@@ -51,5 +51,28 @@ describe('validateEmailCampaignData', () => {
     const result = validateEmailCampaignData({ ...base, subject: '', segment: { kind: 'registered_recent', days: -1 } });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.errors).toHaveLength(2);
+  });
+});
+
+describe('manual email segment', () => {
+  it('parses commas, semicolons, spaces and new lines; lowercases and dedupes', () => {
+    expect(parseEmailList(' Budi@Contoh.com, sari@contoh.com;\nBUDI@contoh.com  rina@contoh.com ,'))
+      .toEqual(['budi@contoh.com', 'sari@contoh.com', 'rina@contoh.com']);
+  });
+
+  it('accepts a typed string or an array', () => {
+    expect(validateEmailSegment({ kind: 'manual', emails: 'a@x.com, b@x.com' }))
+      .toEqual({ ok: true, value: { kind: 'manual', emails: ['a@x.com', 'b@x.com'] } });
+    expect(validateEmailSegment({ kind: 'manual', emails: ['A@x.com'] }))
+      .toEqual({ ok: true, value: { kind: 'manual', emails: ['a@x.com'] } });
+  });
+
+  it('rejects an empty list, bad addresses and too many', () => {
+    expect(validateEmailSegment({ kind: 'manual', emails: ' , ' }).ok).toBe(false);
+    const bad = validateEmailSegment({ kind: 'manual', emails: 'a@x.com, bukan-email' });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.errors[0]).toContain('bukan-email');
+    const many = Array.from({ length: 501 }, (_, i) => `u${i}@x.com`).join(',');
+    expect(validateEmailSegment({ kind: 'manual', emails: many }).ok).toBe(false);
   });
 });

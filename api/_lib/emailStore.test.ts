@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createClient, type Client } from '@libsql/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EMAIL_SCHEMA } from './emailSchema';
-import { countRecipients } from './emailSegments';
+import { countRecipients, manualBreakdown } from './emailSegments';
 import {
   addSuppression, createCampaign, deleteDraft, finishIfDone, isOptedOut, listRecipients, markDeliveryProblem, markFailed,
   markSent, nextQueued, readCampaign, setOptOut, startSending, testIsCurrent, updateCampaign,
@@ -72,6 +72,13 @@ describe('segments', () => {
     expect(await countRecipients(db, { kind: 'course_incomplete', courseId: 'c1', inactiveDays: 7 }, NOW)).toBe(1);
     expect(await countRecipients(db, { kind: 'course_incomplete', courseId: 'c-draft' }, NOW)).toBe(0);
     expect(await countRecipients(db, { kind: 'course_incomplete', courseId: 'missing' }, NOW)).toBe(0);
+  });
+
+  it('manual: only registered, sendable addresses, matched case-insensitively', async () => {
+    await setOptOut('budi', true, db);
+    const emails = ['ani@example.com', 'budi@example.com', 'cici@example.com', 'orang.luar@example.com'];
+    expect(await countRecipients(db, { kind: 'manual', emails }, NOW)).toBe(2);
+    expect(await manualBreakdown(db, emails)).toEqual({ unknown: ['orang.luar@example.com'], excluded: ['budi@example.com'] });
   });
 
   it('leaves out opted-out users and suppressed addresses (case-insensitive)', async () => {

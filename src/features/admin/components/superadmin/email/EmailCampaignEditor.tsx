@@ -11,7 +11,7 @@ import { optimizeImage } from '../../../../../lib/imageOptimize';
 import { altFromFileName, insertImageMarkdown } from '../../../../../lib/emailMarkdown';
 import {
   apiCountEmailSegment, apiCreateEmailCampaign, apiDeleteEmailCampaign, apiPreviewEmail, apiSendTestEmail,
-  apiUpdateEmailCampaign,
+  apiUpdateEmailCampaign, type SegmentCount,
 } from '../../../../../lib/emailCampaignApi';
 import { validateEmailCampaignData, validateEmailSegment } from '../../../../../lib/emailCampaignValidation';
 import {
@@ -43,6 +43,8 @@ interface FormState {
   days: string;
   courseId: string;
   inactiveDays: string;
+  /** Raw text of the manual list, as typed. */
+  manualEmails: string;
 }
 
 const EMAIL_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
@@ -60,6 +62,7 @@ const EMPTY_FORM: FormState = {
   days: '7',
   courseId: '',
   inactiveDays: '',
+  manualEmails: '',
 };
 
 function toForm(c: EmailCampaign | null): FormState {
@@ -75,6 +78,7 @@ function toForm(c: EmailCampaign | null): FormState {
     days: s.kind === 'registered_recent' ? String(s.days) : '7',
     courseId: s.kind === 'course_incomplete' ? (s.courseId ?? '') : '',
     inactiveDays: s.kind === 'course_incomplete' && s.inactiveDays ? String(s.inactiveDays) : '',
+    manualEmails: s.kind === 'manual' ? s.emails.join(', ') : '',
   };
 }
 
@@ -86,6 +90,8 @@ function toSegment(f: FormState): unknown {
       return { kind: 'registered_recent', days: toInt(f.days) };
     case 'course_incomplete':
       return { kind: 'course_incomplete', courseId: f.courseId || undefined, inactiveDays: toInt(f.inactiveDays) };
+    case 'manual':
+      return { kind: 'manual', emails: f.manualEmails };
     default:
       return { kind: f.segmentKind };
   }
@@ -130,7 +136,8 @@ const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCre
   const fileRef = useRef<HTMLInputElement>(null);
   // Cursor position when the file picker opened; the textarea loses focus meanwhile.
   const insertAt = useRef<number | null>(null);
-  const [count, setCount] = useState<number | null>(null);
+  const [segmentCount, setSegmentCount] = useState<SegmentCount | null>(null);
+  const count = segmentCount?.count ?? null;
   const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
 
@@ -147,7 +154,7 @@ const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCre
     segment.ok && token ? JSON.stringify(segment.value) : null,
     400,
     () => apiCountEmailSegment(segment.ok ? segment.value : ({ kind: 'all' } as EmailSegment), token!),
-    (v) => setCount(v ? v.count : null),
+    (v) => setSegmentCount(v),
   );
   useDebounced(
     validated.ok && token ? JSON.stringify(validated.value) : null,
@@ -383,6 +390,34 @@ const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCre
                   User yang sudah menyelesaikan minimal satu artikel course tapi belum semua artikelnya.
                 </p>
               </div>
+            )}
+
+            {form.segmentKind === 'manual' && (
+              <FormField
+                label="Email penerima"
+                hint={<p className="m-0 mt-1 text-[11px] text-ld-fog">Pisahkan dengan koma atau baris baru, maksimal {EMAIL_LIMITS.manualEmails}. Hanya dikirim ke email yang terdaftar sebagai user Mentor.QA.</p>}
+              >
+                <textarea
+                  value={form.manualEmails}
+                  onChange={(e) => set('manualEmails', e.target.value)}
+                  rows={4}
+                  placeholder="budi@contoh.com, sari@contoh.com"
+                  className={`${INPUT_CLASS} resize-y`}
+                />
+              </FormField>
+            )}
+            {form.segmentKind === 'manual' && !segment.ok && form.manualEmails.trim() && (
+              <p className="m-0 text-xs text-red-600">{segment.errors[0]}</p>
+            )}
+            {form.segmentKind === 'manual' && segment.ok && segmentCount?.unknown && segmentCount.unknown.length > 0 && (
+              <p className="m-0 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
+                Tidak terdaftar sebagai user, tidak akan dikirimi ({segmentCount.unknown.length}): {segmentCount.unknown.join(', ')}
+              </p>
+            )}
+            {form.segmentKind === 'manual' && segment.ok && segmentCount?.excluded && segmentCount.excluded.length > 0 && (
+              <p className="m-0 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
+                Sudah berhenti berlangganan atau alamatnya bermasalah, tidak akan dikirimi ({segmentCount.excluded.length}): {segmentCount.excluded.join(', ')}
+              </p>
             )}
 
             <p className="m-0 flex items-center gap-2 text-sm text-ld-graphite">

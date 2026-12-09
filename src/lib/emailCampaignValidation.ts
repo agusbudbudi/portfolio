@@ -10,6 +10,13 @@ function wholeDays(v: unknown): number | null {
   return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= EMAIL_LIMITS.days ? v : null;
 }
 
+const EMAIL_RE = /^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]+$/;
+
+/** Splits on commas, semicolons, spaces and new lines; lowercases and dedupes. */
+export function parseEmailList(input: string): string[] {
+  return [...new Set(input.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
+}
+
 export function validateEmailSegment(input: unknown): EmailValidationResult<EmailSegment> {
   const s = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
   switch (s.kind) {
@@ -35,6 +42,15 @@ export function validateEmailSegment(input: unknown): EmailValidationResult<Emai
       const days = wholeDays(s.days);
       if (days === null) return { ok: false, errors: [`Jumlah hari harus bilangan bulat 1–${EMAIL_LIMITS.days}.`] };
       return { ok: true, value: { kind: 'registered_recent', days } };
+    }
+    case 'manual': {
+      const raw = Array.isArray(s.emails) ? s.emails.filter((e): e is string => typeof e === 'string').join(',') : typeof s.emails === 'string' ? s.emails : '';
+      const emails = parseEmailList(raw);
+      if (emails.length === 0) return { ok: false, errors: ['Isi minimal satu email penerima.'] };
+      if (emails.length > EMAIL_LIMITS.manualEmails) return { ok: false, errors: [`Maksimal ${EMAIL_LIMITS.manualEmails} email penerima.`] };
+      const invalid = emails.filter((e) => !EMAIL_RE.test(e));
+      if (invalid.length > 0) return { ok: false, errors: [`Email tidak valid: ${invalid.slice(0, 5).join(', ')}${invalid.length > 5 ? ', …' : ''}`] };
+      return { ok: true, value: { kind: 'manual', emails } };
     }
     default:
       return { ok: false, errors: ['Segmen tidak dikenal.'] };
