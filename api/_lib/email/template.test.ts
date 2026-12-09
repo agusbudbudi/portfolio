@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fillVars, firstNameOf, markdownToText, renderEmail, withUtm } from './template';
+import { bodyRows, fillVars, firstNameOf, markdownToText, renderEmail, withUtm } from './template';
 
 const input = {
   subject: 'Halo {{first_name}}',
@@ -82,5 +82,35 @@ describe('markdownToText', () => {
   it('turns links into "text (url)" and drops formatting', () => {
     expect(markdownToText('## Judul\n\n**tebal** dan _miring_ [link](https://example.com)', 'c'))
       .toBe('Judul\n\ntebal dan miring link (https://example.com)');
+  });
+});
+
+describe('bodyRows', () => {
+  it('puts a standalone image in its own row with no padding, spanning the column', () => {
+    const html = bodyRows('Halo\n\n![Dashboard baru](https://cdn.example.com/a.png)\n\nLanjut', 'c', '');
+    expect(html).toContain('<td style="padding:0;line-height:0;font-size:0">');
+    expect(html).toMatch(/<img src="https:\/\/cdn\.example\.com\/a\.png" alt="Dashboard baru" width="480" style="display:block;border:0;width:100%/);
+    expect(html).not.toContain('email-full-bleed');
+    // Text before and after stays in padded rows.
+    expect(html).toContain('padding:32px 24px 0px');
+    expect(html).toContain('padding:24px 24px 16px');
+  });
+
+  it('lets a leading image sit right under the header', () => {
+    const html = bodyRows('![Hero](https://cdn.example.com/h.png)\n\nIsi', 'c', '');
+    expect(html.indexOf('<img')).toBeLessThan(html.indexOf('Isi'));
+    expect(html).not.toContain('padding:32px');
+  });
+
+  it('keeps an image inside a sentence inline', () => {
+    const html = bodyRows('Lihat ![ikon](https://cdn.example.com/i.png) ini', 'c', '');
+    expect(html).not.toContain('width="480"');
+    expect(html).toContain('<p ');
+  });
+
+  it('escapes image attributes and drops unsafe sources', () => {
+    const html = bodyRows('![a" onerror="x](javascript:alert(1))', 'c', '');
+    expect(html).not.toContain('javascript:');
+    expect(html).not.toContain('" onerror="');
   });
 });

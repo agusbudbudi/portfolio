@@ -97,7 +97,16 @@ function markdownComponents(): Components {
   const p = { margin: '0 0 16px', fontSize: '15px', lineHeight: '1.65', color: COLORS.body };
   const heading = (size: string) => ({ margin: '24px 0 12px', fontSize: size, lineHeight: '1.3', color: COLORS.ink, fontWeight: 600 });
   return {
-    p: ({ children }) => createElement('p', { style: p }, children),
+    p: ({ node, children }) => {
+      // A paragraph that is only an image is laid out full-bleed by
+      // bodyRows(); mark it instead of wrapping it in <p>.
+      const only = node?.children.length === 1 ? node.children[0] : undefined;
+      if (only?.type === 'element' && only.tagName === 'img') {
+        const { src, alt } = only.properties as { src?: string; alt?: string };
+        return createElement(FULL_BLEED_TAG, { 'data-src': src ?? '', 'data-alt': alt ?? '' });
+      }
+      return createElement('p', { style: p }, children);
+    },
     h1: ({ children }) => createElement('h1', { style: heading('22px') }, children),
     h2: ({ children }) => createElement('h2', { style: heading('19px') }, children),
     h3: ({ children }) => createElement('h3', { style: heading('16px') }, children),
@@ -111,10 +120,15 @@ function markdownComponents(): Components {
       createElement('code', { style: { fontFamily: 'Menlo, Consolas, monospace', fontSize: '13px', background: COLORS.canvas, padding: '2px 4px', borderRadius: '4px' } }, children),
     hr: () => createElement('hr', { style: { border: 'none', borderTop: `1px solid ${COLORS.border}`, margin: '24px 0' } }),
     img: ({ src, alt }) =>
-      createElement('img', { src, alt: alt ?? '', style: { maxWidth: '100%', height: 'auto', borderRadius: '8px', display: 'block', margin: '0 0 16px' } }),
+      // Inline image inside a sentence; a standalone one goes full-bleed.
+      createElement('img', { src, alt: alt ?? '', style: { maxWidth: '100%', height: 'auto', verticalAlign: 'middle' } }),
     // Raw HTML in the markdown is not rendered (react-markdown default).
   };
 }
+
+const FULL_BLEED_TAG = 'email-full-bleed';
+const COLUMN_WIDTH = 480;
+const SIDE_PADDING = 24;
 
 function renderMarkdown(markdown: string, campaignSlug: string): string {
   const tree: ReactNode = createElement(ReactMarkdown, {
@@ -124,6 +138,42 @@ function renderMarkdown(markdown: string, campaignSlug: string): string {
     children: markdown,
   });
   return renderToStaticMarkup(tree);
+}
+
+/**
+ * The body as table rows: text in padded rows, and every image that stands
+ * alone in its paragraph in a row of its own with no padding, so it spans
+ * the whole column. Negative margins would be simpler but Gmail and Outlook
+ * drop them. The CTA goes in the last text row.
+ */
+export function bodyRows(markdown: string, campaignSlug: string, cta: string): string {
+  const html = renderMarkdown(markdown, campaignSlug);
+  const marker = new RegExp(`<${FULL_BLEED_TAG} data-src="([^"]*)" data-alt="([^"]*)"></${FULL_BLEED_TAG}>`, 'g');
+  const rows: string[] = [];
+  let last = 0;
+  let afterImage = false;
+  const textRow = (chunk: string, isLast: boolean) => {
+    if (!chunk.trim() && !isLast) return;
+    const top = rows.length === 0 ? 32 : afterImage ? 24 : 0;
+    const bottom = isLast ? 16 : 0;
+    rows.push(`<tr><td style="padding:${top}px ${SIDE_PADDING}px ${bottom}px">${chunk}</td></tr>`);
+    afterImage = false;
+  };
+  for (const m of html.matchAll(marker)) {
+    textRow(html.slice(last, m.index), false);
+    // Attribute values are already HTML-escaped by React.
+    const [, src, alt] = m;
+    // Space below the image only when text follows; the next text row adds it.
+    rows.push(`<tr><td style="padding:0;line-height:0;font-size:0">
+          <img src="${src}" alt="${alt}" width="${COLUMN_WIDTH}" style="display:block;border:0;width:100%;max-width:${COLUMN_WIDTH}px;height:auto">
+        </td></tr>`);
+    afterImage = true;
+    last = m.index + m[0].length;
+  }
+  const tail = html.slice(last) + cta;
+  if (tail.trim()) textRow(tail, true);
+  else rows.push('<tr><td style="padding:0 0 16px;line-height:0;font-size:0">&nbsp;</td></tr>');
+  return rows.join('\n');
 }
 
 /** Readable plain-text alternative of the markdown body. */
@@ -196,9 +246,10 @@ export function renderEmail(input: RenderEmailInput): RenderedEmail {
           </tr>
         </table>
       </td></tr>
-      <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:32px 24px 16px">
-        ${renderMarkdown(bodyMd, input.campaignSlug)}
-        ${cta}
+      <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:0">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        ${bodyRows(bodyMd, input.campaignSlug, cta)}
+        </table>
       </td></tr>
       <tr><td align="center" style="padding:24px 24px 32px;font-size:12px;line-height:1.6;color:${COLORS.muted};text-align:center">
         Kamu menerima email ini karena terdaftar di Mentor.QA. Balas email ini kalau ada pertanyaan.<br>
