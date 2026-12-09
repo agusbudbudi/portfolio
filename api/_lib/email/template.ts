@@ -169,42 +169,37 @@ export function renderEmail(input: RenderEmailInput): RenderedEmail {
 </head>
 <body style="margin:0;padding:0;background:${COLORS.canvas}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escapeHtml(preheader)}${'&#847;&zwnj;&nbsp;'.repeat(40)}</div>
-<!-- Full-bleed layout, no card: a brand band edge to edge, then white body and a light footer band
-     whose color also fills the rest of the window.
-     Content sits in a centered 600px column so lines stay readable on wide screens. -->
+<!-- One phone-width column (480px), centered, no card border or rounded corners:
+     brand band, white body, then the footer on the page background. -->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.canvas}" style="font-family:${FONT};background:${COLORS.canvas}">
-  <tr><td align="center" bgcolor="${COLORS.brand}" style="background-color:${COLORS.brand};background-image:linear-gradient(135deg,${COLORS.brand} 0%,${COLORS.brandDeep} 100%)">
-    <!-- Brand band: logo left, pixel mosaic right (PNG of the site's PixelMosaic, white variant). -->
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
-      <tr>
-        <td valign="middle" style="padding:28px 0 28px 24px">
-          <a href="${homeUrl}" style="text-decoration:none">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-              <tr>
-                <td width="40" height="40" align="center" valign="middle" bgcolor="#ffffff" style="width:40px;height:40px;background-color:#ffffff;border-radius:10px">
-                  <img src="${escapeHtml(logoUrl)}" width="28" height="28" alt="" style="display:block;border:0;width:28px;height:28px">
-                </td>
-                <td valign="middle" style="padding-left:10px;font-family:${FONT};font-size:18px;font-weight:700;letter-spacing:-0.01em;color:#ffffff">Mentor.QA</td>
-              </tr>
-            </table>
-          </a>
-        </td>
-        <td align="right" valign="top" width="140" style="width:140px;padding:0;line-height:0;font-size:0">
-          <img src="${escapeHtml(pixelsUrl)}" width="140" height="104" alt="" style="display:block;border:0;width:140px;height:104px">
-        </td>
-      </tr>
-    </table>
-  </td></tr>
-  <tr><td align="center" bgcolor="#ffffff" style="background:#ffffff">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
-      <tr><td style="padding:36px 24px 16px">
+  <tr><td align="center" style="padding:0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px">
+      <tr><td bgcolor="${COLORS.brand}" style="background-color:${COLORS.brand};background-image:linear-gradient(135deg,${COLORS.brand} 0%,${COLORS.brandDeep} 100%)">
+        <!-- Brand band: logo left, pixel mosaic right (PNG of the site's PixelMosaic, white variant). -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <td valign="middle" style="padding:28px 0 28px 24px">
+              <a href="${homeUrl}" style="text-decoration:none">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td width="40" height="40" align="center" valign="middle" bgcolor="#ffffff" style="width:40px;height:40px;background-color:#ffffff;border-radius:10px">
+                      <img src="${escapeHtml(logoUrl)}" width="28" height="28" alt="" style="display:block;border:0;width:28px;height:28px">
+                    </td>
+                    <td valign="middle" style="padding-left:10px;font-family:${FONT};font-size:18px;font-weight:700;letter-spacing:-0.01em;color:#ffffff">Mentor.QA</td>
+                  </tr>
+                </table>
+              </a>
+            </td>
+            <td align="right" valign="top" width="140" style="width:140px;padding:0;line-height:0;font-size:0">
+              <img src="${escapeHtml(pixelsUrl)}" width="140" height="104" alt="" style="display:block;border:0;width:140px;height:104px">
+            </td>
+          </tr>
+        </table>
+      </td></tr>
+      <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:32px 24px 16px">
         ${renderMarkdown(bodyMd, input.campaignSlug)}
         ${cta}
       </td></tr>
-    </table>
-  </td></tr>
-  <tr><td align="center" bgcolor="${COLORS.canvas}" style="background:${COLORS.canvas}">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
       <tr><td style="padding:24px 24px 32px;font-size:12px;line-height:1.6;color:${COLORS.muted}">
         Kamu menerima email ini karena terdaftar di Mentor.QA. Balas email ini kalau ada pertanyaan.<br>
         <a href="${escapeHtml(privacyUrl)}" style="color:${COLORS.muted}">Kebijakan Privasi</a> &middot;
