@@ -1,9 +1,9 @@
-// BookingPage – Page shell utilizing Tailwind CSS with proper light/dark mode support under /portfolio
+// BookingPage – /mentoring/booking shell: header, config loading/error, then the 3-step BookingWizard.
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useConfig } from '../../../hooks/useConfig';
 import LoadingState from '../../../components/common/LoadingState';
-import BookingForm from '../components/booking/BookingForm';
+import BookingWizard from '../components/booking/BookingWizard';
 
 const BookingPage: React.FC = () => {
   const { config, loading, error, retry } = useConfig();
@@ -16,8 +16,8 @@ const BookingPage: React.FC = () => {
           Booking Sesi <span className="text-ld-violet">Mentoring</span>
         </h1>
         <p className="text-sm sm:text-base text-ld-slate max-w-2xl leading-relaxed tracking-[-0.01em]">
-          Pilih mentor, topik, dan waktu yang sesuai. Pesan konfirmasi akan dikirim
-          langsung via WhatsApp.
+          Tiga langkah singkat: pilih materi dan mentor, tentukan jadwal, lalu konfirmasi.
+          Permintaan booking dikirim langsung ke mentor via WhatsApp.
         </p>
       </div>
 
@@ -42,7 +42,7 @@ const BookingPage: React.FC = () => {
 
       {/* Main Form */}
       {!loading && !error && config && (
-        <BookingForm config={config} />
+        <BookingWizard config={config} />
       )}
     </div>
   );
