@@ -4,7 +4,7 @@
 // the steps; a step can't be reached before the ones before it are valid.
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Calendar, Check, CheckCircle2, Clock, ExternalLink, MessageCircle, Pencil, Send, User as UserIcon, Wallet } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar, Check, CheckCircle2, Clock, MessageCircle, Pencil, Send, User as UserIcon, Wallet } from 'lucide-react';
 import { track } from '../../../../lib/analytics';
 import type { MentoringConfig, MentorConfig } from '../../../../hooks/useConfig';
 import { useDraft } from '../../../../hooks/useDraft';
@@ -217,6 +217,34 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     );
   }
 
+  // Step actions: under the summary card on desktop, under the step on phones
+  // (the summary column is desktop-only).
+  const actions = step === 1
+    ? { primary: { label: <>Lanjut: Pilih jadwal <ArrowRight size={16} /></>, onClick: () => next(1) }, back: null }
+    : step === 2
+      ? { primary: { label: <>Lanjut: Konfirmasi <ArrowRight size={16} /></>, onClick: () => next(2) }, back: () => goTo(1) }
+      : { primary: { label: <><Send size={16} /> Kirim via WhatsApp</>, onClick: send, ariaLabel: 'Kirim permintaan booking via WhatsApp' }, back: () => goTo(2) };
+  const primaryButton = (cls: string) => (
+    <button type="button" onClick={actions.primary.onClick} aria-label={'ariaLabel' in actions.primary ? actions.primary.ariaLabel : undefined} className={`${BTN_PRIMARY} ${cls}`}>
+      {actions.primary.label}
+    </button>
+  );
+  const backButton = (cls: string) => actions.back && (
+    <button type="button" onClick={actions.back} className={`${BTN_SECONDARY} ${cls}`}><ArrowLeft size={16} /> Kembali</button>
+  );
+  const mobileActions = (
+    <div className="lg:hidden pt-4 border-t border-ld-frost flex flex-col gap-2">
+      {primaryButton('w-full')}
+      {backButton('w-full')}
+    </div>
+  );
+  const desktopActions = (
+    <div className="flex flex-col gap-2">
+      {primaryButton('w-full')}
+      {backButton('w-full')}
+    </div>
+  );
+
   const summary = (
     <div className="rounded-xl border border-ld-ash bg-white p-4 flex flex-col gap-3.5">
       <p className="m-0 text-[10px] font-medium tracking-widest uppercase text-ld-violet">Ringkasan booking</p>
@@ -277,11 +305,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
                 onChange={(id) => { setMentorId(id); setErrors((e) => ({ ...e, mentorId: null })); }}
                 error={errors.mentorId}
               />
-              <div className="pt-4 border-t border-ld-frost flex justify-end">
-                <button type="button" onClick={() => next(1)} className={`${BTN_PRIMARY} w-full sm:w-auto`}>
-                  Lanjut: Pilih jadwal <ArrowRight size={16} />
-                </button>
-              </div>
+              {mobileActions}
             </section>
           )}
 
@@ -312,10 +336,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
                   error={errors.time}
                 />
               </div>
-              <div className="pt-4 border-t border-ld-frost flex flex-col-reverse sm:flex-row sm:justify-between gap-2">
-                <button type="button" onClick={() => goTo(1)} className={BTN_SECONDARY}><ArrowLeft size={16} /> Kembali</button>
-                <button type="button" onClick={() => next(2)} className={BTN_PRIMARY}>Lanjut: Konfirmasi <ArrowRight size={16} /></button>
-              </div>
+              {mobileActions}
             </section>
           )}
 
@@ -357,31 +378,14 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-ld-frost flex flex-col-reverse sm:flex-row sm:justify-between gap-2">
-                <button type="button" onClick={() => goTo(2)} className={BTN_SECONDARY}><ArrowLeft size={16} /> Kembali</button>
-                <button type="button" onClick={send} className={BTN_PRIMARY} aria-label="Kirim permintaan booking via WhatsApp">
-                  <Send size={16} /> Kirim via WhatsApp
-                </button>
-              </div>
+              {mobileActions}
             </section>
           )}
         </div>
 
         <aside className="hidden lg:flex flex-col gap-4 lg:sticky lg:top-24" aria-label="Ringkasan booking">
           {summary}
-          <a
-            href="https://dealls.com/mentoring/agus-budiman-765"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-3 px-4 py-3 rounded-xl border border-ld-lilac bg-ld-cloud hover:bg-ld-frost hover:border-ld-lavender transition-all duration-200 group no-underline"
-          >
-            <img src="https://i.imgur.com/uRMmt6z.jpeg" alt="Dealls" loading="lazy" decoding="async" className="w-10 h-10 rounded-lg object-cover shrink-0" />
-            <div className="flex-1 min-w-0">
-              <span className="inline-block px-1.5 py-0.5 rounded bg-ld-lilac text-ld-violet text-[9px] font-medium uppercase tracking-widest mb-0.5">Also available on</span>
-              <p className="m-0 text-[13px] font-medium text-ld-graphite leading-snug">Dealls Mentoring</p>
-            </div>
-            <ExternalLink size={14} className="shrink-0 text-ld-fog group-hover:text-ld-violet transition-colors" />
-          </a>
+          {desktopActions}
         </aside>
       </div>
     </div>
