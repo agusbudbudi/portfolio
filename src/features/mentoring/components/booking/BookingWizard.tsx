@@ -382,17 +382,17 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
       <p className="m-0 text-[10px] font-medium tracking-widest uppercase text-ld-violet">Informasi kamu</p>
       {user ? (
         <>
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             {user.avatarUrl ? (
-              <img src={user.avatarUrl} alt="" width={40} height={40} referrerPolicy="no-referrer" className="w-10 h-10 rounded-full object-cover shrink-0" />
+              <img src={user.avatarUrl} alt="" width={32} height={32} referrerPolicy="no-referrer" className="w-8 h-8 rounded-full object-cover shrink-0" />
             ) : (
-              <span className="w-10 h-10 rounded-full bg-[#e3f2ff] text-[#1a74d4] font-semibold flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-full bg-[#e3f2ff] text-[#1a74d4] text-xs font-semibold flex items-center justify-center shrink-0">
                 {menteeName.charAt(0).toUpperCase()}
               </span>
             )}
             <div className="min-w-0">
-              <p className="m-0 text-sm font-semibold text-ld-onyx truncate">{menteeName}</p>
-              <p className="m-0 text-[13px] text-ld-slate truncate">{user.email}</p>
+              <p className="m-0 text-[13px] font-semibold text-ld-onyx truncate">{menteeName}</p>
+              <p className="m-0 text-xs text-ld-slate truncate">{user.email}</p>
             </div>
           </div>
           <div className="h-px bg-ld-frost" />
