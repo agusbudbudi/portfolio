@@ -7,7 +7,7 @@
 // before it are valid.
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Calendar, CalendarCheck, Check, Clock, LayoutDashboard, Loader2, Mail, Pencil, Phone, User as UserIcon, Wallet } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar, CalendarCheck, Check, Clock, Loader2, Pencil, User as UserIcon, Wallet } from 'lucide-react';
 import { track } from '../../../../lib/analytics';
 import type { MentoringConfig, MentorConfig } from '../../../../hooks/useConfig';
 import { useDraft } from '../../../../hooks/useDraft';
@@ -145,10 +145,9 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   const loadMyBookings = useBookingProfileStore((s) => s.load);
   const createBooking = useBookingProfileStore((s) => s.create);
   const showSnackbar = useSnackbarStore((s) => s.show);
-  // Contact details: null = not edited yet, so the account / last booking fills them.
-  const [nameInput, setNameInput] = useState<string | null>(null);
+  // WhatsApp: null = not edited yet, so this browser / the last booking fills it.
   const [whatsappInput, setWhatsappInput] = useState<string | null>(null);
-  const [contactErrors, setContactErrors] = useState<{ name?: string; whatsapp?: string }>({});
+  const [contactErrors, setContactErrors] = useState<{ whatsapp?: string }>({});
   const [loginOpen, setLoginOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -196,7 +195,8 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   // Signed in: their bookings give the WhatsApp number used last time.
   useEffect(() => { if (token) void loadMyBookings(); }, [token, loadMyBookings]);
   const lastWhatsapp = [...myBookings].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).find((b) => b.menteeWhatsapp)?.menteeWhatsapp ?? '';
-  const menteeName = nameInput ?? user?.name ?? '';
+  // Name and email come from the Google account (view only).
+  const menteeName = user?.name?.trim() || 'QA Engineer';
   const menteeWhatsapp = whatsappInput ?? (storedWhatsapp() || lastWhatsapp);
 
   const formData = { date, topics: selectedTopics, mentorId, time, introduction };
@@ -256,17 +256,17 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
       setLoginOpen(true);
       return;
     }
-    const found: { name?: string; whatsapp?: string } = {};
-    if (!menteeName.trim()) found.name = 'Nama wajib diisi.';
-    if (!WHATSAPP_RE.test(menteeWhatsapp)) found.whatsapp = 'Nomor WhatsApp 8-15 digit angka, tanpa + (contoh: 6281234567890).';
-    if (found.name || found.whatsapp) { setContactErrors(found); return; }
+    if (!WHATSAPP_RE.test(menteeWhatsapp)) {
+      setContactErrors({ whatsapp: 'Nomor WhatsApp 8-15 digit angka, tanpa + (contoh: 6281234567890).' });
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError(null);
     const now = new Date().toISOString();
     const result = await createBooking({
       id: generateBookingId(),
-      menteeName: menteeName.trim(),
+      menteeName,
       menteeEmail: user.email,
       menteeWhatsapp,
       topics: selectedTopics,
@@ -341,25 +341,22 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
       <p className="m-0 text-[10px] font-medium tracking-widest uppercase text-ld-violet">Informasi kamu</p>
       {user ? (
         <>
+          <div className="flex items-center gap-3 min-w-0">
+            {user.avatarUrl ? (
+              <img src={user.avatarUrl} alt="" width={40} height={40} referrerPolicy="no-referrer" className="w-10 h-10 rounded-full object-cover shrink-0" />
+            ) : (
+              <span className="w-10 h-10 rounded-full bg-[#e3f2ff] text-[#1a74d4] font-semibold flex items-center justify-center shrink-0">
+                {menteeName.charAt(0).toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="m-0 text-sm font-semibold text-ld-onyx truncate">{menteeName}</p>
+              <p className="m-0 text-[13px] text-ld-slate truncate">{user.email}</p>
+            </div>
+          </div>
+          <div className="h-px bg-ld-frost" />
           <label className="flex flex-col gap-1.5">
-            <span className="flex items-center gap-1.5 text-[13px] font-medium text-ld-graphite"><UserIcon size={14} className="text-ld-violet" /> Nama</span>
-            <input
-              type="text"
-              value={menteeName}
-              autoComplete="name"
-              onChange={(e) => { setNameInput(e.target.value); setContactErrors((c) => ({ ...c, name: undefined })); }}
-              aria-invalid={contactErrors.name ? true : undefined}
-              className={`${INPUT} ${contactErrors.name ? 'border-red-500' : 'border-ld-ash'}`}
-            />
-            {contactErrors.name && <span className="text-xs text-red-500" role="alert">{contactErrors.name}</span>}
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="flex items-center gap-1.5 text-[13px] font-medium text-ld-graphite"><Mail size={14} className="text-ld-violet" /> Email</span>
-            <input type="email" value={user.email} readOnly disabled className={`${INPUT} border-ld-ash bg-ld-cloud text-ld-slate cursor-not-allowed`} />
-            <span className="text-[11px] text-ld-fog">Email akun kamu, tidak bisa diubah.</span>
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="flex items-center gap-1.5 text-[13px] font-medium text-ld-graphite"><Phone size={14} className="text-ld-violet" /> Nomor WhatsApp <span className="text-red-500">*</span></span>
+            <span className="text-[13px] font-medium text-ld-graphite">Nomor WhatsApp <span className="text-red-500">*</span></span>
             <input
               type="text"
               inputMode="numeric"
@@ -384,6 +381,17 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
         </div>
       )}
     </div>
+  );
+
+  // Short booking terms, beside the submit button (step 3).
+  const terms = (
+    <section aria-labelledby="booking-terms">
+      <h3 id="booking-terms" className="m-0 text-[12px] font-semibold text-ld-graphite">Syarat &amp; ketentuan</h3>
+      <ul className="m-0 mt-1.5 pl-4 flex flex-col gap-1 text-[12px] text-ld-slate leading-relaxed list-disc marker:text-ld-fog">
+        <li>Mentor mengonfirmasi jadwal dan menghubungi kamu lewat WhatsApp di nomor yang kamu isi.</li>
+        <li>Status booking bisa dipantau di dashboard. Booking bisa dibatalkan dari dashboard sebelum sesi berlangsung.</li>
+      </ul>
+    </section>
   );
 
   const summary = (
@@ -510,17 +518,11 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
               <div className="flex items-start gap-3 p-4 rounded-lg bg-amber-50 border border-amber-200">
                 <Wallet size={18} className="text-amber-600 shrink-0 mt-0.5" />
                 <p className="m-0 text-[13px] text-amber-800 leading-relaxed">
-                  <strong>Biaya {SESSION_PLAN.price} {SESSION_PLAN.unit}.</strong> Pembayaran langsung ke rekening mentor setelah jadwal dikonfirmasi.
-                </p>
-              </div>
-              <div className="flex items-start gap-3 p-4 rounded-lg bg-[#e3f2ff] border border-[#c9e4ff]">
-                <LayoutDashboard size={18} className="text-[#1a74d4] shrink-0 mt-0.5" />
-                <p className="m-0 text-[13px] text-[#0b4f9c] leading-relaxed">
-                  Setelah booking, mentor mengonfirmasi jadwal dan menghubungi kamu via WhatsApp untuk pembayaran. Status booking bisa dipantau di dashboard.
+                  <strong>Biaya {SESSION_PLAN.price} {SESSION_PLAN.unit}</strong> untuk {bookingRules.sessionDurationMinutes} menit, dibayar langsung ke mentor setelah jadwal dikonfirmasi.
                 </p>
               </div>
 
-              <div className="lg:hidden">{contactCard}</div>
+              <div className="lg:hidden flex flex-col gap-4">{contactCard}{terms}</div>
 
               {submitError && (
                 <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-lg bg-red-50 border border-red-200" role="alert">
@@ -536,6 +538,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
 
         <aside className="hidden lg:flex flex-col gap-4 lg:sticky lg:top-24" aria-label={step === 3 ? 'Informasi kamu' : 'Ringkasan booking'}>
           {step === 3 ? contactCard : summary}
+          {step === 3 && terms}
           {desktopActions}
         </aside>
       </div>
