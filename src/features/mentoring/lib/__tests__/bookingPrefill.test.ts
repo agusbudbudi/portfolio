@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { bookingPrefillUrl, mergePrefillTopic, readBookingPrefill } from '../bookingPrefill';
+
+const TOPICS = ['fundamental-qa', 'review-portfolio'];
+
+describe('readBookingPrefill', () => {
+  it('reads a known topic and builds the simulator introduction', () => {
+    const p = readBookingPrefill(new URLSearchParams('topik=review-portfolio&dari=simulator&nama=SplitBill'), TOPICS);
+    expect(p.topicId).toBe('review-portfolio');
+    expect(p.introduction).toContain('QA Simulator SplitBill');
+  });
+
+  it('builds the course introduction', () => {
+    const p = readBookingPrefill(new URLSearchParams('dari=course&nama=Junior%20QA%20Ready'), TOPICS);
+    expect(p.topicId).toBeNull();
+    expect(p.introduction).toContain('QA Course Junior QA Ready');
+  });
+
+  it('ignores unknown topics, unknown sources and empty names', () => {
+    expect(readBookingPrefill(new URLSearchParams('topik=nope&dari=other&nama=X'), TOPICS)).toEqual({ topicId: null, introduction: null });
+    expect(readBookingPrefill(new URLSearchParams('dari=simulator&nama=%20%20'), TOPICS).introduction).toBeNull();
+  });
+
+  it('caps and collapses the name', () => {
+    const p = readBookingPrefill(new URLSearchParams({ dari: 'simulator', nama: `  a   b ${'x'.repeat(200)}` }), TOPICS);
+    expect(p.introduction).toContain('QA Simulator a b x');
+    expect(p.introduction!.length).toBeLessThan(260);
+  });
+});
+
+describe('bookingPrefillUrl', () => {
+  it('round-trips through readBookingPrefill', () => {
+    const url = bookingPrefillUrl('simulator', 'Split & Bill');
+    const p = readBookingPrefill(new URL(url, 'https://x.test').searchParams, TOPICS);
+    expect(p.topicId).toBe('review-portfolio');
+    expect(p.introduction).toContain('Split & Bill');
+  });
+});
+
+describe('mergePrefillTopic', () => {
+  it('puts the topic first and respects the limit', () => {
+    expect(mergePrefillTopic([], 't', 3)).toEqual(['t']);
+    expect(mergePrefillTopic(['a', 'b', 'c'], 't', 3)).toEqual(['t', 'a', 'b']);
+    expect(mergePrefillTopic(['a', 't'], 't', 3)).toEqual(['a', 't']);
+  });
+});

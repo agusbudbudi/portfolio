@@ -5,12 +5,14 @@ import { ArrowRight, X } from 'lucide-react';
 import { MentoringIcon } from '../../components/illustration/ProductIcons';
 import { LOWEST_MENTORING_PRICE } from '../../lib/pageSeo';
 import { track } from '../../lib/analytics';
+import { bookingPrefillUrl } from '../mentoring/lib/bookingPrefill';
 import type { CertificateKind } from '../../types/certificate';
 
 // Mentoring promo on the results page: a bar that slides up from the bottom a
 // moment after the page opens (the certificate gets the first look), offering
-// a 1-on-1 review of the work the learner just finished. Dismissing hides it
-// for a week on this browser.
+// a 1-on-1 review of the work the learner just finished. The CTA opens the
+// booking wizard with the review topic picked and the description started
+// (bookingPrefillUrl). Dismissing hides it for a week on this browser.
 
 const DISMISS_KEY = 'completion-mentoring-promo:dismissed-at';
 const DISMISS_FOR_MS = 7 * 24 * 60 * 60 * 1000;
@@ -83,7 +85,7 @@ const MentoringPromoBar: React.FC<Props> = ({ kind, programName }) => {
               <X size={17} />
             </button>
             <Link
-              to="/mentoring/booking"
+              to={bookingPrefillUrl(kind, programName)}
               onClick={() => track('mentoring_promo_clicked', { placement: 'completion', kind })}
               className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium no-underline whitespace-nowrap transition-colors"
             >
