@@ -517,7 +517,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
               </dl>
 
               <div className="flex items-center gap-4 px-4 sm:px-5 py-4 rounded-xl border border-ld-lavender bg-gradient-to-r from-ld-lilac to-white">
-                <SupportMentorIllustration className="w-16 h-14 sm:w-[72px] sm:h-16 shrink-0" />
+                <SupportMentorIllustration />
                 <div className="min-w-0">
                   <p className="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <span className="text-lg font-semibold text-ld-onyx tracking-[-0.01em]">{SESSION_PLAN.price}</span>
