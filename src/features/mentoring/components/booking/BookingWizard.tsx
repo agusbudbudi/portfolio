@@ -16,7 +16,6 @@ import { apiCheckBookingAvailability } from '../../../../lib/adminApi';
 import { generateBookingId } from '../../../../lib/bookingId';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { useBookingProfileStore } from '../../../../store/useBookingProfileStore';
-import { useSnackbarStore } from '../../../../store/useSnackbarStore';
 import { validateForm, type ValidationErrors } from '../../../../lib/validation';
 import { useBookingStore } from '../../../../store/useBookingStore';
 import { MENTORING_PLANS } from '../../data/pricingPlans';
@@ -27,6 +26,7 @@ import TimeField from './TimeField';
 import IntroField from './IntroField';
 import BookingLoginModal from './BookingLoginModal';
 import SupportMentorIllustration from './SupportMentorIllustration';
+import BookingSuccessModal from './BookingSuccessModal';
 
 type Step = 1 | 2 | 3;
 
@@ -145,7 +145,6 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   const myBookings = useBookingProfileStore((s) => s.bookings);
   const loadMyBookings = useBookingProfileStore((s) => s.load);
   const createBooking = useBookingProfileStore((s) => s.create);
-  const showSnackbar = useSnackbarStore((s) => s.show);
   // WhatsApp: null = not edited yet, so this browser / the last booking fills it.
   const [whatsappInput, setWhatsappInput] = useState<string | null>(null);
   const [contactErrors, setContactErrors] = useState<{ whatsapp?: string }>({});
@@ -156,6 +155,8 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   // fix, no stale form) and reset the form only once this page is gone; the
   // dashboard route is lazy, so the wizard can stay mounted for a moment.
   const [done, setDone] = useState(false);
+  // The booking just created, shown in the success modal over step 3.
+  const [created, setCreated] = useState<{ mentorName: string; mentorAvatar: string; dateLabel: string; timeLabel: string } | null>(null);
   // Slots other learners already booked, per mentor + date.
   const [occupied, setOccupied] = useState<{ key: string; times: Set<string> } | null>(null);
   const hasMounted = useRef(false);
@@ -287,9 +288,25 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     try { localStorage.setItem(WHATSAPP_KEY, menteeWhatsapp); } catch { /* not remembered */ }
     track('mentoring_booking_sent', { channel: 'public_booking', mentor_id: mentor.id, topics_count: selectedTopics.length });
     clear();
+    setCreated({
+      mentorName: mentor.name,
+      mentorAvatar: mentor.avatar || DEFAULT_AVATAR,
+      dateLabel,
+      timeLabel: `${timeLabel} · ${bookingRules.sessionDurationMinutes} menit`,
+    });
+  };
+
+  const openDashboard = () => {
     setDone(true);
-    showSnackbar(`Booking terkirim ke ${mentor.name}. Mentor akan mengonfirmasi jadwalmu.`, 'success');
     navigate('/dashboard/booking');
+  };
+
+  // Closing the modal starts a fresh booking (the draft is already cleared).
+  const closeSuccess = () => {
+    setCreated(null);
+    setWhatsappInput(null);
+    resetForm(defaultDate);
+    goTo(1);
   };
 
   if (done) {
@@ -554,6 +571,13 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
         <BookingLoginModal
           onLoggedIn={() => { setLoginOpen(false); track('mentoring_booking_logged_in', {}); }}
           onClose={() => setLoginOpen(false)}
+        />
+      )}
+      {created && (
+        <BookingSuccessModal
+          {...created}
+          onOpenDashboard={openDashboard}
+          onClose={closeSuccess}
         />
       )}
     </div>
