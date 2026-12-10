@@ -28,7 +28,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Apakah saya dapat portfolio setelah menyelesaikan simulasi?',
-    a: 'Ya. Setelah semua phase selesai, hasil kerjamu (pertanyaan klarifikasi, test case, bug report, dan test summary) otomatis tersusun jadi portfolio studi kasus QA lengkap dengan skor per phase. Portfolio ini bisa di-download sebagai PDF untuk dilampirkan di lamaran dan jadi bahan cerita saat interview.',
+    a: 'Ya. Setelah semua phase selesai, hasil kerjamu (pertanyaan klarifikasi, test case, bug report, dan test summary) otomatis tersusun jadi portfolio studi kasus QA lengkap dengan skor per phase. Portfolio ini bisa di-download sebagai PDF untuk dilampirkan di lamaran dan jadi bahan cerita saat interview. Kamu juga mendapat Certificate of Completion dengan link verifikasi yang bisa dipasang di profil LinkedIn.',
   },
   {
     q: 'Apakah perlu skill coding?',

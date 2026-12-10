@@ -25,7 +25,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'Apakah saya mendapat sertifikat?',
-    a: 'QA Course tidak memberi sertifikat. Sebagai gantinya, kamu lulus dengan portfolio studi kasus berisi test case, bug report, dan rekomendasi rilis yang kamu kerjakan sendiri. Portfolio ini bisa dibagikan lewat link publik atau diunduh sebagai PDF.',
+    a: 'Ya. Setelah semua lesson selesai, kamu mendapat Certificate of Completion yang bisa diunduh sebagai PDF atau gambar dan dipasang di profil LinkedIn. Setiap sertifikat punya link verifikasi, jadi recruiter bisa mengecek keasliannya. Yang lebih penting, kamu juga lulus dengan portfolio studi kasus berisi test case, bug report, dan rekomendasi rilis yang kamu kerjakan sendiri.',
   },
   {
     q: 'Bisa belajar dari HP?',

@@ -1,7 +1,7 @@
 import type { QaCourseDetail, QaCourseFeedbackItem, QaCourseLessonItem } from '../../../types/qaCourse';
 import type { FeedbackCheckpointState, FeedbackFlowPublic } from '../../../types/feedback';
 import type { ProjectProgress, SimulatorProject } from '../../../types/qaSimulator';
-import { isPhaseComplete } from '../../qa-simulator/lib/progress';
+import { isPhaseComplete } from '../../qa-simulator/lib/progress.js';
 
 /** One step of a course, flattened in reading order with everything the UI shows. */
 export interface Lesson {

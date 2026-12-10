@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   RefreshCw,
   Users, BookOpen, SlidersHorizontal, CalendarCheck, Menu, X,
-  UserSquare2, Wrench, LayoutDashboard, UserCog, Sparkles, Newspaper, Tag, GraduationCap, MessageSquareText, Mail,
+  UserSquare2, Wrench, LayoutDashboard, UserCog, Sparkles, Newspaper, Tag, GraduationCap, MessageSquareText, Mail, Award,
   type LucideIcon,
 } from 'lucide-react';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
@@ -27,12 +27,13 @@ import QaLibraryTab from '../superadmin/QaLibraryTab';
 import QaLibraryCategoriesTab from '../superadmin/QaLibraryCategoriesTab';
 import QaCoursesTab from '../superadmin/QaCoursesTab';
 import FeedbackTab from '../superadmin/feedback/FeedbackTab';
+import CertificatesTab from '../superadmin/CertificatesTab';
 import EmailCampaignsTab from '../superadmin/email/EmailCampaignsTab';
 import ProfileMenu from './ProfileMenu';
 
 type NavId =
   | 'home' | 'bookings' | 'mentors' | 'users' | 'topics' | 'rules' | 'portfolios' | 'tools' | 'skills'
-  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'email-campaigns';
+  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'certificates' | 'email-campaigns';
 
 interface NavItem {
   id: NavId;
@@ -92,6 +93,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'qa-library-categories', label: 'Article Categories', description: 'Kategori artikel QA library', icon: Tag },
       { id: 'qa-courses', label: 'Courses', description: 'Jalur belajar: artikel + misi simulator', icon: GraduationCap },
       { id: 'feedback', label: 'Feedback', description: 'Bank pertanyaan dan flow untuk checkpoint QA Course', icon: MessageSquareText },
+      { id: 'certificates', label: 'Certificates', description: 'Sertifikat yang terbit dan pencabutannya', icon: Award },
     ],
   },
   {
@@ -126,7 +128,7 @@ const AdminDashboard: React.FC = () => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
     const validIds: NavId[] = [
       'bookings', 'mentors', 'users', 'topics', 'rules', 'portfolios', 'tools', 'skills',
-      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'email-campaigns',
+      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'certificates', 'email-campaigns',
     ];
     return (validIds as string[]).includes(seg) ? (seg as NavId) : 'home';
   })();
@@ -283,6 +285,7 @@ const AdminDashboard: React.FC = () => {
           {activeNav === 'qa-library-categories' && <QaLibraryCategoriesTab />}
           {activeNav === 'qa-courses' && <QaCoursesTab />}
           {activeNav === 'feedback' && <FeedbackTab />}
+          {activeNav === 'certificates' && <CertificatesTab />}
           {activeNav === 'email-campaigns' && <EmailCampaignsTab />}
         </main>
       </div>

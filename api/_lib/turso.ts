@@ -213,6 +213,24 @@ async function runMigrate(): Promise<void> {
         ON feedback_responses(user_id, context_type, context_id, checkpoint_id)`,
       `CREATE INDEX IF NOT EXISTS feedback_responses_context
         ON feedback_responses(context_type, context_id, checkpoint_id)`,
+      // Certificate of Completion: one per (user, kind, program). `code` is the
+      // public verification code (/c/:code); `snapshot` freezes what the
+      // certificate says at issue time.
+      `CREATE TABLE IF NOT EXISTS certificates (
+        id TEXT PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        user_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        program_id TEXT NOT NULL,
+        recipient_name TEXT NOT NULL,
+        name_history TEXT NOT NULL DEFAULT '[]',
+        snapshot TEXT NOT NULL,
+        issued_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        revoked_at TEXT,
+        revoked_reason TEXT
+      )`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS certificates_owner_program ON certificates(user_id, kind, program_id)`,
       ...EMAIL_SCHEMA,
     ],
     'write'

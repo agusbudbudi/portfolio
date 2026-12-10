@@ -49,6 +49,8 @@ const QaSimulatorIndexPage = lazy(() => import('./features/qa-simulator/pages/Qa
 const QaSimulatorProjectPage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorProjectPage'));
 const QaSimulatorPortfolioPage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorPortfolioPage'));
 const QaSimulatorSharedPortfolioPage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorSharedPortfolioPage'));
+const QaSimulatorCompletePage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorCompletePage'));
+const CertificateVerifyPage = lazy(() => import('./features/certificate/pages/CertificateVerifyPage'));
 import SimulatorLayout from './features/qa-simulator/components/SimulatorLayout';
 import CourseLayout from './features/qa-course/components/CourseLayout';
 import { HOME_FAQ } from './features/home/data/homeFaq';
@@ -431,6 +433,22 @@ function App() {
           element={
             <SimulatorLayout>
               <QaSimulatorPortfolioPage />
+            </SimulatorLayout>
+          }
+        />
+        <Route
+          path="/c/:code"
+          element={
+            <LightdashLayout>
+              <CertificateVerifyPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/qa-simulator/:projectId/selesai"
+          element={
+            <SimulatorLayout>
+              <QaSimulatorCompletePage />
             </SimulatorLayout>
           }
         />

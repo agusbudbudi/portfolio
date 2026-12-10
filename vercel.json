@@ -4,6 +4,10 @@
   "buildCommand": "npm run build",
   "devCommand": "npm run dev -- --port $PORT",
   "outputDirectory": "dist",
+  "functions": {
+    "api/[...path].ts": { "includeFiles": "public/qa-simulator/config/*.json" },
+    "api/qa-library-og.ts": { "includeFiles": "api/_assets/{fonts/*.ttf,mentor-logo.png}" }
+  },
   "redirects": [
     { "source": "/portfolio/mentoring/booking", "destination": "/mentoring/booking", "permanent": true }
   ],
@@ -12,6 +16,14 @@
     { "source": "/ingest/static/:path(.*)", "destination": "https://us-assets.i.posthog.com/static/:path" },
     { "source": "/ingest/:path(.*)", "destination": "https://us.i.posthog.com/:path" },
     { "source": "/api/:path*", "destination": "/api/[...path]" },
+    { "source": "/c/:code/og.png", "destination": "/api/qa-library-og?type=certificate-file&format=og&code=:code" },
+    { "source": "/c/:code/certificate.png", "destination": "/api/qa-library-og?type=certificate-file&format=png&code=:code" },
+    { "source": "/c/:code/certificate.pdf", "destination": "/api/qa-library-og?type=certificate-file&format=pdf&code=:code" },
+    {
+      "source": "/c/:code",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|Slackbot|LinkedInBot|TelegramBot|Discordbot|Pinterest|redditbot|SkypeUriPreview|vkShare|Applebot|Googlebot|bingbot|DuckDuckBot|YandexBot|Baiduspider).*" }],
+      "destination": "/api/qa-library-og?type=certificate&code=:code"
+    },
     {
       "source": "/qa-library/:slug",
       "has": [
