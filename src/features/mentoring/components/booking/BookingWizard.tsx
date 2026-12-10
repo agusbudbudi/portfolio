@@ -20,6 +20,7 @@ import { useSnackbarStore } from '../../../../store/useSnackbarStore';
 import { validateForm, type ValidationErrors } from '../../../../lib/validation';
 import { useBookingStore } from '../../../../store/useBookingStore';
 import { MENTORING_PLANS } from '../../data/pricingPlans';
+import { mergePrefillTopic, PREFILL_PARAMS, readBookingPrefill } from '../../lib/bookingPrefill';
 import DateField from './DateField';
 import TopicsField from './TopicsField';
 import MentorField from './MentorField';
@@ -143,12 +144,21 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   // Restore the saved draft BEFORE the first render reads the store: after a
   // login redirect or a reload on ?langkah=3, the step must be judged on the
   // restored answers, or the URL would be rewritten back to step 1.
-  useState(() => {
+  const [prefilled] = useState(() => {
     const store = useBookingStore.getState();
     const savedData = restore();
     if (savedData) store.restoreDraft(savedData);
     else if (!store.date) store.setDate(defaultDate);
-    return true;
+    // Deep link (e.g. the promo on a results page): pick its topic and start
+    // the description, without overwriting what the learner already wrote.
+    const prefill = readBookingPrefill(searchParams, topics.map((t) => t.id));
+    const restored = useBookingStore.getState(); // fresh: `store` predates the restore
+    // (setSelectedTopics clears mentor + time, so only when the topic is new.)
+    const addTopic = !!prefill.topicId && !restored.selectedTopics.includes(prefill.topicId);
+    const addIntro = !!prefill.introduction && !restored.introduction.trim();
+    if (addTopic) store.setSelectedTopics(mergePrefillTopic(restored.selectedTopics, prefill.topicId!, bookingRules.maxTopicsSelectable));
+    if (addIntro) store.setIntroduction(prefill.introduction!);
+    return addTopic || addIntro;
   });
 
   const {
@@ -178,7 +188,8 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   const [created, setCreated] = useState<{ mentorName: string; mentorAvatar: string; dateLabel: string; timeLabel: string } | null>(null);
   // Slots other learners already booked, per mentor + date.
   const [occupied, setOccupied] = useState<{ key: string; times: Set<string> } | null>(null);
-  const hasMounted = useRef(false);
+  // A prefill counts as a change: saved right away, so a reload keeps it.
+  const hasMounted = useRef(prefilled);
 
   // Auto-save every change (skip the first render: that's the restore).
   useEffect(() => {
@@ -239,9 +250,12 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   // Keep the URL on the step actually shown: a deep link to a step that isn't
   // open yet is rewritten once, so filling in the form later never jumps ahead
   // on its own.
+  // The prefill keys are dropped here too (applied once, on mount).
   useEffect(() => {
-    if (done || requestedStep === step) return;
+    const hasPrefill = PREFILL_PARAMS.some((k) => searchParams.has(k));
+    if (done || (requestedStep === step && !hasPrefill)) return;
     const fixed = new URLSearchParams(searchParams);
+    for (const k of PREFILL_PARAMS) fixed.delete(k);
     if (step === 1) fixed.delete('langkah'); else fixed.set('langkah', String(step));
     setSearchParams(fixed, { replace: true });
   }, [done, requestedStep, step, searchParams, setSearchParams]);
