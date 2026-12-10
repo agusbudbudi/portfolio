@@ -96,7 +96,7 @@ const Stepper: React.FC<{ current: Step; reachable: (s: Step) => boolean; onGo: 
           >
             <span
               className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold transition-colors ${
-                active ? 'bg-ld-violet text-white' : done ? 'bg-[#e3f2ff] text-[#1a74d4]' : 'bg-ld-cloud text-ld-steel border border-ld-ash'
+                active ? 'bg-ld-violet text-white' : done ? 'bg-[#e3f2ff] text-[#1a74d4]' : 'bg-white text-ld-steel border border-ld-frost'
               }`}
             >
               {done ? <Check size={12} strokeWidth={3} /> : step}
@@ -106,7 +106,7 @@ const Stepper: React.FC<{ current: Step; reachable: (s: Step) => boolean; onGo: 
               <span className="hidden sm:inline">{label}</span>
             </span>
           </button>
-          {i < STEPS.length - 1 && <span aria-hidden="true" className={`flex-1 h-px min-w-3 ${done ? 'bg-ld-violet/50' : 'bg-ld-ash'}`} />}
+          {i < STEPS.length - 1 && <span aria-hidden="true" className={`flex-1 h-px min-w-3 ${done ? 'bg-ld-violet/30' : 'bg-ld-frost'}`} />}
         </li>
       );
     })}
@@ -463,7 +463,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   return (
     <div>
       {/* Compact stepper band, sticking right under the fixed site header (h-16). */}
-      <div className="sticky top-16 z-30 border-b border-ld-ash bg-ld-canvas/95 backdrop-blur-md">
+      <div className="sticky top-16 z-30 bg-ld-cloud/95 backdrop-blur-md">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-12 flex items-center">
           <Stepper current={step} reachable={reachable} onGo={goTo} />
         </div>
