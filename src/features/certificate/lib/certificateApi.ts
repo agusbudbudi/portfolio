@@ -42,6 +42,15 @@ export async function renameCertificate(code: string, name: string, token: strin
   return res.json();
 }
 
+/** The signed-in learner's certificates. */
+export async function fetchMyCertificates(token: string): Promise<Certificate[]> {
+  const res = await fetch(`/api/certificates?t=${Date.now()}`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
+  if (res.status === 401) throw new UnauthorizedError();
+  if (!res.ok) throw new ApiError(res.status, await errorMessage(res, `Gagal memuat sertifikat (HTTP ${res.status}).`));
+  const body = (await res.json()) as { items: Certificate[] };
+  return body.items;
+}
+
 /** Admin: every certificate with its owner. */
 export async function fetchAdminCertificates(token: string): Promise<AdminCertificate[]> {
   const res = await fetch(`/api/certificates/admin?t=${Date.now()}`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });

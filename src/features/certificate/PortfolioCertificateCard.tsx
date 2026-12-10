@@ -1,20 +1,25 @@
 import React, { useCallback, useState } from 'react';
-import { ExternalLink, Maximize2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ExternalLink, Maximize2 } from 'lucide-react';
 import { track } from '../../lib/analytics';
 import type { PublicCertificate } from '../../types/certificate';
 import { certificateFileUrl, certificatePath, credentialId } from '../../lib/certificate';
 import CertificateLightbox from './CertificateLightbox';
 
-// One of the owner's certificates beside their public QA case study
-// (/qa-simulator/:id/portfolio/:shareId, sticky right column, following the
-// QA Course | QA Simulator tab), so a recruiter who opens the portfolio first
-// still sees it is backed by a verifiable certificate. Links to the
-// verification page for the full record.
+// A certificate beside a QA case study, in the portfolio's sticky right
+// column (following the QA Course | QA Simulator tab). On the public copy
+// (/qa-simulator/:id/portfolio/:shareId) it shows a recruiter the work is
+// backed by a verifiable certificate; on the owner's copy it adds a link to
+// manage it on the results page. ClaimCertificateCard fills the column for an
+// owner who hasn't opened their certificate yet.
+
+/** The fields the card shows: an owner's Certificate or a PublicCertificate. */
+type CardCertificate = Pick<PublicCertificate, 'code' | 'kind' | 'recipientName' | 'snapshot' | 'issuedAt' | 'updatedAt'>;
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
 
-const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = ({ certificate }) => {
+const PortfolioCertificateCard: React.FC<{ certificate: CardCertificate; manageHref?: string }> = ({ certificate, manageHref }) => {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const id = credentialId(certificate.kind, certificate.code);
@@ -45,6 +50,11 @@ const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = (
         >
           Lihat verifikasi <ExternalLink size={13} aria-hidden="true" />
         </a>
+        {manageHref && (
+          <Link to={manageHref} className="inline-flex items-center gap-1 text-[13px] font-medium text-ld-graphite no-underline">
+            Kelola sertifikat <ArrowRight size={13} aria-hidden="true" />
+          </Link>
+        )}
       </div>
     </div>
 
@@ -80,7 +90,7 @@ const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = (
         <dd className="m-0 font-ld-mono text-xs text-ld-graphite self-center">{id}</dd>
       </dl>
 
-      <div>
+      <div className="flex flex-col gap-2">
         <a
           href={certificatePath(certificate.code)}
           target="_blank"
@@ -90,6 +100,14 @@ const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = (
         >
           Lihat verifikasi <ExternalLink size={14} aria-hidden="true" />
         </a>
+        {manageHref && (
+          <Link
+            to={manageHref}
+            className="flex items-center justify-center gap-1.5 min-h-10 px-4 rounded-lg border border-ld-ash bg-white hover:bg-ld-cloud text-ld-graphite text-sm font-medium no-underline transition-colors"
+          >
+            Kelola sertifikat <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        )}
       </div>
 
       <p className="m-0 text-xs text-ld-steel leading-relaxed">
@@ -101,5 +119,26 @@ const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = (
     </>
   );
 };
+
+/**
+ * Owner's portfolio, certificate not opened yet: point to the results page,
+ * where it is issued on open. Keeps the column (and the layout) in place.
+ */
+export const ClaimCertificateCard: React.FC<{ programLabel: string; href: string }> = ({ programLabel, href }) => (
+  <div className="rounded-lg border border-ld-frost bg-white p-4 flex flex-col gap-3 font-ld-sans">
+    <div>
+      <h2 className="m-0 text-[15px] font-semibold text-ld-onyx">Certificate of Completion</h2>
+      <p className="m-0 mt-1 text-[13px] text-ld-slate leading-relaxed">
+        Sertifikat {programLabel} kamu siap. Ambil di halaman hasil, lalu pasang di profil LinkedIn.
+      </p>
+    </div>
+    <Link
+      to={href}
+      className="flex items-center justify-center gap-1.5 min-h-10 px-4 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium no-underline transition-colors"
+    >
+      Ambil sertifikat <ArrowRight size={14} aria-hidden="true" />
+    </Link>
+  </div>
+);
 
 export default PortfolioCertificateCard;
