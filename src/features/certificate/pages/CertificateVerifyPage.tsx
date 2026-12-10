@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { Download, Loader2, Maximize2, ShieldX } from 'lucide-react';
+import { Download, Info, Loader2, Maximize2, ShieldX } from 'lucide-react';
 import Seo from '../../../components/common/Seo';
 import LoadingState from '../../../components/common/LoadingState';
 import NotFoundState from '../../../components/common/NotFoundState';
@@ -181,14 +181,16 @@ const CertificateVerifyPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="rounded-xl p-5 bg-ld-midnight text-white flex flex-col gap-2">
-            <p className="m-0 text-xs uppercase tracking-[0.06em] text-ld-fog">Untuk recruiter</p>
-            <p className="m-0 text-[15px] leading-relaxed text-ld-frost">
+          {/* A quiet note, not a card: the certificate stays the focus. */}
+          <p className="m-0 -mt-1 flex items-start gap-2 text-[13px] text-ld-slate leading-relaxed">
+            <Info size={15} className="shrink-0 mt-0.5 text-ld-fog" aria-hidden="true" />
+            <span>
+              <span className="font-medium text-ld-graphite">Untuk recruiter:</span>{' '}
               {cert.kind === 'simulator'
-                ? 'Sertifikat ini menandai simulasi yang selesai. Bukti kemampuannya ada di studi kasus: test case, bug report, dan rekomendasi rilis yang ditulis sendiri.'
-                : 'Sertifikat ini menandai course yang selesai. Bukti kemampuannya ada di misi praktik: test case, bug report, dan rekomendasi rilis yang ditulis sendiri.'}
-            </p>
-          </div>
+                ? 'bukti kemampuannya ada di studi kasus, berisi test case, bug report, dan rekomendasi rilis yang ditulis sendiri.'
+                : 'bukti kemampuannya ada di misi praktik, berisi test case, bug report, dan rekomendasi rilis yang ditulis sendiri.'}
+            </span>
+          </p>
 
           <div className="rounded-xl border border-ld-ash p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex-[1_1_220px] min-w-0">
