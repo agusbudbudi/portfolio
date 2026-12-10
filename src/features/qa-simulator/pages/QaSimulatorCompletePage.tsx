@@ -60,6 +60,7 @@ const Completion: React.FC<{ project: SimulatorProject }> = ({ project }) => {
       title="Selamat, simulasi selesai!"
       description={<>Kamu menyelesaikan {project.phases.length} phase dan {assignments} assignment di {project.product}. Sekarang tunjukkan hasil kerjamu.</>}
       certificate={{ kind: 'simulator', programId: project.id, label: `QA Simulator ${project.product}` }}
+      programName={project.product}
       portfolios={[{ projectId: project.id, product: project.product }]}
       links={[{ to: '/qa-simulator', label: 'Lihat simulasi lain' }, { to: '/mentoring/booking', label: 'Booking review mentor' }]}
     />

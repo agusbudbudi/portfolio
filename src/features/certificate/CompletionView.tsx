@@ -5,6 +5,7 @@ import { QaPortfolioIcon } from '../../components/illustration/ProductIcons';
 import TrophyIllustration from '../qa-simulator/components/TrophyIllustration';
 import Seo from '../../components/common/Seo';
 import CertificatePanel, { type CertificateProgram } from './CertificatePanel';
+import MentoringPromoBar from './MentoringPromoBar';
 
 // The one "hasil" (results) page every finished program lands on, so learners
 // meet the same steps whether they finished a QA Course or a QA Simulator
@@ -25,6 +26,8 @@ interface CompletionViewProps {
   title: string;
   description: React.ReactNode;
   certificate: CertificateProgram;
+  /** Short program name for the mentoring promo, e.g. "SplitBill". */
+  programName: string;
   portfolios: CompletionPortfolio[];
   /** Secondary links under the page (next course, mentoring, …). */
   links: { to: string; label: string }[];
@@ -32,8 +35,9 @@ interface CompletionViewProps {
   children?: React.ReactNode;
 }
 
-const CompletionView: React.FC<CompletionViewProps> = ({ seo, eyebrow, title, description, certificate, portfolios, links, children }) => (
-  <div className="font-ld-sans max-w-[1080px] mx-auto px-4 sm:px-6 pt-8 md:pt-10 pb-16 flex flex-col gap-7">
+const CompletionView: React.FC<CompletionViewProps> = ({ seo, eyebrow, title, description, certificate, programName, portfolios, links, children }) => (
+  // Bottom padding leaves room for the mentoring promo bar.
+  <div className="font-ld-sans max-w-[1080px] mx-auto px-4 sm:px-6 pt-8 md:pt-10 pb-48 sm:pb-36 flex flex-col gap-7">
     <Seo path={seo.path} title={seo.title} description={seo.description} noindex />
     <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-5 text-center sm:text-left">
       {/* Same animated trophy as QA Simulator's "all phases done" bar:
@@ -89,6 +93,7 @@ const CompletionView: React.FC<CompletionViewProps> = ({ seo, eyebrow, title, de
     )}
 
     {children}
+    <MentoringPromoBar kind={certificate.kind} programName={programName} />
   </div>
 );
 

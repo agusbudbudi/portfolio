@@ -57,6 +57,7 @@ const CourseCompletePage: React.FC = () => {
       title="Selamat, kamu lulus!"
       description={<>Kamu menyelesaikan {course.title}: {completion.total} lesson, termasuk misi praktik di QA Simulator. Sekarang tunjukkan hasil kerjamu.</>}
       certificate={{ kind: 'course', programId: course.slug, label: `QA Course ${course.title}` }}
+      programName={course.title}
       portfolios={portfolios}
       links={[{ to: '/courses', label: 'Lihat course lain' }, { to: '/mentoring/booking', label: 'Booking review mentor' }]}
     >
