@@ -1,6 +1,6 @@
 // MentorField – horizontal card slider using Tailwind CSS (light & dark mode support)
-import React, { useRef } from 'react';
-import { User as UserIcon, AlertCircle, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { User as UserIcon, AlertCircle, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { MentorConfig } from '../../../../hooks/useConfig';
 import { mentorHasSlotsOnDate } from '../../../../lib/dates';
 
@@ -15,6 +15,13 @@ interface MentorFieldProps {
 
 const MentorField: React.FC<MentorFieldProps> = ({ mentors, selectedTopics, selectedDate, value, onChange, error }) => {
   const sliderRef = useRef<HTMLDivElement>(null);
+  // Expertise is collapsed by default (accordion per card) to keep cards short.
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const toggleExpanded = (id: string) => setExpanded((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
 
   const filteredMentors = (selectedTopics.length === 0
     ? mentors
@@ -73,82 +80,92 @@ const MentorField: React.FC<MentorFieldProps> = ({ mentors, selectedTopics, sele
         >
           <div
             ref={sliderRef}
-            className="flex gap-3 overflow-x-auto scroll-smooth"
+            className="flex items-start gap-3 overflow-x-auto scroll-smooth"
             style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
           >
             {filteredMentors.map((mentor) => {
               const isSelected = value === mentor.id;
               const hasSlots = selectedDate ? mentorHasSlotsOnDate(mentor, selectedDate) : true;
 
+              const open = expanded.has(mentor.id);
+              const matches = mentor.expertise.filter((id) => selectedTopics.includes(id)).length;
+
               return (
-                <button
+                <div
                   key={mentor.id}
-                  id={`mentor-${mentor.id}`}
-                  type="button"
-                  onClick={() => hasSlots && onChange(mentor.id)}
-                  disabled={!hasSlots}
-                  aria-pressed={isSelected}
-                  role="radio"
-                  aria-checked={isSelected}
                   className={[
-                    'relative overflow-hidden flex-none w-[260px] flex flex-col gap-2.5 p-3.5 rounded-xl text-left border transition-all duration-150',
+                    'relative overflow-hidden flex-none w-[260px] self-start flex flex-col rounded-xl border transition-all duration-150',
                     isSelected
                       ? 'border-ld-violet bg-ld-lilac/40'
                       : !hasSlots
-                        ? 'border-ld-ash bg-white opacity-40 cursor-not-allowed'
-                        : 'border-ld-ash bg-white hover:border-ld-violet hover:bg-ld-cloud cursor-pointer',
+                        ? 'border-ld-ash bg-white opacity-40'
+                        : 'border-ld-ash bg-white hover:border-ld-violet',
                   ].join(' ')}
                 >
                   {isSelected && (
-                    <span className="absolute top-0 right-0 w-5 h-5 bg-ld-violet flex items-center justify-center rounded-bl-lg">
+                    <span className="absolute top-0 right-0 w-5 h-5 bg-ld-violet flex items-center justify-center rounded-bl-lg pointer-events-none">
                       <CheckCircle2 size={10} className="text-white" />
                     </span>
                   )}
-                  {/* Header: avatar + name/bio */}
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <img
-                        src={mentor.avatar || '/admin/img/default-avatar-mentor.webp'}
-                        alt={mentor.name}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-9 h-9 rounded-xl object-cover flex-shrink-0"
-                        onError={(e) => { e.currentTarget.src = '/admin/img/default-avatar-mentor.webp'; }}
-                      />
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-xs font-medium text-ld-graphite leading-snug">{mentor.name}</span>
-                        <span className="text-[10px] text-ld-slate leading-snug">{mentor.bio}</span>
-                      </div>
-                    </div>
-                  </div>
+                  {/* Select: avatar + name/bio */}
+                  <button
+                    id={`mentor-${mentor.id}`}
+                    type="button"
+                    onClick={() => hasSlots && onChange(mentor.id)}
+                    disabled={!hasSlots}
+                    role="radio"
+                    aria-checked={isSelected}
+                    className={`flex items-center gap-2.5 p-3.5 pb-2.5 text-left border-none bg-transparent font-ld-sans ${hasSlots ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+                  >
+                    <img
+                      src={mentor.avatar || '/admin/img/default-avatar-mentor.webp'}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="w-9 h-9 rounded-xl object-cover flex-shrink-0"
+                      onError={(e) => { e.currentTarget.src = '/admin/img/default-avatar-mentor.webp'; }}
+                    />
+                    <span className="flex flex-col gap-0.5 min-w-0">
+                      <span className="text-xs font-medium text-ld-graphite leading-snug">{mentor.name}</span>
+                      <span className="text-[10px] text-ld-slate leading-snug">{mentor.bio}</span>
+                    </span>
+                  </button>
 
-                  {/* Expertise badges */}
-                  <div className="flex flex-wrap gap-1">
-                    {mentor.expertise.slice(0, 5).map((expId: string) => {
-                      const isMatch = selectedTopics.includes(expId);
-                      return (
-                        <span
-                          key={expId}
-                          className={`text-[9px] px-2 py-0.5 rounded-full font-medium border capitalize transition-colors ${isMatch
-                            ? 'bg-ld-lilac border-ld-lavender text-ld-violet'
-                            : 'bg-white border-ld-ash text-ld-slate'
-                            }`}
-                        >
-                          {expId.replace(/-/g, ' ')}
-                        </span>
-                      );
-                    })}
-                    {mentor.expertise.length > 5 && (
-                      <span className="text-[9px] px-2 py-0.5 rounded-full font-medium border bg-ld-cloud border-ld-ash text-ld-slate">
-                        +{mentor.expertise.length - 5} lainnya
-                      </span>
-                    )}
-                  </div>
+                  {/* Expertise accordion */}
+                  <button
+                    type="button"
+                    onClick={() => toggleExpanded(mentor.id)}
+                    aria-expanded={open}
+                    aria-controls={`mentor-skills-${mentor.id}`}
+                    className="mx-3.5 mb-2.5 inline-flex items-center gap-1 self-start p-0 border-none bg-transparent text-[11px] font-medium text-ld-violet cursor-pointer font-ld-sans"
+                  >
+                    {open ? 'Sembunyikan keahlian' : `Lihat keahlian (${mentor.expertise.length})`}
+                    {!open && matches > 0 && <span className="text-ld-slate font-normal">· {matches} cocok</span>}
+                    <ChevronDown size={13} className={`transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+                  </button>
+                  {open && (
+                    <div id={`mentor-skills-${mentor.id}`} className="px-3.5 pb-3.5 flex flex-wrap gap-1">
+                      {mentor.expertise.map((expId: string) => {
+                        const isMatch = selectedTopics.includes(expId);
+                        return (
+                          <span
+                            key={expId}
+                            className={`text-[9px] px-2 py-0.5 rounded-full font-medium border capitalize transition-colors ${isMatch
+                              ? 'bg-ld-lilac border-ld-lavender text-ld-violet'
+                              : 'bg-white border-ld-ash text-ld-slate'
+                              }`}
+                          >
+                            {expId.replace(/-/g, ' ')}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {!hasSlots && selectedDate && (
-                    <p className="text-[10px] text-red-500">Tidak tersedia di tanggal yang kamu pilih</p>
+                    <p className="m-0 px-3.5 pb-3 text-[10px] text-red-500">Tidak tersedia di tanggal yang kamu pilih</p>
                   )}
-                </button>
+                </div>
               );
             })}
           </div>

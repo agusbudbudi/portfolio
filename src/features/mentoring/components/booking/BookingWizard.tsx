@@ -218,7 +218,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   }
 
   const summary = (
-    <div className="flex flex-col gap-3.5">
+    <div className="rounded-xl border border-ld-ash bg-white p-4 flex flex-col gap-3.5">
       <p className="m-0 text-[10px] font-medium tracking-widest uppercase text-ld-violet">Ringkasan booking</p>
       <SummaryRow icon={<UserIcon size={15} />} label="Mentor">
         {mentor ? (
@@ -367,7 +367,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
           )}
         </div>
 
-        <aside className="hidden lg:flex flex-col gap-5 lg:sticky lg:top-24 lg:pl-6 lg:border-l lg:border-ld-frost" aria-label="Ringkasan booking">
+        <aside className="hidden lg:flex flex-col gap-4 lg:sticky lg:top-24" aria-label="Ringkasan booking">
           {summary}
           <a
             href="https://dealls.com/mentoring/agus-budiman-765"
