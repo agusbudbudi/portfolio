@@ -80,7 +80,7 @@ function parseStep(value: string | null): Step {
 }
 
 const Stepper: React.FC<{ current: Step; reachable: (s: Step) => boolean; onGo: (s: Step) => void }> = ({ current, reachable, onGo }) => (
-  <ol className="m-0 p-0 list-none flex items-center gap-2 sm:gap-3" aria-label="Langkah booking">
+  <ol className="m-0 p-0 w-full list-none flex items-center gap-2 sm:gap-3" aria-label="Langkah booking">
     {STEPS.map(({ step, label, short }, i) => {
       const done = step < current;
       const active = step === current;
@@ -95,13 +95,13 @@ const Stepper: React.FC<{ current: Step; reachable: (s: Step) => boolean; onGo: 
             className={`flex items-center gap-2 min-w-0 p-0 border-none bg-transparent font-ld-sans ${canGo ? 'cursor-pointer' : 'cursor-default'}`}
           >
             <span
-              className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold transition-colors ${
+              className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold transition-colors ${
                 active ? 'bg-ld-violet text-white' : done ? 'bg-[#e3f2ff] text-[#1a74d4]' : 'bg-ld-cloud text-ld-steel border border-ld-ash'
               }`}
             >
-              {done ? <Check size={14} strokeWidth={3} /> : step}
+              {done ? <Check size={12} strokeWidth={3} /> : step}
             </span>
-            <span className={`text-[13px] sm:text-sm font-medium truncate ${active ? 'text-ld-onyx' : done ? 'text-ld-graphite' : 'text-ld-steel'}`}>
+            <span className={`text-[13px] font-medium truncate ${active ? 'text-ld-onyx' : done ? 'text-ld-graphite' : 'text-ld-steel'}`}>
               <span className="sm:hidden">{short}</span>
               <span className="hidden sm:inline">{label}</span>
             </span>
@@ -461,10 +461,15 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      <Stepper current={step} reachable={reachable} onGo={goTo} />
+    <div>
+      {/* Compact stepper band, sticking right under the fixed site header (h-16). */}
+      <div className="sticky top-16 z-30 border-b border-ld-ash bg-ld-canvas/95 backdrop-blur-md">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-12 flex items-center">
+          <Stepper current={step} reachable={reachable} onGo={goTo} />
+        </div>
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-8 items-start">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-6 md:pt-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-8 items-start">
         <div className="min-w-0">
           {step === 1 && (
             <section className="flex flex-col gap-6" aria-labelledby="step-1-title">
@@ -584,7 +589,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
           )}
         </div>
 
-        <aside className="hidden lg:flex flex-col gap-4 lg:sticky lg:top-24" aria-label={step === 3 ? 'Informasi kamu' : 'Ringkasan booking'}>
+        <aside className="hidden lg:flex flex-col gap-4 lg:sticky lg:top-32" aria-label={step === 3 ? 'Informasi kamu' : 'Ringkasan booking'}>
           {step === 3 ? contactCard : summary}
           {step === 3 && terms}
           {desktopActions}

@@ -1,4 +1,5 @@
-// BookingPage – /mentoring/booking shell: header, config loading/error, then the 3-step BookingWizard.
+// BookingPage – /mentoring/booking shell: config loading/error, then the 3-step BookingWizard
+// (full width: its stepper is a band sticking right under the site header).
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useConfig } from '../../../hooks/useConfig';
@@ -9,16 +10,16 @@ const BookingPage: React.FC = () => {
   const { config, loading, error, retry } = useConfig();
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-24 pb-16 md:pt-28 font-ld-sans bg-ld-canvas">
+    <div className="pt-16 pb-16 font-ld-sans bg-ld-canvas">
       {/* The stepper explains the page; the heading stays for screen readers and SEO. */}
       <h1 className="sr-only">Booking Sesi Mentoring</h1>
 
       {/* Loading State */}
-      {loading && <LoadingState label="Memuat konfigurasi mentoring…" className="py-24" />}
+      {loading && <LoadingState label="Memuat konfigurasi mentoring…" className="py-24 max-w-[1200px] mx-auto px-4 sm:px-6" />}
 
       {/* Config Error State */}
       {!loading && error && (
-        <div className="flex flex-col items-center gap-4 py-24 text-center" role="alert">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-col items-center gap-4 py-24 text-center" role="alert">
           <p className="text-ld-slate">{error}</p>
           <button
             id="config-retry-btn"
