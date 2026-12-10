@@ -24,7 +24,7 @@ export const Snackbar: React.FC = () => {
         }
       ` }} />
       {toasts.length > 0 && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2.5 max-w-xs w-[calc(100%-2rem)] pointer-events-none">
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1200] flex flex-col gap-2.5 max-w-xs w-[calc(100%-2rem)] pointer-events-none">
           {toasts.map((toast) => {
             let Icon = Info;
             let variantClasses = '';

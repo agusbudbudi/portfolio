@@ -16,6 +16,7 @@ import { apiCheckBookingAvailability } from '../../../../lib/adminApi';
 import { generateBookingId } from '../../../../lib/bookingId';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { useBookingProfileStore } from '../../../../store/useBookingProfileStore';
+import { useSnackbarStore } from '../../../../store/useSnackbarStore';
 import { validateForm, type ValidationErrors } from '../../../../lib/validation';
 import { useBookingStore } from '../../../../store/useBookingStore';
 import { MENTORING_PLANS } from '../../data/pricingPlans';
@@ -47,6 +48,23 @@ const SESSION_PLAN = MENTORING_PLANS[0];
 
 const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-5 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium font-ld-sans border-none cursor-pointer transition-colors no-underline';
 const BTN_SECONDARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-4 rounded-lg border border-ld-ash bg-white hover:bg-ld-cloud text-ld-graphite text-sm font-medium font-ld-sans cursor-pointer transition-colors no-underline';
+
+// Toast names for the fields of a step, in form order.
+const FIELD_LABELS: Record<keyof ValidationErrors, string> = {
+  topics: 'topik',
+  introduction: 'materi & pendekatan diskusi',
+  mentorId: 'mentor',
+  date: 'tanggal',
+  time: 'jam sesi',
+};
+
+/** One error: its own message. Several: which fields still need input. */
+function stepToast(found: ValidationErrors): string {
+  const failed = (Object.keys(FIELD_LABELS) as (keyof ValidationErrors)[]).filter((f) => found[f]);
+  if (failed.length === 1) return found[failed[0]] as string;
+  const names = failed.map((f) => FIELD_LABELS[f]);
+  return `Lengkapi dulu ${names.slice(0, -1).join(', ')} dan ${names[names.length - 1]}.`;
+}
 
 const WHATSAPP_RE = /^\d{8,15}$/;
 /** The learner's WhatsApp number, remembered on this browser for the next booking. */
@@ -145,6 +163,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   const myBookings = useBookingProfileStore((s) => s.bookings);
   const loadMyBookings = useBookingProfileStore((s) => s.load);
   const createBooking = useBookingProfileStore((s) => s.create);
+  const showSnackbar = useSnackbarStore((s) => s.show);
   // WhatsApp: null = not edited yet, so this browser / the last booking fills it.
   const [whatsappInput, setWhatsappInput] = useState<string | null>(null);
   const [contactErrors, setContactErrors] = useState<{ whatsapp?: string }>({});
@@ -243,6 +262,10 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     const found = stepErrors(from);
     if (Object.values(found).some((v) => v !== null)) {
       setErrors(found);
+      // Replace an earlier "lengkapi dulu" toast instead of stacking them.
+      const { toasts, dismiss } = useSnackbarStore.getState();
+      toasts.forEach((t) => dismiss(t.id));
+      showSnackbar(stepToast(found), 'error', 4000);
       return;
     }
     // Entering the schedule: keep the date only if the chosen mentor works that day.

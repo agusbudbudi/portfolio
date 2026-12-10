@@ -315,6 +315,7 @@ function App() {
                 jsonLd={mentoringServiceJsonLd}
               />
               <PortfolioBookingPage />
+              <Suspense fallback={null}><Snackbar /></Suspense>
             </LightdashLayout>
           }
         />
