@@ -576,7 +576,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
                 </ConfirmRow>
               </dl>
 
-              <div className="flex items-center gap-4 px-4 sm:px-5 py-4 rounded-xl border border-ld-butter bg-gradient-to-r from-ld-butter via-ld-cream to-ld-cream">
+              <div className="flex items-center gap-4 px-4 sm:px-5 py-4 rounded-xl border border-ld-butter/60 bg-gradient-to-r from-ld-butter/45 via-ld-cream/80 to-ld-cream/40">
                 <SupportMentorIllustration />
                 <div className="min-w-0">
                   <p className="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
