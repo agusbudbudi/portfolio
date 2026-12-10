@@ -21,7 +21,7 @@ const Seal: React.FC<{ size: number }> = ({ size }) => (
 
 const VerifiedBadge: React.FC<{ label?: string; className?: string }> = ({ label = 'Sertifikat valid', className = '' }) => (
   <span
-    className={`relative inline-flex items-center gap-1.5 overflow-hidden rounded-full border border-[#3b9eff]/45 bg-gradient-to-b from-[#f2f9ff] via-[#dcefff] to-[#b8ddff] px-3 py-1.5 text-[13px] font-semibold leading-none tracking-wide text-[#0b4f9c] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] ${className}`}
+    className={`relative inline-flex items-center gap-1.5 overflow-hidden rounded-full bg-gradient-to-b from-[#f2f9ff] via-[#dcefff] to-[#b8ddff] px-3 py-1.5 text-[13px] font-semibold leading-none tracking-wide text-[#0b4f9c] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] ${className}`}
   >
     <Seal size={17} />
     {label}
