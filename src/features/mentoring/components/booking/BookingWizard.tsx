@@ -1,15 +1,22 @@
 // BookingWizard – the public mentoring booking (/mentoring/booking) as three
-// steps: 1 materi & mentor, 2 jadwal, 3 konfirmasi, then WhatsApp. The step
-// lives in the URL (?langkah=2) so the browser Back button walks back through
-// the steps; a step can't be reached before the ones before it are valid.
+// steps: 1 materi & mentor, 2 jadwal, 3 konfirmasi. Submitting creates the
+// booking in the dashboard (same API and store as the member form), so it
+// needs an account: a guest gets a login popup and stays on the confirmation
+// step. The step lives in the URL (?langkah=2) so the browser Back button
+// walks back through the steps; a step can't be reached before the ones
+// before it are valid.
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Calendar, Check, CheckCircle2, Clock, MessageCircle, Pencil, Send, User as UserIcon, Wallet } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Calendar, CalendarCheck, Check, Clock, LayoutDashboard, Loader2, Mail, Pencil, Phone, User as UserIcon, Wallet } from 'lucide-react';
 import { track } from '../../../../lib/analytics';
 import type { MentoringConfig, MentorConfig } from '../../../../hooks/useConfig';
 import { useDraft } from '../../../../hooks/useDraft';
 import { formatDateLabel, getAvailableDates, getNextAvailableDate, getTimeSlotsForMentorAndDate, parseDateId } from '../../../../lib/dates';
-import { generateWhatsAppLink } from '../../../../lib/whatsapp';
+import { apiCheckBookingAvailability } from '../../../../lib/adminApi';
+import { generateBookingId } from '../../../../lib/bookingId';
+import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
+import { useBookingProfileStore } from '../../../../store/useBookingProfileStore';
+import { useSnackbarStore } from '../../../../store/useSnackbarStore';
 import { validateForm, type ValidationErrors } from '../../../../lib/validation';
 import { useBookingStore } from '../../../../store/useBookingStore';
 import { MENTORING_PLANS } from '../../data/pricingPlans';
@@ -18,6 +25,7 @@ import TopicsField from './TopicsField';
 import MentorField from './MentorField';
 import TimeField from './TimeField';
 import IntroField from './IntroField';
+import BookingLoginModal from './BookingLoginModal';
 
 type Step = 1 | 2 | 3;
 
@@ -38,6 +46,15 @@ const SESSION_PLAN = MENTORING_PLANS[0];
 
 const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-5 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium font-ld-sans border-none cursor-pointer transition-colors no-underline';
 const BTN_SECONDARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-4 rounded-lg border border-ld-ash bg-white hover:bg-ld-cloud text-ld-graphite text-sm font-medium font-ld-sans cursor-pointer transition-colors no-underline';
+
+const WHATSAPP_RE = /^\d{8,15}$/;
+/** The learner's WhatsApp number, remembered on this browser for the next booking. */
+const WHATSAPP_KEY = 'mentoring-booking-whatsapp';
+function storedWhatsapp(): string {
+  try { return localStorage.getItem(WHATSAPP_KEY) ?? ''; } catch { return ''; }
+}
+
+const INPUT = 'w-full min-h-11 px-3 rounded-lg border bg-white text-[15px] sm:text-sm text-ld-onyx focus:outline-none focus:border-ld-violet focus:ring-2 focus:ring-ld-violet/15 font-ld-sans';
 
 function parseStep(value: string | null): Step {
   return value === '2' ? 2 : value === '3' ? 3 : 1;
@@ -103,22 +120,45 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
 
   const defaultDate = getNextAvailableDate(availableDays, mentors, bookingRules.daysInAdvanceMin, bookingRules.daysInAdvanceMax) ?? '';
 
+  const { save, restore, clear } = useDraft();
+  // Restore the saved draft BEFORE the first render reads the store: after a
+  // login redirect or a reload on ?langkah=3, the step must be judged on the
+  // restored answers, or the URL would be rewritten back to step 1.
+  useState(() => {
+    const store = useBookingStore.getState();
+    const savedData = restore();
+    if (savedData) store.restoreDraft(savedData);
+    else if (!store.date) store.setDate(defaultDate);
+    return true;
+  });
+
   const {
     date, selectedTopics, mentorId, time, introduction,
-    setDate, setSelectedTopics, setMentorId, setTime, setIntroduction, restoreDraft, resetForm,
+    setDate, setSelectedTopics, setMentorId, setTime, setIntroduction, resetForm,
   } = useBookingStore();
 
   const [errors, setErrors] = useState<ValidationErrors>(NO_ERRORS);
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  const { save, restore, clear } = useDraft();
+  const navigate = useNavigate();
+  const token = useAdminAuthStore((s) => s.token);
+  const user = useAdminAuthStore((s) => s.user);
+  const myBookings = useBookingProfileStore((s) => s.bookings);
+  const loadMyBookings = useBookingProfileStore((s) => s.load);
+  const createBooking = useBookingProfileStore((s) => s.create);
+  const showSnackbar = useSnackbarStore((s) => s.show);
+  // Contact details: null = not edited yet, so the account / last booking fills them.
+  const [nameInput, setNameInput] = useState<string | null>(null);
+  const [whatsappInput, setWhatsappInput] = useState<string | null>(null);
+  const [contactErrors, setContactErrors] = useState<{ name?: string; whatsapp?: string }>({});
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  // Booking created, on the way to the dashboard: freeze the wizard (no URL
+  // fix, no stale form) and reset the form only once this page is gone; the
+  // dashboard route is lazy, so the wizard can stay mounted for a moment.
+  const [done, setDone] = useState(false);
+  // Slots other learners already booked, per mentor + date.
+  const [occupied, setOccupied] = useState<{ key: string; times: Set<string> } | null>(null);
   const hasMounted = useRef(false);
-
-  // Restore a saved draft once, on mount.
-  useEffect(() => {
-    const savedData = restore();
-    if (savedData) restoreDraft(savedData);
-    else if (!date) setDate(defaultDate);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-save every change (skip the first render: that's the restore).
   useEffect(() => {
@@ -137,12 +177,35 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     : '';
   const dateLabel = date ? formatDateLabel(parseDateId(date)) : '';
 
+  const slotKey = mentorId && date ? `${mentorId}|${date}` : '';
+  const takenTimes = occupied && occupied.key === slotKey ? occupied.times : null;
+
+  // Live check of already-booked slots (the database rejects a double booking).
+  useEffect(() => {
+    if (!slotKey) return;
+    let cancelled = false;
+    const [m, d] = slotKey.split('|');
+    const timer = window.setTimeout(() => {
+      apiCheckBookingAvailability(m, d)
+        .then(({ occupiedTimes }) => { if (!cancelled) setOccupied({ key: slotKey, times: new Set(occupiedTimes) }); })
+        .catch(() => { /* unknown: let the server decide on submit */ });
+    }, 250);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [slotKey]);
+
+  // Signed in: their bookings give the WhatsApp number used last time.
+  useEffect(() => { if (token) void loadMyBookings(); }, [token, loadMyBookings]);
+  const lastWhatsapp = [...myBookings].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).find((b) => b.menteeWhatsapp)?.menteeWhatsapp ?? '';
+  const menteeName = nameInput ?? user?.name ?? '';
+  const menteeWhatsapp = whatsappInput ?? (storedWhatsapp() || lastWhatsapp);
+
   const formData = { date, topics: selectedTopics, mentorId, time, introduction };
   const stepErrors = (s: 1 | 2): ValidationErrors => {
     const all = validateForm(formData, bookingRules.maxTopicsSelectable);
     const only = { ...NO_ERRORS };
     for (const f of STEP_FIELDS[s]) only[f] = all[f];
     if (s === 2 && date && !mentorDates.includes(date)) only.date = 'Mentor tidak tersedia di tanggal ini. Pilih tanggal lain.';
+    if (s === 2 && time && takenTimes?.has(time)) only.time = 'Slot ini baru saja dibooking orang lain. Pilih jam lain.';
     return only;
   };
   const stepValid = (s: 1 | 2) => Object.values(stepErrors(s)).every((v) => v === null);
@@ -156,11 +219,16 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   // open yet is rewritten once, so filling in the form later never jumps ahead
   // on its own.
   useEffect(() => {
-    if (requestedStep === step) return;
+    if (done || requestedStep === step) return;
     const fixed = new URLSearchParams(searchParams);
     if (step === 1) fixed.delete('langkah'); else fixed.set('langkah', String(step));
     setSearchParams(fixed, { replace: true });
-  }, [requestedStep, step, searchParams, setSearchParams]);
+  }, [done, requestedStep, step, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (!done) return;
+    return () => resetForm(defaultDate);
+  }, [done, resetForm, defaultDate]);
 
   const goTo = (s: Step) => {
     setErrors(NO_ERRORS);
@@ -181,38 +249,52 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     goTo((from + 1) as Step);
   };
 
-  const send = () => {
+  const submit = async () => {
     if (!mentor || !reachable(3)) return;
-    const link = generateWhatsAppLink({
-      mentorPhone: mentor.whatsapp,
-      mentorName: mentor.name,
-      dateId: date,
+    if (!token || !user) {
+      track('mentoring_booking_login_prompted', {});
+      setLoginOpen(true);
+      return;
+    }
+    const found: { name?: string; whatsapp?: string } = {};
+    if (!menteeName.trim()) found.name = 'Nama wajib diisi.';
+    if (!WHATSAPP_RE.test(menteeWhatsapp)) found.whatsapp = 'Nomor WhatsApp 8-15 digit angka, tanpa + (contoh: 6281234567890).';
+    if (found.name || found.whatsapp) { setContactErrors(found); return; }
+
+    setSubmitting(true);
+    setSubmitError(null);
+    const now = new Date().toISOString();
+    const result = await createBooking({
+      id: generateBookingId(),
+      menteeName: menteeName.trim(),
+      menteeEmail: user.email,
+      menteeWhatsapp,
+      topics: selectedTopics,
+      mentorId: mentor.id,
+      date,
       time,
-      topics: topicLabels,
-      introduction: introduction.trim(),
-      sessionDurationMinutes: bookingRules.sessionDurationMinutes,
+      notes: introduction.trim(),
+      status: 'booked',
+      createdAt: now,
+      updatedAt: now,
     });
-    track('mentoring_booking_sent', { channel: 'public_whatsapp', mentor_id: mentor.id, topics_count: selectedTopics.length });
-    window.open(link, '_blank', 'noopener,noreferrer');
+    setSubmitting(false);
+    if (!result.ok) {
+      setSubmitError(result.reason ?? 'Gagal membuat booking. Coba lagi.');
+      return;
+    }
+    try { localStorage.setItem(WHATSAPP_KEY, menteeWhatsapp); } catch { /* not remembered */ }
+    track('mentoring_booking_sent', { channel: 'public_booking', mentor_id: mentor.id, topics_count: selectedTopics.length });
     clear();
-    setSentTo(mentor.name);
-    resetForm(defaultDate);
-    goTo(1);
+    setDone(true);
+    showSnackbar(`Booking terkirim ke ${mentor.name}. Mentor akan mengonfirmasi jadwalmu.`, 'success');
+    navigate('/dashboard/booking');
   };
 
-  if (sentTo) {
+  if (done) {
     return (
-      <div className="max-w-xl mx-auto py-10 text-center flex flex-col items-center gap-3" role="status" aria-live="polite">
-        <span className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center"><CheckCircle2 size={28} /></span>
-        <h2 className="m-0 text-xl font-semibold text-ld-onyx">Pesan WhatsApp siap dikirim</h2>
-        <p className="m-0 text-sm text-ld-slate leading-relaxed max-w-sm">
-          WhatsApp terbuka dengan pesan untuk <strong className="text-ld-graphite">{sentTo}</strong>. Kirim pesannya, lalu mentor akan mengonfirmasi jadwal dan info pembayaran.
-        </p>
-        <p className="m-0 text-xs text-ld-steel">WhatsApp tidak terbuka? Cek pop-up blocker browser kamu.</p>
-        <div className="mt-2 flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={() => setSentTo(null)} className={BTN_SECONDARY}>Booking sesi lain</button>
-          <Link to="/mentoring" className={BTN_PRIMARY}>Kembali ke Mentoring</Link>
-        </div>
+      <div className="py-24 flex items-center justify-center gap-2 text-sm text-ld-slate" role="status" aria-live="polite">
+        <Loader2 size={16} className="motion-safe:animate-spin" /> Booking terkirim. Mengalihkan ke dashboard…
       </div>
     );
   }
@@ -223,9 +305,16 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     ? { primary: { label: <>Lanjut: Pilih jadwal <ArrowRight size={16} /></>, onClick: () => next(1) }, back: null }
     : step === 2
       ? { primary: { label: <>Lanjut: Konfirmasi <ArrowRight size={16} /></>, onClick: () => next(2) }, back: () => goTo(1) }
-      : { primary: { label: <><Send size={16} /> Kirim via WhatsApp</>, onClick: send, ariaLabel: 'Kirim permintaan booking via WhatsApp' }, back: () => goTo(2) };
+      : {
+        primary: {
+          label: submitting ? <><Loader2 size={16} className="motion-safe:animate-spin" /> Membuat booking…</> : <><CalendarCheck size={16} /> Booking sekarang</>,
+          onClick: () => { void submit(); },
+          ariaLabel: 'Booking sekarang',
+        },
+        back: () => goTo(2),
+      };
   const primaryButton = (cls: string) => (
-    <button type="button" onClick={actions.primary.onClick} aria-label={'ariaLabel' in actions.primary ? actions.primary.ariaLabel : undefined} className={`${BTN_PRIMARY} ${cls}`}>
+    <button type="button" onClick={actions.primary.onClick} disabled={submitting} aria-busy={submitting} aria-label={'ariaLabel' in actions.primary ? actions.primary.ariaLabel : undefined} className={`${BTN_PRIMARY} ${cls} disabled:opacity-70 disabled:cursor-wait`}>
       {actions.primary.label}
     </button>
   );
@@ -242,6 +331,58 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     <div className="flex flex-col gap-2">
       {primaryButton('w-full')}
       {backButton('w-full')}
+    </div>
+  );
+
+  // Step 3's right column: who the booking is for (the left column already
+  // shows what is booked).
+  const contactCard = (
+    <div className="rounded-xl border border-ld-ash bg-white p-4 flex flex-col gap-3.5">
+      <p className="m-0 text-[10px] font-medium tracking-widest uppercase text-ld-violet">Informasi kamu</p>
+      {user ? (
+        <>
+          <label className="flex flex-col gap-1.5">
+            <span className="flex items-center gap-1.5 text-[13px] font-medium text-ld-graphite"><UserIcon size={14} className="text-ld-violet" /> Nama</span>
+            <input
+              type="text"
+              value={menteeName}
+              autoComplete="name"
+              onChange={(e) => { setNameInput(e.target.value); setContactErrors((c) => ({ ...c, name: undefined })); }}
+              aria-invalid={contactErrors.name ? true : undefined}
+              className={`${INPUT} ${contactErrors.name ? 'border-red-500' : 'border-ld-ash'}`}
+            />
+            {contactErrors.name && <span className="text-xs text-red-500" role="alert">{contactErrors.name}</span>}
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="flex items-center gap-1.5 text-[13px] font-medium text-ld-graphite"><Mail size={14} className="text-ld-violet" /> Email</span>
+            <input type="email" value={user.email} readOnly disabled className={`${INPUT} border-ld-ash bg-ld-cloud text-ld-slate cursor-not-allowed`} />
+            <span className="text-[11px] text-ld-fog">Email akun kamu, tidak bisa diubah.</span>
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="flex items-center gap-1.5 text-[13px] font-medium text-ld-graphite"><Phone size={14} className="text-ld-violet" /> Nomor WhatsApp <span className="text-red-500">*</span></span>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="tel"
+              placeholder="6281234567890"
+              value={menteeWhatsapp}
+              onChange={(e) => { setWhatsappInput(e.target.value.replace(/\D/g, '')); setContactErrors((c) => ({ ...c, whatsapp: undefined })); }}
+              aria-invalid={contactErrors.whatsapp ? true : undefined}
+              className={`${INPUT} ${contactErrors.whatsapp ? 'border-red-500' : 'border-ld-ash'}`}
+            />
+            {contactErrors.whatsapp
+              ? <span className="text-xs text-red-500" role="alert">{contactErrors.whatsapp}</span>
+              : <span className="text-[11px] text-ld-fog">Untuk dihubungi mentor soal jadwal dan pembayaran.</span>}
+          </label>
+        </>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <p className="m-0 text-[13px] text-ld-slate leading-relaxed">
+            Booking butuh akun supaya tersimpan di dashboard. Nama dan email diambil dari akun Google kamu.
+          </p>
+          <button type="button" onClick={() => setLoginOpen(true)} className={`${BTN_SECONDARY} w-full`}>Login dengan Google</button>
+        </div>
+      )}
     </div>
   );
 
@@ -334,6 +475,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
                   value={time}
                   onChange={(t) => { setTime(t); setErrors((e) => ({ ...e, time: null })); }}
                   error={errors.time}
+                  excludeSlotValues={takenTimes ?? undefined}
                 />
               </div>
               {mobileActions}
@@ -343,8 +485,8 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
           {step === 3 && mentor && (
             <section className="flex flex-col gap-6" aria-labelledby="step-3-title">
               <div>
-                <h2 id="step-3-title" className="m-0 text-xl sm:text-2xl font-semibold tracking-[-0.015em] text-ld-onyx">Cek lagi sebelum dikirim</h2>
-                <p className="m-0 mt-1 text-sm text-ld-slate">Detail ini akan dikirim ke mentor lewat WhatsApp.</p>
+                <h2 id="step-3-title" className="m-0 text-xl sm:text-2xl font-semibold tracking-[-0.015em] text-ld-onyx">Cek lagi sebelum booking</h2>
+                <p className="m-0 mt-1 text-sm text-ld-slate">Booking masuk ke dashboard kamu dan dashboard mentor.</p>
               </div>
 
               <dl className="m-0 rounded-lg border border-ld-frost divide-y divide-ld-frost">
@@ -371,23 +513,38 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
                   <strong>Biaya {SESSION_PLAN.price} {SESSION_PLAN.unit}.</strong> Pembayaran langsung ke rekening mentor setelah jadwal dikonfirmasi.
                 </p>
               </div>
-              <div className="flex items-start gap-3 p-4 rounded-lg bg-emerald-50 border border-emerald-200">
-                <MessageCircle size={18} className="text-emerald-600 shrink-0 mt-0.5" />
-                <p className="m-0 text-[13px] text-emerald-800 leading-relaxed">
-                  WhatsApp akan terbuka dengan pesan yang sudah terisi. Cukup kirim, lalu mentor mengonfirmasi ketersediaan dan info pembayaran.
+              <div className="flex items-start gap-3 p-4 rounded-lg bg-[#e3f2ff] border border-[#c9e4ff]">
+                <LayoutDashboard size={18} className="text-[#1a74d4] shrink-0 mt-0.5" />
+                <p className="m-0 text-[13px] text-[#0b4f9c] leading-relaxed">
+                  Setelah booking, mentor mengonfirmasi jadwal dan menghubungi kamu via WhatsApp untuk pembayaran. Status booking bisa dipantau di dashboard.
                 </p>
               </div>
+
+              <div className="lg:hidden">{contactCard}</div>
+
+              {submitError && (
+                <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-lg bg-red-50 border border-red-200" role="alert">
+                  <p className="m-0 text-[13px] text-red-700">{submitError}</p>
+                  <button type="button" onClick={() => goTo(2)} className="text-[13px] font-medium text-red-700 underline bg-transparent border-none cursor-pointer font-ld-sans">Ganti jadwal</button>
+                </div>
+              )}
 
               {mobileActions}
             </section>
           )}
         </div>
 
-        <aside className="hidden lg:flex flex-col gap-4 lg:sticky lg:top-24" aria-label="Ringkasan booking">
-          {summary}
+        <aside className="hidden lg:flex flex-col gap-4 lg:sticky lg:top-24" aria-label={step === 3 ? 'Informasi kamu' : 'Ringkasan booking'}>
+          {step === 3 ? contactCard : summary}
           {desktopActions}
         </aside>
       </div>
+      {loginOpen && (
+        <BookingLoginModal
+          onLoggedIn={() => { setLoginOpen(false); track('mentoring_booking_logged_in', {}); }}
+          onClose={() => setLoginOpen(false)}
+        />
+      )}
     </div>
   );
 };

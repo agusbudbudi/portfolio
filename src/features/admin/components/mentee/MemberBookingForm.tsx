@@ -5,6 +5,7 @@ import type { BookingConfig, MentorConfig, TopicConfig } from '../../../../types
 import { getAvailableDates } from '../../../../lib/dates';
 import { generateWhatsAppLink } from '../../../../lib/whatsapp';
 import { apiCheckBookingAvailability } from '../../../../lib/adminApi';
+import { generateBookingId } from '../../../../lib/bookingId';
 import DateField from '../../../mentoring/components/booking/DateField';
 import TimeField from '../../../mentoring/components/booking/TimeField';
 import IntroField from '../../../mentoring/components/booking/IntroField';
@@ -36,16 +37,6 @@ interface MemberBookingFormProps {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WHATSAPP_RE = /^\d{8,15}$/;
-
-// M[yyyymmdd][3 random alphanumeric chars] — mirrors AdminBookingForm's
-// generateBookingId, duplicated here since both forms need it independently.
-function generateBookingId(): string {
-  const ymd = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  let suffix = '';
-  for (let i = 0; i < 3; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
-  return `M${ymd}${suffix}`;
-}
 
 function emptyBooking(menteeName: string, menteeEmail: string): BookingConfig {
   const now = new Date().toISOString();
