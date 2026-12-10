@@ -1,9 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { Download, ExternalLink, Loader2, Maximize2 } from 'lucide-react';
+import { ExternalLink, Maximize2 } from 'lucide-react';
 import { track } from '../../lib/analytics';
 import type { PublicCertificate } from '../../types/certificate';
 import { certificateFileUrl, certificatePath, credentialId } from '../../lib/certificate';
-import { useFileDownload } from './lib/useFileDownload';
 import CertificateLightbox from './CertificateLightbox';
 
 // One of the owner's certificates beside their public QA case study
@@ -18,7 +17,6 @@ const formatDate = (iso: string) =>
 const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = ({ certificate }) => {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const { busy, error, download } = useFileDownload();
   const id = credentialId(certificate.kind, certificate.code);
   const src = certificateFileUrl(certificate.code, 'certificate.png', certificate.updatedAt);
   const alt = `Sertifikat ${certificate.snapshot.title} atas nama ${certificate.recipientName}`;
@@ -82,26 +80,16 @@ const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = (
         <dd className="m-0 font-ld-mono text-xs text-ld-graphite self-center">{id}</dd>
       </dl>
 
-      <div className="flex flex-col gap-2">
+      <div>
         <a
           href={certificatePath(certificate.code)}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => track('certificate_cta_clicked', { code: certificate.code, target: 'verify_from_portfolio' })}
-          className="inline-flex items-center justify-center gap-1.5 min-h-10 px-4 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium no-underline transition-colors"
+          className="flex items-center justify-center gap-1.5 min-h-10 px-4 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium no-underline transition-colors"
         >
           Lihat verifikasi <ExternalLink size={14} aria-hidden="true" />
         </a>
-        <button
-          type="button"
-          disabled={busy !== null}
-          aria-busy={busy === 'pdf'}
-          onClick={() => void download('pdf', certificateFileUrl(certificate.code, 'certificate.pdf', certificate.updatedAt, { download: true }), `Sertifikat-${id}.pdf`)}
-          className="inline-flex items-center justify-center gap-1.5 min-h-10 px-4 rounded-lg border border-ld-ash bg-white hover:bg-ld-cloud text-ld-graphite text-sm font-medium font-ld-sans cursor-pointer transition-colors disabled:cursor-wait disabled:opacity-70"
-        >
-          {busy === 'pdf' ? <><Loader2 size={15} className="motion-safe:animate-spin" /> Menyiapkan PDF…</> : <><Download size={15} /> Download PDF</>}
-        </button>
-        {error && <p className="m-0 text-xs text-red-600" role="alert">{error}</p>}
       </div>
 
       <p className="m-0 text-xs text-ld-steel leading-relaxed">

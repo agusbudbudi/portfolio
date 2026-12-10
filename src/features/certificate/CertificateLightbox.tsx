@@ -1,10 +1,13 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 // Full-size view of a certificate image: dark scrim, the image as large as
 // the viewport allows, close on Esc, backdrop click or the X button.
+// Portalled to <body>: a sticky or transformed ancestor (the public portfolio's
+// certificate column) would otherwise trap it under the site header.
 
 interface Props {
   src: string;
@@ -24,7 +27,7 @@ const CertificateLightbox: React.FC<Props> = ({ src, alt, onClose }) => {
     return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
   }, [onClose]);
 
-  return (
+  return createPortal(
     <motion.div
       ref={trapRef}
       role="dialog"
@@ -55,7 +58,8 @@ const CertificateLightbox: React.FC<Props> = ({ src, alt, onClose }) => {
         transition={{ type: 'spring', damping: 30, stiffness: 320 }}
         className="block max-w-full max-h-[calc(100dvh-96px)] w-auto h-auto rounded shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]"
       />
-    </motion.div>
+    </motion.div>,
+    document.body,
   );
 };
 
