@@ -521,6 +521,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
                   value={date}
                   onChange={(d) => { setDate(d); setErrors((e) => ({ ...e, date: null, time: null })); }}
                   error={errors.date}
+                  showSelected={false}
                 />
                 <TimeField
                   mentor={mentor}
