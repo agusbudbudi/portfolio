@@ -7,7 +7,7 @@
 // before it are valid.
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Calendar, CalendarCheck, Check, Clock, Loader2, Pencil, User as UserIcon, Wallet } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar, CalendarCheck, Check, Clock, Loader2, Pencil, User as UserIcon } from 'lucide-react';
 import { track } from '../../../../lib/analytics';
 import type { MentoringConfig, MentorConfig } from '../../../../hooks/useConfig';
 import { useDraft } from '../../../../hooks/useDraft';
@@ -26,6 +26,7 @@ import MentorField from './MentorField';
 import TimeField from './TimeField';
 import IntroField from './IntroField';
 import BookingLoginModal from './BookingLoginModal';
+import SupportMentorIllustration from './SupportMentorIllustration';
 
 type Step = 1 | 2 | 3;
 
@@ -515,11 +516,18 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
                 </ConfirmRow>
               </dl>
 
-              <div className="flex items-start gap-3 p-4 rounded-lg bg-amber-50 border border-amber-200">
-                <Wallet size={18} className="text-amber-600 shrink-0 mt-0.5" />
-                <p className="m-0 text-[13px] text-amber-800 leading-relaxed">
-                  <strong>Biaya {SESSION_PLAN.price} {SESSION_PLAN.unit}</strong> untuk {bookingRules.sessionDurationMinutes} menit, dibayar langsung ke mentor setelah jadwal dikonfirmasi.
-                </p>
+              <div className="flex items-center gap-4 p-4 sm:p-5 rounded-xl bg-gradient-to-br from-[#f2f9ff] to-[#e3f2ff] border border-[#c9e4ff]">
+                <SupportMentorIllustration className="w-16 h-14 sm:w-[72px] sm:h-16 shrink-0" />
+                <div className="min-w-0">
+                  <p className="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="text-lg font-semibold text-ld-onyx tracking-[-0.01em]">{SESSION_PLAN.price}</span>
+                    <span className="text-[13px] text-ld-slate">{SESSION_PLAN.unit} · {bookingRules.sessionDurationMinutes} menit</span>
+                    {SESSION_PLAN.originalPrice && <span className="text-xs text-ld-fog line-through">{SESSION_PLAN.originalPrice}</span>}
+                  </p>
+                  <p className="m-0 mt-1 text-[13px] text-ld-graphite leading-relaxed">
+                    Pembayaran dilakukan langsung ke rekening mentor setelah jadwal dikonfirmasi, sebagai bentuk support nyata atas waktu dan ilmu yang dibagikan.
+                  </p>
+                </div>
               </div>
 
               <div className="lg:hidden flex flex-col gap-4">{contactCard}{terms}</div>
