@@ -6,6 +6,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useIsMobileSheet } from '../../hooks/useMediaQuery';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import TabToggle from '../../components/common/TabToggle';
+import LinkedInLogo from '../../components/common/LinkedInLogo';
 import { track } from '../../lib/analytics';
 import type { Certificate, CertificateKind } from '../../types/certificate';
 import { certificateFileUrl, certificateVersion, credentialId, validateRecipientName } from '../../lib/certificate';
@@ -39,12 +40,6 @@ type LoadState =
   | { status: 'error'; message: string };
 
 const LINKEDIN_ORGANIZATION_ID = (import.meta.env.VITE_LINKEDIN_ORGANIZATION_ID as string | undefined) || undefined;
-
-const LinkedInGlyph: React.FC<{ size?: number }> = ({ size = 15 }) => (
-  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.4c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9V21H9z" />
-  </svg>
-);
 
 const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-4 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm max-sm:text-[15px] font-medium no-underline border-none cursor-pointer transition-colors';
 const BTN_SECONDARY = 'inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-lg border border-ld-ash bg-white hover:bg-ld-cloud text-ld-graphite text-sm font-medium no-underline cursor-pointer transition-colors';
@@ -371,7 +366,7 @@ const IssuedBody: React.FC<{ certificate: Certificate; onChange: (c: Certificate
 
       <section aria-labelledby="certificate-linkedin" className="mx-5 sm:mx-6 mt-5 p-4 rounded-xl border border-ld-frost flex flex-col gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="w-7 h-7 rounded-md bg-[#0a66c2] text-white flex items-center justify-center"><LinkedInGlyph /></span>
+          <LinkedInLogo size={24} className="shrink-0" />
           <h3 id="certificate-linkedin" className="m-0 text-[15px] font-semibold text-ld-onyx">Pamerkan di LinkedIn</h3>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -382,7 +377,7 @@ const IssuedBody: React.FC<{ certificate: Certificate; onChange: (c: Certificate
             onClick={() => track('certificate_shared', { kind, target: 'linkedin_profile' })}
             className="flex flex-col gap-0.5 p-3 rounded-lg bg-ld-midnight hover:bg-ld-onyx text-white no-underline transition-colors"
           >
-            <span className="text-sm font-medium">Tambah ke profil</span>
+            <span className="inline-flex items-center gap-2 text-sm font-medium"><LinkedInLogo size={16} /> Tambah ke profil</span>
             <span className="text-xs text-ld-fog">Masuk ke Licenses &amp; certifications, ID dan link terisi otomatis</span>
           </a>
           <button
