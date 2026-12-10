@@ -149,9 +149,10 @@ interface PortfolioDocumentProps {
   banner?: React.ReactNode;
   /**
    * Screen-only right column, sticky on desktop (the public share page puts
-   * the owner's certificate here). Above the document on phones; never printed.
+   * the owner's certificates here), rendered for the active tab so it follows
+   * QA Course | QA Simulator. Above the document on phones; never printed.
    */
-  aside?: React.ReactNode;
+  aside?: (activeTab: 'course' | 'simulator') => React.ReactNode;
 }
 
 type DocTab = 'course' | 'simulator';
@@ -366,7 +367,7 @@ const PortfolioDocument: React.FC<PortfolioDocumentProps> = ({ project, progress
       </main>
       {aside && (
         <aside aria-label="Sertifikat" className="print:hidden order-first lg:order-none lg:sticky lg:top-[80px] min-w-0">
-          {aside}
+          {aside(activeTab)}
         </aside>
       )}
       </div>

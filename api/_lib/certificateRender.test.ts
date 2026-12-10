@@ -6,6 +6,7 @@ import type { PublicCertificate } from '../../src/types/certificate';
 const cert: PublicCertificate = {
   code: '7K2P9X',
   kind: 'simulator',
+  programId: 'splitbill',
   recipientName: 'Rania Putri Maharani',
   issuedAt: '2026-12-08T03:00:00.000Z',
   updatedAt: '2026-12-08T03:00:00.000Z',

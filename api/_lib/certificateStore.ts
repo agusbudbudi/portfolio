@@ -147,13 +147,14 @@ export async function readPublicCertificate(code: string): Promise<PublicCertifi
   if (cert.revoked) {
     // A revoked certificate only says so: no name, no link to the work.
     return {
-      code: cert.code, kind: cert.kind, recipientName: '', snapshot: cert.snapshot,
+      code: cert.code, kind: cert.kind, programId: cert.programId, recipientName: '', snapshot: cert.snapshot,
       issuedAt: cert.issuedAt, updatedAt: cert.updatedAt, revoked: true, portfolioPath: null,
     };
   }
   return {
     code: cert.code,
     kind: cert.kind,
+    programId: cert.programId,
     recipientName: cert.recipientName,
     snapshot: cert.snapshot,
     issuedAt: cert.issuedAt,
@@ -185,20 +186,30 @@ export async function listAllCertificates(): Promise<AdminCertificate[]> {
 }
 
 /**
- * The active simulator certificate behind a public portfolio share link: the
- * share owner's certificate for that project. null when the link is off, the
- * owner never opened their certificate, or it was revoked.
+ * The active certificates behind a public portfolio share link: the share
+ * owner's simulator certificate for that project, plus their certificates for
+ * courses with a mission on that project (what the portfolio's QA Course tab
+ * shows). Nothing else of theirs is exposed. Empty when the link is off.
  */
-export async function readPublicCertificateByShareId(shareId: string): Promise<PublicCertificate | null> {
+export async function listPublicCertificatesByShareId(shareId: string): Promise<PublicCertificate[]> {
   await migrate();
   const result = await getClient().execute({
     sql: `SELECT c.code FROM certificates c
-          JOIN qa_simulator_progress p ON p.user_id = c.user_id AND p.project_id = c.program_id
-          WHERE p.share_id = ? AND c.kind = 'simulator' AND c.revoked_at IS NULL`,
+          JOIN qa_simulator_progress p ON p.user_id = c.user_id
+          WHERE p.share_id = ? AND c.revoked_at IS NULL AND (
+            (c.kind = 'simulator' AND c.program_id = p.project_id)
+            OR (c.kind = 'course' AND EXISTS (
+              SELECT 1 FROM qa_courses q, json_each(q.modules) m, json_each(m.value, '$.items') i
+              WHERE q.id = c.program_id
+                AND json_extract(i.value, '$.kind') = 'mission'
+                AND json_extract(i.value, '$.projectId') = p.project_id
+            ))
+          )
+          ORDER BY c.kind DESC, c.issued_at ASC`,
     args: [shareId],
   });
-  const code = result.rows[0]?.code as string | undefined;
-  return code ? readPublicCertificate(code) : null;
+  const found = await Promise.all(result.rows.map((r) => readPublicCertificate(r.code as string)));
+  return found.filter((c): c is PublicCertificate => c !== null && !c.revoked);
 }
 
 export async function revokeCertificate(code: string, reason: string): Promise<boolean> {

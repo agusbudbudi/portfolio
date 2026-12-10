@@ -7,10 +7,11 @@ import { useFileDownload } from './lib/useFileDownload';
 import VerifiedBadge from './VerifiedBadge';
 import CertificateLightbox from './CertificateLightbox';
 
-// The owner's certificate beside their public QA case study
-// (/qa-simulator/:id/portfolio/:shareId, sticky right column), so a recruiter
-// who opens the portfolio first still sees it is backed by a verifiable
-// certificate. Links to the verification page for the full record.
+// One of the owner's certificates beside their public QA case study
+// (/qa-simulator/:id/portfolio/:shareId, sticky right column, following the
+// QA Course | QA Simulator tab), so a recruiter who opens the portfolio first
+// still sees it is backed by a verifiable certificate. Links to the
+// verification page for the full record.
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
@@ -22,6 +23,7 @@ const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = (
   const id = credentialId(certificate.kind, certificate.code);
   const src = certificateFileUrl(certificate.code, 'certificate.png', certificate.updatedAt);
   const alt = `Sertifikat ${certificate.snapshot.title} atas nama ${certificate.recipientName}`;
+  const program = `${certificate.kind === 'simulator' ? 'QA Simulator' : 'QA Course'} ${certificate.snapshot.title}`;
 
   return (
     <>
@@ -37,7 +39,7 @@ const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = (
       </button>
       <div className="flex-1 min-w-0 flex flex-col gap-1">
         <VerifiedBadge className="self-start scale-90 origin-left" />
-        <p className="m-0 text-[13px] font-semibold text-ld-onyx truncate">Certificate of Completion</p>
+        <p className="m-0 text-[13px] font-semibold text-ld-onyx truncate">{program}</p>
         <a
           href={certificatePath(certificate.code)}
           target="_blank"
@@ -78,7 +80,7 @@ const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = (
         <dt className="text-ld-steel">Penerima</dt>
         <dd className="m-0 text-ld-onyx font-medium min-w-0 break-words">{certificate.recipientName}</dd>
         <dt className="text-ld-steel">Program</dt>
-        <dd className="m-0 text-ld-graphite min-w-0">QA Simulator {certificate.snapshot.title}</dd>
+        <dd className="m-0 text-ld-graphite min-w-0">{program}</dd>
         <dt className="text-ld-steel">Terbit</dt>
         <dd className="m-0 text-ld-graphite">{formatDate(certificate.issuedAt)}</dd>
         <dt className="text-ld-steel">ID</dt>
@@ -108,7 +110,7 @@ const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = (
       </div>
 
       <p className="m-0 text-xs text-ld-steel leading-relaxed">
-        Diterbitkan Mentor.QA setelah semua phase simulasi ini selesai. Menyatakan penyelesaian program, bukan nilai.
+        Diterbitkan Mentor.QA setelah semua {certificate.kind === 'simulator' ? 'phase simulasi' : 'lesson course'} ini selesai. Menyatakan penyelesaian program, bukan nilai.
       </p>
 
     </div>

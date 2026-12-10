@@ -53,6 +53,8 @@ export interface AdminCertificate extends Certificate {
 export interface PublicCertificate {
   code: string;
   kind: CertificateKind;
+  /** Simulator project id, or the course id. */
+  programId: string;
   recipientName: string;
   snapshot: CertificateSnapshot;
   issuedAt: string;

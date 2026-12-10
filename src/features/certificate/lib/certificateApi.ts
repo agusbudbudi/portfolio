@@ -63,16 +63,18 @@ export async function revokeCertificateAdmin(code: string, reason: string, token
 }
 
 /**
- * The active certificate behind a public portfolio share link. Optional on
- * that page, so any failure resolves to null (the portfolio still renders).
+ * The active certificates behind a public portfolio share link (simulator +
+ * related courses). Optional on that page, so any failure resolves to []
+ * (the portfolio still renders).
  */
-export async function fetchCertificateByShare(shareId: string): Promise<PublicCertificate | null> {
+export async function fetchCertificatesByShare(shareId: string): Promise<PublicCertificate[]> {
   try {
     const res = await fetch(`/api/certificates/public/by-share/${encodeURIComponent(shareId)}`);
-    if (!res.ok) return null;
-    return (await res.json()) as PublicCertificate;
+    if (!res.ok) return [];
+    const body = (await res.json()) as { items?: PublicCertificate[] };
+    return body.items ?? [];
   } catch {
-    return null;
+    return [];
   }
 }
 
