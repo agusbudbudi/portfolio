@@ -62,6 +62,20 @@ export async function revokeCertificateAdmin(code: string, reason: string, token
   if (!res.ok) throw new ApiError(res.status, await errorMessage(res, `Gagal mencabut sertifikat (HTTP ${res.status}).`));
 }
 
+/**
+ * The active certificate behind a public portfolio share link. Optional on
+ * that page, so any failure resolves to null (the portfolio still renders).
+ */
+export async function fetchCertificateByShare(shareId: string): Promise<PublicCertificate | null> {
+  try {
+    const res = await fetch(`/api/certificates/public/by-share/${encodeURIComponent(shareId)}`);
+    if (!res.ok) return null;
+    return (await res.json()) as PublicCertificate;
+  } catch {
+    return null;
+  }
+}
+
 /** null = no such certificate. */
 export async function fetchPublicCertificate(code: string): Promise<PublicCertificate | null> {
   const res = await fetch(`/api/certificates/public/${encodeURIComponent(code)}`);

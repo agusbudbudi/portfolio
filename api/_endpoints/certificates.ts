@@ -2,10 +2,10 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { resolveAdminSession, resolveSession } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
 import {
-  issueCertificate, listAllCertificates, listCertificates, readOwnCertificate, readPublicCertificate, readUserName, renameCertificate, revokeCertificate,
+  issueCertificate, listAllCertificates, listCertificates, readOwnCertificate, readPublicCertificate, readPublicCertificateByShareId, readUserName, renameCertificate, revokeCertificate,
 } from '../_lib/certificateStore.js';
 import { loadSimulatorProject, loadSimulatorProjects } from '../_lib/simulatorProjects.js';
-import { readProgress } from '../_lib/simulatorStore.js';
+import { SHARE_ID_PATTERN, readProgress } from '../_lib/simulatorStore.js';
 import { listCompletedArticles, readQaCourseBySlug, resolveCourseArticles } from '../_lib/qaCourseStore.js';
 import { courseArticleIds } from '../../src/lib/qaCourseValidation.js';
 import { SIMULATOR_ID_PATTERN } from '../../src/lib/qaSimulatorValidation.js';
@@ -25,6 +25,8 @@ import {
 //         (stored as the course id, so a renamed slug keeps the same certificate)
 //   PATCH /api/certificates/:code/name { name } owner → Certificate
 //   GET   /api/certificates/public/:code        public → PublicCertificate | 404
+//   GET   /api/certificates/public/by-share/:shareId public → PublicCertificate | 404
+//         (the active simulator certificate behind a public portfolio link)
 //   GET   /api/certificates/admin                admin → { items: AdminCertificate[] }
 //   POST  /api/certificates/:code/revoke { reason } admin → { ok: true }
 
@@ -181,6 +183,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!session) return;
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({ items: await listAllCertificates() });
+    }
+
+    if (first === 'public' && second === 'by-share' && path.length === 3) {
+      if (req.method !== 'GET') {
+        res.setHeader('Allow', 'GET');
+        return res.status(405).json({ error: 'method_not_allowed' });
+      }
+      const shareId = path[2];
+      const found = SHARE_ID_PATTERN.test(shareId) ? await readPublicCertificateByShareId(shareId) : null;
+      res.setHeader('Cache-Control', found ? 'public, s-maxage=300, stale-while-revalidate=600' : 'public, s-maxage=60');
+      if (!found) return res.status(404).json({ error: 'not_found' });
+      return res.status(200).json(found);
     }
 
     if (first === 'public' && second && path.length === 2) {

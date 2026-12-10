@@ -184,6 +184,23 @@ export async function listAllCertificates(): Promise<AdminCertificate[]> {
   });
 }
 
+/**
+ * The active simulator certificate behind a public portfolio share link: the
+ * share owner's certificate for that project. null when the link is off, the
+ * owner never opened their certificate, or it was revoked.
+ */
+export async function readPublicCertificateByShareId(shareId: string): Promise<PublicCertificate | null> {
+  await migrate();
+  const result = await getClient().execute({
+    sql: `SELECT c.code FROM certificates c
+          JOIN qa_simulator_progress p ON p.user_id = c.user_id AND p.project_id = c.program_id
+          WHERE p.share_id = ? AND c.kind = 'simulator' AND c.revoked_at IS NULL`,
+    args: [shareId],
+  });
+  const code = result.rows[0]?.code as string | undefined;
+  return code ? readPublicCertificate(code) : null;
+}
+
 export async function revokeCertificate(code: string, reason: string): Promise<boolean> {
   await migrate();
   const now = new Date().toISOString();

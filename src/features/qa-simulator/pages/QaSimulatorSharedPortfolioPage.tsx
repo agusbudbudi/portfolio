@@ -10,6 +10,9 @@ import PortfolioDocument from '../components/PortfolioDocument';
 import MadeWithBanner from '../components/MadeWithBanner';
 import { completedCourses } from '../../qa-course/lib/completedCourses';
 import CoursePortfolioView from '../../qa-course/components/CoursePortfolioView';
+import type { PublicCertificate } from '../../../types/certificate';
+import { fetchCertificateByShare } from '../../certificate/lib/certificateApi';
+import PortfolioCertificateCard from '../../certificate/PortfolioCertificateCard';
 
 type FetchState =
   | { status: 'loading' }
@@ -35,6 +38,15 @@ const QaSimulatorSharedPortfolioPage: React.FC = () => {
   const { projectId = '', shareId = '' } = useParams<{ projectId: string; shareId: string }>();
   const { project, loading, error } = useSimulatorProject(projectId);
   const [state, setState] = useState<FetchState>({ status: 'loading' });
+  // The owner's certificate, shown beside the case study when they have one.
+  // Optional: the page renders the same without it.
+  const [certificate, setCertificate] = useState<{ shareId: string; data: PublicCertificate | null } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchCertificateByShare(shareId).then((data) => { if (!cancelled) setCertificate({ shareId, data }); });
+    return () => { cancelled = true; };
+  }, [shareId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,6 +71,8 @@ const QaSimulatorSharedPortfolioPage: React.FC = () => {
   if (portfolio.projectId !== project.id || !summarizePortfolio(project, portfolio.data).allDone) return <NotShared />;
 
   const author = portfolio.owner.name;
+  // Only a certificate for this very project and link (never a stale one from a previous shareId).
+  const ownCertificate = certificate?.shareId === shareId && certificate.data?.snapshot.projectId === project.id ? certificate.data : null;
   const finished = completedCourses(portfolio.courses ?? [], project, portfolio.data);
 
   return (
@@ -72,6 +86,7 @@ const QaSimulatorSharedPortfolioPage: React.FC = () => {
       courseView={finished.length > 0 ? (showSimulator) => (
         <CoursePortfolioView courses={finished} project={project} author={author} avatarUrl={portfolio.owner.avatarUrl} onShowSimulator={showSimulator} />
       ) : undefined}
+      aside={ownCertificate ? <PortfolioCertificateCard certificate={ownCertificate} /> : undefined}
     />
   );
 };
