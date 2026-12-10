@@ -4,7 +4,6 @@ import { track } from '../../lib/analytics';
 import type { PublicCertificate } from '../../types/certificate';
 import { certificateFileUrl, certificatePath, credentialId } from '../../lib/certificate';
 import { useFileDownload } from './lib/useFileDownload';
-import VerifiedBadge from './VerifiedBadge';
 import CertificateLightbox from './CertificateLightbox';
 
 // One of the owner's certificates beside their public QA case study
@@ -38,7 +37,6 @@ const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = (
         <img src={src} alt={alt} width={1123} height={794} className="block w-full h-auto rounded shadow-[0_0_0_1px_rgba(39,40,53,0.08)]" />
       </button>
       <div className="flex-1 min-w-0 flex flex-col gap-1">
-        <VerifiedBadge className="self-start scale-90 origin-left" />
         <p className="m-0 text-[13px] font-semibold text-ld-onyx truncate">{program}</p>
         <a
           href={certificatePath(certificate.code)}
@@ -53,10 +51,7 @@ const PortfolioCertificateCard: React.FC<{ certificate: PublicCertificate }> = (
     </div>
 
     <div className="hidden lg:flex rounded-lg border border-ld-frost bg-white p-4 flex-col gap-4 font-ld-sans">
-      <div className="flex flex-col gap-2">
-        <VerifiedBadge className="self-start" />
-        <h2 className="m-0 text-[15px] font-semibold text-ld-onyx">Certificate of Completion</h2>
-      </div>
+      <h2 className="m-0 text-[15px] font-semibold text-ld-onyx">Certificate of Completion</h2>
 
       <button
         type="button"
