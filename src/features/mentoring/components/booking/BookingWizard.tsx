@@ -38,7 +38,6 @@ const SESSION_PLAN = MENTORING_PLANS[0];
 
 const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-5 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium font-ld-sans border-none cursor-pointer transition-colors no-underline';
 const BTN_SECONDARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-4 rounded-lg border border-ld-ash bg-white hover:bg-ld-cloud text-ld-graphite text-sm font-medium font-ld-sans cursor-pointer transition-colors no-underline';
-const CARD = 'rounded-xl border border-ld-ash bg-white';
 
 function parseStep(value: string | null): Step {
   return value === '2' ? 2 : value === '3' ? 3 : 1;
@@ -203,7 +202,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
 
   if (sentTo) {
     return (
-      <div className={`${CARD} max-w-xl mx-auto p-6 sm:p-8 text-center flex flex-col items-center gap-3`} role="status" aria-live="polite">
+      <div className="max-w-xl mx-auto py-10 text-center flex flex-col items-center gap-3" role="status" aria-live="polite">
         <span className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center"><CheckCircle2 size={28} /></span>
         <h2 className="m-0 text-xl font-semibold text-ld-onyx">Pesan WhatsApp siap dikirim</h2>
         <p className="m-0 text-sm text-ld-slate leading-relaxed max-w-sm">
@@ -219,7 +218,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   }
 
   const summary = (
-    <div className={`${CARD} p-4 flex flex-col gap-3.5`}>
+    <div className="flex flex-col gap-3.5">
       <p className="m-0 text-[10px] font-medium tracking-widest uppercase text-ld-violet">Ringkasan booking</p>
       <SummaryRow icon={<UserIcon size={15} />} label="Mentor">
         {mentor ? (
@@ -247,12 +246,12 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     <div className="flex flex-col gap-6">
       <Stepper current={step} reachable={reachable} onGo={goTo} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-8 items-start">
         <div className="min-w-0">
           {step === 1 && (
-            <section className={`${CARD} p-4 sm:p-6 flex flex-col gap-5`} aria-labelledby="step-1-title">
+            <section className="flex flex-col gap-6" aria-labelledby="step-1-title">
               <div>
-                <h2 id="step-1-title" className="m-0 text-lg font-semibold text-ld-onyx">Apa yang ingin kamu bahas?</h2>
+                <h2 id="step-1-title" className="m-0 text-xl sm:text-2xl font-semibold tracking-[-0.015em] text-ld-onyx">Apa yang ingin kamu bahas?</h2>
                 <p className="m-0 mt-1 text-sm text-ld-slate">Pilih topik, ceritakan kebutuhanmu, lalu pilih mentor yang cocok.</p>
               </div>
               <TopicsField
@@ -287,10 +286,10 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
           )}
 
           {step === 2 && mentor && (
-            <section className={`${CARD} p-4 sm:p-6 flex flex-col gap-5`} aria-labelledby="step-2-title">
+            <section className="flex flex-col gap-6" aria-labelledby="step-2-title">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 id="step-2-title" className="m-0 text-lg font-semibold text-ld-onyx">Kapan kamu ingin sesi?</h2>
+                  <h2 id="step-2-title" className="m-0 text-xl sm:text-2xl font-semibold tracking-[-0.015em] text-ld-onyx">Kapan kamu ingin sesi?</h2>
                   <p className="m-0 mt-1 text-sm text-ld-slate">Kalender hanya menampilkan hari {mentor.name} tersedia.</p>
                 </div>
                 <button type="button" onClick={() => goTo(1)} className="inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-full border border-ld-ash bg-white hover:bg-ld-cloud text-[13px] text-ld-graphite cursor-pointer font-ld-sans">
@@ -321,9 +320,9 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
           )}
 
           {step === 3 && mentor && (
-            <section className={`${CARD} p-4 sm:p-6 flex flex-col gap-5`} aria-labelledby="step-3-title">
+            <section className="flex flex-col gap-6" aria-labelledby="step-3-title">
               <div>
-                <h2 id="step-3-title" className="m-0 text-lg font-semibold text-ld-onyx">Cek lagi sebelum dikirim</h2>
+                <h2 id="step-3-title" className="m-0 text-xl sm:text-2xl font-semibold tracking-[-0.015em] text-ld-onyx">Cek lagi sebelum dikirim</h2>
                 <p className="m-0 mt-1 text-sm text-ld-slate">Detail ini akan dikirim ke mentor lewat WhatsApp.</p>
               </div>
 
@@ -368,7 +367,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
           )}
         </div>
 
-        <aside className="hidden lg:flex flex-col gap-4 lg:sticky lg:top-24" aria-label="Ringkasan booking">
+        <aside className="hidden lg:flex flex-col gap-5 lg:sticky lg:top-24 lg:pl-6 lg:border-l lg:border-ld-frost" aria-label="Ringkasan booking">
           {summary}
           <a
             href="https://dealls.com/mentoring/agus-budiman-765"

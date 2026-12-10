@@ -10,16 +10,8 @@ const BookingPage: React.FC = () => {
 
   return (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-24 pb-16 md:pt-28 font-ld-sans bg-ld-canvas">
-      {/* Page Header */}
-      <div className="mb-6">
-        <h1 className="font-ld-display font-semibold text-[28px] sm:text-[32px] leading-tight tracking-[-0.02em] text-ld-graphite mb-2">
-          Booking Sesi <span className="text-ld-violet">Mentoring</span>
-        </h1>
-        <p className="text-sm sm:text-base text-ld-slate max-w-2xl leading-relaxed tracking-[-0.01em]">
-          Tiga langkah singkat: pilih materi dan mentor, tentukan jadwal, lalu konfirmasi.
-          Permintaan booking dikirim langsung ke mentor via WhatsApp.
-        </p>
-      </div>
+      {/* The stepper explains the page; the heading stays for screen readers and SEO. */}
+      <h1 className="sr-only">Booking Sesi Mentoring</h1>
 
       {/* Loading State */}
       {loading && <LoadingState label="Memuat konfigurasi mentoring…" className="py-24" />}

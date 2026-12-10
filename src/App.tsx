@@ -150,6 +150,8 @@ const portfolioPlatformJsonLd = {
 
 interface LayoutProps {
   children: React.ReactNode;
+  /** Focused pages (the booking wizard) leave the site footer out. */
+  hideFooter?: boolean;
 }
 
 // Legacy /:slug/portfolio links (indexed, shared) now resolve under /portfolio/:slug.
@@ -176,7 +178,7 @@ const PortfolioLayout: React.FC<LayoutProps> = ({ children }) => {
   );
 };
 
-const LightdashLayout: React.FC<LayoutProps> = ({ children }) => {
+const LightdashLayout: React.FC<LayoutProps> = ({ children, hideFooter }) => {
   return (
     <div className="min-h-screen flex flex-col bg-ld-canvas">
       <LightdashNavbar />
@@ -185,7 +187,7 @@ const LightdashLayout: React.FC<LayoutProps> = ({ children }) => {
           {children}
         </Suspense>
       </main>
-      <LightdashFooter />
+      {!hideFooter && <LightdashFooter />}
     </div>
   );
 };
@@ -307,7 +309,7 @@ function App() {
         <Route
           path="/mentoring/booking"
           element={
-            <LightdashLayout>
+            <LightdashLayout hideFooter>
               <Seo
                 {...pageSeo('/mentoring/booking')}
                 jsonLd={mentoringServiceJsonLd}
