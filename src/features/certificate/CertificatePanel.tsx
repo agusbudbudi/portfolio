@@ -356,24 +356,23 @@ const IssuedPanel: React.FC<{ certificate: Certificate; onChange: (c: Certificat
           {shareError && <p className="m-0 text-xs text-red-600" role="alert">{shareError}</p>}
         </section>
 
-        <div className="order-4 flex flex-col gap-1.5">
-          <label htmlFor="certificate-link" className="text-[13px] font-medium text-ld-graphite">Link verifikasi</label>
-          <div className="flex items-center gap-1.5 min-w-0 rounded-lg bg-ld-cloud border border-ld-frost pl-3 pr-1 py-1">
-            <input
-              id="certificate-link"
-              readOnly
-              value={link.replace(/^https:\/\/www\./, '')}
-              onFocus={(e) => e.currentTarget.select()}
-              className="flex-1 min-w-0 bg-transparent border-none font-ld-mono text-xs text-ld-slate focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={async () => { if (await copy('link', link)) track('certificate_shared', { kind, target: 'copy_link' }); }}
-              className="inline-flex items-center gap-1 h-9 px-2.5 rounded-md text-xs font-medium text-ld-graphite hover:text-ld-violet hover:bg-white cursor-pointer border-none bg-transparent transition-colors shrink-0"
-            >
-              {copied === 'link' ? <><Check size={14} className="text-green-600" /> Tersalin</> : <><Copy size={14} /> Salin link</>}
-            </button>
-          </div>
+        <div className="order-4 flex items-center gap-2 min-w-0 text-sm">
+          <span className="shrink-0 font-medium text-ld-graphite"><span className="sm:hidden">Link:</span><span className="hidden sm:inline">Link verifikasi:</span></span>
+          <a
+            href={certificatePath(certificate.code)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 min-w-0 truncate font-ld-mono text-xs sm:text-[13px] text-ld-slate no-underline hover:text-ld-violet"
+          >
+            {link.replace(/^https:\/\/www\./, '')}
+          </a>
+          <button
+            type="button"
+            onClick={async () => { if (await copy('link', link)) track('certificate_shared', { kind, target: 'copy_link' }); }}
+            className="shrink-0 inline-flex items-center gap-1.5 h-9 px-2 -mr-2 rounded-md text-[13px] font-medium text-ld-graphite hover:text-ld-violet hover:bg-ld-cloud cursor-pointer border-none bg-transparent transition-colors font-ld-sans"
+          >
+            {copied === 'link' ? <><Check size={15} className="text-green-600" /> Tersalin</> : <><Copy size={15} /> Salin link</>}
+          </button>
         </div>
       </div>
     </section>
