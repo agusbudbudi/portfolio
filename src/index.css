@@ -325,12 +325,6 @@ body {
   background: none;
 }
 
-/* CertificateIllustration sparkles (src/features/certificate/CertificateIllustration.tsx) */
-@keyframes cert-twinkle {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.35; transform: scale(0.6); }
-}
-
 /* PremiumBadge shine sweep (src/components/common/PremiumBadge.tsx) */
 @keyframes premium-shine {
   0% { transform: translateX(0) skewX(-20deg); }
