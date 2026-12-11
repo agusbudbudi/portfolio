@@ -7,7 +7,7 @@
 // before it are valid.
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Calendar, CalendarCheck, Check, Clock, Loader2, Pencil, User as UserIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgePercent, Calendar, CalendarCheck, Check, Clock, Loader2, Pencil, User as UserIcon } from 'lucide-react';
 import { track } from '../../../../lib/analytics';
 import type { MentoringConfig, MentorConfig } from '../../../../hooks/useConfig';
 import { useDraft } from '../../../../hooks/useDraft';
@@ -40,21 +40,28 @@ const STEPS: { step: Step; label: string; short: string }[] = [
 
 const NO_ERRORS: ValidationErrors = { date: null, topics: null, mentorId: null, time: null, introduction: null };
 const STEP_FIELDS: Record<1 | 2, (keyof ValidationErrors)[]> = {
-  1: ['topics', 'introduction', 'mentorId'],
+  1: ['mentorId', 'topics', 'introduction'],
   2: ['date', 'time'],
 };
 
 /** Single session = the price a booking from this page starts at. */
 const SESSION_PLAN = MENTORING_PLANS[0];
 
+/** "Rp150.000" → 150000. */
+const rupiah = (s: string) => Number(s.replace(/\D/g, ''));
+/** Discount off the original price, rounded (null when there is none). */
+const SESSION_DISCOUNT = SESSION_PLAN.originalPrice && rupiah(SESSION_PLAN.originalPrice) > rupiah(SESSION_PLAN.price)
+  ? Math.round((1 - rupiah(SESSION_PLAN.price) / rupiah(SESSION_PLAN.originalPrice)) * 100)
+  : null;
+
 const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-5 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium font-ld-sans border-none cursor-pointer transition-colors no-underline';
 const BTN_SECONDARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-4 rounded-lg border border-ld-ash bg-white hover:bg-ld-cloud text-ld-graphite text-sm font-medium font-ld-sans cursor-pointer transition-colors no-underline';
 
 // Toast names for the fields of a step, in form order.
 const FIELD_LABELS: Record<keyof ValidationErrors, string> = {
+  mentorId: 'mentor',
   topics: 'topik',
   introduction: 'materi & pendekatan diskusi',
-  mentorId: 'mentor',
   date: 'tanggal',
   time: 'jam sesi',
 };
@@ -73,6 +80,10 @@ const WHATSAPP_KEY = 'mentoring-booking-whatsapp';
 function storedWhatsapp(): string {
   try { return localStorage.getItem(WHATSAPP_KEY) ?? ''; } catch { return ''; }
 }
+
+/** White card around each form section (the page canvas is ld-cloud). */
+const CARD_SURFACE = 'rounded-xl bg-white shadow-[0_1px_4px_rgba(16,24,40,0.03),0_6px_20px_rgba(16,24,40,0.04)]';
+const CARD = `${CARD_SURFACE} p-4 sm:p-5`;
 
 const INPUT = 'w-full min-h-11 px-3 rounded-lg border bg-white text-[15px] sm:text-sm text-ld-onyx focus:outline-none focus:border-ld-violet focus:ring-2 focus:ring-ld-violet/15 font-ld-sans';
 
@@ -153,10 +164,14 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     // the description, without overwriting what the learner already wrote.
     const prefill = readBookingPrefill(searchParams, topics.map((t) => t.id));
     const restored = useBookingStore.getState(); // fresh: `store` predates the restore
-    // (setSelectedTopics clears mentor + time, so only when the topic is new.)
     const addTopic = !!prefill.topicId && !restored.selectedTopics.includes(prefill.topicId);
     const addIntro = !!prefill.introduction && !restored.introduction.trim();
-    if (addTopic) store.setSelectedTopics(mergePrefillTopic(restored.selectedTopics, prefill.topicId!, bookingRules.maxTopicsSelectable));
+    if (addTopic) {
+      store.setSelectedTopics(mergePrefillTopic(restored.selectedTopics, prefill.topicId!, bookingRules.maxTopicsSelectable));
+      // Topics follow the mentor's expertise: a saved mentor without this topic is dropped.
+      const saved = mentors.find((m) => m.id === restored.mentorId);
+      if (saved && !saved.expertise.includes(prefill.topicId!)) store.setMentorId('');
+    }
     if (addIntro) store.setIntroduction(prefill.introduction!);
     return addTopic || addIntro;
   });
@@ -264,6 +279,18 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     if (!done) return;
     return () => resetForm(defaultDate);
   }, [done, resetForm, defaultDate]);
+
+  // Topics are limited to the mentor's expertise: switching mentor drops the
+  // topics the new one doesn't cover.
+  const selectMentor = (id: string) => {
+    setMentorId(id);
+    const picked = mentors.find((m) => m.id === id);
+    if (picked) {
+      const kept = selectedTopics.filter((t) => picked.expertise.includes(t));
+      if (kept.length !== selectedTopics.length) setSelectedTopics(kept);
+    }
+    setErrors((e) => ({ ...e, mentorId: null }));
+  };
 
   const goTo = (s: Step) => {
     setErrors(NO_ERRORS);
@@ -377,7 +404,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     <button type="button" onClick={actions.back} className={`${BTN_SECONDARY} ${cls}`}><ArrowLeft size={16} /> Kembali</button>
   );
   const mobileActions = (
-    <div className="lg:hidden pt-4 border-t border-ld-frost flex flex-col gap-2">
+    <div className="lg:hidden flex flex-col gap-2">
       {primaryButton('w-full')}
       {backButton('w-full')}
     </div>
@@ -392,7 +419,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   // Step 3's right column: who the booking is for (the left column already
   // shows what is booked).
   const contactCard = (
-    <div className="rounded-xl border border-ld-ash bg-white p-4 flex flex-col gap-3.5">
+    <div className={`${CARD_SURFACE} p-4 flex flex-col gap-3.5`}>
       <p className="m-0 text-[10px] font-medium tracking-widest uppercase text-ld-violet">Informasi kamu</p>
       {user ? (
         <>
@@ -450,7 +477,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   );
 
   const summary = (
-    <div className="rounded-xl border border-ld-ash bg-white p-4 flex flex-col gap-3.5">
+    <div className={`${CARD_SURFACE} p-4 flex flex-col gap-3.5`}>
       <p className="m-0 text-[10px] font-medium tracking-widest uppercase text-ld-violet">Ringkasan booking</p>
       <SummaryRow icon={<UserIcon size={15} />} label="Mentor">
         {mentor ? (
@@ -464,72 +491,97 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
         {step >= 2 && dateLabel ? <>{dateLabel}{timeLabel ? <><br />{timeLabel}</> : null}</> : <Empty />}
       </SummaryRow>
       <SummaryRow icon={<Clock size={15} />} label="Durasi">{bookingRules.sessionDurationMinutes} menit, 1-on-1</SummaryRow>
-      <div className="pt-3 border-t border-ld-frost flex items-baseline justify-between gap-2">
-        <span className="text-[13px] text-ld-slate">Biaya</span>
-        <span className="text-sm font-semibold text-ld-onyx">
-          {SESSION_PLAN.originalPrice && <span className="mr-1.5 text-xs font-normal text-ld-fog line-through">{SESSION_PLAN.originalPrice}</span>}
-          {SESSION_PLAN.price} <span className="text-xs font-normal text-ld-slate">{SESSION_PLAN.unit}</span>
-        </span>
+      <div className="pt-3.5 border-t border-dashed border-ld-ash flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] text-ld-steel">Biaya</span>
+          {SESSION_DISCOUNT ? (
+            <span className="inline-flex items-center gap-1 pl-1.5 pr-2 py-0.5 rounded-[3px] bg-gradient-to-r from-red-500 to-rose-500 text-white text-[10px] font-semibold tracking-wide">
+              <BadgePercent size={12} strokeWidth={2.25} aria-hidden="true" /> Hemat {SESSION_DISCOUNT}%
+            </span>
+          ) : null}
+        </div>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="flex items-baseline gap-1">
+            <span className="text-xl font-semibold tracking-[-0.02em] text-ld-onyx">{SESSION_PLAN.price}</span>
+            <span className="text-xs text-ld-slate">{SESSION_PLAN.unit}</span>
+          </span>
+          {SESSION_PLAN.originalPrice && (
+            <span className="text-xs text-ld-fog line-through decoration-red-400/70">{SESSION_PLAN.originalPrice}</span>
+          )}
+        </div>
       </div>
     </div>
   );
 
+  const HEADING = 'm-0 text-xl sm:text-2xl font-semibold tracking-[-0.015em] text-ld-onyx';
+  const heading = step === 1 ? (
+    <div>
+      <h2 id="step-1-title" className={HEADING}>Apa yang ingin kamu bahas?</h2>
+      <p className="m-0 mt-1 text-sm text-ld-slate">Pilih mentor dan topik, lalu ceritakan kebutuhanmu.</p>
+    </div>
+  ) : step === 2 && mentor ? (
+    <div>
+      <h2 id="step-2-title" className={HEADING}>Kapan kamu ingin sesi?</h2>
+      <p className="m-0 mt-1 text-sm text-ld-slate">Kalender hanya menampilkan hari {mentor.name} tersedia.</p>
+    </div>
+  ) : step === 3 && mentor ? (
+    <div>
+      <h2 id="step-3-title" className={HEADING}>Cek lagi sebelum booking</h2>
+      <p className="m-0 mt-1 text-sm text-ld-slate">Booking masuk ke dashboard kamu dan dashboard mentor.</p>
+    </div>
+  ) : null;
+
   return (
     <div>
       {/* Compact stepper band, sticking right under the fixed site header (h-16). */}
-      <div className="sticky top-16 z-30 bg-ld-cloud/95 backdrop-blur-md">
+      <div className="sticky top-16 z-30 bg-white/95 backdrop-blur-md border-b border-ld-frost">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-12 flex items-center">
           <Stepper current={step} reachable={reachable} onGo={goTo} />
         </div>
       </div>
 
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-6 md:pt-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-8 items-start">
-        <div className="min-w-0">
+      {/* Heading in its own row, so the summary column starts level with the first card. */}
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-6 md:pt-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-x-8 gap-y-6 items-start">
+        <div className="min-w-0 lg:col-start-1">{heading}</div>
+        <div className="min-w-0 lg:col-start-1">
           {step === 1 && (
             <section className="flex flex-col gap-6" aria-labelledby="step-1-title">
-              <div>
-                <h2 id="step-1-title" className="m-0 text-xl sm:text-2xl font-semibold tracking-[-0.015em] text-ld-onyx">Apa yang ingin kamu bahas?</h2>
-                <p className="m-0 mt-1 text-sm text-ld-slate">Pilih topik, ceritakan kebutuhanmu, lalu pilih mentor yang cocok.</p>
+              <div className={CARD}>
+                <MentorField
+                  mentors={mentors}
+                  selectedTopics={selectedTopics}
+                  selectedDate=""
+                  value={mentorId}
+                  onChange={selectMentor}
+                  error={errors.mentorId}
+                />
               </div>
-              <TopicsField
-                topics={topics}
-                selected={selectedTopics}
-                maxSelectable={bookingRules.maxTopicsSelectable}
-                onChange={(t) => { setSelectedTopics(t); setErrors((e) => ({ ...e, topics: null, mentorId: null })); }}
-                error={errors.topics}
-              />
-              <div className="h-px bg-ld-frost" />
-              <IntroField
-                value={introduction}
-                onChange={(v) => { setIntroduction(v); setErrors((e) => ({ ...e, introduction: null })); }}
-                error={errors.introduction}
-                minLength={bookingRules.minIntroductionLength}
-              />
-              <div className="h-px bg-ld-frost" />
-              <MentorField
-                mentors={mentors}
-                selectedTopics={selectedTopics}
-                selectedDate=""
-                value={mentorId}
-                onChange={(id) => { setMentorId(id); setErrors((e) => ({ ...e, mentorId: null })); }}
-                error={errors.mentorId}
-              />
+              <div className={CARD}>
+                <TopicsField
+                  topics={topics}
+                  selected={selectedTopics}
+                  maxSelectable={bookingRules.maxTopicsSelectable}
+                  onChange={(t) => { setSelectedTopics(t); setErrors((e) => ({ ...e, topics: null })); }}
+                  error={errors.topics}
+                  availableIds={mentor?.expertise}
+                  mentorName={mentor?.name}
+                />
+              </div>
+              <div className={CARD}>
+                <IntroField
+                  value={introduction}
+                  onChange={(v) => { setIntroduction(v); setErrors((e) => ({ ...e, introduction: null })); }}
+                  error={errors.introduction}
+                  minLength={bookingRules.minIntroductionLength}
+                />
+              </div>
               {mobileActions}
             </section>
           )}
 
           {step === 2 && mentor && (
             <section className="flex flex-col gap-6" aria-labelledby="step-2-title">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 id="step-2-title" className="m-0 text-xl sm:text-2xl font-semibold tracking-[-0.015em] text-ld-onyx">Kapan kamu ingin sesi?</h2>
-                  <p className="m-0 mt-1 text-sm text-ld-slate">Kalender hanya menampilkan hari {mentor.name} tersedia.</p>
-                </div>
-                <button type="button" onClick={() => goTo(1)} className="inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-full border border-ld-ash bg-white hover:bg-ld-cloud text-[13px] text-ld-graphite cursor-pointer font-ld-sans">
-                  <MentorAvatar mentor={mentor} size={24} /> {mentor.name} <Pencil size={12} className="text-ld-steel" />
-                </button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className={`${CARD} grid grid-cols-1 md:grid-cols-2 gap-6`}>
                 <DateField
                   availableDateIds={mentorDates}
                   value={date}
@@ -553,12 +605,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
 
           {step === 3 && mentor && (
             <section className="flex flex-col gap-6" aria-labelledby="step-3-title">
-              <div>
-                <h2 id="step-3-title" className="m-0 text-xl sm:text-2xl font-semibold tracking-[-0.015em] text-ld-onyx">Cek lagi sebelum booking</h2>
-                <p className="m-0 mt-1 text-sm text-ld-slate">Booking masuk ke dashboard kamu dan dashboard mentor.</p>
-              </div>
-
-              <dl className="m-0 rounded-lg border border-ld-frost divide-y divide-ld-frost">
+              <dl className={`m-0 ${CARD_SURFACE} divide-y divide-ld-frost`}>
                 <ConfirmRow label="Mentor" onEdit={() => goTo(1)}>
                   <span className="flex items-center gap-2.5"><MentorAvatar mentor={mentor} size={32} /><span className="font-medium text-ld-onyx">{mentor.name}</span></span>
                 </ConfirmRow>
@@ -604,7 +651,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
           )}
         </div>
 
-        <aside className="hidden lg:flex flex-col gap-4 lg:sticky lg:top-32" aria-label={step === 3 ? 'Informasi kamu' : 'Ringkasan booking'}>
+        <aside className="hidden lg:flex lg:col-start-2 lg:row-start-2 flex-col gap-4 lg:sticky lg:top-32" aria-label={step === 3 ? 'Informasi kamu' : 'Ringkasan booking'}>
           {step === 3 ? contactCard : summary}
           {step === 3 && terms}
           {desktopActions}

@@ -23,17 +23,19 @@ const MentorField: React.FC<MentorFieldProps> = ({ mentors, selectedTopics, sele
     return next;
   });
 
-  const filteredMentors = (selectedTopics.length === 0
-    ? mentors
-    : mentors.filter((m) => selectedTopics.every((t) => m.expertise.includes(t)))
-  ).sort((a, b) => {
+  // Mentor is picked first, so every mentor stays visible; ones covering the
+  // topics already chosen (e.g. from a deep link) come first.
+  const covers = (m: MentorConfig) => selectedTopics.every((t) => m.expertise.includes(t));
+  const filteredMentors = [...mentors].sort((a, b) => {
+    const aCov = covers(a), bCov = covers(b);
+    if (aCov !== bCov) return aCov ? -1 : 1;
     if (!selectedDate) return 0;
     const aAvail = mentorHasSlotsOnDate(a, selectedDate);
     const bAvail = mentorHasSlotsOnDate(b, selectedDate);
     return aAvail === bAvail ? 0 : aAvail ? -1 : 1;
   });
 
-  const noMatch = selectedTopics.length > 0 && filteredMentors.length === 0;
+  const noMatch = filteredMentors.length === 0;
 
   const scroll = (dir: 'left' | 'right') => {
     sliderRef.current?.scrollBy({ left: dir === 'left' ? -260 : 260, behavior: 'smooth' });
@@ -62,15 +64,13 @@ const MentorField: React.FC<MentorFieldProps> = ({ mentors, selectedTopics, sele
       </div>
 
       <p className="text-[11px] text-ld-slate">
-        {selectedTopics.length === 0
-          ? 'Pilih topik terlebih dahulu untuk melihat mentor yang tersedia'
-          : 'Mentor difilter berdasarkan topik yang kamu pilih'}
+        Pilih mentor dulu. Topik di bawah menyesuaikan keahlian mentor yang kamu pilih.
       </p>
 
       {noMatch ? (
         <div className="flex items-center gap-2.5 p-3.5 rounded-xl border border-dashed border-amber-300 text-amber-600 text-xs bg-amber-50/30">
           <AlertCircle size={16} className="flex-shrink-0" />
-          <span>Tidak ada mentor yang menguasai kombinasi topik ini</span>
+          <span>Belum ada mentor yang tersedia</span>
         </div>
       ) : (
         <div

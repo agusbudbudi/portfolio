@@ -9,9 +9,15 @@ interface TopicsFieldProps {
   maxSelectable: number;
   onChange: (selected: string[]) => void;
   error: string | null;
+  /** Topics the chosen mentor covers; only these are listed. Unset = all topics. */
+  availableIds?: string[];
+  /** Chosen mentor's name, for the hint under the label. */
+  mentorName?: string;
 }
 
-const TopicsField: React.FC<TopicsFieldProps> = ({ topics, selected, maxSelectable, onChange, error }) => {
+const TopicsField: React.FC<TopicsFieldProps> = ({ topics: allTopics, selected, maxSelectable, onChange, error, availableIds, mentorName }) => {
+  // Selected topics stay listed even if the mentor no longer covers them (config edit), so they can be removed.
+  const topics = availableIds ? allTopics.filter((t) => availableIds.includes(t.id) || selected.includes(t.id)) : allTopics;
   const handleToggle = (topicId: string) => {
     if (selected.includes(topicId)) {
       onChange(selected.filter((id) => id !== topicId));
@@ -31,7 +37,9 @@ const TopicsField: React.FC<TopicsFieldProps> = ({ topics, selected, maxSelectab
         </label>
       </div>
 
-      <p className="text-[11px] text-ld-slate">Pilih 1–{maxSelectable} topik yang ingin dipelajari</p>
+      <p className="text-[11px] text-ld-slate">
+        Pilih 1–{maxSelectable} topik yang ingin dipelajari{mentorName ? `, sesuai keahlian ${mentorName}` : ''}
+      </p>
 
       {/* Every topic visible at once */}
       <div>

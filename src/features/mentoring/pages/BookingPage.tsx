@@ -10,7 +10,8 @@ const BookingPage: React.FC = () => {
   const { config, loading, error, retry } = useConfig();
 
   return (
-    <div className="pt-16 pb-16 font-ld-sans bg-ld-canvas">
+    // min-h-dvh: a short step (no footer on this page) still fills the window with grey.
+    <div className="min-h-dvh pt-16 pb-16 font-ld-sans bg-ld-cloud">
       {/* The stepper explains the page; the heading stays for screen readers and SEO. */}
       <h1 className="sr-only">Booking Sesi Mentoring</h1>
 

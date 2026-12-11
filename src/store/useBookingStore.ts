@@ -24,7 +24,9 @@ export const useBookingStore = create<BookingState>((set) => ({
   introduction: '',
 
   setDate: (date) => set(() => ({ date, time: '' })),
-  setSelectedTopics: (topics) => set(() => ({ selectedTopics: topics, mentorId: '', time: '' })),
+  // Mentor comes first in the wizard and topics are limited to their
+  // expertise, so changing topics keeps the mentor (and the slot).
+  setSelectedTopics: (topics) => set(() => ({ selectedTopics: topics })),
   setMentorId: (mentorId) => set(() => ({ mentorId, time: '' })),
   setTime: (time) => set({ time }),
   setIntroduction: (introduction) => set({ introduction }),
