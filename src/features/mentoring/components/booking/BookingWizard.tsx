@@ -74,11 +74,22 @@ function stepToast(found: ValidationErrors): string {
   return `Lengkapi dulu ${names.slice(0, -1).join(', ')} dan ${names[names.length - 1]}.`;
 }
 
+/** Messages of the step toasts the wizard showed, so a new one replaces only
+ *  those (other toasts on screen stay). */
+const STEP_TOAST_MESSAGES = new Set<string>();
+
 const WHATSAPP_RE = /^\d{8,15}$/;
-/** The learner's WhatsApp number, remembered on this browser for the next booking. */
-const WHATSAPP_KEY = 'mentoring-booking-whatsapp';
-function storedWhatsapp(): string {
-  try { return localStorage.getItem(WHATSAPP_KEY) ?? ''; } catch { return ''; }
+/** The learner's WhatsApp number, remembered on this browser per account (so
+ *  two people sharing a browser never see each other's number). */
+const WHATSAPP_KEY_PREFIX = 'mentoring-booking-whatsapp:';
+/** Pre-fix key shared by every account on the browser; removed on sight. */
+const LEGACY_WHATSAPP_KEY = 'mentoring-booking-whatsapp';
+function storedWhatsapp(userId: string | undefined): string {
+  if (!userId) return '';
+  try { return localStorage.getItem(WHATSAPP_KEY_PREFIX + userId) ?? ''; } catch { return ''; }
+}
+function rememberWhatsapp(userId: string, value: string) {
+  try { localStorage.setItem(WHATSAPP_KEY_PREFIX + userId, value); } catch { /* not remembered */ }
 }
 
 /** White card around each form section (the page canvas is ld-cloud). */
@@ -194,7 +205,9 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   const [contactErrors, setContactErrors] = useState<{ whatsapp?: string }>({});
   const [loginOpen, setLoginOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<{ message: string; code?: string } | null>(null);
+  // Bumped to re-run the availability check (e.g. after a slot_taken on submit).
+  const [availabilityTick, setAvailabilityTick] = useState(0);
   // Booking created, on the way to the dashboard: freeze the wizard (no URL
   // fix, no stale form) and reset the form only once this page is gone; the
   // dashboard route is lazy, so the wizard can stay mounted for a moment.
@@ -237,20 +250,30 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
         .catch(() => { /* unknown: let the server decide on submit */ });
     }, 250);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [slotKey]);
+  }, [slotKey, availabilityTick]);
 
   // Signed in: their bookings give the WhatsApp number used last time.
   useEffect(() => { if (token) void loadMyBookings(); }, [token, loadMyBookings]);
+  useEffect(() => { try { localStorage.removeItem(LEGACY_WHATSAPP_KEY); } catch { /* ignore */ } }, []);
   const lastWhatsapp = [...myBookings].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).find((b) => b.menteeWhatsapp)?.menteeWhatsapp ?? '';
   // Name and email come from the Google account (view only).
   const menteeName = user?.name?.trim() || 'QA Engineer';
-  const menteeWhatsapp = whatsappInput ?? (storedWhatsapp() || lastWhatsapp);
+  const menteeWhatsapp = whatsappInput ?? (lastWhatsapp || storedWhatsapp(user?.id));
 
   const formData = { date, topics: selectedTopics, mentorId, time, introduction };
   const stepErrors = (s: 1 | 2): ValidationErrors => {
     const all = validateForm(formData, bookingRules.maxTopicsSelectable);
     const only = { ...NO_ERRORS };
     for (const f of STEP_FIELDS[s]) only[f] = all[f];
+    // A restored draft or a schedule edited in /dashboard can leave choices the
+    // mentor no longer offers; the server doesn't check these, so the wizard does.
+    if (s === 1 && !only.topics && mentor && selectedTopics.some((t) => !mentor.expertise.includes(t))) {
+      only.topics = 'Ada topik yang tidak ditangani mentor ini. Hapus atau ganti topiknya.';
+    }
+    if (s === 2 && !only.time && mentor && date && time
+      && !getTimeSlotsForMentorAndDate(mentor, date, bookingRules.sessionDurationMinutes).some((sl) => sl.value === time)) {
+      only.time = 'Jam ini tidak tersedia lagi. Pilih jam lain.';
+    }
     if (s === 2 && date && !mentorDates.includes(date)) only.date = 'Mentor tidak tersedia di tanggal ini. Pilih tanggal lain.';
     if (s === 2 && time && takenTimes?.has(time)) only.time = 'Slot ini baru saja dibooking orang lain. Pilih jam lain.';
     return only;
@@ -283,6 +306,8 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   // Topics are limited to the mentor's expertise: switching mentor drops the
   // topics the new one doesn't cover.
   const selectMentor = (id: string) => {
+    // Same mentor again (e.g. tapped after "Ubah"): nothing changes, keep the time.
+    if (id === mentorId) { setErrors((e) => ({ ...e, mentorId: null })); return; }
     setMentorId(id);
     const picked = mentors.find((m) => m.id === id);
     if (picked) {
@@ -294,6 +319,10 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
 
   const goTo = (s: Step) => {
     setErrors(NO_ERRORS);
+    setSubmitError(null);
+    // Entering the schedule (Lanjut or the stepper): keep the date only if the
+    // chosen mentor works that day.
+    if (s >= 2 && mentor && !mentorDates.includes(date)) setDate(mentorDates[0] ?? '');
     const next = new URLSearchParams(searchParams);
     if (s === 1) next.delete('langkah'); else next.set('langkah', String(s));
     setSearchParams(next);
@@ -303,14 +332,15 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     const found = stepErrors(from);
     if (Object.values(found).some((v) => v !== null)) {
       setErrors(found);
-      // Replace an earlier "lengkapi dulu" toast instead of stacking them.
+      // Replace this wizard's earlier step toast instead of stacking them;
+      // other toasts on screen are left alone.
       const { toasts, dismiss } = useSnackbarStore.getState();
-      toasts.forEach((t) => dismiss(t.id));
-      showSnackbar(stepToast(found), 'error', 4000);
+      toasts.filter((t) => STEP_TOAST_MESSAGES.has(t.message)).forEach((t) => dismiss(t.id));
+      const message = stepToast(found);
+      STEP_TOAST_MESSAGES.add(message);
+      showSnackbar(message, 'error', 4000);
       return;
     }
-    // Entering the schedule: keep the date only if the chosen mentor works that day.
-    if (from === 1 && mentor && !mentorDates.includes(date)) setDate(mentorDates[0] ?? '');
     track('mentoring_booking_step_completed', { step: from });
     goTo((from + 1) as Step);
   };
@@ -346,10 +376,15 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     });
     setSubmitting(false);
     if (!result.ok) {
-      setSubmitError(result.reason ?? 'Gagal membuat booking. Coba lagi.');
+      setSubmitError({ message: result.reason ?? 'Gagal membuat booking. Coba lagi.', code: result.code });
+      if (result.code === 'slot_taken') {
+        // Mark it taken right away (step 2 shows it as booked) and re-check the rest.
+        setOccupied((o) => ({ key: slotKey, times: new Set([...(o && o.key === slotKey ? o.times : []), time]) }));
+        setAvailabilityTick((n) => n + 1);
+      }
       return;
     }
-    try { localStorage.setItem(WHATSAPP_KEY, menteeWhatsapp); } catch { /* not remembered */ }
+    rememberWhatsapp(user.id, menteeWhatsapp);
     track('mentoring_booking_sent', { channel: 'public_booking', mentor_id: mentor.id, topics_count: selectedTopics.length });
     clear();
     setCreated({
@@ -641,8 +676,13 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
 
               {submitError && (
                 <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-lg bg-red-50 border border-red-200" role="alert">
-                  <p className="m-0 text-[13px] text-red-700">{submitError}</p>
-                  <button type="button" onClick={() => goTo(2)} className="text-[13px] font-medium text-red-700 underline bg-transparent border-none cursor-pointer font-ld-sans">Ganti jadwal</button>
+                  <p className="m-0 text-[13px] text-red-700">{submitError.message}</p>
+                  {submitError.code === 'slot_taken' && (
+                    <button type="button" onClick={() => goTo(2)} className="text-[13px] font-medium text-red-700 underline bg-transparent border-none cursor-pointer font-ld-sans">Ganti jadwal</button>
+                  )}
+                  {submitError.code === 'unauthorized' && (
+                    <button type="button" onClick={() => { setSubmitError(null); setLoginOpen(true); }} className="text-[13px] font-medium text-red-700 underline bg-transparent border-none cursor-pointer font-ld-sans">Login ulang</button>
+                  )}
                 </div>
               )}
 
