@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
-import { ArrowRight, AlertCircle, ThumbsUp, ListChecks } from 'lucide-react';
+import { ArrowRight, AlertCircle, ThumbsUp, Check, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useConfig } from '../../../../hooks/useConfig';
 import type { TopicConfig } from '../../../../types/mentoring';
@@ -26,6 +26,8 @@ interface StackLayout {
 interface TopicCardProps {
   topic: TopicConfig;
   index: number;
+  total: number;
+  durationMinutes: number | undefined;
   isLast: boolean;
   scrollY: MotionValue<number>;
   layout: React.RefObject<StackLayout>;
@@ -38,6 +40,8 @@ interface TopicCardProps {
 const TopicCard: React.FC<TopicCardProps> = ({
   topic,
   index,
+  total,
+  durationMinutes,
   isLast,
   scrollY,
   layout,
@@ -61,58 +65,82 @@ const TopicCard: React.FC<TopicCardProps> = ({
       <div ref={cardRef} className="sticky" style={{ top, zIndex: index + 1 }}>
         <motion.article
           style={{ scale, opacity, minHeight, transformOrigin: 'center top' }}
-          className="relative flex flex-col overflow-hidden rounded-3xl border border-ld-ash bg-ld-canvas"
+          className="relative flex flex-col overflow-hidden rounded-[22px] sm:rounded-[28px] border border-ld-frost bg-ld-canvas"
         >
-          <div className="relative flex items-stretch bg-ld-violet overflow-hidden">
-            <div className="flex-shrink-0 self-center p-3 sm:p-5 lg:p-6 pr-0 sm:pr-0 lg:pr-0">
-              <div className="w-24 h-24 sm:w-40 sm:h-40 lg:w-48 lg:h-48 overflow-hidden rounded-xl sm:rounded-2xl bg-ld-lilac">
-                {topic.image && (
-                  <img
-                    src={topic.image}
-                    alt={topic.label}
-                    decoding="async"
-                    className="w-full h-full object-cover object-center"
-                  />
-                )}
-              </div>
-            </div>
-            <div className="flex-1 min-w-0 flex flex-col justify-center py-5 sm:py-8 px-4 sm:px-7 lg:px-8">
-              <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-widest text-ld-lilac mb-2 block">
-                Topik {pad(index + 1)}
-              </span>
-              <h3 className="text-xl sm:text-3xl lg:text-[2rem] font-semibold text-white tracking-[-0.02em] mb-2 leading-tight pr-16 sm:pr-24">
-                {topic.label}
-              </h3>
-              <p className="text-sm sm:text-base text-ld-lilac leading-relaxed line-clamp-3">
-                {topic.description}
-              </p>
+          {/* Top bar: position in the list + popular chip */}
+          <div className="flex items-center gap-2.5 sm:gap-4 px-4 sm:px-7 py-3.5 sm:py-4 border-b border-ld-frost">
+            <span className="text-xs sm:text-[13px] font-semibold text-ld-onyx">Topik {pad(index + 1)}</span>
+            <span className="text-xs sm:text-[13px] text-ld-fog">dari {pad(total)}</span>
+            <div aria-hidden className="hidden sm:flex gap-1 w-40 lg:w-52 ml-2">
+              {Array.from({ length: total }, (_, i) => (
+                <span
+                  key={i}
+                  className={`h-1 flex-1 rounded-full ${i <= index ? 'bg-ld-violet' : 'bg-ld-frost'}`}
+                />
+              ))}
             </div>
             {topic.popular && (
-              <span className="absolute top-3 right-3 sm:top-5 sm:right-6 flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-white text-ld-violet text-[10px] sm:text-[11px] font-medium uppercase tracking-wide shadow-sm">
-                <ThumbsUp size={10} />
+              <span className="ml-auto inline-flex items-center gap-1.5 h-6 sm:h-7 px-2.5 sm:px-3 rounded-full bg-ld-lilac text-[#1f87e6] text-[11px] sm:text-xs font-semibold">
+                <ThumbsUp size={12} />
                 Populer
               </span>
             )}
           </div>
 
-          <div className="flex-1 p-5 sm:p-8 lg:p-10">
-            <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-ld-fog mb-4 sm:mb-5">
-              <ListChecks size={14} className="text-ld-violet" />
-              Materi yang akan dibahas
-            </h4>
-            <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-2.5 sm:gap-y-4">
-              {(topic.materials ?? []).map((material, i) => (
-                <li
-                  key={i}
-                  className="flex items-start gap-3 text-sm sm:text-base text-ld-slate leading-relaxed"
-                >
-                  <span className="flex-shrink-0 flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-ld-violet/10 text-ld-violet text-[11px] sm:text-xs font-semibold mt-0.5">
-                    {i + 1}
-                  </span>
-                  <span>{material}</span>
-                </li>
-              ))}
-            </ul>
+          <div className="flex-1 grid grid-cols-[80px_1fr] sm:grid-cols-[200px_1fr] lg:grid-cols-[300px_1fr] items-start gap-x-4 sm:gap-x-8 lg:gap-x-11 gap-y-5 p-4 sm:p-6 lg:p-7 lg:pr-11">
+            <div className="sm:row-span-3 w-20 h-20 sm:w-[200px] sm:h-[200px] lg:w-[300px] lg:h-[300px] overflow-hidden rounded-2xl lg:rounded-[20px] bg-ld-lilac">
+              {topic.image && (
+                <img
+                  src={topic.image}
+                  alt=""
+                  decoding="async"
+                  className="w-full h-full object-cover object-center"
+                />
+              )}
+            </div>
+
+            <div className="min-w-0 self-center sm:self-start sm:pt-1">
+              <h3 className="text-lg sm:text-2xl lg:text-[2rem] font-semibold text-ld-onyx tracking-[-0.025em] leading-tight mb-1.5 sm:mb-3">
+                {topic.label}
+              </h3>
+              <p className="text-[13px] sm:text-base lg:text-[17px] text-ld-slate leading-relaxed line-clamp-3">
+                {topic.description}
+              </p>
+            </div>
+
+            <div className="col-span-2 sm:col-span-1 sm:col-start-2 min-w-0">
+              <h4 className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.08em] text-ld-fog mb-3 sm:mb-4">
+                Yang dibahas
+              </h4>
+              <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-7 gap-y-2.5 sm:gap-y-3.5">
+                {(topic.materials ?? []).map((material, i) => (
+                  <li
+                    key={i}
+                    className="flex items-start gap-2.5 sm:gap-3 text-sm sm:text-[15px] text-ld-graphite leading-normal"
+                  >
+                    <span className="flex-shrink-0 flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-ld-lilac text-[#1f87e6]">
+                      <Check size={13} strokeWidth={3} />
+                    </span>
+                    <span>{material}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="col-span-2 sm:col-span-1 sm:col-start-2 flex flex-wrap items-center gap-3 pt-4 sm:pt-5 border-t border-dashed border-ld-frost">
+              <span className="inline-flex items-center gap-2 text-[13px] sm:text-sm text-ld-slate">
+                <Clock size={15} />
+                {topic.materials?.length ?? 0} materi
+                {durationMinutes ? `, sesi ${durationMinutes} menit` : ''}
+              </span>
+              <Link
+                to={`/mentoring/booking?topik=${encodeURIComponent(topic.id)}`}
+                className="w-full sm:w-auto sm:ml-auto inline-flex items-center justify-center gap-2 h-11 px-4.5 rounded-lg bg-ld-onyx text-white text-sm font-semibold no-underline hover:bg-ld-graphite transition-colors"
+              >
+                Booking topik ini
+                <ArrowRight size={16} />
+              </Link>
+            </div>
           </div>
 
           {/* Darkens the card as the next one slides over it */}
@@ -201,17 +229,17 @@ const TopicsSection: React.FC = () => {
   }, [config]);
 
   return (
-    <section id="topics" className="scroll-mt-16 pt-8 md:pt-20 pb-8 md:pb-20 bg-ld-canvas font-ld-sans">
+    <section id="topics" className="scroll-mt-16 pt-12 md:pt-24 pb-12 md:pb-24 bg-ld-cloud font-ld-sans">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
         {/* Header + stack share a wrapper so the sticky title releases together
             with the last card (see releaseGap). */}
         <div className="relative">
           <div
             ref={headerRef}
-            className="sticky z-[50] bg-ld-canvas text-center pt-4 pb-3 sm:pt-6 sm:pb-4"
+            className="sticky z-[50] bg-ld-cloud text-center pt-4 pb-3 sm:pt-6 sm:pb-4"
             style={{ top: NAV_PX, marginBottom: releaseGap }}
           >
-            <h2 className="font-semibold text-2xl sm:text-4xl tracking-[-0.02em] text-ld-graphite mb-2 sm:mb-3">
+            <h2 className="font-semibold text-3xl sm:text-4xl tracking-[-0.02em] text-ld-graphite mb-2 sm:mb-3">
               {total > 0 ? `${total} Topik QA Engineering` : 'Topik QA Engineering'}
             </h2>
             <p className="text-ld-slate mx-auto text-sm sm:text-base leading-relaxed">
@@ -237,6 +265,8 @@ const TopicsSection: React.FC = () => {
                       key={topic.id}
                       topic={topic}
                       index={i}
+                      total={total}
+                      durationMinutes={config?.bookingRules?.sessionDurationMinutes}
                       isLast={i === total - 1}
                       scrollY={scrollY}
                       layout={layout}
@@ -257,7 +287,7 @@ const TopicsSection: React.FC = () => {
         <div className="text-center mt-8">
           <Link
             to="/mentoring/booking"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-ld-violet text-white text-sm font-medium rounded-lg no-underline hover:bg-[#1f87e6] transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-ld-violet text-white text-sm font-semibold rounded-lg no-underline hover:bg-[#1f87e6] transition-colors"
           >
             Pilih Topik & Booking
             <ArrowRight size={16} />

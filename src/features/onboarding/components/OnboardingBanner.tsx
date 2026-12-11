@@ -70,7 +70,9 @@ export const OnboardingBannerSpacer: React.FC<{ color?: string }> = ({ color }) 
 // instead of covering it. Only for signed-out visitors who haven't dismissed it
 // or already answered (parked claim); hidden once the page scrolls or a header
 // panel (product tray, mobile menu) is open.
-const OnboardingBanner: React.FC<{ suppressed?: boolean }> = ({ suppressed = false }) => {
+// `dark`: the page's hero is a dark band under a transparent header (/mentoring),
+// so the strip turns into a frosted white-on-dark bar instead of the lilac one.
+const OnboardingBanner: React.FC<{ suppressed?: boolean; dark?: boolean }> = ({ suppressed = false, dark = false }) => {
   const { pathname, search } = useLocation();
   const eligible = useBannerEligible();
   const dismiss = useDismissStore((s) => s.dismiss);
@@ -95,32 +97,32 @@ const OnboardingBanner: React.FC<{ suppressed?: boolean }> = ({ suppressed = fal
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-          className="absolute left-0 right-0 top-full bg-ld-lilac/95 backdrop-blur-md border-b border-ld-lavender/60 font-ld-sans"
+          className={`absolute left-0 right-0 top-full backdrop-blur-md border-b font-ld-sans ${dark ? 'bg-white/[0.06] border-white/10' : 'bg-ld-lilac/95 border-ld-lavender/60'}`}
         >
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-9 flex items-center gap-2">
             <Link
               to={href}
               onClick={() => track('onboarding_banner_clicked', { path: pathname })}
-              className="group flex-1 min-w-0 flex items-center justify-center gap-2 h-full text-[13px] text-ld-graphite no-underline"
+              className={`group flex-1 min-w-0 flex items-center justify-center gap-2 h-full text-[13px] no-underline ${dark ? 'text-white/75' : 'text-ld-graphite'}`}
             >
               <span aria-hidden="true" className="grid grid-cols-2 gap-[2px] shrink-0">
                 <span className="w-[5px] h-[5px] rounded-[1px] bg-ld-violet" />
-                <span className="w-[5px] h-[5px] rounded-[1px] bg-ld-lavender" />
-                <span className="w-[5px] h-[5px] rounded-[1px] bg-ld-lavender" />
+                <span className={`w-[5px] h-[5px] rounded-[1px] ${dark ? 'bg-white/40' : 'bg-ld-lavender'}`} />
+                <span className={`w-[5px] h-[5px] rounded-[1px] ${dark ? 'bg-white/40' : 'bg-ld-lavender'}`} />
                 <span className="w-[5px] h-[5px] rounded-[1px] bg-ld-violet" />
               </span>
               <span className="truncate">
-                <span className="font-semibold text-ld-onyx">Bingung mulai<span className="hidden sm:inline"> dari mana</span>?</span>{' '}
+                <span className={`font-semibold ${dark ? 'text-white' : 'text-ld-onyx'}`}>Bingung mulai<span className="hidden sm:inline"> dari mana</span>?</span>{' '}
                 <span className="hidden sm:inline">Temukan program QA yang cocok, cuma 1 menit.</span>
                 <span className="sm:hidden">Cek program yang cocok</span>
               </span>
-              <ArrowRight size={14} className="shrink-0 text-ld-violet transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight size={14} className={`shrink-0 transition-transform group-hover:translate-x-0.5 ${dark ? 'text-ld-lavender' : 'text-ld-violet'}`} />
             </Link>
             <button
               type="button"
               onClick={dismiss}
               aria-label="Tutup ajakan"
-              className="shrink-0 w-7 h-7 -mr-1.5 flex items-center justify-center rounded-md bg-transparent border-none text-ld-slate hover:text-ld-onyx hover:bg-white/60 cursor-pointer transition-colors"
+              className={`shrink-0 w-7 h-7 -mr-1.5 flex items-center justify-center rounded-md bg-transparent border-none cursor-pointer transition-colors ${dark ? 'text-white/60 hover:text-white hover:bg-white/10' : 'text-ld-slate hover:text-ld-onyx hover:bg-white/60'}`}
             >
               <X size={14} />
             </button>

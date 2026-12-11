@@ -27,8 +27,10 @@ const pop = (delay: number): Variants => ({
 const AGENDA = ['Review CV QA', 'Latihan test case', 'Mock interview'];
 
 // `mosaic` picks the ornament tint (blue on white, white on blue) or 'none' when the
-// parent section draws its own larger mosaic (/mentoring hero). `onBlue` lightens
-// the text that sits straight on the section background (the chat label).
+// parent section draws its own larger mosaic (/mentoring hero). `onBlue` (any
+// coloured or dark band, now the midnight /mentoring hero) lightens the text that
+// sits straight on the section background (the chat label) and turns the chat
+// bubble white so it doesn't vanish into a dark band.
 const MentoringShowcase: React.FC<{ mosaic?: 'blue' | 'white' | 'none'; onBlue?: boolean }> = ({ mosaic = 'blue', onBlue = false }) => {
   const reduce = !!useReducedMotion();
   const { config } = useConfig();
@@ -125,7 +127,7 @@ const MentoringShowcase: React.FC<{ mosaic?: 'blue' | 'white' | 'none'; onBlue?:
           <span className={`block mb-1 text-right text-[9px] ${onBlue ? 'text-white/80' : 'text-ld-slate'}`}>
             <span className={`font-semibold ${onBlue ? 'text-white' : 'text-ld-onyx'}`}>{firstName}</span> · Catatan mentor
           </span>
-          <span className="block rounded-2xl rounded-br-sm bg-ld-onyx px-3 py-2 text-[11px] text-white/90 leading-snug shadow-[0_10px_24px_-10px_rgba(26,27,37,0.5)]">
+          <span className={`block rounded-2xl rounded-br-sm px-3 py-2 text-[11px] leading-snug shadow-[0_10px_24px_-10px_rgba(26,27,37,0.5)] ${onBlue ? 'bg-white text-ld-graphite' : 'bg-ld-onyx text-white/90'}`}>
             Test case-mu sudah rapi. Tambah negative case &amp; boundary, ya!
           </span>
         </span>

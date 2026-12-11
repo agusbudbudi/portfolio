@@ -20,8 +20,9 @@ const rise = (delay: number): Variants => ({
 const DEFAULT_AVATAR = '/admin/img/default-avatar-mentor.webp';
 const DAYS = Array.from({ length: 14 }, (_, i) => i);
 
-/** Mini calendar with the booked day marked, a check and the mentor landing on it. */
-const BookedArt: React.FC<{ avatar: string }> = ({ avatar }) => {
+/** Mini calendar with the booked day marked, a check and the mentor landing on it.
+ *  Also used by the /mentoring closing CTA (BookingCtaIllustration). Plays on mount. */
+export const BookedArt: React.FC<{ avatar: string }> = ({ avatar }) => {
   const reduce = !!useReducedMotion();
   return (
     <motion.div aria-hidden="true" className="relative w-[132px] h-[104px] mx-auto" initial={reduce ? 'show' : 'hidden'} animate="show">

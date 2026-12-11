@@ -19,7 +19,7 @@ const qaCourseLink = { label: 'QA Course', to: '/courses' };
 // highlights "Mentoring" and /qa-library/:slug highlights "QA Library".
 const DESKTOP_LINKS: { label: string; to: string; badge?: string }[] = [
   { ...qaCourseLink, badge: 'New' },
-  { ...qaSimulatorLink, badge: 'New' },
+  qaSimulatorLink,
   portfolioLink,
   qaLibraryLink,
   ...navLinks,
@@ -90,7 +90,7 @@ const LightdashNavbar: React.FC = () => {
   }, [trayOpen]);
   const toggleMenu = () => setIsMenuOpen((v) => !v);
 
-  // Pages whose hero starts with the brand blue get a transparent, white-text
+  // Pages whose hero starts with a full-colour band (/mentoring: midnight) get a transparent, white-text
   // header while at the very top; it turns back to the white bar once the
   // page scrolls (or a menu/tray opens, since those panels are white).
   const hasBlueHero = pathname === '/mentoring';
@@ -212,7 +212,7 @@ const LightdashNavbar: React.FC = () => {
           </button>
         </nav>
         {/* Guest invite to onboarding, hangs below the header bar */}
-        <OnboardingBanner suppressed={trayOpen || isMenuOpen} />
+        <OnboardingBanner suppressed={trayOpen || isMenuOpen} dark={onBlue} />
         {/* Products tray (desktop) — hangs below the header bar */}
         <AnimatePresence>
           {trayOpen && (
@@ -230,9 +230,9 @@ const LightdashNavbar: React.FC = () => {
           )}
         </AnimatePresence>
       </header>
-      {/* Pushes the page down while the onboarding strip shows (blue on /mentoring,
-          whose hero runs under the transparent header). */}
-      <OnboardingBannerSpacer color={hasBlueHero ? '#3b9eff' : undefined} />
+      {/* Pushes the page down while the onboarding strip shows (midnight on /mentoring,
+          whose dark hero runs under the transparent header). */}
+      <OnboardingBannerSpacer color={hasBlueHero ? '#272835' : undefined} />
       <AnimatePresence>
         {trayOpen && (
           <motion.div

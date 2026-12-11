@@ -1,13 +1,15 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import HeroSection from '../components/landing/HeroSection';
-import StatsStrip from '../components/landing/StatsStrip';
+import FactRail from '../components/landing/FactRail';
+import ForWhomSection from '../components/landing/ForWhomSection';
 import WhyDifferentSection from '../components/landing/WhyDifferentSection';
 import BenefitsSection from '../components/landing/BenefitsSection';
 import TopicsSection from '../components/landing/TopicsSection';
 import ToolsSection from '../components/landing/ToolsSection';
 import HowItWorksSection from '../components/landing/HowItWorksSection';
 import MentorProfileSection from '../components/landing/MentorProfileSection';
+import TestimonialsSection from '../components/landing/TestimonialsSection';
 import PricingSection from '../components/landing/PricingSection';
 import PromotionSection from '../components/landing/PromotionSection';
 import FAQSection from '../components/landing/FAQSection';
@@ -30,15 +32,17 @@ const MentoringPage: React.FC = () => {
   return (
     <div className="w-full bg-ld-canvas">
       <HeroSection />
-      <StatsStrip />
+      <FactRail />
+      <ForWhomSection />
       <TopicsSection />
       <WhyDifferentSection />
       <BenefitsSection />
       <ToolsSection />
-      <HowItWorksSection />
       <MentorProfileSection />
+      <TestimonialsSection />
       <PricingSection />
       <PromotionSection />
+      <HowItWorksSection />
       <FAQSection />
       <FinalCTASection />
     </div>
