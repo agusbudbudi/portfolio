@@ -29,7 +29,7 @@ const TimeField: React.FC<TimeFieldProps> = ({
   const noSlots = mentor && selectedDate && rawSlots.length === 0;
 
   const emptyBoxCls = [
-    'flex items-center gap-2 p-3.5 rounded-xl border border-dashed text-xs',
+    'flex items-center gap-2 p-3.5 rounded-lg border border-dashed text-xs',
     'border-ld-ash text-ld-slate bg-white',
   ].join(' ');
 
@@ -72,7 +72,7 @@ const TimeField: React.FC<TimeFieldProps> = ({
                 aria-pressed={isSelected}
                 aria-label={`${slot.label}${isSelected ? ', dipilih' : ''}`}
                 className={[
-                  'flex flex-col items-center justify-center py-2.5 px-2 rounded-xl border transition-all duration-150 cursor-pointer gap-0.5',
+                  'flex flex-col items-center justify-center py-2.5 px-2 rounded-lg border transition-all duration-150 cursor-pointer gap-0.5',
                   isSelected
                     ? 'text-white border-ld-violet bg-ld-violet shadow-sm'
                     : 'bg-white border-ld-ash text-ld-graphite hover:border-ld-violet hover:bg-ld-violet/10 hover:text-ld-violet',

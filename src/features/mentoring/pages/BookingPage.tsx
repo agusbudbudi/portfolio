@@ -1,32 +1,26 @@
-// BookingPage – Page shell utilizing Tailwind CSS with proper light/dark mode support under /portfolio
+// BookingPage – /mentoring/booking shell: config loading/error, then the 3-step BookingWizard
+// (full width: its stepper is a band sticking right under the site header).
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useConfig } from '../../../hooks/useConfig';
 import LoadingState from '../../../components/common/LoadingState';
-import BookingForm from '../components/booking/BookingForm';
+import BookingWizard from '../components/booking/BookingWizard';
 
 const BookingPage: React.FC = () => {
   const { config, loading, error, retry } = useConfig();
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-24 pb-16 md:pt-28 font-ld-sans bg-ld-canvas">
-      {/* Page Header */}
-      <div className="mb-6">
-        <h1 className="font-ld-display font-semibold text-[28px] sm:text-[32px] leading-tight tracking-[-0.02em] text-ld-graphite mb-2">
-          Booking Sesi <span className="text-ld-violet">Mentoring</span>
-        </h1>
-        <p className="text-sm sm:text-base text-ld-slate max-w-2xl leading-relaxed tracking-[-0.01em]">
-          Pilih mentor, topik, dan waktu yang sesuai. Pesan konfirmasi akan dikirim
-          langsung via WhatsApp.
-        </p>
-      </div>
+    // min-h-dvh: a short step (no footer on this page) still fills the window with grey.
+    <div className="min-h-dvh pt-16 pb-16 font-ld-sans bg-ld-cloud">
+      {/* The stepper explains the page; the heading stays for screen readers and SEO. */}
+      <h1 className="sr-only">Booking Sesi Mentoring</h1>
 
       {/* Loading State */}
-      {loading && <LoadingState label="Memuat konfigurasi mentoring…" className="py-24" />}
+      {loading && <LoadingState label="Memuat konfigurasi mentoring…" className="py-24 max-w-[1200px] mx-auto px-4 sm:px-6" />}
 
       {/* Config Error State */}
       {!loading && error && (
-        <div className="flex flex-col items-center gap-4 py-24 text-center" role="alert">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-col items-center gap-4 py-24 text-center" role="alert">
           <p className="text-ld-slate">{error}</p>
           <button
             id="config-retry-btn"
@@ -42,7 +36,7 @@ const BookingPage: React.FC = () => {
 
       {/* Main Form */}
       {!loading && !error && config && (
-        <BookingForm config={config} />
+        <BookingWizard config={config} />
       )}
     </div>
   );

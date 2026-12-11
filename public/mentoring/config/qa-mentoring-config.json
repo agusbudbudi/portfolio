@@ -98,6 +98,18 @@
         "Menjalankan & membaca automation report",
         "Handling wait & synchronization"
       ]
+    },
+    {
+      "id": "review-portfolio",
+      "label": "Review Portfolio & Hasil Belajar",
+      "description": "Review hasil QA Simulator, QA Course, CV & portfolio bareng mentor",
+      "popular": false,
+      "materials": [
+        "Review test case & bug report hasil QA Simulator",
+        "Review hasil belajar QA Course",
+        "Review CV & portfolio QA",
+        "Masukan langkah belajar berikutnya"
+      ]
     }
   ],
   "mentors": [
@@ -112,7 +124,8 @@
         "ai-assisted-qa",
         "web-automation-basic",
         "debugging-tips-tricks",
-        "test-management-strategy"
+        "test-management-strategy",
+        "review-portfolio"
       ],
       "bio": "6+ years QA Manual & Automation Engineer",
       "avatar": "/img/profile/profile-agus.webp",
