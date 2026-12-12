@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { ArrowRight, AlertCircle, ThumbsUp, Check, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useConfig } from '../../../../hooks/useConfig';
@@ -30,7 +30,7 @@ interface TopicCardProps {
   durationMinutes: number | undefined;
   isLast: boolean;
   scrollY: MotionValue<number>;
-  layout: React.RefObject<StackLayout>;
+  layout: MotionValue<StackLayout>;
   minHeight: number | undefined;
   top: string;
   reduceMotion: boolean;
@@ -51,8 +51,12 @@ const TopicCard: React.FC<TopicCardProps> = ({
   cardRef,
 }) => {
   // 0 → 1 while the next card travels up over this one; > 1 once fully covered.
-  const covered = useTransform(scrollY, (y) => {
-    const { start, step } = layout.current;
+  // Reads both scrollY and layout, so it also updates when the layout is
+  // measured without any scrolling (e.g. browser Back restores the scroll
+  // position mid-stack before the cards are measured).
+  const covered = useTransform(() => {
+    const y = scrollY.get();
+    const { start, step } = layout.get();
     if (isLast || step <= 0) return 0;
     return Math.max(0, (y - (start + index * step)) / step);
   });
@@ -170,7 +174,7 @@ const TopicsSection: React.FC = () => {
   // the sticky header releases exactly when the last card starts scrolling away.
   const [releaseGap, setReleaseGap] = useState(0);
   const cardEls = useRef<(HTMLDivElement | null)[]>([]);
-  const layout = useRef<StackLayout>({ start: 0, step: 0 });
+  const layout = useMotionValue<StackLayout>({ start: 0, step: 0 });
   const { scrollY } = useScroll();
 
   const topics = config?.topics ?? [];
@@ -182,6 +186,9 @@ const TopicsSection: React.FC = () => {
 
   // Equalize card heights (so a shorter card never reveals the one beneath it)
   // and record the scroll geometry the per-card transforms read from.
+  // `loading` is a dependency because the stack only mounts once loading ends:
+  // with a cached config (browser Back) `total` is already set while loading,
+  // so without it this would run once before the stack exists and never again.
   useLayoutEffect(() => {
     const stack = stackRef.current;
     if (!stack || total === 0) return;
@@ -201,7 +208,9 @@ const TopicsSection: React.FC = () => {
       const gap = Math.max(0, Math.round(pinTop + tallest - NAV_PX - header));
       setReleaseGap((g) => (g === gap ? g : gap));
       const stackTop = stack.getBoundingClientRect().top + window.scrollY;
-      layout.current = { start: stackTop - pinTop, step: tallest + GAP_PX };
+      const nextLayout = { start: stackTop - pinTop, step: tallest + GAP_PX };
+      const prev = layout.get();
+      if (prev.start !== nextLayout.start || prev.step !== nextLayout.step) layout.set(nextLayout);
     };
 
     // On viewport resize drop the forced height so cards can re-flow to their
@@ -219,7 +228,7 @@ const TopicsSection: React.FC = () => {
       ro.disconnect();
       window.removeEventListener('resize', onResize);
     };
-  }, [total, cardHeight, headerHeight, releaseGap]);
+  }, [total, loading, cardHeight, headerHeight, releaseGap, layout]);
 
   // Warm the cache for every topic image.
   useEffect(() => {
