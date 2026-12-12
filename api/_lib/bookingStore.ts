@@ -110,7 +110,7 @@ export type BookingData = Omit<BookingConfig, 'id' | 'createdAt' | 'updatedAt' |
 // id is caller-supplied (like mentors'/portfolios' slug) rather than
 // server-generated — admin and self-serve creation both use the same
 // human-readable "M20260711xyz" format (see generateBookingId in
-// AdminBookingForm.tsx / MemberBookingForm.tsx), pre-checked via
+// src/lib/bookingId.ts), pre-checked via
 // isBookingIdTaken before this is called.
 export async function createBooking(id: string, data: BookingData, menteeUserId: string | null): Promise<BookingConfig> {
   await migrate();

@@ -103,6 +103,7 @@
       "id": "review-portfolio",
       "label": "Review Portfolio & Hasil Belajar",
       "description": "Review hasil QA Simulator, QA Course, CV & portfolio bareng mentor",
+      "image": "/mentoring/illustrations/topics/review-portfolio.svg",
       "popular": false,
       "materials": [
         "Review test case & bug report hasil QA Simulator",

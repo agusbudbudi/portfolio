@@ -1,5 +1,5 @@
 // Booking ids: M[yyyymmdd][3 random alphanumeric chars], shared by the public
-// booking wizard and the member dashboard form.
+// booking wizard and the superadmin AdminBookingForm.
 export function generateBookingId(): string {
   const ymd = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';

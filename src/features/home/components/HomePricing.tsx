@@ -57,7 +57,7 @@ const HomePricing: React.FC = () => (
           >
             {(plan.highlighted || plan.promoLabel) && (
               <span className={`absolute top-0 right-0 flex items-center gap-1 px-2.5 py-1 rounded-bl-lg text-white text-[10px] font-medium uppercase tracking-wide ${plan.promoLabel ? 'bg-rose-500' : 'bg-ld-violet'}`}>
-                {plan.promoLabel ?? <><ThumbsUp size={10} /> Paling Hemat</>}
+                {plan.promoLabel ?? <><ThumbsUp size={10} /> Cocok untuk pemula</>}
               </span>
             )}
             <h3 className="m-0 font-semibold text-lg text-ld-graphite">{plan.name}</h3>

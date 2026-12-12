@@ -205,8 +205,9 @@ const MentorForm: React.FC<MentorFormProps> = ({
               value={form.avatar}
               onChange={(avatar) => setForm({ ...form, avatar })}
               feature="mentor"
-              maxWidth={480}
-              ratioHint="Rasio 1:1, mis. 480×480px"
+              // Shown up to 360px wide on /mentoring; 800px keeps it sharp on 2x screens.
+              maxWidth={800}
+              ratioHint="Rasio 1:1, min. 800×800px"
               shape="rounded-md"
               fallbackSrc="/admin/img/default-avatar-mentor.webp"
             />

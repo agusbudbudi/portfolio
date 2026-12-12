@@ -8,6 +8,7 @@ import IntroField from '../../../mentoring/components/booking/IntroField';
 import TopicsSelect from './TopicsSelect';
 import MentorSelect from '../mentor/MentorSelect';
 import { ADMIN_CARD, ADMIN_CARD_HEADER, ADMIN_CARD_BODY } from '../shared/adminCard';
+import { generateBookingId } from '../../../../lib/bookingId';
 
 // Rendered conditionally by BookingsTab so form state re-initializes from
 // props on every open — no reset effect needed.
@@ -33,14 +34,6 @@ const inputClass =
   'w-full px-3.5 py-2.5 rounded-lg border border-ld-frost bg-white text-sm text-ld-onyx focus:outline-none focus:border-ld-violet focus:ring-2 focus:ring-ld-lilac';
 
 // M[yyyymmdd][3 random alphanumeric chars], e.g. M20260711df4.
-function generateBookingId(): string {
-  const ymd = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  let suffix = '';
-  for (let i = 0; i < 3; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
-  return `M${ymd}${suffix}`;
-}
-
 function emptyBooking(): BookingConfig {
   const now = new Date().toISOString();
   return {

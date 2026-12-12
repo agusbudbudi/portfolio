@@ -28,11 +28,14 @@ export class ConflictError<T = unknown> extends Error {
 export class ApiError extends Error {
   status: number;
   errors?: string[];
-  constructor(status: number, message: string, errors?: string[]) {
+  /** Server error code from the JSON body (`error`), e.g. 'slot_taken'. */
+  code?: string;
+  constructor(status: number, message: string, errors?: string[], code?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.errors = errors;
+    this.code = code;
   }
 }
 
@@ -255,7 +258,7 @@ async function apiPostAuth<T>(url: string, body: unknown, token: string): Promis
   if (res.status === 401) throw new UnauthorizedError();
   if (!res.ok) {
     const resBody = await res.json().catch(() => null);
-    throw new ApiError(res.status, resBody?.message ?? `Gagal menyimpan (HTTP ${res.status}).`, resBody?.errors);
+    throw new ApiError(res.status, resBody?.message ?? `Gagal menyimpan (HTTP ${res.status}).`, resBody?.errors, resBody?.error);
   }
   return res.json();
 }
