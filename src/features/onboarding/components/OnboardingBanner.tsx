@@ -57,7 +57,10 @@ export const OnboardingBannerSpacer: React.FC<{ color?: string }> = ({ color }) 
           exit={{ height: 0 }}
           transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
           className="shrink-0"
-          style={color ? { backgroundColor: color } : undefined}
+          // The 1px shadow in the same colour bridges the seam to the hero below:
+          // on fractional pixel ratios (e.g. 2.625 on Android) the 36px edge
+          // falls mid-pixel and the white page showed through as a thin line.
+          style={color ? { backgroundColor: color, boxShadow: `0 1px 0 0 ${color}` } : undefined}
         />
       )}
     </AnimatePresence>

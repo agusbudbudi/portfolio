@@ -29,8 +29,11 @@ const MentoringPage: React.FC = () => {
     }
   }, [location]);
 
+  // No background here on purpose: every section paints its own, and a white
+  // layer whose top edge sits exactly on the dark hero's top edge bled through
+  // as a thin light line on phones with fractional pixel ratios.
   return (
-    <div className="w-full bg-ld-canvas">
+    <div className="w-full">
       <HeroSection />
       <FactRail />
       <ForWhomSection />
