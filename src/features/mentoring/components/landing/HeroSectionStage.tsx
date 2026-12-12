@@ -8,7 +8,7 @@ import { SessionCallIcon } from '../../../../components/illustration/ProductIcon
 import HeroStageBackdrop, { type StageBackdropVariant } from './HeroStageBackdrop';
 
 // /mentoring hero, layout "stage": poster-like split. Left: big headline that
-// rises in word by word, sub, CTAs. Right: two learner cut-outs on a
+// paints at once (LCP), sub, CTAs. Right: two learner cut-outs on a
 // tall brand-blue arch that sits flush on the hero's bottom edge, with two thin
 // editorial annotations (topics, what a session is). No mock UI.
 // Background (midnight gradient, glows, pixel mosaics) same as the other layouts.
@@ -29,10 +29,6 @@ const HEADLINE: { text: string; accent?: boolean }[][] = [
   [{ text: 'langsung.', accent: true }],
 ];
 
-const word = (i: number): Variants => ({
-  hidden: { y: '110%' },
-  show: { y: '0%', transition: { duration: 0.8, ease: EASE, delay: 0.1 + i * 0.06 } },
-});
 const fade = (delay: number, y = 16): Variants => ({
   hidden: { opacity: 0, y },
   show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE, delay } },
@@ -42,7 +38,6 @@ const HeroSectionStage: React.FC = () => {
   const reduce = !!useReducedMotion();
   const { config } = useConfig();
   const minutes = config?.bookingRules.sessionDurationMinutes ?? 60;
-  let wordIndex = 0;
 
   // Desktop: the hero fills the first view minus the FactRail under it (~124px),
   // so the rail sits exactly on the fold; capped so very tall screens don't get
@@ -78,29 +73,24 @@ const HeroSectionStage: React.FC = () => {
           <h1 className="font-semibold text-[44px] sm:text-[64px] lg:text-[76px] leading-[1.02] tracking-[-0.045em] text-white mb-7">
             {HEADLINE.map((row, r) => (
               <span key={r} className="block">
-                {row.map((w) => {
-                  const i = wordIndex++;
-                  return (
-                    <span key={w.text} className="inline-block overflow-hidden align-bottom pb-[0.06em] mr-[0.22em] last:mr-0">
-                      <motion.span variants={word(i)} className={`inline-block ${w.accent ? 'text-ld-violet' : ''}`}>
-                        {w.text}
-                      </motion.span>
-                    </span>
-                  );
-                })}
+                {row.map((w) => (
+                  <span key={w.text} className={`inline-block mr-[0.22em] last:mr-0 ${w.accent ? 'text-ld-violet' : ''}`}>
+                    {w.text}
+                  </span>
+                ))}
               </span>
             ))}
           </h1>
 
           <motion.p
-            variants={fade(0.55)}
+            variants={fade(0.1)}
             className="text-base sm:text-lg text-white/70 leading-relaxed max-w-[34rem] mb-9 tracking-[-0.01em]"
           >
             Mentoring 1-on-1 langsung dengan QA Engineer berpengalaman 6+ tahun.
             Dari fundamental testing hingga otomatisasi Cypress, belajar dari kasus nyata industri.
           </motion.p>
 
-          <motion.div variants={fade(0.7)} className="flex flex-col sm:flex-row gap-3">
+          <motion.div variants={fade(0.2)} className="flex flex-col sm:flex-row gap-3">
             <Link
               to="/mentoring/booking"
               className="group inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-ld-violet text-white text-[15px] font-semibold rounded-lg no-underline hover:bg-[#1f87e6] active:scale-[0.98] transition"
@@ -124,22 +114,24 @@ const HeroSectionStage: React.FC = () => {
           <div className="relative left-1/2 -translate-x-1/2 w-[390px] sm:w-[480px] lg:w-[530px] aspect-[560/600]">
             <HeroStageBackdrop variant={STAGE_BACKDROP} />
 
-            {/* He stands behind on the left, she is in front on the right */}
-            <motion.img
-              variants={fade(0.35, 40)}
+            {/* He stands behind on the left, she is in front on the right. Static on
+                purpose: they are the LCP element, and any entrance animation
+                (fade or rise) pushes LCP back. */}
+            <img
               src={CUTOUT_LEFT}
               alt=""
               width={900}
               height={900}
+              // The larger photo is the page's LCP element; it is also
+              // preloaded by a Link header on /mentoring (vercel.json).
+              fetchPriority="high"
               className="absolute bottom-0 -left-[26.1%] w-[98.6%] max-w-none h-auto"
             />
-            <motion.img
-              variants={fade(0.5, 40)}
+            <img
               src={CUTOUT_RIGHT}
               alt=""
               width={900}
               height={900}
-              fetchPriority="high"
               className="absolute bottom-0 left-[20.9%] w-[94.1%] max-w-none h-auto"
             />
 
