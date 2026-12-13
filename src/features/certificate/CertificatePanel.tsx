@@ -191,6 +191,8 @@ const IssuedPanel: React.FC<{ certificate: Certificate; onChange: (c: Certificat
   const [nameError, setNameError] = useState<string | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
   const kind = certificate.kind;
+  // Shared props for every action event on this panel (results page).
+  const meta = { kind, code: certificate.code, program_id: certificate.programId, source: 'completion' as const };
   const link = verifyUrl(certificate.code);
   const canShareFiles = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function';
   const phone = useIsMobileSheet();
@@ -209,7 +211,7 @@ const IssuedPanel: React.FC<{ certificate: Certificate; onChange: (c: Certificat
       const updated = await renameCertificate(certificate.code, checked.name, token);
       onChange(updated);
       setName(updated.recipientName);
-      track('certificate_name_changed', { kind });
+      track('certificate_name_changed', meta);
     } catch (err) {
       setNameError(err instanceof Error ? err.message : 'Gagal menyimpan nama.');
     } finally {
@@ -224,17 +226,17 @@ const IssuedPanel: React.FC<{ certificate: Certificate; onChange: (c: Certificat
       const withFile: ShareData | null = shareFile ? { files: [shareFile], text: sharePostText(certificate), url: link } : null;
       if (withFile && navigator.canShare?.(withFile)) await navigator.share(withFile);
       else await navigator.share({ text: sharePostText(certificate), url: link });
-      track('certificate_shared', { kind, target: 'native' });
+      track('certificate_shared', { ...meta, target: 'native' });
     } catch (err) {
       if ((err as Error)?.name === 'AbortError') return;
-      if (await copy('link', link)) track('certificate_shared', { kind, target: 'copy_link' });
+      if (await copy('link', link)) track('certificate_shared', { ...meta, target: 'copy_link' });
       else setShareError('Tidak bisa membuka menu bagikan. Salin link di bawah.');
     }
   };
 
   const postToLinkedIn = async () => {
     await copy('post', sharePostText(certificate));
-    track('certificate_shared', { kind, target: 'linkedin_post' });
+    track('certificate_shared', { ...meta, target: 'linkedin_post' });
     window.open(linkedInShareUrl(certificate.code), '_blank', 'noopener,noreferrer');
   };
 
@@ -299,9 +301,11 @@ const IssuedPanel: React.FC<{ certificate: Certificate; onChange: (c: Certificat
               type="button"
               disabled={busy !== null}
               aria-busy={busy === 'pdf'}
-              onClick={() => {
-                track('certificate_downloaded', { kind, format: 'pdf' });
-                void download('pdf', certificateFileUrl(certificate.code, 'certificate.pdf', certificate.updatedAt, { download: true }), `${fileBase}.pdf`);
+              onClick={async () => {
+                // Counted once the file is actually saved, not on a click that fails.
+                if (await download('pdf', certificateFileUrl(certificate.code, 'certificate.pdf', certificate.updatedAt, { download: true }), `${fileBase}.pdf`)) {
+                  track('certificate_downloaded', { ...meta, format: 'pdf' });
+                }
               }}
               className={BTN_PRIMARY}
             >
@@ -311,9 +315,11 @@ const IssuedPanel: React.FC<{ certificate: Certificate; onChange: (c: Certificat
               type="button"
               disabled={busy !== null}
               aria-busy={busy === 'png'}
-              onClick={() => {
-                track('certificate_downloaded', { kind, format: 'png' });
-                void download('png', certificateFileUrl(certificate.code, 'certificate.png', certificate.updatedAt, { download: true }), `${fileBase}.png`);
+              onClick={async () => {
+                // Counted once the file is actually saved, not on a click that fails.
+                if (await download('png', certificateFileUrl(certificate.code, 'certificate.png', certificate.updatedAt, { download: true }), `${fileBase}.png`)) {
+                  track('certificate_downloaded', { ...meta, format: 'png' });
+                }
               }}
               className={BTN_SECONDARY}
             >
@@ -334,7 +340,7 @@ const IssuedPanel: React.FC<{ certificate: Certificate; onChange: (c: Certificat
               target="_blank"
               rel="noopener noreferrer"
               title="Masuk ke Licenses & certifications, ID dan link terisi otomatis"
-              onClick={() => track('certificate_shared', { kind, target: 'linkedin_profile' })}
+              onClick={() => track('certificate_shared', { ...meta, target: 'linkedin_profile' })}
               className="whitespace-nowrap inline-flex items-center justify-center gap-2 min-h-11 sm:min-h-10 px-3 rounded-lg bg-ld-midnight hover:bg-ld-onyx text-white text-[13px] font-medium no-underline transition-colors"
             >
               <LinkedInLogo size={15} /> Tambah ke profil
@@ -362,13 +368,14 @@ const IssuedPanel: React.FC<{ certificate: Certificate; onChange: (c: Certificat
             href={certificatePath(certificate.code)}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => track('certificate_cta_clicked', { ...meta, target: 'verify_link' })}
             className="flex-1 min-w-0 truncate font-ld-mono text-xs sm:text-[13px] text-ld-slate no-underline hover:text-ld-violet"
           >
             {link.replace(/^https:\/\/www\./, '')}
           </a>
           <button
             type="button"
-            onClick={async () => { if (await copy('link', link)) track('certificate_shared', { kind, target: 'copy_link' }); }}
+            onClick={async () => { if (await copy('link', link)) track('certificate_shared', { ...meta, target: 'copy_link' }); }}
             className="shrink-0 inline-flex items-center gap-1.5 h-9 px-2 -mr-2 rounded-md text-[13px] font-medium text-ld-graphite hover:text-ld-violet hover:bg-ld-cloud cursor-pointer border-none bg-transparent transition-colors font-ld-sans"
           >
             {copied === 'link' ? <><Check size={15} className="text-green-600" /> Tersalin</> : <><Copy size={15} /> Salin link</>}

@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Download, Info, Loader2, Maximize2, ShieldX } from 'lucide-react';
 import Seo from '../../../components/common/Seo';
 import LoadingState from '../../../components/common/LoadingState';
@@ -34,8 +34,8 @@ const NotFound: React.FC = () => (
       illustrationLabel="?"
       title="Sertifikat tidak ditemukan"
       description="Cek lagi kodenya. Kode sertifikat Mentor.QA terdiri dari 6 huruf dan angka, misalnya 7K2P9X."
-      actionTo="/qa-simulator"
-      actionLabel="Lihat QA Simulator"
+      actionTo="/c"
+      actionLabel="Cari sertifikat lain"
     />
   </div>
 );
@@ -50,18 +50,46 @@ const Row: React.FC<{ label: string; children: React.ReactNode; mono?: boolean }
 const CertificateVerifyPage: React.FC = () => {
   const { code: rawCode = '' } = useParams<{ code: string }>();
   const code = normalizeCertificateCode(rawCode);
-  const [state, setState] = useState<State>({ status: 'loading' });
+  // /c (search) passes the certificate it just looked up; use it straight away.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const handedOver = (location.state as { certificate?: PublicCertificate } | null)?.certificate;
+  const [state, setState] = useState<State>(() =>
+    handedOver && handedOver.code === code ? { status: 'ready', certificate: handedOver } : { status: 'loading' },
+  );
   const [previewOpen, setPreviewOpen] = useState(false);
   const closePreview = useCallback(() => setPreviewOpen(false), []);
   const { busy, error: downloadError, download } = useFileDownload();
+  const viewedCode = useRef<string | null>(null);
+
+  // One view event per certificate shown. source: search = came from /c,
+  // direct = QR code, LinkedIn, a shared link or a typed URL.
+  useEffect(() => {
+    if (state.status !== 'ready' || viewedCode.current === state.certificate.code) return;
+    viewedCode.current = state.certificate.code;
+    const c = state.certificate;
+    track('certificate_verification_viewed', {
+      kind: c.kind, code: c.code, program_id: c.programId, revoked: c.revoked, source: handedOver ? 'search' : 'direct',
+    });
+  }, [state, handedOver]);
+
+  // Drop the handed-over copy from history once used: a reload or a tab
+  // restored later must fetch fresh data (the certificate may have been
+  // revoked or renamed since) and count as a direct visit.
+  useEffect(() => {
+    if (handedOver) navigate(location.pathname, { replace: true, state: null });
+  }, [handedOver, navigate, location.pathname]);
 
   useEffect(() => {
     if (!code) return;
+    if (handedOver && handedOver.code === code) return;
     let cancelled = false;
     fetchPublicCertificate(code)
       .then((certificate) => { if (!cancelled) setState(certificate ? { status: 'ready', certificate } : { status: 'not-found' }); })
       .catch((e: unknown) => { if (!cancelled) setState({ status: 'error', message: e instanceof Error ? e.message : 'Gagal memuat sertifikat.' }); });
     return () => { cancelled = true; };
+    // handedOver only seeds the first render; a new code always fetches.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
 
   if (!code) return <NotFound />;
@@ -149,7 +177,11 @@ const CertificateVerifyPage: React.FC = () => {
               type="button"
               disabled={busy === 'pdf'}
               aria-busy={busy === 'pdf'}
-              onClick={() => void download('pdf', certificateFileUrl(cert.code, 'certificate.pdf', cert.updatedAt, { download: true }), `Sertifikat-${credentialId(cert.kind, cert.code)}.pdf`)}
+              onClick={async () => {
+                if (await download('pdf', certificateFileUrl(cert.code, 'certificate.pdf', cert.updatedAt, { download: true }), `Sertifikat-${credentialId(cert.kind, cert.code)}.pdf`)) {
+                  track('certificate_downloaded', { kind: cert.kind, code: cert.code, program_id: cert.programId, format: 'pdf', source: 'verify_page' });
+                }
+              }}
               className="inline-flex items-center gap-2 min-h-11 px-4 rounded-lg border border-ld-ash bg-white hover:bg-ld-cloud text-ld-graphite text-sm font-medium cursor-pointer transition-colors disabled:cursor-wait disabled:opacity-70 disabled:hover:bg-white font-ld-sans"
             >
               {busy === 'pdf'
@@ -164,7 +196,7 @@ const CertificateVerifyPage: React.FC = () => {
           <div className="rounded-xl bg-ld-cloud p-4 sm:p-6">
             <button
               type="button"
-              onClick={() => setPreviewOpen(true)}
+              onClick={() => { setPreviewOpen(true); track('certificate_cta_clicked', { code: cert.code, target: 'preview' }); }}
               aria-label="Lihat sertifikat ukuran penuh"
               className="group relative block w-full p-0 border-none bg-transparent rounded cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ld-violet"
             >

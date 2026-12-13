@@ -51,6 +51,7 @@ const QaSimulatorPortfolioPage = lazy(() => import('./features/qa-simulator/page
 const QaSimulatorSharedPortfolioPage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorSharedPortfolioPage'));
 const QaSimulatorCompletePage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorCompletePage'));
 const CertificateVerifyPage = lazy(() => import('./features/certificate/pages/CertificateVerifyPage'));
+const CertificateSearchPage = lazy(() => import('./features/certificate/pages/CertificateSearchPage'));
 import SimulatorLayout from './features/qa-simulator/components/SimulatorLayout';
 import CourseLayout from './features/qa-course/components/CourseLayout';
 import { HOME_FAQ } from './features/home/data/homeFaq';
@@ -437,10 +438,20 @@ function App() {
           }
         />
         <Route
+          path="/c"
+          element={
+            <LightdashLayout>
+              <CertificateSearchPage />
+              <Snackbar placement="top-20 z-[1100]" />
+            </LightdashLayout>
+          }
+        />
+        <Route
           path="/c/:code"
           element={
             <LightdashLayout>
               <CertificateVerifyPage />
+              <Snackbar placement="top-20 z-[1100]" />
             </LightdashLayout>
           }
         />
