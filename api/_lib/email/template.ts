@@ -7,8 +7,17 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
+/** One learner's progress in the campaign's course (articles marked done). */
+export interface CourseProgressVars {
+  title: string;
+  done: number;
+  total: number;
+}
+
 export interface EmailRecipientVars {
   name: string;
+  /** Set when the campaign's segment names one course. */
+  course?: CourseProgressVars;
 }
 
 export interface RenderEmailInput {
@@ -75,13 +84,72 @@ export function firstNameOf(name: string): string {
 const MD_SPECIAL = /[\\`*_{}[\]()#+\-.!|<>~]/g;
 const escapeMarkdown = (s: string) => s.replace(MD_SPECIAL, (c) => `\\${c}`);
 
-/** Replaces {{first_name}} / {{name}}; `escape` keeps a name from adding markdown. */
+export function coursePercent(course: CourseProgressVars): number {
+  return course.total > 0 ? Math.min(100, Math.round((course.done / course.total) * 100)) : 0;
+}
+
+const progressSentence = (c: CourseProgressVars) => `${c.done} dari ${c.total} materi selesai (${coursePercent(c)}%)`;
+
+/**
+ * Replaces {{first_name}} / {{name}} and the inline course variables;
+ * `escape` keeps a name or course title from adding markdown. Leaves
+ * {{course_progress}} alone: renderEmail turns it into a card (or a line in
+ * the plain-text part). Course variables without course data become empty;
+ * validation keeps that from being saved.
+ */
 export function fillVars(template: string, recipient: EmailRecipientVars, escape: (s: string) => string = (s) => s): string {
+  const c = recipient.course;
   const vars: Record<string, string> = {
     first_name: firstNameOf(recipient.name),
     name: recipient.name.includes('@') ? 'teman' : recipient.name.trim() || 'teman',
+    course_title: c?.title ?? '',
+    course_done: c ? String(c.done) : '',
+    course_total: c ? String(c.total) : '',
+    course_percent: c ? `${coursePercent(c)}%` : '',
   };
-  return template.replace(/\{\{\s*(first_name|name)\s*\}\}/g, (_, key: string) => escape(vars[key]));
+  return template.replace(
+    /\{\{\s*(first_name|name|course_title|course_done|course_total|course_percent)\s*\}\}/g,
+    (_, key: string) => escape(vars[key]),
+  );
+}
+
+const PROGRESS_TOKEN_RE = /\{\{\s*course_progress\s*\}\}/g;
+
+/** Plain-text stand-in for the progress card. */
+export function fillProgressText(text: string, course: CourseProgressVars | undefined): string {
+  return text.replace(PROGRESS_TOKEN_RE, course ? `Progres ${course.title}: ${progressSentence(course)}` : '');
+}
+
+/**
+ * The progress card: label, "5 dari 9 materi selesai", percent and a bar.
+ * Tables and a percent-width cell, since email clients drop flex and most
+ * of CSS layout.
+ */
+export function progressCardHtml(course: CourseProgressVars): string {
+  const pct = coursePercent(course);
+  const track = '#dfe3e8';
+  const bar = pct <= 0
+    ? `<td style="height:8px;background:${track};border-radius:99px;font-size:0;line-height:0">&nbsp;</td>`
+    : pct >= 100
+      ? `<td style="height:8px;background:${COLORS.brand};border-radius:99px;font-size:0;line-height:0">&nbsp;</td>`
+      : `<td width="${pct}%" style="width:${pct}%;height:8px;background:${COLORS.brand};border-radius:99px 0 0 99px;font-size:0;line-height:0">&nbsp;</td>
+          <td style="height:8px;background:${track};border-radius:0 99px 99px 0;font-size:0;line-height:0">&nbsp;</td>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.canvas}" style="margin:0 0 16px;background:${COLORS.canvas};border:1px solid ${COLORS.border};border-radius:12px">
+  <tr><td style="padding:16px 18px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td style="font-size:13px;line-height:1.4;font-weight:600;color:${COLORS.muted}">Progres ${escapeHtml(course.title)}</td>
+        <td align="right" style="font-size:13px;line-height:1.4;font-weight:700;color:${COLORS.brand}">${pct}%</td>
+      </tr>
+    </table>
+    <p style="margin:6px 0 12px;font-size:22px;line-height:1.3;font-weight:700;color:${COLORS.ink}">${course.done} <span style="font-size:15px;font-weight:500;color:${COLORS.muted}">dari ${course.total} materi selesai</span></p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate">
+      <tr>
+          ${bar}
+      </tr>
+    </table>
+  </td></tr>
+</table>`;
 }
 
 export function escapeHtml(s: string): string {
@@ -118,6 +186,7 @@ function markdownComponents(): Components {
 }
 
 const FULL_BLEED_TAG = 'email-full-bleed';
+const PROGRESS_TAG = 'email-course-progress';
 const COLUMN_WIDTH = 480;
 const SIDE_PADDING = 24;
 
@@ -142,6 +211,10 @@ function markFullBleedImages() {
     tree.children = (tree.children ?? []).map((node) => {
       if (node.type !== 'element' || node.tagName !== 'p') return node;
       const kids = (node.children ?? []).filter((k) => !isBlank(k));
+      // {{course_progress}} alone in its paragraph: the progress card.
+      if (kids.length === 1 && kids[0].type === 'text' && /^\{\{\s*course_progress\s*\}\}$/.test(String((kids[0] as { value?: string }).value ?? '').trim())) {
+        return { type: 'element', tagName: PROGRESS_TAG, properties: {}, children: [] };
+      }
       const img = kids.length === 1 && kids[0].type === 'element' && kids[0].tagName === 'img' ? kids[0] : null;
       if (!img) return node;
       const src = defaultUrlTransform(String(img.properties?.src ?? ''));
@@ -173,8 +246,12 @@ function renderMarkdown(markdown: string, campaignSlug: string): string {
  * the whole column. Negative margins would be simpler but Gmail and Outlook
  * drop them. The CTA goes in the last text row.
  */
-export function bodyRows(markdown: string, campaignSlug: string, cta: string): string {
-  const html = renderMarkdown(markdown, campaignSlug);
+export function bodyRows(markdown: string, campaignSlug: string, cta: string, course?: CourseProgressVars): string {
+  const progress = course ? progressCardHtml(course) : '';
+  // A token left inside a sentence (not on its own line) is dropped.
+  const html = renderMarkdown(markdown, campaignSlug)
+    .replaceAll(`<${PROGRESS_TAG}></${PROGRESS_TAG}>`, progress)
+    .replace(PROGRESS_TOKEN_RE, '');
   const marker = new RegExp(`<${FULL_BLEED_TAG} data-src="([^"]*)" data-alt="([^"]*)"></${FULL_BLEED_TAG}>`, 'g');
   const rows: string[] = [];
   let last = 0;
@@ -218,10 +295,10 @@ export function markdownToText(markdown: string, campaignSlug: string): string {
 }
 
 export function renderEmail(input: RenderEmailInput): RenderedEmail {
-  const subject = fillVars(input.subject, input.recipient);
-  const preheader = fillVars(input.preheader, input.recipient);
+  const subject = fillProgressText(fillVars(input.subject, input.recipient), input.recipient.course);
+  const preheader = fillProgressText(fillVars(input.preheader, input.recipient), input.recipient.course);
   const bodyMd = fillVars(input.bodyMd, input.recipient, escapeMarkdown);
-  const bodyText = fillVars(input.bodyMd, input.recipient);
+  const bodyText = fillProgressText(fillVars(input.bodyMd, input.recipient), input.recipient.course);
   const ctaUrl = input.ctaUrl ? withUtm(input.ctaUrl, input.campaignSlug) : undefined;
   const privacyUrl = `${input.siteUrl}/kebijakan-privasi`;
   const logoUrl = `${input.siteUrl}/shared/img/mentor-logo-email.png`;
@@ -275,7 +352,7 @@ export function renderEmail(input: RenderEmailInput): RenderedEmail {
       </td></tr>
       <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:0">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-        ${bodyRows(bodyMd, input.campaignSlug, cta)}
+        ${bodyRows(bodyMd, input.campaignSlug, cta, input.recipient.course)}
         </table>
       </td></tr>
       <tr><td align="center" style="padding:24px 24px 32px;font-size:12px;line-height:1.6;color:${COLORS.muted};text-align:center">

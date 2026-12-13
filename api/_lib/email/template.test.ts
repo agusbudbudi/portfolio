@@ -123,3 +123,47 @@ describe('bodyRows', () => {
     expect(html).not.toContain('" onerror="');
   });
 });
+
+describe('course progress variables', () => {
+  const course = { title: 'Junior QA Ready', done: 4, total: 9 };
+  const withCourse = { ...input, recipient: { name: 'Budi Santoso', course } };
+
+  it('fills the inline variables per recipient', () => {
+    expect(fillVars('{{course_done}}/{{course_total}} ({{course_percent}}) {{course_title}}', { name: 'Budi', course }))
+      .toBe('4/9 (44%) Junior QA Ready');
+  });
+
+  it('empties them when there is no course data', () => {
+    expect(fillVars('a{{course_done}}b', { name: 'Budi' })).toBe('ab');
+  });
+
+  it('renders {{course_progress}} on its own line as a card with a bar', () => {
+    const { html, text } = renderEmail({ ...withCourse, bodyMd: 'Hai\n\n{{course_progress}}\n\nLanjut ya' });
+    expect(html).toContain('Progres Junior QA Ready');
+    expect(html).toContain('dari 9 materi selesai');
+    expect(html).toContain('width="44%"');
+    expect(html).not.toContain('{{course_progress}}');
+    expect(text).toContain('Progres Junior QA Ready: 4 dari 9 materi selesai (44%)');
+  });
+
+  it('drops the token when it sits inside a sentence', () => {
+    const { html } = renderEmail({ ...withCourse, bodyMd: 'Ini {{course_progress}} kamu' });
+    expect(html).not.toContain('{{course_progress}}');
+    expect(html).not.toContain('materi selesai');
+  });
+
+  it('escapes a course title that looks like markdown or html', () => {
+    const { html } = renderEmail({
+      ...input,
+      bodyMd: '**{{course_title}}**\n\n{{course_progress}}',
+      recipient: { name: 'Budi', course: { title: '<b>QA</b> *x*', done: 0, total: 3 } },
+    });
+    expect(html).not.toContain('<b>QA</b>');
+    expect(html).toContain('&lt;b&gt;QA&lt;/b&gt;');
+  });
+
+  it('handles 0% and 100% without a zero-width cell', () => {
+    expect(renderEmail({ ...withCourse, bodyMd: '{{course_progress}}', recipient: { name: 'B', course: { ...course, done: 0 } } }).html).not.toContain('width="0%"');
+    expect(renderEmail({ ...withCourse, bodyMd: '{{course_progress}}', recipient: { name: 'B', course: { ...course, done: 9 } } }).html).toContain('100%');
+  });
+});
