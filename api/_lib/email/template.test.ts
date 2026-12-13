@@ -56,6 +56,9 @@ describe('renderEmail', () => {
   it('has the preheader, footer and unsubscribe link', () => {
     expect(email.html).toContain('Lanjutkan belajar');
     expect(email.html).toContain('Kamu menerima email ini karena terdaftar di Mentor.QA');
+    expect(email.html).not.toContain('Balas email ini');
+    expect(email.html).toContain('href="https://www.mentorqa.com/faq?utm_source=email&amp;utm_medium=broadcast&amp;utm_campaign=reminder-abc123"');
+    expect(email.text).toContain('Cek FAQ: https://www.mentorqa.com/faq?utm_source=email');
     expect(email.html).toContain('href="https://www.mentorqa.com/email/unsubscribe?u=1&amp;t=x"');
     expect(email.text).toContain('Berhenti berlangganan: https://www.mentorqa.com/email/unsubscribe?u=1&t=x');
   });

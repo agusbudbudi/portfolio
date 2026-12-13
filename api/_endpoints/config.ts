@@ -36,6 +36,7 @@ const STATIC_ROUTES: UrlEntry[] = [
   { loc: '/qa-simulator', changefreq: 'weekly', priority: '0.8' },
   { loc: '/courses', changefreq: 'weekly', priority: '0.8' },
   { loc: '/programs', changefreq: 'weekly', priority: '0.7' },
+  { loc: '/faq', changefreq: 'weekly', priority: '0.6' },
 ];
 
 function toXml(entries: UrlEntry[]): string {

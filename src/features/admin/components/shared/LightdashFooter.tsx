@@ -2,13 +2,12 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Linkedin, Mail } from 'lucide-react';
 import WhatsAppIcon from '../../../../components/illustration/WhatsAppIcon';
-
-const WHATSAPP_NUMBER = '6285559496968';
+import { adminWhatsAppUrl } from '../../../../lib/contact';
 
 const SOCIAL_LINKS = [
   { name: 'LinkedIn', icon: Linkedin, url: 'https://linkedin.com/in/agus-budiman' },
   { name: 'Email', icon: Mail, url: 'mailto:agus.buddiman@gmail.com' },
-  { name: 'WhatsApp', icon: WhatsAppIcon, url: `https://wa.me/${WHATSAPP_NUMBER}` },
+  { name: 'WhatsApp', icon: WhatsAppIcon, url: adminWhatsAppUrl() },
 ];
 
 // Footer link groups. In-app routes use <Link>; `external` opens a new tab.
@@ -30,7 +29,7 @@ const LINK_GROUPS: { title: string; links: { label: string; to: string; external
       { label: 'Mentor', to: '/mentoring#mentor' },
       { label: 'Topik', to: '/mentoring#topics' },
       { label: 'Harga', to: '/mentoring#pricing' },
-      { label: 'FAQ', to: '/mentoring#faq' },
+      { label: 'FAQ', to: '/faq#mentoring' },
     ],
   },
   {
@@ -39,6 +38,7 @@ const LINK_GROUPS: { title: string; links: { label: string; to: string; external
       { label: 'Masuk / Daftar', to: '/login' },
       { label: 'Dashboard', to: '/dashboard' },
       { label: 'Contoh portfolio', to: '/portfolio/agus-budiman' },
+      { label: 'FAQ', to: '/faq' },
     ],
   },
 ];
