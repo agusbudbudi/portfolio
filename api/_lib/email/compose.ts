@@ -4,7 +4,7 @@
 import type { EmailCampaignData } from '../../../src/types/emailCampaign.js';
 import type { OutgoingEmail } from './resend.js';
 import { unsubscribeToken } from './signing.js';
-import { renderEmail, type RenderedEmail } from './template.js';
+import { renderEmail, type CourseProgressVars, type RenderedEmail } from './template.js';
 
 export const DEFAULT_SITE_URL = 'https://www.mentorqa.com';
 
@@ -29,7 +29,7 @@ export async function unsubscribeLinks(siteUrl: string, secret: string, userId: 
 
 export interface ComposeInput {
   campaign: EmailCampaignData & { slug: string };
-  recipient: { userId: string; email: string; name: string };
+  recipient: { userId: string; email: string; name: string; course?: CourseProgressVars };
   siteUrl: string;
   unsubscribeSecret: string;
   subjectPrefix?: string;
@@ -44,7 +44,7 @@ export async function composeEmail(input: ComposeInput): Promise<OutgoingEmail &
     ctaLabel: input.campaign.ctaLabel,
     ctaUrl: input.campaign.ctaUrl,
     campaignSlug: input.campaign.slug,
-    recipient: { name: input.recipient.name },
+    recipient: { name: input.recipient.name, course: input.recipient.course },
     unsubscribeUrl: links.page,
     siteUrl: input.siteUrl,
   });

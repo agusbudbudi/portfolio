@@ -3,15 +3,16 @@ import { createHash } from 'node:crypto';
 import { resolveAdminSession, type SessionPayload } from '../_lib/auth.js';
 import { getClient, migrate } from '../_lib/turso.js';
 import { countRecipients, manualBreakdown } from '../_lib/emailSegments.js';
+import { courseProgressFor } from '../_lib/emailCourseProgress.js';
 import {
   acquireSendLock, createCampaign, deleteDraft, finishIfDone, listCampaigns, listRecipients, markFailed, markSent, markTestSent,
   nextQueued, readCampaign, releaseSendLock, startSending, testIsCurrent, updateCampaign, type QueuedRecipient,
 } from '../_lib/emailStore.js';
 import { composeEmail, siteUrlFromEnv } from '../_lib/email/compose.js';
 import { emailConfigFromEnv, sendBatch, sendEmail, type EmailConfig } from '../_lib/email/resend.js';
-import { renderEmail } from '../_lib/email/template.js';
+import { renderEmail, type CourseProgressVars } from '../_lib/email/template.js';
 import { validateEmailCampaignData, validateEmailSegment } from '../../src/lib/emailCampaignValidation.js';
-import { EMAIL_LIMITS, type EmailCampaign, type EmailSendBatchResult } from '../../src/types/emailCampaign.js';
+import { campaignCourseId, EMAIL_LIMITS, type EmailCampaign, type EmailSegment, type EmailSendBatchResult } from '../../src/types/emailCampaign.js';
 
 // Routes (admin only):
 //   GET    /api/email-campaigns                    { campaigns: EmailCampaign[] }
@@ -71,6 +72,17 @@ async function adminRecipient(session: SessionPayload): Promise<{ userId: string
   return { userId: row.id as string, email: row.email as string, name: row.name as string };
 }
 
+type Recipient = QueuedRecipient & { course?: CourseProgressVars };
+
+/** Adds each recipient's course progress when the segment names one course. */
+async function withCourseProgress<T extends { userId: string }>(segment: EmailSegment, recipients: T[]): Promise<(T & { course?: CourseProgressVars })[]> {
+  const courseId = campaignCourseId(segment);
+  if (!courseId) return recipients;
+  await migrate();
+  const progress = await courseProgressFor(getClient(), courseId, recipients.map((r) => r.userId));
+  return recipients.map((r) => ({ ...r, course: progress.get(r.userId) }));
+}
+
 /** Time budget for one-by-one sends, well inside the Hobby function limit. */
 const SINGLE_SEND_BUDGET_MS = 20_000;
 
@@ -80,7 +92,7 @@ const SINGLE_SEND_BUDGET_MS = 20_000;
  * bad ones are marked failed. Stops at the time budget or a retryable error;
  * the rest stay queued for the next call.
  */
-async function sendOneByOne(campaign: EmailCampaign, setup: SendSetup, queued: QueuedRecipient[]): Promise<string | undefined> {
+async function sendOneByOne(campaign: EmailCampaign, setup: SendSetup, queued: Recipient[]): Promise<string | undefined> {
   const started = Date.now();
   let lastError: string | undefined;
   for (const recipient of queued) {
@@ -101,7 +113,7 @@ async function sendOneByOne(campaign: EmailCampaign, setup: SendSetup, queued: Q
 
 async function sendNextBatch(campaign: EmailCampaign, setup: SendSetup): Promise<EmailSendBatchResult> {
   let error: string | undefined;
-  const queued = await nextQueued(campaign.id, EMAIL_LIMITS.batchSize);
+  const queued = await withCourseProgress(campaign.segment, await nextQueued(campaign.id, EMAIL_LIMITS.batchSize));
   if (queued.length > 0) {
     const emails = await Promise.all(
       queued.map((recipient) => composeEmail({ campaign, recipient, siteUrl: setup.siteUrl, unsubscribeSecret: setup.unsubscribeSecret }))
@@ -153,8 +165,10 @@ async function handleTest(req: VercelRequest, res: VercelResponse, campaign: Ema
   if (campaign.status !== 'draft') return res.status(409).json({ error: 'not_draft', message: 'Campaign sudah dikirim.' });
   const setup = sendSetup(res);
   if (!setup) return;
-  const recipient = await adminRecipient(session);
-  if (!recipient) return res.status(400).json({ error: 'no_admin_email', message: 'Akun admin tidak ditemukan.' });
+  const admin = await adminRecipient(session);
+  if (!admin) return res.status(400).json({ error: 'no_admin_email', message: 'Akun admin tidak ditemukan.' });
+  // The admin's own progress, so the test shows real numbers (often 0).
+  const [recipient] = await withCourseProgress(campaign.segment, [admin]);
   const email = await composeEmail({
     campaign, recipient, siteUrl: setup.siteUrl, unsubscribeSecret: setup.unsubscribeSecret, subjectPrefix: '[TEST] ',
   });
@@ -232,11 +246,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const result = validateEmailCampaignData(readBody(req));
     if (!result.ok) return res.status(400).json({ error: 'invalid_campaign', errors: result.errors });
     const me = await adminRecipient(session);
+    const [course] = me ? await withCourseProgress(result.value.segment, [me]) : [];
     const siteUrl = siteUrlFromEnv();
     const rendered = renderEmail({
       ...result.value,
       campaignSlug: 'preview',
-      recipient: { name: me?.name ?? 'Teman' },
+      recipient: { name: me?.name ?? 'Teman', course: course?.course },
       unsubscribeUrl: `${siteUrl}/email/unsubscribe`,
       siteUrl,
     });
