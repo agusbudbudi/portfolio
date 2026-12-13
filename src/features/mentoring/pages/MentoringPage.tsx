@@ -1,13 +1,15 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import HeroSection from '../components/landing/HeroSection';
-import StatsStrip from '../components/landing/StatsStrip';
+import FactRail from '../components/landing/FactRail';
+import ForWhomSection from '../components/landing/ForWhomSection';
 import WhyDifferentSection from '../components/landing/WhyDifferentSection';
 import BenefitsSection from '../components/landing/BenefitsSection';
 import TopicsSection from '../components/landing/TopicsSection';
 import ToolsSection from '../components/landing/ToolsSection';
 import HowItWorksSection from '../components/landing/HowItWorksSection';
 import MentorProfileSection from '../components/landing/MentorProfileSection';
+import TestimonialsSection from '../components/landing/TestimonialsSection';
 import PricingSection from '../components/landing/PricingSection';
 import PromotionSection from '../components/landing/PromotionSection';
 import FAQSection from '../components/landing/FAQSection';
@@ -27,18 +29,23 @@ const MentoringPage: React.FC = () => {
     }
   }, [location]);
 
+  // No background here on purpose: every section paints its own, and a white
+  // layer whose top edge sits exactly on the dark hero's top edge bled through
+  // as a thin light line on phones with fractional pixel ratios.
   return (
-    <div className="w-full bg-ld-canvas">
+    <div className="w-full">
       <HeroSection />
-      <StatsStrip />
+      <FactRail />
+      <ForWhomSection />
       <TopicsSection />
       <WhyDifferentSection />
       <BenefitsSection />
       <ToolsSection />
-      <HowItWorksSection />
       <MentorProfileSection />
+      <TestimonialsSection />
       <PricingSection />
       <PromotionSection />
+      <HowItWorksSection />
       <FAQSection />
       <FinalCTASection />
     </div>

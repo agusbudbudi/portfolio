@@ -1,4 +1,4 @@
-import { EMAIL_LIMITS, type EmailCampaignData, type EmailSegment } from '../types/emailCampaign.js';
+import { campaignCourseId, EMAIL_LIMITS, usesCourseProgressVars, type EmailCampaignData, type EmailSegment } from '../types/emailCampaign.js';
 
 export type EmailValidationResult<T> = { ok: true; value: T } | { ok: false; errors: string[] };
 
@@ -91,6 +91,9 @@ export function validateEmailCampaignData(input: unknown): EmailValidationResult
 
   const segment = validateEmailSegment(d.segment);
   if (!segment.ok) errors.push(...segment.errors);
+  else if (!campaignCourseId(segment.value) && [subject, preheader, bodyMd].some(usesCourseProgressVars)) {
+    errors.push('Variabel progres course ({{course_...}}) hanya bisa dipakai dengan segmen "Course belum selesai" yang memilih satu course.');
+  }
 
   if (errors.length > 0 || !segment.ok) return { ok: false, errors };
   return {

@@ -5,7 +5,7 @@ import { MENTORING_PLANS as plans } from '../../data/pricingPlans';
 
 const PricingSection: React.FC = () => {
   return (
-    <section id="pricing" className="scroll-mt-16 py-8 md:py-20 bg-ld-canvas font-ld-sans">
+    <section id="pricing" className="scroll-mt-16 py-12 md:py-24 bg-ld-canvas font-ld-sans">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
         <div className="text-center mb-8 sm:mb-14 sm:mb-14">
           <h2 className="font-semibold text-3xl sm:text-4xl tracking-[-0.02em] text-ld-graphite mb-4">
@@ -16,19 +16,19 @@ const PricingSection: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {plans.map(plan => (
             <div
               key={plan.name}
               className={`relative flex flex-col rounded-xl p-6 border overflow-hidden ${plan.highlighted
-                ? 'bg-ld-canvas border-ld-violet shadow-[0_8px_24px_rgba(93,74,255,0.12)]'
+                ? 'bg-ld-canvas border-ld-violet shadow-[0_8px_24px_rgba(59,158,255,0.15)]'
                 : 'bg-ld-canvas border-ld-ash'
                 }`}
             >
               {plan.highlighted && (
                 <span className="absolute top-0 right-0 flex items-center gap-1 px-2.5 py-1 rounded-bl-lg bg-ld-violet text-white text-[10px] font-medium uppercase tracking-wide">
                   <ThumbsUp size={10} />
-                  Paling Hemat
+                  Cocok untuk pemula
                 </span>
               )}
               {plan.promoLabel && (

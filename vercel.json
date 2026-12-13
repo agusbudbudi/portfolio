@@ -51,7 +51,7 @@
       "destination": "/api/qa-library-og?type=page&path=/"
     },
     {
-      "source": "/:page(courses|qa-simulator|qa-library|portfolio|mentoring|mentoring/booking|programs|career-path|personal-portfolio|personal-portfolio/about|personal-portfolio/projects|personal-portfolio/certifications)",
+      "source": "/:page(courses|qa-simulator|qa-library|portfolio|mentoring|mentoring/booking|programs|career-path|faq|personal-portfolio|personal-portfolio/about|personal-portfolio/projects|personal-portfolio/certifications)",
       "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|Slackbot|LinkedInBot|TelegramBot|Discordbot|Pinterest|redditbot|SkypeUriPreview|vkShare|Applebot|Googlebot|bingbot|DuckDuckBot|YandexBot|Baiduspider).*" }],
       "destination": "/api/qa-library-og?type=page&path=:page"
     },
@@ -73,6 +73,10 @@
     { "source": "/((?!api/|@|.*\\..*).*)", "destination": "/index.html" }
   ],
   "headers": [
+    {
+      "source": "/mentoring",
+      "headers": [{ "key": "Link", "value": "</mentoring/img/for-whom/interview.webp>; rel=preload; as=image; fetchpriority=high, </mentoring/img/for-whom/upskill.webp>; rel=preload; as=image" }]
+    },
     {
       "source": "/fonts/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]

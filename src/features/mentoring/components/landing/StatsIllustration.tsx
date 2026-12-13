@@ -1,7 +1,9 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 
-// Small looping illustrations for the StatsStrip bento cards (replacing the
+// Parked (2026-12-11): the StatsStrip section that used these was removed from
+// /mentoring in the revamp; kept for reuse. Small looping illustrations for the
+// StatsStrip bento cards (replacing the
 // plain icon tiles). Brand palette: violet #3b9eff, lavender #c9e4ff,
 // lilac #e3f2ff, onyx #1a1b25. All motion is disabled under
 // prefers-reduced-motion — the static frame still reads on its own.

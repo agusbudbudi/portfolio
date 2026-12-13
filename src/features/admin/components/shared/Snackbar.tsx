@@ -4,10 +4,10 @@ import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 
 /**
  * placement: position + stacking classes for the toast column. The default
- * suits pages without a fixed header; under the public site header (z-[1000])
- * pass something like "top-20 z-[1100]".
+ * sits at the top, above the site header (z-[1000]); pages that want the
+ * toast under the header pass something like "top-20 z-[1100]".
  */
-export const Snackbar: React.FC<{ placement?: string }> = ({ placement = 'top-4 z-50' }) => {
+export const Snackbar: React.FC<{ placement?: string }> = ({ placement = 'top-4 z-[1200]' }) => {
   const { toasts, dismiss } = useSnackbarStore();
 
   return (

@@ -41,6 +41,7 @@ const PortfolioLandingPage = lazy(() => import('./features/saas-portfolio/pages/
 const QaPortfolioLandingPage = lazy(() => import('./features/saas-portfolio/pages/QaPortfolioLandingPage'));
 const PublicPortfolioPage = lazy(() => import('./features/saas-portfolio/pages/PublicPortfolioPage'));
 const QaLibraryIndexPage = lazy(() => import('./features/qa-library/pages/QaLibraryIndexPage'));
+const FaqPage = lazy(() => import('./features/faq/pages/FaqPage'));
 const QaLibraryArticleDetailPage = lazy(() => import('./features/qa-library/pages/QaLibraryArticleDetailPage'));
 const CoursesIndexPage = lazy(() => import('./features/qa-course/pages/CoursesIndexPage'));
 const CourseDetailPage = lazy(() => import('./features/qa-course/pages/CourseDetailPage'));
@@ -54,7 +55,6 @@ const CertificateVerifyPage = lazy(() => import('./features/certificate/pages/Ce
 const CertificateSearchPage = lazy(() => import('./features/certificate/pages/CertificateSearchPage'));
 import SimulatorLayout from './features/qa-simulator/components/SimulatorLayout';
 import CourseLayout from './features/qa-course/components/CourseLayout';
-import { HOME_FAQ } from './features/home/data/homeFaq';
 const SplitBillSandboxPage = lazy(() => import('./features/qa-simulator/pages/SplitBillSandboxPage'));
 const DompetKuApiSandboxPage = lazy(() => import('./features/qa-simulator/pages/DompetKuApiSandboxPage'));
 const DompetKuAppSandboxPage = lazy(() => import('./features/qa-simulator/pages/DompetKuAppSandboxPage'));
@@ -115,16 +115,6 @@ const mentoringServiceJsonLd = {
   url: 'https://www.mentorqa.com/mentoring',
 };
 
-const homeFaqJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: HOME_FAQ.map((f) => ({
-    '@type': 'Question',
-    name: f.q,
-    acceptedAnswer: { '@type': 'Answer', text: f.a },
-  })),
-};
-
 const homeJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
@@ -153,6 +143,8 @@ const portfolioPlatformJsonLd = {
 
 interface LayoutProps {
   children: React.ReactNode;
+  /** Focused pages (the booking wizard) leave the site footer out. */
+  hideFooter?: boolean;
 }
 
 // Legacy /:slug/portfolio links (indexed, shared) now resolve under /portfolio/:slug.
@@ -179,7 +171,7 @@ const PortfolioLayout: React.FC<LayoutProps> = ({ children }) => {
   );
 };
 
-const LightdashLayout: React.FC<LayoutProps> = ({ children }) => {
+const LightdashLayout: React.FC<LayoutProps> = ({ children, hideFooter }) => {
   return (
     <div className="min-h-screen flex flex-col bg-ld-canvas">
       <LightdashNavbar />
@@ -188,7 +180,7 @@ const LightdashLayout: React.FC<LayoutProps> = ({ children }) => {
           {children}
         </Suspense>
       </main>
-      <LightdashFooter />
+      {!hideFooter && <LightdashFooter />}
     </div>
   );
 };
@@ -233,7 +225,7 @@ function App() {
             <LightdashLayout>
               <Seo
                 {...pageSeo('/')}
-                jsonLd={[homeJsonLd, homeFaqJsonLd]}
+                jsonLd={homeJsonLd}
               />
               <HomePage />
             </LightdashLayout>
@@ -310,12 +302,13 @@ function App() {
         <Route
           path="/mentoring/booking"
           element={
-            <LightdashLayout>
+            <LightdashLayout hideFooter>
               <Seo
                 {...pageSeo('/mentoring/booking')}
                 jsonLd={mentoringServiceJsonLd}
               />
               <PortfolioBookingPage />
+              <Suspense fallback={null}><Snackbar /></Suspense>
             </LightdashLayout>
           }
         />
@@ -344,6 +337,15 @@ function App() {
                 {...pageSeo('/qa-library')}
               />
               <QaLibraryIndexPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/faq"
+          element={
+            <LightdashLayout>
+              {/* Seo + FAQPage JSON-LD rendered inside the page */}
+              <FaqPage />
             </LightdashLayout>
           }
         />

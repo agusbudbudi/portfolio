@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock, FlaskConical, Layers, X } from 'lucide-react';
-import FaqAccordion from '../../../../components/common/FaqAccordion';
+import LandingFaqSection from '../../../faq/components/LandingFaqSection';
 import PixelMosaic from '../../../../components/illustration/PixelMosaic';
 import { QaCourseIcon } from '../../../../components/illustration/ProductIcons';
 import { CourseLevelIcon } from '../../../../components/illustration/CourseLevelIcons';
 import type { QaCourseSummary } from '../../../../types/qaCourse';
 import { QA_COURSE_LEVEL_LABEL } from '../../../../types/qaCourse';
-import { COMING_SOON, FAQ_ITEMS } from './content';
+import { COMING_SOON } from './content';
 
 // ── Course list (blue band, mirrors the QA Simulator projects band) ─────────
 
@@ -251,15 +251,16 @@ export const CourseCompareSection: React.FC = () => (
 // ── FAQ + final CTA ─────────────────────────────────────────────────────────
 
 export const CourseFaqSection: React.FC = () => (
-  <section id="faq" className="py-16 md:py-24 bg-ld-canvas scroll-mt-16">
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+  <LandingFaqSection
+    landing="courses"
+    sectionClassName="py-16 md:py-24 bg-ld-canvas"
+    header={
       <div className="text-center mb-10 md:mb-14">
         <h2 className="m-0 font-semibold text-3xl sm:text-4xl tracking-[-0.02em] text-ld-graphite mb-4">Pertanyaan umum</h2>
         <p className="m-0 text-ld-slate max-w-xl mx-auto leading-relaxed">Hal yang sering ditanyakan sebelum mulai belajar.</p>
       </div>
-      <FaqAccordion items={FAQ_ITEMS} />
-    </div>
-  </section>
+    }
+  />
 );
 
 export const CourseFinalCtaSection: React.FC<{ startHref: string }> = ({ startHref }) => (

@@ -21,7 +21,6 @@ import LoadingState from '../../../../components/common/LoadingState';
 import MentorForm from '../mentor/MentorForm';
 import PortfolioForm from '../superadmin/PortfolioForm';
 import { clearPortfolioClaim, readPortfolioClaim } from '../../../../lib/portfolioClaim';
-import MemberBookingForm from '../mentee/MemberBookingForm';
 import ProfileMenu from './ProfileMenu';
 import SimulatorDashboardTab from '../../../qa-simulator/components/SimulatorDashboardTab';
 import CourseDashboardTab from '../../../qa-course/components/CourseDashboardTab';
@@ -153,7 +152,7 @@ const MemberDashboard: React.FC = () => {
   const showMentorNudge = portfolioPercent !== null && portfolioPercent >= 80;
   const {
     bookings: myBookings, loading: bookingsLoading, loaded: bookingsLoaded, loadError: bookingsLoadError,
-    load: loadBookings, create: createBooking, cancel: cancelBooking,
+    load: loadBookings, cancel: cancelBooking,
   } = useBookingProfileStore();
   // Only an upcoming session counts; a canceled/completed one is history, not "active".
   const activeBooking = myBookings.find((b) => b.status === 'booked' || b.status === 'confirmed') ?? null;
@@ -164,7 +163,7 @@ const MemberDashboard: React.FC = () => {
   } = useAssignedBookingsStore();
   const { tools, load: loadTools } = useAdminToolsStore();
   const { skills, load: loadSkills } = useAdminSkillsStore();
-  const { config, loading: configLoading } = useConfig();
+  const { config } = useConfig();
   const location = useLocation();
   const navigate = useNavigate();
   const activeNav: NavId = (() => {
@@ -201,7 +200,6 @@ const MemberDashboard: React.FC = () => {
   useEffect(() => {
     if (claimedSlug && !portfolioLoading && portfolio) clearPortfolioClaim();
   }, [claimedSlug, portfolioLoading, portfolio]);
-  const [bookingFormOpen, setBookingFormOpen] = useState(false);
   const [bookingDetailId, setBookingDetailId] = useState<string | null>(null);
   const [assignedBookingDetailId, setAssignedBookingDetailId] = useState<string | null>(null);
   const [menteePortfolio, setMenteePortfolio] = useState<{ forId: string; slug: string | null; cvUrl: string | null } | null>(null);
@@ -310,7 +308,8 @@ const MemberDashboard: React.FC = () => {
   const availableDays = config?.availableDays ?? [];
   const existingIds = (config?.mentors ?? []).map((m) => m.id);
   const bookableMentors = config?.mentors ?? [];
-  const bookingRules = config?.bookingRules;
+  // New bookings go through the public 3-step wizard (one booking flow to maintain).
+  const openBookingWizard = () => navigate('/mentoring/booking');
   const mentorName = (id: string) => bookableMentors.find((m) => m.id === id)?.name ?? id;
   const mentorAvatar = (id: string) => bookableMentors.find((m) => m.id === id)?.avatar;
   const topicLabels = (ids: string[]) => ids.map((id) => topics.find((t) => t.id === id)?.label ?? id).join(', ');
@@ -683,17 +682,13 @@ const MemberDashboard: React.FC = () => {
         actions={(
           <button
             type="button"
-            onClick={() => setBookingFormOpen(true)}
-            disabled={!bookingRules}
-            className={`${CARD_ACTION_PRIMARY} disabled:opacity-60 disabled:cursor-not-allowed`}
+            onClick={openBookingWizard}
+            className={CARD_ACTION_PRIMARY}
           >
             <Plus size={16} /> Buat Booking
           </button>
         )}
     >
-      {!bookingRules && !configLoading && (
-        <p className="mb-4 px-4 py-3 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-700">Gagal memuat aturan booking. Muat ulang halaman untuk membuat booking baru.</p>
-      )}
       {bookingActionError && (
         <p className="mb-4 px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600">{bookingActionError}</p>
       )}
@@ -1122,7 +1117,7 @@ const MemberDashboard: React.FC = () => {
             <div className="space-y-5">
               <HomeLearningCards
                 onCreatePortfolio={() => { navigate(navPath('portfolios')); setPortfolioFormOpen(true); }}
-                onBook={() => { navigate(navPath('booking')); setBookingFormOpen(true); }}
+                onBook={openBookingWizard}
                 shortcuts={<>
                 {/* First load only: show the shape, not a wrong "Belum ada …" empty state. */}
                 {!portfolioLoaded ? <ShortcutCardSkeleton label="Memuat portfolio" /> : (
@@ -1176,9 +1171,9 @@ const MemberDashboard: React.FC = () => {
                   )}
                   ctaLabel={activeBooking ? 'Lihat Detail' : hadBookings ? 'Booking lagi' : 'Buat Booking'}
                   onOpen={() => {
+                    if (!activeBooking) { openBookingWizard(); return; }
                     navigate(navPath('booking'));
-                    if (activeBooking) setBookingDetailId(activeBooking.id);
-                    else setBookingFormOpen(true);
+                    setBookingDetailId(activeBooking.id);
                   }}
                 >
                   {activeBooking ? (
@@ -1208,30 +1203,7 @@ const MemberDashboard: React.FC = () => {
           )}
 
           {activeNav === 'booking' && (
-            bookingFormOpen && bookingRules ? (
-              <MemberBookingForm
-                onClose={() => setBookingFormOpen(false)}
-                onSubmit={async (payload) => {
-                  const result = await createBooking(payload);
-                  if (result.ok) {
-                    setBookingFormOpen(false);
-                    showSnackbar('Booking mentoring berhasil dibuat!', 'success');
-                  } else {
-                    showSnackbar(result.reason || 'Gagal membuat booking.', 'error');
-                  }
-                  return result;
-                }}
-                mentors={bookableMentors}
-                topics={topics}
-                maxTopicsSelectable={bookingRules.maxTopicsSelectable}
-                sessionDurationMinutes={bookingRules.sessionDurationMinutes}
-                availableDays={availableDays}
-                daysInAdvanceMin={bookingRules.daysInAdvanceMin}
-                daysInAdvanceMax={bookingRules.daysInAdvanceMax}
-                menteeName={user?.name}
-                menteeEmail={user?.email}
-              />
-            ) : bookingDetailCard ? bookingDetailCard : assignedBookingDetailCard ? assignedBookingDetailCard : (
+            bookingDetailCard ? bookingDetailCard : assignedBookingDetailCard ? assignedBookingDetailCard : (
               <div className="space-y-5">
                 {mentorStatusCard}
                 {isVerifiedMentor && assignedBookingsCard}

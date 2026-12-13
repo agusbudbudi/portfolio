@@ -8,6 +8,8 @@ interface DateFieldProps {
   value: string;
   onChange: (dateId: string) => void;
   error: string | null;
+  /** Echo the picked date next to the label (off where a summary already shows it). */
+  showSelected?: boolean;
 }
 
 const WEEKDAY_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
@@ -16,7 +18,7 @@ const ID_MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli
 function getDaysInMonth(y: number, m: number) { return new Date(y, m + 1, 0).getDate(); }
 function getFirstDayOfMonth(y: number, m: number) { return new Date(y, m, 1).getDay(); }
 
-const DateField: React.FC<DateFieldProps> = ({ availableDateIds, value, onChange, error }) => {
+const DateField: React.FC<DateFieldProps> = ({ availableDateIds, value, onChange, error, showSelected = true }) => {
   const [calYear, setCalYear] = useState(() => {
     if (value) return parseDateId(value).getFullYear();
     if (availableDateIds.length > 0) return parseDateId(availableDateIds[0]).getFullYear();
@@ -82,7 +84,7 @@ const DateField: React.FC<DateFieldProps> = ({ availableDateIds, value, onChange
           <Calendar size={15} className="text-ld-violet flex-shrink-0" />
           Pilih Tanggal <span className="text-red-500 ml-0.5">*</span>
         </label>
-        {selectedLabel && (
+        {showSelected && selectedLabel && (
           <p className="flex items-center gap-1 text-xs font-medium text-ld-violet whitespace-nowrap">
             <CheckCircle2 size={13} />
             {selectedLabel}

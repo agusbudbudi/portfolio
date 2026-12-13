@@ -232,6 +232,21 @@ async function runMigrate(): Promise<void> {
       )`,
       `CREATE UNIQUE INDEX IF NOT EXISTS certificates_owner_program ON certificates(user_id, kind, program_id)`,
       ...EMAIL_SCHEMA,
+      // FAQ (Admin > Content > FAQ): feeds /faq and every landing's FAQ
+      // section. `landings` = JSON array of landing ids the FAQ shows on.
+      `CREATE TABLE IF NOT EXISTS faqs (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        category TEXT NOT NULL,
+        question TEXT NOT NULL,
+        answer TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'draft',
+        landings TEXT NOT NULL DEFAULT '[]',
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS faqs_category_order ON faqs(category, sort_order)`,
     ],
     'write'
   );

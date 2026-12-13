@@ -96,6 +96,22 @@ export const DashboardIcon: React.FC<IconProps> = (p) => (
   </Frame>
 );
 
+/** 1-on-1 session — video call window (mentor in blue, you in white) with a
+ *  clock badge for the session length. */
+export const SessionCallIcon: React.FC<IconProps> = (p) => (
+  <Frame {...p}>
+    <rect x="7.5" y="10" width="30" height="23" rx="4" fill={C.white} stroke={C.graphite} strokeWidth="2" />
+    <rect x="10.5" y="13" width="11" height="17" rx="2.2" fill={C.wash} />
+    <circle cx="16" cy="19.2" r="2.7" fill={C.blue} />
+    <path d="M11.8 28.2a4.2 3.4 0 0 1 8.4 0z" fill={C.blue} />
+    <rect x="23.5" y="13" width="11" height="17" rx="2.2" fill={C.whisper} />
+    <circle cx="29" cy="19.2" r="2.6" fill={C.white} stroke={C.graphite} strokeWidth="1.5" />
+    <path d="M24.9 28.2a4.1 3.3 0 0 1 8.2 0z" fill={C.white} stroke={C.graphite} strokeWidth="1.5" strokeLinejoin="round" />
+    <circle cx="36" cy="34.5" r="6.5" fill={C.white} stroke={C.graphite} strokeWidth="2" />
+    <path d="M36 31.2v3.5l2.3 1.5" fill="none" stroke={C.graphite} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </Frame>
+);
+
 /** Mentor — person outline wearing a blue star medal (verified mentor). */
 export const MentorIcon: React.FC<IconProps> = (p) => (
   <Frame {...p}>

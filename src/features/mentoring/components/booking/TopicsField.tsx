@@ -1,6 +1,6 @@
-// TopicsField – horizontal slider, selection capped at maxSelectable (bookingRules.maxTopicsSelectable)
-import React, { useRef } from 'react';
-import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
+// TopicsField – every topic laid out in a grid (no slider), selection capped at maxSelectable (bookingRules.maxTopicsSelectable)
+import React from 'react';
+import { BookOpen, CheckCircle2 } from 'lucide-react';
 import type { TopicConfig } from '../../../../hooks/useConfig';
 
 interface TopicsFieldProps {
@@ -9,11 +9,15 @@ interface TopicsFieldProps {
   maxSelectable: number;
   onChange: (selected: string[]) => void;
   error: string | null;
+  /** Topics the chosen mentor covers; only these are listed. Unset = all topics. */
+  availableIds?: string[];
+  /** Chosen mentor's name, for the hint under the label. */
+  mentorName?: string;
 }
 
-const TopicsField: React.FC<TopicsFieldProps> = ({ topics, selected, maxSelectable, onChange, error }) => {
-  const sliderRef = useRef<HTMLDivElement>(null);
-
+const TopicsField: React.FC<TopicsFieldProps> = ({ topics: allTopics, selected, maxSelectable, onChange, error, availableIds, mentorName }) => {
+  // Selected topics stay listed even if the mentor no longer covers them (config edit), so they can be removed.
+  const topics = availableIds ? allTopics.filter((t) => availableIds.includes(t.id) || selected.includes(t.id)) : allTopics;
   const handleToggle = (topicId: string) => {
     if (selected.includes(topicId)) {
       onChange(selected.filter((id) => id !== topicId));
@@ -23,16 +27,6 @@ const TopicsField: React.FC<TopicsFieldProps> = ({ topics, selected, maxSelectab
     }
   };
 
-  const scroll = (dir: 'left' | 'right') => {
-    sliderRef.current?.scrollBy({ left: dir === 'left' ? -240 : 240, behavior: 'smooth' });
-  };
-
-  const navBtnCls = [
-    'w-7 h-7 flex items-center justify-center rounded-lg border cursor-pointer transition-all duration-150',
-    'bg-white border-ld-ash',
-    'text-ld-slate hover:text-ld-violet hover:border-ld-violet',
-  ].join(' ');
-
   return (
     <div className="flex flex-col gap-2">
       {/* Label Row */}
@@ -41,20 +35,16 @@ const TopicsField: React.FC<TopicsFieldProps> = ({ topics, selected, maxSelectab
           <BookOpen size={15} className="text-ld-violet flex-shrink-0" />
           Topik yang Ingin Dibahas <span className="text-red-500 ml-0.5">*</span>
         </label>
-        <div className="flex gap-1.5 flex-shrink-0">
-          <button type="button" className={navBtnCls} onClick={() => scroll('left')} aria-label="Sebelumnya"><ChevronLeft size={15} /></button>
-          <button type="button" className={navBtnCls} onClick={() => scroll('right')} aria-label="Berikutnya"><ChevronRight size={15} /></button>
-        </div>
       </div>
 
-      <p className="text-[11px] text-ld-slate">Pilih 1–{maxSelectable} topik yang ingin dipelajari</p>
+      <p className="text-[11px] text-ld-slate">
+        Pilih 1–{maxSelectable} topik yang ingin dipelajari{mentorName ? `, sesuai keahlian ${mentorName}` : ''}
+      </p>
 
-      {/* Topics Slider Container */}
-      <div className="overflow-hidden -mx-1 px-1 py-1">
+      {/* Every topic visible at once */}
+      <div>
         <div
-          ref={sliderRef}
-          className="flex gap-3 overflow-x-auto scroll-smooth"
-          style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
+          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"
           role="group"
           aria-label="Daftar topik"
         >
@@ -71,7 +61,7 @@ const TopicsField: React.FC<TopicsFieldProps> = ({ topics, selected, maxSelectab
                 onClick={() => handleToggle(topic.id)}
                 aria-pressed={isSelected}
                 className={[
-                  'relative overflow-hidden flex-none w-[280px] flex items-center gap-3.5 p-2.5 rounded-xl text-left border transition-all duration-150',
+                  'relative overflow-hidden w-full flex items-center gap-3.5 p-2.5 rounded-xl text-left border transition-all duration-150 font-ld-sans',
                   isSelected
                     ? 'border-ld-violet bg-ld-lilac/40'
                     : isDisabled

@@ -5,7 +5,8 @@ import {
 } from '../lib/adminApi';
 import { useAdminAuthStore } from './useAdminAuthStore';
 
-export type ActionResult = { ok: boolean; reason?: string };
+/** `code`: server error code when there is one (e.g. 'slot_taken'). */
+export type ActionResult = { ok: boolean; reason?: string; code?: string };
 
 // Self-serve counterpart to useAdminBookingsStore — "my own bookings,"
 // scoped to whoever is currently logged in. Create + cancel only — a
@@ -58,8 +59,8 @@ export const useBookingProfileStore = create<BookingProfileState>((set, get) => 
       await get().load();
       return { ok: true };
     } catch (err) {
-      if (err instanceof UnauthorizedError) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };
-      if (err instanceof ApiError && err.errors?.length) return { ok: false, reason: err.errors.join(' ') };
+      if (err instanceof UnauthorizedError) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.', code: 'unauthorized' };
+      if (err instanceof ApiError && err.errors?.length) return { ok: false, reason: err.errors.join(' '), code: err.code };
       return { ok: false, reason: err instanceof Error ? err.message : 'Gagal membuat booking.' };
     }
   },
