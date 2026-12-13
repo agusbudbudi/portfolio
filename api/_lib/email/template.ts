@@ -301,6 +301,8 @@ export function renderEmail(input: RenderEmailInput): RenderedEmail {
   const bodyText = fillProgressText(fillVars(input.bodyMd, input.recipient), input.recipient.course);
   const ctaUrl = input.ctaUrl ? withUtm(input.ctaUrl, input.campaignSlug) : undefined;
   const privacyUrl = `${input.siteUrl}/kebijakan-privasi`;
+  // Questions go to the FAQ page (it links to WhatsApp), not to a reply.
+  const faqUrl = withUtm(`${input.siteUrl}/faq`, input.campaignSlug);
   const logoUrl = `${input.siteUrl}/shared/img/mentor-logo-email.png`;
   const pixelsUrl = `${input.siteUrl}/shared/img/email-header-pixels.png`;
   const homeUrl = escapeHtml(withUtm(input.siteUrl, input.campaignSlug));
@@ -356,7 +358,7 @@ export function renderEmail(input: RenderEmailInput): RenderedEmail {
         </table>
       </td></tr>
       <tr><td align="center" style="padding:24px 24px 32px;font-size:12px;line-height:1.6;color:${COLORS.muted};text-align:center">
-        Kamu menerima email ini karena terdaftar di Mentor.QA. Balas email ini kalau ada pertanyaan.<br>
+        Kamu menerima email ini karena terdaftar di Mentor.QA. Ada pertanyaan? Cek <a href="${escapeHtml(faqUrl)}" style="color:${COLORS.muted}">FAQ</a>.<br>
         <a href="${escapeHtml(privacyUrl)}" style="color:${COLORS.muted}">Kebijakan Privasi</a> &middot;
         <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:${COLORS.muted}">Berhenti berlangganan</a>
       </td></tr>
@@ -370,7 +372,7 @@ export function renderEmail(input: RenderEmailInput): RenderedEmail {
     markdownToText(bodyText, input.campaignSlug),
     input.ctaLabel && ctaUrl ? `${input.ctaLabel}: ${ctaUrl}` : '',
     '---',
-    'Kamu menerima email ini karena terdaftar di Mentor.QA. Balas email ini kalau ada pertanyaan.',
+    `Kamu menerima email ini karena terdaftar di Mentor.QA. Ada pertanyaan? Cek FAQ: ${faqUrl}`,
     `Kebijakan Privasi: ${privacyUrl}`,
     `Berhenti berlangganan: ${input.unsubscribeUrl}`,
   ].filter(Boolean).join('\n\n');

@@ -7,7 +7,6 @@ import CourseHeroSection from '../components/landing/CourseHeroSection';
 import {
   CourseCompareSection, CourseFaqSection, CourseFinalCtaSection, CourseHowItWorksSection, CourseListSection,
 } from '../components/landing/CourseSections';
-import { FAQ_ITEMS } from '../components/landing/content';
 import { pageSeo, SITE_URL } from '../../../lib/pageSeo';
 
 const SEO = pageSeo('/courses');
@@ -58,11 +57,6 @@ const CoursesIndexPage: React.FC = () => {
           provider: { '@type': 'Organization', name: 'Mentor.QA', url: SITE_URL },
         },
       })),
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: FAQ_ITEMS.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
     },
   ];
 
