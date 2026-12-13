@@ -50,6 +50,9 @@ const QaSimulatorIndexPage = lazy(() => import('./features/qa-simulator/pages/Qa
 const QaSimulatorProjectPage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorProjectPage'));
 const QaSimulatorPortfolioPage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorPortfolioPage'));
 const QaSimulatorSharedPortfolioPage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorSharedPortfolioPage'));
+const QaSimulatorCompletePage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorCompletePage'));
+const CertificateVerifyPage = lazy(() => import('./features/certificate/pages/CertificateVerifyPage'));
+const CertificateSearchPage = lazy(() => import('./features/certificate/pages/CertificateSearchPage'));
 import SimulatorLayout from './features/qa-simulator/components/SimulatorLayout';
 import CourseLayout from './features/qa-course/components/CourseLayout';
 const SplitBillSandboxPage = lazy(() => import('./features/qa-simulator/pages/SplitBillSandboxPage'));
@@ -433,6 +436,32 @@ function App() {
           element={
             <SimulatorLayout>
               <QaSimulatorPortfolioPage />
+            </SimulatorLayout>
+          }
+        />
+        <Route
+          path="/c"
+          element={
+            <LightdashLayout>
+              <CertificateSearchPage />
+              <Snackbar placement="top-20 z-[1100]" />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/c/:code"
+          element={
+            <LightdashLayout>
+              <CertificateVerifyPage />
+              <Snackbar placement="top-20 z-[1100]" />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/qa-simulator/:projectId/selesai"
+          element={
+            <SimulatorLayout>
+              <QaSimulatorCompletePage />
             </SimulatorLayout>
           }
         />

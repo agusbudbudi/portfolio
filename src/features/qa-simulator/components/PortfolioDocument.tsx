@@ -147,12 +147,18 @@ interface PortfolioDocumentProps {
   courseView?: (showSimulator: () => void) => React.ReactNode;
   /** Screen-only strip above the document (owner's share banner). */
   banner?: React.ReactNode;
+  /**
+   * Screen-only right column, sticky on desktop (the public share page puts
+   * the owner's certificates here), rendered for the active tab so it follows
+   * QA Course | QA Simulator. Above the document on phones; never printed.
+   */
+  aside?: (activeTab: 'course' | 'simulator') => React.ReactNode;
 }
 
 type DocTab = 'course' | 'simulator';
 
 /** The QA case-study document, shared by the owner page and the public share page. */
-const PortfolioDocument: React.FC<PortfolioDocumentProps> = ({ project, progress, author, avatarUrl, toolbar, seoPath, courseView, banner }) => {
+const PortfolioDocument: React.FC<PortfolioDocumentProps> = ({ project, progress, author, avatarUrl, toolbar, seoPath, courseView, banner, aside }) => {
   const [tab, setTab] = useState<DocTab>('course');
   const activeTab: DocTab = courseView ? tab : 'simulator';
   const tabs: readonly DocTab[] = courseView ? ['course', 'simulator'] : ['simulator'];
@@ -176,7 +182,7 @@ const PortfolioDocument: React.FC<PortfolioDocumentProps> = ({ project, progress
       {/* Screen-only bar: underline tabs on the left (QA Course appears only
           when a course is finished), page actions on the right. */}
       <div className="print:hidden bg-white border-b border-ld-frost">
-        <div className="max-w-[900px] mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-x-3">
+        <div className={`${aside ? 'max-w-[1240px]' : 'max-w-[900px]'} mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-x-3`}>
           <div role="tablist" aria-label="Jenis portfolio" className="flex items-stretch gap-6 self-stretch">
             {tabs.map((id, i) => {
               const selected = activeTab === id;
@@ -215,7 +221,8 @@ const PortfolioDocument: React.FC<PortfolioDocumentProps> = ({ project, progress
         </div>
       </div>
 
-      <main className="pf-doc max-w-[900px] mx-auto px-4 sm:px-6 pt-8 print:p-0 print:max-w-none">
+      <div className={aside ? 'max-w-[1240px] mx-auto px-4 sm:px-6 pt-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start print:block print:p-0 print:max-w-none' : undefined}>
+      <main className={`pf-doc ${aside ? 'min-w-0' : 'max-w-[900px] mx-auto px-4 sm:px-6 pt-8'} print:p-0 print:max-w-none`}>
         {banner}
         <div
           id="pf-tabpanel"
@@ -358,6 +365,12 @@ const PortfolioDocument: React.FC<PortfolioDocumentProps> = ({ project, progress
           )}
         </div>
       </main>
+      {aside && (
+        <aside aria-label="Sertifikat" className="print:hidden order-first lg:order-none lg:sticky lg:top-[80px] min-w-0">
+          {aside(activeTab)}
+        </aside>
+      )}
+      </div>
     </div>
   );
 };

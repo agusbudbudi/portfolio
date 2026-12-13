@@ -100,7 +100,7 @@ export function resultItems(courseRows: LearnerCourse[], simRows: SimRow[]): Res
   }
   for (const { project, progress, shareId } of simRows) {
     if (!isPortfolioReady(project, progress)) continue;
-    items.push({ key: `sim-${project.id}`, kind: 'simulator', id: project.id, title: project.title, href: `/qa-simulator/${project.id}/portfolio`, shareId });
+    items.push({ key: `sim-${project.id}`, kind: 'simulator', id: project.id, title: project.title, href: `/qa-simulator/${project.id}/selesai`, shareId });
   }
   return items;
 }

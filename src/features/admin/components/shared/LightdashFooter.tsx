@@ -38,6 +38,7 @@ const LINK_GROUPS: { title: string; links: { label: string; to: string; external
       { label: 'Masuk / Daftar', to: '/login' },
       { label: 'Dashboard', to: '/dashboard' },
       { label: 'Contoh portfolio', to: '/portfolio/agus-budiman' },
+      { label: 'Verifikasi sertifikat', to: '/c' },
       { label: 'FAQ', to: '/faq' },
     ],
   },

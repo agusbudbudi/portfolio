@@ -3,7 +3,7 @@ import { SIM_CARD } from '../lib/ui';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle, ArrowRight, FileUser, ChevronDown, ChevronRight, Clock, Cloud, CloudOff, FileText, HardDrive, History, Loader2, X,
+  AlertCircle, ArrowRight, Award, FileUser, ChevronDown, ChevronRight, Clock, Cloud, CloudOff, FileText, HardDrive, History, Loader2, X,
 } from 'lucide-react';
 import LoadingState from '../../../components/common/LoadingState';
 import { ogImageUrl } from '../../../lib/pageSeo';
@@ -478,7 +478,7 @@ const ProjectWorkspace: React.FC<{ project: SimulatorProject }> = ({ project }) 
                     : <>Skor self-assessment phase ini: <strong>{score ?? 0}%</strong>.</>}
                   {courseNext
                     ? (courseNext.lesson ? ' Lanjutkan ke lesson berikutnya di course.' : ' Ini misi terakhir di course.')
-                    : allDone ? ' Bawa hasil kerjamu ke sesi mentoring untuk di-review mentor.' : ' Lanjutkan ke phase berikutnya.'}
+                    : allDone ? ' Ambil sertifikat dan portfolio kamu di halaman hasil.' : ' Lanjutkan ke phase berikutnya.'}
                 </p>
               </div>
               {courseNext ? (
@@ -515,19 +515,18 @@ const ProjectWorkspace: React.FC<{ project: SimulatorProject }> = ({ project }) 
                 </div>
               ) : (
                 <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto shrink-0">
+                  <Link to="/mentoring/booking" className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg border border-emerald-600 bg-white hover:bg-emerald-100 text-emerald-700 text-sm font-medium no-underline transition-colors">
+                    Booking <span className="hidden sm:inline">review</span> mentor
+                  </Link>
                   {allDone && (
+                    // The shared results page: certificate + portfolio, same as a course's /selesai.
                     <Link
-                      to={`/qa-simulator/${project.id}/portfolio`}
-                      target="_blank"
-                      rel="noopener"
-                      className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg border border-emerald-600 bg-white hover:bg-emerald-100 text-emerald-700 text-sm font-medium no-underline transition-colors"
+                      to={`/qa-simulator/${project.id}/selesai`}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium no-underline transition-colors"
                     >
-                      <FileUser size={15} /> Buat portfolio
+                      <Award size={15} /> Lihat hasil <ArrowRight size={14} />
                     </Link>
                   )}
-                  <Link to="/mentoring/booking" className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium no-underline transition-colors">
-                    Booking <span className="hidden sm:inline">review</span> mentor <ArrowRight size={14} />
-                  </Link>
                 </div>
               )}
             </div>

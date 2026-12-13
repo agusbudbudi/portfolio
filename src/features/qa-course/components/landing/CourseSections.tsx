@@ -217,7 +217,7 @@ export const CourseHowItWorksSection: React.FC = () => (
 const COMPARE: { label: string; typical: string; ours: string }[] = [
   { label: 'Format belajar', typical: 'Video panjang', ours: 'Materi singkat yang nyaman dibaca di HP' },
   { label: 'Latihan', typical: 'Kuis pilihan ganda', ours: 'Misi kerja QA dengan PRD dan aplikasi staging' },
-  { label: 'Hasil akhir', typical: 'Sertifikat', ours: 'Portfolio berisi test case dan bug report buatanmu' },
+  { label: 'Hasil akhir', typical: 'Sertifikat saja', ours: 'Sertifikat terverifikasi plus portfolio berisi test case dan bug report buatanmu' },
   { label: 'Konteks', typical: 'Contoh generik', ours: 'Studi kasus produk lokal: fintech dan e-commerce' },
 ];
 
@@ -226,8 +226,8 @@ export const CourseCompareSection: React.FC = () => (
     <div className="max-w-[900px] mx-auto px-4 sm:px-6">
       <div className="text-center mb-10">
         <p className="m-0 mb-3 text-xs font-semibold uppercase tracking-widest text-ld-violet">Kenapa berbeda</p>
-        <h2 className="m-0 font-semibold text-3xl sm:text-4xl tracking-[-0.02em] text-ld-graphite">Recruiter tidak mencari sertifikat</h2>
-        <p className="m-0 mt-4 text-ld-slate max-w-xl mx-auto leading-relaxed">Mereka ingin melihat cara kamu bekerja. Karena itu QA Course berakhir dengan bukti kerja, bukan kuis.</p>
+        <h2 className="m-0 font-semibold text-3xl sm:text-4xl tracking-[-0.02em] text-ld-graphite">Sertifikat saja tidak cukup</h2>
+        <p className="m-0 mt-4 text-ld-slate max-w-xl mx-auto leading-relaxed">Recruiter ingin melihat cara kamu bekerja. Karena itu sertifikat QA Course selalu terhubung ke bukti kerjamu, bukan ke nilai kuis.</p>
       </div>
       <div className="rounded-2xl border border-ld-frost bg-white overflow-hidden">
         <div className="grid grid-cols-[1fr_1fr] sm:grid-cols-[160px_1fr_1fr] text-xs font-semibold uppercase tracking-widest">

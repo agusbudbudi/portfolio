@@ -10,6 +10,9 @@ import PortfolioDocument from '../components/PortfolioDocument';
 import MadeWithBanner from '../components/MadeWithBanner';
 import { completedCourses } from '../../qa-course/lib/completedCourses';
 import CoursePortfolioView from '../../qa-course/components/CoursePortfolioView';
+import type { PublicCertificate } from '../../../types/certificate';
+import { fetchCertificatesByShare } from '../../certificate/lib/certificateApi';
+import PortfolioCertificateCard from '../../certificate/PortfolioCertificateCard';
 
 type FetchState =
   | { status: 'loading' }
@@ -35,6 +38,15 @@ const QaSimulatorSharedPortfolioPage: React.FC = () => {
   const { projectId = '', shareId = '' } = useParams<{ projectId: string; shareId: string }>();
   const { project, loading, error } = useSimulatorProject(projectId);
   const [state, setState] = useState<FetchState>({ status: 'loading' });
+  // The owner's certificates (simulator + related courses), shown beside the
+  // case study. Optional: the page renders the same without them.
+  const [certificates, setCertificates] = useState<{ shareId: string; items: PublicCertificate[] } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchCertificatesByShare(shareId).then((items) => { if (!cancelled) setCertificates({ shareId, items }); });
+    return () => { cancelled = true; };
+  }, [shareId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,6 +72,22 @@ const QaSimulatorSharedPortfolioPage: React.FC = () => {
 
   const author = portfolio.owner.name;
   const finished = completedCourses(portfolio.courses ?? [], project, portfolio.data);
+  // Certificates for what each tab shows: this project's simulator, and the
+  // finished courses listed in the QA Course tab (never stale ones from a
+  // previous shareId).
+  const items = certificates?.shareId === shareId ? certificates.items : [];
+  const simulatorCertificate = items.find((c) => c.kind === 'simulator' && c.programId === project.id) ?? null;
+  const courseCertificates = finished
+    .map(({ record }) => items.find((c) => c.kind === 'course' && c.programId === record.course.id))
+    .filter((c): c is PublicCertificate => Boolean(c));
+  // The column follows the tab, falling back to the other kind so it never
+  // appears and disappears while switching.
+  const certificatesFor = (tab: 'course' | 'simulator'): PublicCertificate[] => {
+    const primary = tab === 'course' ? courseCertificates : simulatorCertificate ? [simulatorCertificate] : [];
+    if (primary.length > 0) return primary;
+    return tab === 'course' ? (simulatorCertificate ? [simulatorCertificate] : []) : courseCertificates;
+  };
+  const hasCertificate = simulatorCertificate !== null || courseCertificates.length > 0;
 
   return (
     <PortfolioDocument
@@ -71,6 +99,11 @@ const QaSimulatorSharedPortfolioPage: React.FC = () => {
       banner={<MadeWithBanner />}
       courseView={finished.length > 0 ? (showSimulator) => (
         <CoursePortfolioView courses={finished} project={project} author={author} avatarUrl={portfolio.owner.avatarUrl} onShowSimulator={showSimulator} />
+      ) : undefined}
+      aside={hasCertificate ? (tab) => (
+        <div className="flex flex-col gap-4">
+          {certificatesFor(tab).map((c) => <PortfolioCertificateCard key={c.code} certificate={c} />)}
+        </div>
       ) : undefined}
     />
   );

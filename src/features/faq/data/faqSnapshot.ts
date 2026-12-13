@@ -86,7 +86,7 @@ export const FAQ_SNAPSHOT: PublicFaq[] = [
     slug: 'apakah-qa-course-memberi-sertifikat',
     category: 'qa-course',
     question: 'Apakah saya mendapat sertifikat?',
-    answer: 'QA Course tidak memberi sertifikat. Sebagai gantinya, kamu lulus dengan portfolio studi kasus berisi test case, bug report, dan rekomendasi rilis yang kamu kerjakan sendiri. Portfolio ini bisa dibagikan lewat link publik atau diunduh sebagai PDF.',
+    answer: 'Ya. Setelah semua lesson selesai, kamu mendapat Certificate of Completion yang bisa diunduh sebagai PDF atau gambar dan dipasang di profil LinkedIn. Setiap sertifikat punya link verifikasi, jadi recruiter bisa mengecek keasliannya. Yang lebih penting, kamu juga lulus dengan portfolio studi kasus berisi test case, bug report, dan rekomendasi rilis yang kamu kerjakan sendiri.',
     landings: ['courses'],
   },
   {
@@ -137,7 +137,7 @@ export const FAQ_SNAPSHOT: PublicFaq[] = [
     slug: 'portfolio-setelah-simulasi',
     category: 'qa-simulator',
     question: 'Apakah saya dapat portfolio setelah menyelesaikan simulasi?',
-    answer: 'Ya. Setelah semua phase selesai, hasil kerjamu (pertanyaan klarifikasi, test case, bug report, dan test summary) otomatis tersusun jadi portfolio studi kasus QA lengkap dengan skor per phase. Portfolio ini bisa di-download sebagai PDF untuk dilampirkan di lamaran dan jadi bahan cerita saat interview.',
+    answer: 'Ya. Setelah semua phase selesai, hasil kerjamu (pertanyaan klarifikasi, test case, bug report, dan test summary) otomatis tersusun jadi portfolio studi kasus QA lengkap dengan skor per phase. Portfolio ini bisa di-download sebagai PDF untuk dilampirkan di lamaran dan jadi bahan cerita saat interview. Kamu juga mendapat Certificate of Completion dengan link verifikasi yang bisa dipasang di profil LinkedIn.',
     landings: ['qa-simulator'],
   },
   {

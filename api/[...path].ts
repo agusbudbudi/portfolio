@@ -18,6 +18,7 @@ import onboardingHandler from './_endpoints/onboarding.js';
 import feedbackHandler from './_endpoints/feedback.js';
 import emailCampaignsHandler from './_endpoints/email-campaigns.js';
 import emailHandler from './_endpoints/email.js';
+import certificatesHandler from './_endpoints/certificates.js';
 import faqsHandler from './_endpoints/faqs.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -61,6 +62,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return emailCampaignsHandler(req, res);
     case 'email':
       return emailHandler(req, res);
+    case 'certificates':
+      return certificatesHandler(req, res);
     case 'faqs':
       return faqsHandler(req, res);
     case 'admin-config': {
