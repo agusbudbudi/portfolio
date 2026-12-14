@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { FileText, Loader2, Trash2, Upload } from 'lucide-react';
+import { ExternalLink, FileText, Loader2, Trash2, Upload } from 'lucide-react';
 import { apiUploadImage, ApiError } from '../../../../lib/adminApi';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { fileNameFromUrl } from '../../../../lib/fileNameFromUrl';
@@ -57,45 +57,58 @@ const CvUploadField: React.FC<CvUploadFieldProps> = ({ label, value, onChange })
     }
   };
 
+  const [dragOver, setDragOver] = useState(false);
+  const pick = () => { if (!uploading) inputRef.current?.click(); };
+
   return (
     <div className="block">
       <span className="block text-xs font-medium text-ld-graphite mb-1.5">{label}</span>
-      <div className="flex items-start gap-3">
-        <span className={`w-20 h-20 rounded-lg border border-ld-frost shrink-0 flex items-center justify-center ${value ? 'bg-ld-lilac/30 text-ld-violet' : 'bg-ld-cloud text-ld-fog'}`}>
-          <FileText size={22} />
-        </span>
-        <div className="flex flex-col gap-2 min-w-0">
-          <div className="flex items-center gap-2">
+      <div
+        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFile(e.dataTransfer.files?.[0]); }}
+        className={`flex items-center gap-3 rounded-xl border bg-white p-2.5 transition-colors ${dragOver ? 'border-ld-violet bg-ld-lilac/30' : 'border-ld-frost'}`}
+      >
+        <button
+          type="button"
+          onClick={pick}
+          aria-label={value ? 'Ganti CV' : 'Unggah CV'}
+          className={`relative w-[72px] h-[72px] shrink-0 rounded-lg border flex items-center justify-center cursor-pointer p-0 transition-colors ${
+            value ? 'border-ld-frost bg-ld-lilac/50 text-ld-violet' : 'border-dashed border-ld-ash bg-ld-cloud text-ld-fog hover:border-ld-violet hover:text-ld-violet'
+          }`}
+        >
+          {uploading ? <Loader2 size={20} className="animate-spin text-ld-violet" /> : <FileText size={22} />}
+          {value && !uploading && <span className="absolute bottom-1.5 px-1 rounded bg-ld-violet text-[9px] font-bold leading-[14px] text-white">PDF</span>}
+        </button>
+        <div className="flex flex-col gap-1.5 min-w-0">
+          {value ? (
+            <a href={value} target="_blank" rel="noopener noreferrer" title={fileNameFromUrl(value)} className="inline-flex items-center gap-1 max-w-full text-xs font-medium text-ld-violet hover:underline">
+              <span className="truncate">{fileNameFromUrl(value)}</span> <ExternalLink size={11} className="shrink-0" />
+            </a>
+          ) : null}
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => inputRef.current?.click()}
+              onClick={pick}
               disabled={uploading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ld-frost bg-white text-xs font-medium text-ld-graphite hover:border-ld-violet cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-ld-frost bg-white text-xs font-medium text-ld-graphite hover:border-ld-violet hover:text-ld-violet cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
             >
-              {uploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
-              {uploading ? 'Mengunggah…' : value ? 'Ganti CV' : 'Unggah CV'}
+              <Upload size={13} />
+              {uploading ? 'Mengunggah…' : value ? 'Ganti' : 'Unggah CV'}
             </button>
             {value && (
               <button
                 type="button"
                 onClick={() => onChange(undefined)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ld-frost bg-white text-xs font-medium text-ld-fog hover:text-red-500 hover:border-red-200 cursor-pointer"
+                aria-label="Hapus CV"
+                title="Hapus CV"
+                className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-ld-frost bg-white text-ld-fog hover:text-red-500 hover:border-red-200 cursor-pointer transition-colors"
               >
-                <Trash2 size={13} /> Hapus CV
+                <Trash2 size={14} />
               </button>
             )}
           </div>
-          {value && (
-            <a
-              href={value}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[11px] text-ld-violet hover:underline truncate"
-              title={fileNameFromUrl(value)}
-            >
-              {fileNameFromUrl(value)}
-            </a>
-          )}
+          <span className="text-[11px] leading-snug text-ld-fog">PDF, maksimal {MAX_BYTES / (1024 * 1024)}MB.</span>
         </div>
         <input
           ref={inputRef}

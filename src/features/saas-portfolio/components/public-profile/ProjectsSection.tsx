@@ -3,6 +3,7 @@ import { Apple, ChevronLeft, ChevronRight, ExternalLink, Globe, Monitor, Rocket,
 import { PROJECT_TYPE_BADGE_COLOR, PROJECT_TYPE_OPTIONS, type ProjectEntry, type ProjectPlatform, type ProjectType, type ToolConfig } from '../../../../types/portfolio';
 import { useEdgeGutter } from '../../../../hooks/useEdgeGutter';
 import ProjectDetailModal from './ProjectDetailModal';
+import { toolLogo } from '../../../../lib/toolLogo';
 
 const PLATFORM_ICON: Record<ProjectPlatform, React.ComponentType<{ size?: number }>> = {
   web: Globe,
@@ -100,7 +101,7 @@ const ProjectsSection: React.FC<{ projects: ProjectEntry[]; toolById: Map<string
           {filteredProjects.map((project) => {
             const projectTools = project.toolIds
               .map((id) => toolById.get(id))
-              .filter((t): t is ToolConfig => Boolean(t?.logo));
+              .filter((t): t is ToolConfig => Boolean(t));
             const visibleProjectTools = projectTools.slice(0, 5);
             const extraProjectToolsCount = projectTools.length - visibleProjectTools.length;
             const platformEntries = project.platforms ?? [];
@@ -178,7 +179,7 @@ const ProjectsSection: React.FC<{ projects: ProjectEntry[]; toolById: Map<string
                   <div className="px-4 py-3 flex justify-between items-center border-t border-ld-ash bg-ld-cloud/50 gap-3">
                     <div className="flex gap-2.5 flex-wrap items-center">
                       {visibleProjectTools.map((tool) => (
-                        <img key={tool.id} src={tool.logo} alt={tool.name} title={tool.name} loading="lazy" decoding="async" className="h-5 object-contain" />
+                        <img key={tool.id} src={toolLogo(tool)} alt={tool.name} title={tool.name} loading="lazy" decoding="async" className="h-5 object-contain" />
                       ))}
                       {extraProjectToolsCount > 0 && (
                         <span className="text-xs font-medium text-ld-violet">+{extraProjectToolsCount}</span>

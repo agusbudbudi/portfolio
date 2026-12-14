@@ -19,7 +19,6 @@ import { formatDateLabel, parseDateId } from '../../../../lib/dates';
 import { apiGetPortfolioByOwner } from '../../../../lib/adminApi';
 import LoadingState from '../../../../components/common/LoadingState';
 import MentorForm from '../mentor/MentorForm';
-import PortfolioForm from '../superadmin/PortfolioForm';
 import { clearPortfolioClaim, readPortfolioClaim } from '../../../../lib/portfolioClaim';
 import ProfileMenu from './ProfileMenu';
 import SimulatorDashboardTab from '../../../qa-simulator/components/SimulatorDashboardTab';
@@ -43,29 +42,15 @@ import {
   LIST_ACTION_DANGER, LIST_ACTION_NEUTRAL, LIST_ACTION_SUCCESS,
 } from './DashboardCardHeader';
 import type { BookingConfig, BookingStatus, MentorEmploymentType } from '../../../../types/mentoring';
-import type { PortfolioData } from '../../../../types/portfolio';
+import { portfolioChecks as portfolioSectionChecks } from '../../../../lib/portfolioSections';
+import PortfolioEditor from '../mentee/portfolio-editor/PortfolioEditor';
+import { EDITOR_BASE_PATH, sectionPath } from '../mentee/portfolio-editor/sections';
 import { AnimatePresence } from 'framer-motion';
 import PortfolioPublishedDialog from './PortfolioPublishedDialog';
 import SolidCheckIcon from '../../../../components/common/SolidCheckIcon';
 
+// Completeness checks shared with the portfolio editor (lib/portfolioSections).
 const PORTFOLIO_SECTION_COUNT = 9;
-
-// A section counts as "done" once every field it exposes is filled — array
-// sections (experience/education/...) have no fixed field set, so "filled"
-// just means at least one entry was added.
-function portfolioSectionChecks(data: PortfolioData): { label: string; done: boolean }[] {
-  return [
-    { label: 'Profil', done: Boolean(data.profile.name && data.profile.bio && data.profile.role && data.profile.photo && data.profile.cvUrl) },
-    { label: 'Pengalaman', done: data.experience.length > 0 },
-    { label: 'Pendidikan', done: data.education.length > 0 },
-    { label: 'Project', done: data.projects.length > 0 },
-    { label: 'Endorsement', done: data.endorsements.length > 0 },
-    { label: 'Sertifikasi', done: data.certifications.length > 0 },
-    { label: 'Artikel', done: data.articles.length > 0 },
-    { label: 'Sosial media', done: Boolean(data.socials.linkedin && data.socials.github && data.socials.whatsapp && data.socials.email && data.socials.portfolioUrl) },
-    { label: 'Call to action', done: Boolean(data.cta.title && data.cta.description) },
-  ];
-}
 
 
 const PORTFOLIO_STATUS_TONE: Record<'draft' | 'published', StatusBadgeTone> = {
@@ -185,7 +170,11 @@ const MemberDashboard: React.FC = () => {
     };
   }, [sidebarOpen]);
   const [formOpen, setFormOpen] = useState(false);
-  const [portfolioFormOpen, setPortfolioFormOpen] = useState(false);
+  // Portfolio editor lives at /dashboard/portfolios/edit[/:section].
+  const portfolioPath = location.pathname.replace(/\/+$/, '');
+  const portfolioEditorOpen = portfolioPath === EDITOR_BASE_PATH || portfolioPath.startsWith(`${EDITOR_BASE_PATH}/`);
+  const portfolioEditorSection = portfolioEditorOpen ? portfolioPath.slice(EDITOR_BASE_PATH.length + 1) || undefined : undefined;
+  const openPortfolioEditor = () => navigate(EDITOR_BASE_PATH);
   // URL claimed on the /portfolio landing before login: open the editor with
   // it prefilled the first time the member lands on Portfolio without one.
   const [claimedSlug] = useState(readPortfolioClaim);
@@ -196,7 +185,7 @@ const MemberDashboard: React.FC = () => {
   const [claimDismissed, setClaimDismissed] = useState(false);
   const claimOpen = !!claimedSlug && !claimDismissed && activeNav === 'portfolios'
     && !portfolioLoading && !portfolioLoadError && !portfolio;
-  const showPortfolioForm = portfolioFormOpen || claimOpen;
+  const showPortfolioForm = portfolioEditorOpen || claimOpen;
   useEffect(() => {
     if (claimedSlug && !portfolioLoading && portfolio) clearPortfolioClaim();
   }, [claimedSlug, portfolioLoading, portfolio]);
@@ -534,7 +523,8 @@ const MemberDashboard: React.FC = () => {
   // Same visual language as OnboardingRecommendationCard: product icon,
   // small label, display-font title, midnight CTA, divider footer.
   const portfolioUrl = portfolio ? `${window.location.origin}/portfolio/${portfolio.slug}` : '';
-  const nextPortfolioSection = portfolioChecks.find((c) => !c.done)?.label;
+  const nextPortfolioCheck = portfolioChecks.find((c) => !c.done);
+  const nextPortfolioSection = nextPortfolioCheck?.label;
   const portfolioStatusCard = (
     <DashboardCard
         icon={<QaPortfolioIcon size={44} />}
@@ -548,7 +538,7 @@ const MemberDashboard: React.FC = () => {
                 <ExternalLink size={16} /> Lihat
               </a>
             )}
-            <button type="button" onClick={() => setPortfolioFormOpen(true)} className={CARD_ACTION_PRIMARY}>
+            <button type="button" onClick={openPortfolioEditor} className={CARD_ACTION_PRIMARY}>
               {portfolio ? <><Pencil size={16} /> Edit Portfolio</> : <>Buat Portfolio <ArrowRight size={16} /></>}
             </button>
           </>
@@ -608,7 +598,7 @@ const MemberDashboard: React.FC = () => {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setPortfolioFormOpen(true)}
+                      onClick={() => navigate(nextPortfolioCheck ? sectionPath(nextPortfolioCheck.section) : EDITOR_BASE_PATH)}
                       className="inline-flex items-center gap-1 p-0 text-xs font-medium text-ld-slate bg-transparent border-none cursor-pointer hover:text-ld-violet transition-colors"
                     >
                       Berikutnya: <span className="font-semibold text-ld-violet">{nextPortfolioSection}</span>
@@ -1116,7 +1106,7 @@ const MemberDashboard: React.FC = () => {
           {activeNav === 'home' && (
             <div className="space-y-5">
               <HomeLearningCards
-                onCreatePortfolio={() => { navigate(navPath('portfolios')); setPortfolioFormOpen(true); }}
+                onCreatePortfolio={openPortfolioEditor}
                 onBook={openBookingWizard}
                 shortcuts={<>
                 {/* First load only: show the shape, not a wrong "Belum ada …" empty state. */}
@@ -1127,7 +1117,7 @@ const MemberDashboard: React.FC = () => {
                   title={portfolio ? (portfolio.data.profile.name || 'Portfolio tanpa nama') : 'Belum ada portfolio'}
                   badge={portfolio && <StatusBadge tone={PORTFOLIO_STATUS_TONE[portfolio.status]} className="shrink-0">{portfolio.status}</StatusBadge>}
                   ctaLabel={portfolio ? 'Kelola Portfolio' : 'Buat Portfolio'}
-                  onOpen={() => { navigate(navPath('portfolios')); if (!portfolio) setPortfolioFormOpen(true); }}
+                  onOpen={() => navigate(portfolio ? navPath('portfolios') : EDITOR_BASE_PATH)}
                 >
                   {portfolio ? (
                     <>
@@ -1242,37 +1232,29 @@ const MemberDashboard: React.FC = () => {
           {activeNav === 'simulator' && <SimulatorDashboardTab />}
 
           {activeNav === 'portfolios' && (
-            showPortfolioForm ? (
-              <PortfolioForm
-                variant="member"
-                onClose={() => { setPortfolioFormOpen(false); setClaimDismissed(true); }}
-                initialSlug={portfolio ? null : claimedSlug}
-                onSubmit={async (payload) => {
-                  const wasPublished = portfolio?.status === 'published';
-                  const result = portfolio ? await updatePortfolio(payload) : await createPortfolio(payload);
-                  if (result.ok) {
-                    clearPortfolioClaim();
-                    setClaimDismissed(true);
-                    setPortfolioFormOpen(false);
-                    if (payload.status === 'published' && !wasPublished) {
-                      setPublishedUrl(`${window.location.origin}/portfolio/${payload.slug}`);
-                      track('portfolio_published', { source: portfolio ? 'form_update' : 'form_create' });
-                    } else {
-                      showSnackbar(
-                        payload.status === 'draft' && wasPublished ? 'Portfolio dijadikan draft. Link publik tidak bisa dibuka.'
-                          : portfolio ? 'Portfolio berhasil diperbarui!' : 'Portfolio berhasil dibuat!',
-                        'success'
-                      );
+            // A failed load shows the status card (with the error), never the create step.
+            showPortfolioForm && !portfolioLoadError ? (
+              portfolioLoading ? <LoadingState label="Memuat portfolio…" /> : (
+                <PortfolioEditor
+                  portfolio={portfolio}
+                  sectionId={portfolioEditorSection}
+                  claimedSlug={portfolio ? null : claimedSlug}
+                  tools={tools}
+                  skills={skills}
+                  publishing={publishing}
+                  onSetStatus={setPortfolioStatus}
+                  onExit={() => { setClaimDismissed(true); navigate(navPath('portfolios')); }}
+                  onCreate={async (payload) => {
+                    const result = await createPortfolio(payload);
+                    if (result.ok) {
+                      clearPortfolioClaim();
+                      setClaimDismissed(true);
                     }
-                  } else {
-                    showSnackbar(result.reason || 'Gagal menyimpan portfolio.', 'error');
-                  }
-                  return result;
-                }}
-                record={portfolio}
-                tools={tools}
-                skills={skills}
-              />
+                    return result;
+                  }}
+                  onUpdate={updatePortfolio}
+                />
+              )
             ) : portfolioStatusCard
           )}
         </main>

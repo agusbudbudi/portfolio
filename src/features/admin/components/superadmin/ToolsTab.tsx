@@ -9,6 +9,7 @@ import ToolForm from './ToolForm';
 import Pagination from '../shared/Pagination';
 import { ADMIN_CARD, ADMIN_CARD_HEADER, ADMIN_CARD_BODY } from '../shared/adminCard';
 import { confirmAction } from '../../../../store/useConfirmStore';
+import { toolLogo } from '../../../../lib/toolLogo';
 
 const ToolsTab: React.FC = () => {
   const { tools, loading, loadError, load, upsertTool, deleteTool } = useAdminToolsStore();
@@ -86,11 +87,7 @@ const ToolsTab: React.FC = () => {
                   <tr key={tool.id} className="border-t border-ld-frost bg-white hover:bg-ld-cloud/50 transition-colors">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3 min-w-[180px]">
-                        {tool.logo ? (
-                          <img src={tool.logo} alt="" className="w-8 h-8 rounded-lg object-contain border border-ld-frost shrink-0" />
-                        ) : (
-                          <span className="w-8 h-8 rounded-lg bg-ld-cloud border border-ld-frost shrink-0" />
-                        )}
+                        <img src={toolLogo(tool)} alt="" className="w-8 h-8 rounded-lg object-contain border border-ld-frost shrink-0" />
                         <button
                           onClick={() => openEdit(tool)}
                           className="text-sm font-medium text-ld-onyx hover:text-ld-violet hover:underline cursor-pointer border-none bg-transparent p-0 text-left"
