@@ -1,0 +1,634 @@
+{
+  "skills": [
+    {
+      "id": "regression-testing",
+      "name": "Regression Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "smoke-testing",
+      "name": "Smoke Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "sanity-testing",
+      "name": "Sanity Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "exploratory-testing",
+      "name": "Exploratory Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "integration-testing",
+      "name": "Integration Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "system-testing",
+      "name": "System Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "end-to-end-testing",
+      "name": "End-to-End Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "unit-testing",
+      "name": "Unit Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "white-box-testing",
+      "name": "White Box Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "grey-box-testing",
+      "name": "Grey Box Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "non-functional-testing",
+      "name": "Non-Functional Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "usability-testing",
+      "name": "Usability Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "accessibility-testing",
+      "name": "Accessibility Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "compatibility-testing",
+      "name": "Compatibility Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "cross-browser-testing",
+      "name": "Cross-Browser Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "localization-testing",
+      "name": "Localization Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "mobile-testing",
+      "name": "Mobile Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "web-testing",
+      "name": "Web Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "payment-testing",
+      "name": "Payment Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "e-commerce-testing",
+      "name": "E-commerce Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "visual-testing",
+      "name": "Visual Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "contract-testing",
+      "name": "Contract Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "microservices-testing",
+      "name": "Microservices Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "security-testing",
+      "name": "Security Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "penetration-testing",
+      "name": "Penetration Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "performance-testing",
+      "name": "Performance Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "load-testing",
+      "name": "Load Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "stress-testing",
+      "name": "Stress Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "chaos-engineering",
+      "name": "Chaos Engineering",
+      "category": "Testing Types"
+    },
+    {
+      "id": "a-b-testing",
+      "name": "A/B Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "alpha-and-beta-testing",
+      "name": "Alpha & Beta Testing",
+      "category": "Testing Types"
+    },
+    {
+      "id": "test-design-techniques",
+      "name": "Test Design Techniques",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "boundary-value-analysis",
+      "name": "Boundary Value Analysis",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "equivalence-partitioning",
+      "name": "Equivalence Partitioning",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "decision-table-testing",
+      "name": "Decision Table Testing",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "state-transition-testing",
+      "name": "State Transition Testing",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "pairwise-testing",
+      "name": "Pairwise Testing",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "risk-based-testing",
+      "name": "Risk-Based Testing",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "test-scenario",
+      "name": "Test Scenario",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "test-data-management",
+      "name": "Test Data Management",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "traceability-matrix",
+      "name": "Traceability Matrix",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "test-estimation",
+      "name": "Test Estimation",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "test-coverage-analysis",
+      "name": "Test Coverage Analysis",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "test-reporting",
+      "name": "Test Reporting",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "qa-metrics",
+      "name": "QA Metrics",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "release-readiness-assessment",
+      "name": "Release Readiness Assessment",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "root-cause-analysis",
+      "name": "Root Cause Analysis",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "defect-triage",
+      "name": "Defect Triage",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "defect-lifecycle-management",
+      "name": "Defect Lifecycle Management",
+      "category": "Test Design & Management"
+    },
+    {
+      "id": "test-automation-framework-design",
+      "name": "Test Automation Framework Design",
+      "category": "Test Automation"
+    },
+    {
+      "id": "page-object-model",
+      "name": "Page Object Model",
+      "category": "Test Automation"
+    },
+    {
+      "id": "behavior-driven-development",
+      "name": "Behavior-Driven Development (BDD)",
+      "category": "Test Automation"
+    },
+    {
+      "id": "test-driven-development",
+      "name": "Test-Driven Development (TDD)",
+      "category": "Test Automation"
+    },
+    {
+      "id": "gherkin",
+      "name": "Gherkin",
+      "category": "Test Automation"
+    },
+    {
+      "id": "data-driven-testing",
+      "name": "Data-Driven Testing",
+      "category": "Test Automation"
+    },
+    {
+      "id": "keyword-driven-testing",
+      "name": "Keyword-Driven Testing",
+      "category": "Test Automation"
+    },
+    {
+      "id": "web-automation",
+      "name": "Web Automation",
+      "category": "Test Automation"
+    },
+    {
+      "id": "mobile-automation",
+      "name": "Mobile Automation",
+      "category": "Test Automation"
+    },
+    {
+      "id": "api-automation",
+      "name": "API Automation",
+      "category": "Test Automation"
+    },
+    {
+      "id": "visual-regression-testing",
+      "name": "Visual Regression Testing",
+      "category": "Test Automation"
+    },
+    {
+      "id": "flaky-test-management",
+      "name": "Flaky Test Management",
+      "category": "Test Automation"
+    },
+    {
+      "id": "mocking-and-stubbing",
+      "name": "Mocking & Stubbing",
+      "category": "Test Automation"
+    },
+    {
+      "id": "continuous-testing",
+      "name": "Continuous Testing",
+      "category": "Test Automation"
+    },
+    {
+      "id": "rest-api",
+      "name": "REST API",
+      "category": "API & Data"
+    },
+    {
+      "id": "graphql",
+      "name": "GraphQL",
+      "category": "API & Data"
+    },
+    {
+      "id": "soap",
+      "name": "SOAP",
+      "category": "API & Data"
+    },
+    {
+      "id": "json",
+      "name": "JSON",
+      "category": "API & Data"
+    },
+    {
+      "id": "json-schema-validation",
+      "name": "JSON Schema Validation",
+      "category": "API & Data"
+    },
+    {
+      "id": "http-protocol",
+      "name": "HTTP Protocol",
+      "category": "API & Data"
+    },
+    {
+      "id": "authentication-and-authorization",
+      "name": "Authentication & Authorization",
+      "category": "API & Data"
+    },
+    {
+      "id": "webhooks",
+      "name": "Webhooks",
+      "category": "API & Data"
+    },
+    {
+      "id": "message-queue-testing",
+      "name": "Message Queue Testing",
+      "category": "API & Data"
+    },
+    {
+      "id": "sql",
+      "name": "SQL",
+      "category": "API & Data"
+    },
+    {
+      "id": "nosql",
+      "name": "NoSQL",
+      "category": "API & Data"
+    },
+    {
+      "id": "data-validation",
+      "name": "Data Validation",
+      "category": "API & Data"
+    },
+    {
+      "id": "data-migration-testing",
+      "name": "Data Migration Testing",
+      "category": "API & Data"
+    },
+    {
+      "id": "etl-testing",
+      "name": "ETL Testing",
+      "category": "API & Data"
+    },
+    {
+      "id": "event-tracking-validation",
+      "name": "Event Tracking Validation",
+      "category": "API & Data"
+    },
+    {
+      "id": "javascript",
+      "name": "JavaScript",
+      "category": "Programming"
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "category": "Programming"
+    },
+    {
+      "id": "python",
+      "name": "Python",
+      "category": "Programming"
+    },
+    {
+      "id": "java",
+      "name": "Java",
+      "category": "Programming"
+    },
+    {
+      "id": "kotlin",
+      "name": "Kotlin",
+      "category": "Programming"
+    },
+    {
+      "id": "bash-scripting",
+      "name": "Bash Scripting",
+      "category": "Programming"
+    },
+    {
+      "id": "regular-expressions",
+      "name": "Regular Expressions",
+      "category": "Programming"
+    },
+    {
+      "id": "git",
+      "name": "Git",
+      "category": "Programming"
+    },
+    {
+      "id": "object-oriented-programming",
+      "name": "Object-Oriented Programming",
+      "category": "Programming"
+    },
+    {
+      "id": "data-structures-and-algorithms",
+      "name": "Data Structures & Algorithms",
+      "category": "Programming"
+    },
+    {
+      "id": "clean-code",
+      "name": "Clean Code",
+      "category": "Programming"
+    },
+    {
+      "id": "code-review",
+      "name": "Code Review",
+      "category": "Programming"
+    },
+    {
+      "id": "ci-cd",
+      "name": "CI/CD",
+      "category": "DevOps & Cloud"
+    },
+    {
+      "id": "docker",
+      "name": "Docker",
+      "category": "DevOps & Cloud"
+    },
+    {
+      "id": "kubernetes",
+      "name": "Kubernetes",
+      "category": "DevOps & Cloud"
+    },
+    {
+      "id": "cloud-computing",
+      "name": "Cloud Computing",
+      "category": "DevOps & Cloud"
+    },
+    {
+      "id": "linux",
+      "name": "Linux",
+      "category": "DevOps & Cloud"
+    },
+    {
+      "id": "monitoring-and-observability",
+      "name": "Monitoring & Observability",
+      "category": "DevOps & Cloud"
+    },
+    {
+      "id": "infrastructure-as-code",
+      "name": "Infrastructure as Code",
+      "category": "DevOps & Cloud"
+    },
+    {
+      "id": "networking-fundamentals",
+      "name": "Networking Fundamentals",
+      "category": "DevOps & Cloud"
+    },
+    {
+      "id": "feature-flags",
+      "name": "Feature Flags",
+      "category": "DevOps & Cloud"
+    },
+    {
+      "id": "production-monitoring",
+      "name": "Production Monitoring",
+      "category": "DevOps & Cloud"
+    },
+    {
+      "id": "agile",
+      "name": "Agile",
+      "category": "Process & Methodology"
+    },
+    {
+      "id": "scrum",
+      "name": "Scrum",
+      "category": "Process & Methodology"
+    },
+    {
+      "id": "kanban",
+      "name": "Kanban",
+      "category": "Process & Methodology"
+    },
+    {
+      "id": "sdlc",
+      "name": "SDLC",
+      "category": "Process & Methodology"
+    },
+    {
+      "id": "stlc",
+      "name": "STLC",
+      "category": "Process & Methodology"
+    },
+    {
+      "id": "shift-left-testing",
+      "name": "Shift-Left Testing",
+      "category": "Process & Methodology"
+    },
+    {
+      "id": "qa-process-improvement",
+      "name": "QA Process Improvement",
+      "category": "Process & Methodology"
+    },
+    {
+      "id": "risk-management",
+      "name": "Risk Management",
+      "category": "Process & Methodology"
+    },
+    {
+      "id": "release-management",
+      "name": "Release Management",
+      "category": "Process & Methodology"
+    },
+    {
+      "id": "incident-management",
+      "name": "Incident Management",
+      "category": "Process & Methodology"
+    },
+    {
+      "id": "istqb-foundation",
+      "name": "ISTQB Foundation",
+      "category": "Process & Methodology"
+    },
+    {
+      "id": "ai-assisted-testing",
+      "name": "AI-Assisted Testing",
+      "category": "AI"
+    },
+    {
+      "id": "prompt-engineering",
+      "name": "Prompt Engineering",
+      "category": "AI"
+    },
+    {
+      "id": "llm-evaluation",
+      "name": "LLM Evaluation",
+      "category": "AI"
+    },
+    {
+      "id": "testing-ai-ml-systems",
+      "name": "Testing AI/ML Systems",
+      "category": "AI"
+    },
+    {
+      "id": "communication",
+      "name": "Communication",
+      "category": "Soft Skills"
+    },
+    {
+      "id": "collaboration",
+      "name": "Collaboration",
+      "category": "Soft Skills"
+    },
+    {
+      "id": "critical-thinking",
+      "name": "Critical Thinking",
+      "category": "Soft Skills"
+    },
+    {
+      "id": "attention-to-detail",
+      "name": "Attention to Detail",
+      "category": "Soft Skills"
+    },
+    {
+      "id": "time-management",
+      "name": "Time Management",
+      "category": "Soft Skills"
+    },
+    {
+      "id": "stakeholder-management",
+      "name": "Stakeholder Management",
+      "category": "Soft Skills"
+    },
+    {
+      "id": "mentoring",
+      "name": "Mentoring",
+      "category": "Soft Skills"
+    },
+    {
+      "id": "presentation",
+      "name": "Presentation",
+      "category": "Soft Skills"
+    },
+    {
+      "id": "english-communication",
+      "name": "English Communication",
+      "category": "Soft Skills"
+    },
+    {
+      "id": "leadership",
+      "name": "Leadership",
+      "category": "Soft Skills"
+    },
+    {
+      "id": "adaptability",
+      "name": "Adaptability",
+      "category": "Soft Skills"
+    }
+  ]
+}

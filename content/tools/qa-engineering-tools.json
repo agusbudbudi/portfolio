@@ -1,0 +1,910 @@
+{
+  "source": "https://thesvg.org (logo = https://thesvg.org/icons/<id>/default.svg)",
+  "tools": [
+    {
+      "id": "selenium",
+      "name": "Selenium",
+      "category": "Test Automation"
+    },
+    {
+      "id": "cypress",
+      "name": "Cypress",
+      "category": "Test Automation"
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright",
+      "category": "Test Automation"
+    },
+    {
+      "id": "puppeteer",
+      "name": "Puppeteer",
+      "category": "Test Automation"
+    },
+    {
+      "id": "webdriverio",
+      "name": "WebdriverIO",
+      "category": "Test Automation"
+    },
+    {
+      "id": "appium",
+      "name": "Appium",
+      "category": "Test Automation"
+    },
+    {
+      "id": "katalon",
+      "name": "Katalon",
+      "category": "Test Automation"
+    },
+    {
+      "id": "testcafe",
+      "name": "TestCafe",
+      "category": "Test Automation"
+    },
+    {
+      "id": "robot-framework",
+      "name": "Robot Framework",
+      "category": "Test Automation"
+    },
+    {
+      "id": "cucumber",
+      "name": "Cucumber",
+      "category": "Test Automation"
+    },
+    {
+      "id": "jest",
+      "name": "Jest",
+      "category": "Test Automation"
+    },
+    {
+      "id": "mocha",
+      "name": "Mocha",
+      "category": "Test Automation"
+    },
+    {
+      "id": "vitest",
+      "name": "Vitest",
+      "category": "Test Automation"
+    },
+    {
+      "id": "jasmine",
+      "name": "Jasmine",
+      "category": "Test Automation"
+    },
+    {
+      "id": "junit5",
+      "name": "JUnit 5",
+      "category": "Test Automation"
+    },
+    {
+      "id": "pytest",
+      "name": "pytest",
+      "category": "Test Automation"
+    },
+    {
+      "id": "testing-library",
+      "name": "Testing Library",
+      "category": "Test Automation"
+    },
+    {
+      "id": "maestro",
+      "name": "Maestro",
+      "category": "Test Automation"
+    },
+    {
+      "id": "storybook",
+      "name": "Storybook",
+      "category": "Test Automation"
+    },
+    {
+      "id": "chromatic",
+      "name": "Chromatic",
+      "category": "Test Automation"
+    },
+    {
+      "id": "percy",
+      "name": "Percy",
+      "category": "Test Automation"
+    },
+    {
+      "id": "applitools",
+      "name": "Applitools",
+      "category": "Test Automation"
+    },
+    {
+      "id": "karatelabs",
+      "name": "Karate",
+      "category": "Test Automation"
+    },
+    {
+      "id": "nightwatch",
+      "name": "Nightwatch.js",
+      "category": "Test Automation"
+    },
+    {
+      "id": "wiremock",
+      "name": "WireMock",
+      "category": "Test Automation"
+    },
+    {
+      "id": "browserstack",
+      "name": "BrowserStack",
+      "category": "Test Automation"
+    },
+    {
+      "id": "sauce-labs",
+      "name": "Sauce Labs",
+      "category": "Test Automation"
+    },
+    {
+      "id": "lighthouse",
+      "name": "Lighthouse",
+      "category": "Test Automation"
+    },
+    {
+      "id": "postman",
+      "name": "Postman",
+      "category": "API Testing"
+    },
+    {
+      "id": "insomnia",
+      "name": "Insomnia",
+      "category": "API Testing"
+    },
+    {
+      "id": "swagger",
+      "name": "Swagger",
+      "category": "API Testing"
+    },
+    {
+      "id": "openapi-initiative",
+      "name": "OpenAPI Initiative",
+      "category": "API Testing"
+    },
+    {
+      "id": "bruno",
+      "name": "Bruno",
+      "category": "API Testing"
+    },
+    {
+      "id": "hoppscotch",
+      "name": "Hoppscotch",
+      "category": "API Testing"
+    },
+    {
+      "id": "charles",
+      "name": "Charles Proxy",
+      "category": "API Testing"
+    },
+    {
+      "id": "wireshark",
+      "name": "Wireshark",
+      "category": "API Testing"
+    },
+    {
+      "id": "curl",
+      "name": "curl",
+      "category": "API Testing"
+    },
+    {
+      "id": "graphql",
+      "name": "GraphQL",
+      "category": "API Testing"
+    },
+    {
+      "id": "grpc",
+      "name": "gRPC",
+      "category": "API Testing"
+    },
+    {
+      "id": "httpie",
+      "name": "HTTPie",
+      "category": "API Testing"
+    },
+    {
+      "id": "apidog",
+      "name": "Apidog",
+      "category": "API Testing"
+    },
+    {
+      "id": "stoplight",
+      "name": "Stoplight",
+      "category": "API Testing"
+    },
+    {
+      "id": "readme",
+      "name": "ReadMe",
+      "category": "API Testing"
+    },
+    {
+      "id": "k6",
+      "name": "k6",
+      "category": "Performance & Security"
+    },
+    {
+      "id": "apache-jmeter",
+      "name": "Apache JMeter",
+      "category": "Performance & Security"
+    },
+    {
+      "id": "gatling",
+      "name": "Gatling",
+      "category": "Performance & Security"
+    },
+    {
+      "id": "locust",
+      "name": "Locust",
+      "category": "Performance & Security"
+    },
+    {
+      "id": "burp-suite",
+      "name": "Burp Suite",
+      "category": "Performance & Security"
+    },
+    {
+      "id": "owasp",
+      "name": "OWASP",
+      "category": "Performance & Security"
+    },
+    {
+      "id": "snyk",
+      "name": "Snyk",
+      "category": "Performance & Security"
+    },
+    {
+      "id": "sonarqube",
+      "name": "SonarQube",
+      "category": "Performance & Security"
+    },
+    {
+      "id": "sonarcloud",
+      "name": "SonarCloud",
+      "category": "Performance & Security"
+    },
+    {
+      "id": "checkmarx",
+      "name": "Checkmarx",
+      "category": "Performance & Security"
+    },
+    {
+      "id": "trivy",
+      "name": "Trivy",
+      "category": "Performance & Security"
+    },
+    {
+      "id": "jira",
+      "name": "Jira",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "confluence",
+      "name": "Confluence",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "testrail",
+      "name": "TestRail",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "qase",
+      "name": "Qase",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "linear",
+      "name": "Linear",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "trello",
+      "name": "Trello",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "clickup",
+      "name": "ClickUp",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "asana",
+      "name": "Asana",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "azure-azure-devops",
+      "name": "Azure DevOps",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "monday",
+      "name": "Monday.com",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "youtrack",
+      "name": "YouTrack",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "redmine",
+      "name": "Redmine",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "miro",
+      "name": "Miro",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "slack",
+      "name": "Slack",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "microsoft-teams",
+      "name": "Microsoft Teams",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "google-sheets",
+      "name": "Google Sheets",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "microsoft-excel",
+      "name": "Microsoft Excel",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "google-docs",
+      "name": "Google Docs",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "loom",
+      "name": "Loom",
+      "category": "Test Management & Collaboration"
+    },
+    {
+      "id": "git",
+      "name": "Git",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "gitlab",
+      "name": "GitLab",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "bitbucket",
+      "name": "Bitbucket",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "github-actions",
+      "name": "GitHub Actions",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "jenkins",
+      "name": "Jenkins",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "circleci",
+      "name": "CircleCI",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "travis-ci",
+      "name": "Travis CI",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "bitrise",
+      "name": "Bitrise",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "codemagic",
+      "name": "Codemagic",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "fastlane",
+      "name": "Fastlane",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "buildkite",
+      "name": "Buildkite",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "argocd",
+      "name": "Argo CD",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "teamcity",
+      "name": "TeamCity",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "bamboo",
+      "name": "Bamboo",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "vercel",
+      "name": "Vercel",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "netlify",
+      "name": "Netlify",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "docker",
+      "name": "Docker",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "kubernetes",
+      "name": "Kubernetes",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "helm",
+      "name": "Helm",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "ansible",
+      "name": "Ansible",
+      "category": "CI/CD & DevOps"
+    },
+    {
+      "id": "android-studio",
+      "name": "Android Studio",
+      "category": "Mobile"
+    },
+    {
+      "id": "xcode",
+      "name": "Xcode",
+      "category": "Mobile"
+    },
+    {
+      "id": "android",
+      "name": "Android",
+      "category": "Mobile"
+    },
+    {
+      "id": "ios",
+      "name": "iOS",
+      "category": "Mobile"
+    },
+    {
+      "id": "firebase",
+      "name": "Firebase",
+      "category": "Mobile"
+    },
+    {
+      "id": "expo",
+      "name": "Expo",
+      "category": "Mobile"
+    },
+    {
+      "id": "reactnative",
+      "name": "React Native",
+      "category": "Mobile"
+    },
+    {
+      "id": "flutter",
+      "name": "Flutter",
+      "category": "Mobile"
+    },
+    {
+      "id": "sentry",
+      "name": "Sentry",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "datadog",
+      "name": "Datadog",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "grafana",
+      "name": "Grafana",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "kibana",
+      "name": "Kibana",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "elasticsearch",
+      "name": "Elasticsearch",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "prometheus",
+      "name": "Prometheus",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "new-relic",
+      "name": "New Relic",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "splunk",
+      "name": "Splunk",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "logstash",
+      "name": "Logstash",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "google-analytics",
+      "name": "Google Analytics",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "mixpanel",
+      "name": "Mixpanel",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "amplitude",
+      "name": "Amplitude",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "braze",
+      "name": "Braze",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "hotjar",
+      "name": "Hotjar",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "posthog",
+      "name": "PostHog",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "launchdarkly",
+      "name": "LaunchDarkly",
+      "category": "Monitoring & Analytics"
+    },
+    {
+      "id": "mysql",
+      "name": "MySQL",
+      "category": "Database"
+    },
+    {
+      "id": "postgresql",
+      "name": "PostgreSQL",
+      "category": "Database"
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB",
+      "category": "Database"
+    },
+    {
+      "id": "redis",
+      "name": "Redis",
+      "category": "Database"
+    },
+    {
+      "id": "sqlite",
+      "name": "SQLite",
+      "category": "Database"
+    },
+    {
+      "id": "microsoft-sql-server",
+      "name": "Microsoft SQL Server",
+      "category": "Database"
+    },
+    {
+      "id": "oracle",
+      "name": "Oracle",
+      "category": "Database"
+    },
+    {
+      "id": "dbeaver",
+      "name": "DBeaver",
+      "category": "Database"
+    },
+    {
+      "id": "datagrip",
+      "name": "DataGrip",
+      "category": "Database"
+    },
+    {
+      "id": "mariadb",
+      "name": "MariaDB",
+      "category": "Database"
+    },
+    {
+      "id": "cassandra",
+      "name": "Apache Cassandra",
+      "category": "Database"
+    },
+    {
+      "id": "supabase",
+      "name": "Supabase",
+      "category": "Database"
+    },
+    {
+      "id": "turso",
+      "name": "Turso",
+      "category": "Database"
+    },
+    {
+      "id": "apache-kafka",
+      "name": "Apache Kafka",
+      "category": "Database"
+    },
+    {
+      "id": "rabbitmq",
+      "name": "RabbitMQ",
+      "category": "Database"
+    },
+    {
+      "id": "gcp-bigquery",
+      "name": "BigQuery",
+      "category": "Database"
+    },
+    {
+      "id": "snowflake",
+      "name": "Snowflake",
+      "category": "Database"
+    },
+    {
+      "id": "python",
+      "name": "Python",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "java",
+      "name": "Java",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "javascript",
+      "name": "JavaScript",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "kotlin",
+      "name": "Kotlin",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "swift",
+      "name": "Swift",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "php",
+      "name": "PHP",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "deno",
+      "name": "Deno",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "bun",
+      "name": "Bun",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "dart",
+      "name": "Dart",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "bash",
+      "name": "Bash",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "azure-powershell",
+      "name": "PowerShell",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "npm",
+      "name": "npm",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "yarn",
+      "name": "Yarn",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "pnpm",
+      "name": "pnpm",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "gradle",
+      "name": "Gradle",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "visual-studio-code",
+      "name": "Visual Studio Code",
+      "category": "IDE & Browser"
+    },
+    {
+      "id": "intellij-idea",
+      "name": "IntelliJ IDEA",
+      "category": "IDE & Browser"
+    },
+    {
+      "id": "pycharm",
+      "name": "PyCharm",
+      "category": "IDE & Browser"
+    },
+    {
+      "id": "webstorm",
+      "name": "WebStorm",
+      "category": "IDE & Browser"
+    },
+    {
+      "id": "eclipse",
+      "name": "Eclipse",
+      "category": "IDE & Browser"
+    },
+    {
+      "id": "vim",
+      "name": "Vim",
+      "category": "IDE & Browser"
+    },
+    {
+      "id": "firefox",
+      "name": "Firefox",
+      "category": "IDE & Browser"
+    },
+    {
+      "id": "safari",
+      "name": "Safari",
+      "category": "IDE & Browser"
+    },
+    {
+      "id": "microsoft-edge",
+      "name": "Microsoft Edge",
+      "category": "IDE & Browser"
+    },
+    {
+      "id": "figma",
+      "name": "Figma",
+      "category": "IDE & Browser"
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "category": "IDE & Browser"
+    },
+    {
+      "id": "aws",
+      "name": "AWS",
+      "category": "Cloud"
+    },
+    {
+      "id": "google-cloud",
+      "name": "Google Cloud",
+      "category": "Cloud"
+    },
+    {
+      "id": "azure",
+      "name": "Microsoft Azure",
+      "category": "Cloud"
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare",
+      "category": "Cloud"
+    },
+    {
+      "id": "heroku",
+      "name": "Heroku",
+      "category": "Cloud"
+    },
+    {
+      "id": "digital-ocean",
+      "name": "DigitalOcean",
+      "category": "Cloud"
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "category": "AI"
+    },
+    {
+      "id": "github-copilot",
+      "name": "GitHub Copilot",
+      "category": "AI"
+    },
+    {
+      "id": "perplexity",
+      "name": "Perplexity",
+      "category": "AI"
+    },
+    {
+      "id": "blazemeter",
+      "name": "Blazemeter",
+      "category": "Test Automation"
+    },
+    {
+      "id": "perfecto",
+      "name": "Perfecto",
+      "category": "Test Automation"
+    },
+    {
+      "id": "tricentis",
+      "name": "Tricentis",
+      "category": "Test Automation"
+    },
+    {
+      "id": "zap",
+      "name": "OWASP ZAP",
+      "category": "Performance & Security"
+    },
+    {
+      "id": "csharp",
+      "name": "C#",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "ruby",
+      "name": "Ruby",
+      "category": "Language & Runtime"
+    },
+    {
+      "id": "terraform",
+      "name": "Terraform",
+      "category": "CI/CD & DevOps"
+    }
+  ]
+}

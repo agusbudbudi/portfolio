@@ -17,7 +17,9 @@
     "email:pixels": "tsx scripts/email/pixel-header.ts",
     "publish:course": "tsx --env-file=.env.local scripts/publish-qa-course.ts",
     "sync:article-meta": "tsx --env-file=.env.local scripts/sync-qa-article-meta.ts",
-    "seed:feedback": "tsx --env-file=.env.local scripts/seed-course-feedback.ts"
+    "seed:feedback": "tsx --env-file=.env.local scripts/seed-course-feedback.ts",
+    "seed:tools": "tsx --env-file=.env.local scripts/seed-tools.ts",
+    "seed:skills": "tsx --env-file=.env.local scripts/seed-skills.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.17.4",
