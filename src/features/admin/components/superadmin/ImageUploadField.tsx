@@ -1,9 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { ImageOff, Loader2, Trash2, Upload } from 'lucide-react';
+import { ImagePlus, Loader2, Trash2, Upload } from 'lucide-react';
 import { apiUploadImage, ApiError, type UploadFeature } from '../../../../lib/adminApi';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { optimizeImage } from '../../../../lib/imageOptimize';
-import { fileNameFromUrl } from '../../../../lib/fileNameFromUrl';
 
 import { useSnackbarStore } from '../../../../store/useSnackbarStore';
 
@@ -43,6 +42,7 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, value, onCha
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [broken, setBroken] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFile = async (file: File | undefined) => {
@@ -87,63 +87,89 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, value, onCha
     }
   };
 
-  const previewClass = shape === 'circle' ? 'rounded-full' : shape === 'rounded-md' ? 'rounded-md' : 'rounded-lg';
-  const fitClass = objectFit === 'contain' ? 'object-contain' : 'object-cover';
+  const radius = shape === 'circle' ? 'rounded-full' : 'rounded-lg';
+  const fitClass = objectFit === 'contain' ? 'object-contain p-1.5' : 'object-cover';
   const natural = preview === 'natural';
-  // Natural: fixed width, height from the image itself (capped so a tall upload can't take over the form).
-  const imgClass = natural ? `w-full max-w-xs h-auto max-h-64 object-contain bg-ld-cloud` : `w-20 h-20 ${fitClass}`;
-  const emptyClass = natural ? 'w-full max-w-xs aspect-video' : 'w-20 h-20';
+  const shown = value && !broken ? value : fallbackSrc;
+  const pick = () => { if (!uploading) inputRef.current?.click(); };
+
+  // One bordered box: preview, then the actions and the size hint. The whole
+  // box accepts a dropped file; an empty preview opens the file picker.
+  const previewEl = (
+    <button
+      type="button"
+      onClick={pick}
+      aria-label={value ? `Ganti ${label.toLowerCase()}` : `Unggah ${label.toLowerCase()}`}
+      className={`group relative shrink-0 overflow-hidden border bg-ld-cloud cursor-pointer p-0 ${radius} ${
+        shown ? 'border-ld-frost' : 'border-dashed border-ld-ash hover:border-ld-violet'
+      } ${natural ? 'w-full aspect-video' : 'w-[72px] h-[72px]'}`}
+    >
+      {shown ? (
+        <img src={shown} alt="" onError={() => setBroken(true)} className={`w-full h-full ${natural ? 'object-cover' : fitClass}`} />
+      ) : (
+        <span className="w-full h-full flex flex-col items-center justify-center gap-1 text-ld-fog group-hover:text-ld-violet transition-colors">
+          <ImagePlus size={natural ? 24 : 20} />
+          {natural && <span className="text-xs font-medium">Klik atau tarik gambar ke sini</span>}
+        </span>
+      )}
+      {uploading && (
+        <span className="absolute inset-0 flex items-center justify-center bg-white/70">
+          <Loader2 size={20} className="animate-spin text-ld-violet" />
+        </span>
+      )}
+    </button>
+  );
+
+  const actions = (
+    <div className="flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick={pick}
+        disabled={uploading}
+        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-ld-frost bg-white text-xs font-medium text-ld-graphite hover:border-ld-violet hover:text-ld-violet cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+      >
+        <Upload size={13} />
+        {uploading ? 'Mengunggah…' : value ? 'Ganti' : 'Unggah'}
+      </button>
+      {value && (
+        <button
+          type="button"
+          onClick={() => { onChange(undefined); setBroken(false); showSnackbar('Gambar berhasil dihapus.', 'info'); }}
+          aria-label={`Hapus ${label.toLowerCase()}`}
+          title="Hapus gambar"
+          className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-ld-frost bg-white text-ld-fog hover:text-red-500 hover:border-red-200 cursor-pointer transition-colors"
+        >
+          <Trash2 size={14} />
+        </button>
+      )}
+    </div>
+  );
+
+  const hint = <span className="text-[11px] leading-snug text-ld-fog">{ratioHint}. PNG, JPG, atau WEBP.</span>;
 
   return (
     <div className="block">
       <span className="block text-xs font-medium text-ld-graphite mb-1.5">{label}</span>
-      <div className={natural ? 'flex flex-col items-start gap-2.5' : 'flex items-start gap-3'}>
-        {value && !broken ? (
-          <img
-            src={value}
-            alt=""
-            onError={() => setBroken(true)}
-            className={`${imgClass} border border-ld-frost shrink-0 ${previewClass}`}
-          />
-        ) : fallbackSrc ? (
-          <img
-            src={fallbackSrc}
-            alt=""
-            className={`${imgClass} border border-ld-frost shrink-0 ${previewClass}`}
-          />
-        ) : (
-          <span className={`${emptyClass} bg-ld-cloud border border-ld-frost shrink-0 flex items-center justify-center text-ld-fog ${previewClass}`}>
-            <ImageOff size={18} />
-          </span>
-        )}
-        <div className="flex flex-col gap-2 min-w-0">
-          <span className="text-[11px] text-ld-fog">{ratioHint}</span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              disabled={uploading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ld-frost bg-white text-xs font-medium text-ld-graphite hover:border-ld-violet cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {uploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
-              {uploading ? 'Mengunggah…' : value ? 'Ganti gambar' : 'Unggah gambar'}
-            </button>
-            {value && (
-              <button
-                type="button"
-                onClick={() => { onChange(undefined); setBroken(false); showSnackbar('Gambar berhasil dihapus.', 'info'); }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ld-frost bg-white text-xs font-medium text-ld-fog hover:text-red-500 hover:border-red-200 cursor-pointer"
-              >
-                <Trash2 size={13} /> Hapus gambar
-              </button>
-            )}
+      <div
+        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFile(e.dataTransfer.files?.[0]); }}
+        className={`rounded-xl border bg-white p-2.5 transition-colors ${dragOver ? 'border-ld-violet bg-ld-lilac/30' : 'border-ld-frost'} ${
+          natural ? 'flex flex-col gap-2.5' : 'flex items-center gap-3'
+        }`}
+      >
+        {previewEl}
+        {natural ? (
+          <div className="flex items-center justify-between gap-3 px-0.5">
+            {hint}
+            {actions}
           </div>
-          {value && !broken && (
-            <span className="text-[11px] text-ld-fog truncate" title={fileNameFromUrl(value)}>
-              {fileNameFromUrl(value)}
-            </span>
-          )}
-        </div>
+        ) : (
+          <div className="flex flex-col gap-1.5 min-w-0">
+            {actions}
+            {hint}
+          </div>
+        )}
         <input
           ref={inputRef}
           type="file"

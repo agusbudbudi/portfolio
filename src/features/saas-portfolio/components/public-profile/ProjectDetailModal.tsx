@@ -5,6 +5,7 @@ import { ExternalLink, Rocket, X } from 'lucide-react';
 import type { ProjectEntry, ProjectPlatform, ToolConfig } from '../../../../types/portfolio';
 import { DIALOG_BODY } from '../../../../lib/dialogLayout';
 import { useSheetMotion } from '../../../../hooks/useSheetMotion';
+import { toolLogo } from '../../../../lib/toolLogo';
 
 interface ProjectDetailModalProps {
   project: ProjectEntry;
@@ -16,7 +17,7 @@ interface ProjectDetailModalProps {
 const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project, tools, platformIcon, onClose }) => {
   const projectTools = project.toolIds
     .map((id) => tools.find((t) => t.id === id))
-    .filter((t): t is ToolConfig => Boolean(t?.logo));
+    .filter((t): t is ToolConfig => Boolean(t));
   const platformEntries = project.platforms ?? [];
   const { close, overlay, panel } = useSheetMotion(onClose);
 
@@ -71,7 +72,7 @@ const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project, tools,
                 <span className="block text-[11px] font-medium text-ld-fog uppercase tracking-wide mb-2">Tools</span>
                 <div className="flex gap-2.5 flex-wrap items-center">
                   {projectTools.map((tool) => (
-                    <img key={tool.id} src={tool.logo} alt={tool.name} title={tool.name} className="h-6 object-contain" />
+                    <img key={tool.id} src={toolLogo(tool)} alt={tool.name} title={tool.name} className="h-6 object-contain" />
                   ))}
                 </div>
               </div>

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, ChevronDown, LayoutDashboard, Menu, X } from 'lucide-react';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { ProductsMobileList, ProductsTrayPanel } from './ProductsTray';
+import CoursesTrayPanel from '../../../qa-course/components/CoursesTrayPanel';
 import OnboardingBanner, { OnboardingBannerSpacer } from '../../../onboarding/components/OnboardingBanner';
 
 const navLinks = [
@@ -15,10 +16,10 @@ const qaLibraryLink = { label: 'QA Library', to: '/qa-library' };
 const qaSimulatorLink = { label: 'QA Simulator', to: '/qa-simulator' };
 const qaCourseLink = { label: 'QA Course', to: '/courses' };
 
-// Desktop menu, in order. NavLink matches by prefix, so /mentoring/booking
-// highlights "Mentoring" and /qa-library/:slug highlights "QA Library".
+// Desktop menu after the QA Course tray button, in order. NavLink matches by
+// prefix, so /mentoring/booking highlights "Mentoring" and /qa-library/:slug
+// highlights "QA Library".
 const DESKTOP_LINKS: { label: string; to: string; badge?: string }[] = [
-  { ...qaCourseLink, badge: 'New' },
   qaSimulatorLink,
   portfolioLink,
   qaLibraryLink,
@@ -58,36 +59,44 @@ const AuthCta: React.FC<{ mobile?: boolean; onNavigate?: () => void; inverted?: 
   );
 };
 
+type TrayKey = 'program' | 'courses';
+
 const LightdashNavbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [trayOpen, setTrayOpen] = useState(false);
+  // Desktop trays under the header: "Program" (all products) or "QA Course"
+  // (course list + landing link). One open at a time.
+  const [tray, setTray] = useState<TrayKey | null>(null);
+  const trayOpen = tray !== null;
   const trayRef = useRef<HTMLDivElement>(null);
-  const trayBtnRef = useRef<HTMLButtonElement>(null);
+  const trayBtnRefs = useRef<Record<TrayKey, HTMLButtonElement | null>>({ program: null, courses: null });
   const { pathname } = useLocation();
 
   const closeMenu = () => setIsMenuOpen(false);
-  const closeTray = () => setTrayOpen(false);
+  const closeTray = () => setTray(null);
+  const toggleTray = (key: TrayKey) => setTray((v) => (v === key ? null : key));
 
-  // Product tray: close on route change (adjusted during render, no effect),
-  // outside click, or Escape (focus returns to the trigger).
+  // Close on route change (adjusted during render, no effect), outside click,
+  // or Escape (focus returns to the trigger).
   const [trayPath, setTrayPath] = useState(pathname);
   if (trayPath !== pathname) {
     setTrayPath(pathname);
-    setTrayOpen(false);
+    setTray(null);
   }
   useEffect(() => {
-    if (!trayOpen) return;
+    if (!tray) return;
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
-      if (!trayRef.current?.contains(t) && !trayBtnRef.current?.contains(t)) setTrayOpen(false);
+      const onTrigger = Object.values(trayBtnRefs.current).some((b) => b?.contains(t));
+      if (!trayRef.current?.contains(t) && !onTrigger) setTray(null);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setTrayOpen(false); trayBtnRef.current?.focus(); }
+      if (e.key === 'Escape') { setTray(null); trayBtnRefs.current[tray]?.focus(); }
     };
     document.addEventListener('mousedown', onDown);
     window.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey); };
-  }, [trayOpen]);
+  }, [tray]);
+  const coursesActive = tray === 'courses' || (tray === null && pathname.startsWith(qaCourseLink.to));
   const toggleMenu = () => setIsMenuOpen((v) => !v);
 
   // Pages whose hero starts with a full-colour band (/mentoring: midnight) get a transparent, white-text
@@ -132,16 +141,35 @@ const LightdashNavbar: React.FC = () => {
 
           <div className="hidden lg:flex items-stretch gap-7 h-full">
             <button
-              ref={trayBtnRef}
+              ref={(el) => { trayBtnRefs.current.program = el; }}
               type="button"
-              onClick={() => setTrayOpen((v) => !v)}
-              aria-expanded={trayOpen}
+              onClick={() => toggleTray('program')}
+              aria-expanded={tray === 'program'}
               aria-controls="products-tray"
-              className={`relative inline-flex items-center gap-1 h-full bg-transparent border-none cursor-pointer text-sm font-medium transition-colors ${trayOpen ? 'text-ld-violet' : onBlue ? 'text-white/90 hover:text-white' : 'text-ld-graphite hover:text-ld-violet'}`}
+              className={`relative inline-flex items-center gap-1 h-full bg-transparent border-none cursor-pointer text-sm font-medium transition-colors ${tray === 'program' ? 'text-ld-violet' : onBlue ? 'text-white/90 hover:text-white' : 'text-ld-graphite hover:text-ld-violet'}`}
             >
               Program
-              <ChevronDown size={15} className={`transition-transform ${trayOpen ? 'rotate-180' : ''}`} />
-              <span aria-hidden="true" className={`absolute left-0 right-0 -bottom-px h-0.5 rounded-full bg-ld-violet transition-opacity ${trayOpen ? 'opacity-100' : 'opacity-0'}`} />
+              <ChevronDown size={15} className={`transition-transform ${tray === 'program' ? 'rotate-180' : ''}`} />
+              <span aria-hidden="true" className={`absolute left-0 right-0 -bottom-px h-0.5 rounded-full bg-ld-violet transition-opacity ${tray === 'program' ? 'opacity-100' : 'opacity-0'}`} />
+            </button>
+            <button
+              ref={(el) => { trayBtnRefs.current.courses = el; }}
+              type="button"
+              onClick={() => toggleTray('courses')}
+              aria-expanded={tray === 'courses'}
+              aria-controls="courses-tray"
+              className={`relative inline-flex items-center gap-1.5 h-full bg-transparent border-none cursor-pointer text-sm font-medium transition-colors ${
+                onBlue
+                  ? coursesActive ? 'text-white' : 'text-white/85 hover:text-white'
+                  : coursesActive ? 'text-ld-violet' : 'text-ld-graphite hover:text-ld-violet'
+              }`}
+            >
+              {qaCourseLink.label}
+              <span className={`inline-flex items-center px-1.5 py-1 rounded-sm text-[10px] font-semibold leading-none tracking-wide ${onBlue ? 'bg-white text-ld-violet' : 'bg-ld-violet text-white'}`}>
+                New
+              </span>
+              <ChevronDown size={15} className={`-ml-0.5 transition-transform ${tray === 'courses' ? 'rotate-180' : ''}`} />
+              <span aria-hidden="true" className={`absolute left-0 right-0 -bottom-px h-0.5 rounded-full transition-opacity ${onBlue ? 'bg-white' : 'bg-ld-violet'} ${coursesActive ? 'opacity-100' : 'opacity-0'}`} />
             </button>
             {DESKTOP_LINKS.map((link) => (
               <NavLink
@@ -215,17 +243,19 @@ const LightdashNavbar: React.FC = () => {
         <OnboardingBanner suppressed={trayOpen || isMenuOpen} dark={onBlue} />
         {/* Products tray (desktop) — hangs below the header bar */}
         <AnimatePresence>
-          {trayOpen && (
+          {tray && (
             <motion.div
               ref={trayRef}
-              key="products-tray"
+              key="header-tray"
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18, ease: [0.4, 0, 0.2, 1] }}
               className="hidden lg:block absolute left-0 right-0 top-full bg-ld-canvas border-b border-ld-frost shadow-[0_18px_40px_-20px_rgba(39,40,53,0.25)]"
             >
-              <ProductsTrayPanel id="products-tray" onNavigate={closeTray} />
+              {tray === 'program'
+                ? <ProductsTrayPanel id="products-tray" onNavigate={closeTray} />
+                : <CoursesTrayPanel id="courses-tray" onNavigate={closeTray} />}
             </motion.div>
           )}
         </AnimatePresence>

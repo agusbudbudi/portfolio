@@ -38,6 +38,14 @@ export function formatDuration(startDate: string, endDate: string | undefined, i
   return `${yrs} ${mos}`;
 }
 
+/** Editor summary line: "Jan 2024 sampai sekarang · 1 thn 3 bln". */
+export function periodLabel(start: string, end: string | undefined, isCurrent: boolean): string {
+  if (!start) return '';
+  const range = `${formatMonth(start)} sampai ${isCurrent ? 'sekarang' : end ? formatMonth(end) : '…'}`;
+  const duration = formatDuration(start, end, isCurrent);
+  return duration ? `${range} · ${duration}` : range;
+}
+
 export function formatTimeAgo(isoDate: string): string {
   const diffMs = Date.now() - new Date(isoDate).getTime();
   const minutes = Math.floor(diffMs / 60000);

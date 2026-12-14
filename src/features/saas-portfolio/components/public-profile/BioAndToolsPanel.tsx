@@ -2,6 +2,7 @@ import React from 'react';
 import { Briefcase, Building2, Clock, MapPin } from 'lucide-react';
 import { EMPLOYMENT_TYPE_LABEL } from '../../../../lib/portfolioFormat';
 import { WORK_ARRANGEMENT_OPTIONS, type AvailabilityConfig, type ToolConfig } from '../../../../types/portfolio';
+import { toolLogo } from '../../../../lib/toolLogo';
 
 const TOOLS_LIMIT = 20;
 const WORK_ARRANGEMENT_LABEL = Object.fromEntries(WORK_ARRANGEMENT_OPTIONS.map((o) => [o.value, o.label]));
@@ -53,11 +54,7 @@ const BioAndToolsPanel: React.FC<{ bio: string; availability?: AvailabilityConfi
                 key={tool.id}
                 className="aspect-square flex items-center justify-center rounded-2xl border border-ld-ash/50 p-1 transition-shadow hover:shadow-ld-subtle-3"
               >
-                {tool.logo ? (
-                  <img src={tool.logo} alt={tool.name} title={tool.name} loading="lazy" decoding="async" className="w-1/2 h-1/2 object-contain" />
-                ) : (
-                  <span className="text-[10px] font-medium text-ld-graphite text-center leading-tight">{tool.name}</span>
-                )}
+                <img src={toolLogo(tool)} alt={tool.name} title={tool.name} loading="lazy" decoding="async" className="w-1/2 h-1/2 object-contain" />
               </div>
             ))}
             {remainingToolsCount > 0 && (
