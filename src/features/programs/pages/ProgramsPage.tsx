@@ -4,8 +4,8 @@ import { ArrowRight } from 'lucide-react';
 import Seo from '../../../components/common/Seo';
 import PixelMosaic from '../../../components/illustration/PixelMosaic';
 import PremiumBadge from '../../../components/common/PremiumBadge';
-import FaqAccordion, { type FaqItem } from '../../../components/common/FaqAccordion';
-import { LOWEST_MENTORING_PRICE, pageSeo } from '../../../lib/pageSeo';
+import LandingFaqSection from '../../faq/components/LandingFaqSection';
+import { pageSeo } from '../../../lib/pageSeo';
 import { fetchCourse } from '../../qa-course/lib/courseApi';
 import { DEFAULT_FEATURED, PROGRAMS, isProgramKey, type Program, type ProgramKey } from '../data/programs';
 import { applyCourse } from '../lib/courseProgram';
@@ -125,29 +125,6 @@ const ProgramCard: React.FC<{ program: Program; click: CardClick }> = ({ program
   );
 };
 
-// Last doubts before the click. Answers stay in the DOM (FaqAccordion) and
-// mirror the FAQPage JSON-LD below.
-const FAQ: FaqItem[] = [
-  {
-    q: 'Beneran gratis?',
-    a: `QA Course, QA Simulator, dan Portfolio QA gratis. Yang berbayar hanya Mentoring 1-on-1, mulai ${LOWEST_MENTORING_PRICE} per sesi.`,
-  },
-  {
-    q: 'Perlu bisa coding?',
-    a: 'Tidak. Materi dimulai dari dasar: membaca PRD, menulis test case, dan bug report. Automation bisa dipelajari belakangan, misalnya lewat mentoring.',
-  },
-  {
-    q: 'Harus daftar dulu?',
-    a: 'Tidak untuk mulai. Lesson pertama QA Course dan phase 1 QA Simulator bisa langsung dicoba tanpa login. Masuk pakai akun Google saat ingin menyimpan progres.',
-  },
-];
-
-const faqJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-};
-
 /**
  * PROGRAMS with each course card filled from the live course (lesson-1 link,
  * hours, level). Cards render immediately with their static fallback; a failed
@@ -180,7 +157,7 @@ const ProgramsPage: React.FC = () => {
 
   return (
     <div className="relative min-h-screen flex flex-col bg-ld-canvas font-ld-sans">
-      <Seo {...pageSeo('/programs')} jsonLd={faqJsonLd} />
+      <Seo {...pageSeo('/programs')} />
 
       {/* Transparent header laid over the hero's blue band, so the top of the
           page reads as one block (same as the home navbar's "onBlue" state). */}
@@ -255,12 +232,16 @@ const ProgramsPage: React.FC = () => {
           </div>
         </section>
 
-        <section className="bg-ld-canvas">
-          <div className="max-w-[560px] mx-auto px-4 py-8">
-            <h2 className="m-0 mb-4 text-lg font-semibold tracking-[-0.01em] text-ld-graphite">Pertanyaan umum</h2>
-            <FaqAccordion items={FAQ} defaultOpen={null} />
-          </div>
-        </section>
+        {/* Last doubts before the click: FAQs toggled on for Programs in Admin > Content > FAQ.
+            No "Lihat semua FAQ" link, so ad traffic stays on this page. */}
+        <LandingFaqSection
+          landing="programs"
+          sectionClassName="bg-ld-canvas"
+          containerClassName="max-w-[560px] mx-auto px-4 py-8"
+          header={<h2 className="m-0 mb-4 text-lg font-semibold tracking-[-0.01em] text-ld-graphite">Pertanyaan umum</h2>}
+          defaultOpen={null}
+          showViewAll={false}
+        />
       </main>
 
       <footer className="bg-ld-canvas pb-8 text-center text-xs text-ld-steel">

@@ -5,6 +5,7 @@ import { createClient, type Client } from '@libsql/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EMAIL_SCHEMA } from './emailSchema';
 import { countRecipients, manualBreakdown } from './emailSegments';
+import { courseProgressFor } from './emailCourseProgress';
 import {
   acquireSendLock, releaseSendLock, SEND_LOCK_MS,
   addSuppression, createCampaign, deleteDraft, finishIfDone, isOptedOut, listRecipients, markDeliveryProblem, markFailed,
@@ -34,7 +35,7 @@ beforeEach(async () => {
   db = createClient({ url: `file:${join(dir, 'test.db')}` });
   await db.batch([
     `CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL)`,
-    `CREATE TABLE qa_courses (id TEXT PRIMARY KEY, status TEXT NOT NULL, modules TEXT NOT NULL)`,
+    `CREATE TABLE qa_courses (id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT 'Course', status TEXT NOT NULL, modules TEXT NOT NULL)`,
     `CREATE TABLE qa_course_progress (user_id TEXT, course_id TEXT, article_id TEXT, completed_at TEXT, PRIMARY KEY (user_id, course_id, article_id))`,
     `CREATE TABLE qa_simulator_progress (user_id TEXT, project_id TEXT, PRIMARY KEY (user_id, project_id))`,
     ...EMAIL_SCHEMA,
@@ -173,5 +174,21 @@ describe('campaign flow', () => {
     const second = (await db.execute(`SELECT marketing_opt_out_at AS t FROM email_preferences WHERE user_id = 'ani'`)).rows[0].t;
     expect(second).toBe(first);
     expect(await isOptedOut('ani', db)).toBe(true);
+  });
+});
+
+describe('courseProgressFor', () => {
+  it('counts each learner\'s done articles of the current course only', async () => {
+    await db.batch([
+      course('cp1', ['x1', 'x2', 'x3']),
+      progress('u1', 'cp1', 'x1', daysAgo(1)),
+      progress('u1', 'cp1', 'x2', daysAgo(1)),
+      progress('u1', 'cp1', 'gone', daysAgo(1)),
+      progress('u1', 'cp2', 'x3', daysAgo(1)),
+    ], 'write');
+    const map = await courseProgressFor(db, 'cp1', ['u1', 'u2']);
+    expect(map.get('u1')).toEqual({ title: 'Course', done: 2, total: 3 });
+    expect(map.get('u2')).toEqual({ title: 'Course', done: 0, total: 3 });
+    expect((await courseProgressFor(db, 'missing', ['u1'])).size).toBe(0);
   });
 });

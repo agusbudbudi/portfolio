@@ -9,6 +9,8 @@ import { readQaCourseBySlug } from './_lib/qaCourseStore.js';
 import { readPublicByShareId, SHARE_ID_PATTERN } from './_lib/simulatorStore.js';
 import { listMentors } from './_lib/mentorStore.js';
 import { readPortfolioBySlug } from './_lib/portfolioStore.js';
+import { readPublicCertificate } from './_lib/certificateStore.js';
+import { certificateFileUrl, credentialId, normalizeCertificateCode } from '../src/lib/certificate.js';
 import { DEFAULT_OG_IMAGE, SITE_URL, findPageSeo, ogImageUrl } from '../src/lib/pageSeo.js';
 
 // Bot-only HTML shell for /qa-library/:slug — vercel.json rewrites requests
@@ -234,6 +236,68 @@ async function handleProject(req: VercelRequest, res: VercelResponse, projectId:
   }), CACHE_PUBLIC);
 }
 
+// /c/:code for bots: the LinkedIn / WhatsApp preview of a certificate's
+// verification link, with the rendered certificate card as og:image.
+async function handleCertificate(res: VercelResponse, rawCode: string) {
+  const code = normalizeCertificateCode(rawCode);
+  const cert = code ? await readPublicCertificate(code) : null;
+  if (!cert) return sendHtml(res, 404, notFoundHtml(), 'no-store');
+  const url = `${SITE_URL}/c/${cert.code}`;
+  const program = cert.kind === 'simulator' ? `QA Simulator ${cert.snapshot.title}` : `QA Course ${cert.snapshot.title}`;
+  if (cert.revoked) {
+    return sendHtml(res, 200, renderOgHtml({
+      url, title: 'Sertifikat tidak berlaku | Mentor.QA', description: 'Sertifikat ini sudah dicabut oleh Mentor.QA.',
+      image: DEFAULT_OG_IMAGE, type: 'website', noindex: true, bodyHtml: '<main><h1>Sertifikat tidak berlaku</h1></main>',
+    }), 'public, max-age=0, s-maxage=300');
+  }
+  const title = `${cert.recipientName} menyelesaikan ${program} | Mentor.QA`;
+  const description = `Certificate of Completion ${credentialId(cert.kind, cert.code)}: ${cert.snapshot.items.join(', ')}. Diverifikasi Mentor.QA.`;
+  return sendHtml(res, 200, renderOgHtml({
+    url,
+    title,
+    description,
+    shareTitle: `Certificate of Completion: ${cert.recipientName}`,
+    shareDescription: `${program}. ${cert.snapshot.items.join(', ')}.`,
+    image: `${SITE_URL}${certificateFileUrl(cert.code, 'og.png', cert.updatedAt)}`,
+    type: 'website',
+    noindex: true,
+    bodyHtml: `<main><h1>${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p></main>`,
+  }), 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
+}
+
+const CERTIFICATE_FILE_FORMATS = { 'og': 'og', 'png': 'png', 'pdf': 'pdf' } as const;
+
+// /c/:code/{og.png,certificate.png,certificate.pdf} (rewritten here by
+// vercel.json): the certificate rendered on demand. The renderer (satori,
+// resvg, pdf-lib) is imported lazily so the other bot previews served by this
+// function don't pay for it on a cold start.
+async function handleCertificateFile(req: VercelRequest, res: VercelResponse) {
+  const code = normalizeCertificateCode(firstParam(req.query.code));
+  const formatParam = firstParam(req.query.format);
+  const format = Object.hasOwn(CERTIFICATE_FILE_FORMATS, formatParam)
+    ? CERTIFICATE_FILE_FORMATS[formatParam as keyof typeof CERTIFICATE_FILE_FORMATS]
+    : null;
+  const cert = code && format ? await readPublicCertificate(code) : null;
+  if (!cert || cert.revoked || !format) {
+    res.setHeader('Cache-Control', 'public, s-maxage=60');
+    return res.status(404).json({ error: 'not_found' });
+  }
+  const { renderCertificate, certificateFileName } = await import('./_lib/certificateRender.js');
+  const { body, contentType } = await renderCertificate(cert, format);
+  res.setHeader('Content-Type', contentType);
+  // A versioned URL (?v= = template version + updated_at) never changes
+  // content, but a revoke must still take effect: cache for a day at the edge
+  // (an hour in browsers), not for good. Unversioned URLs refresh in minutes.
+  res.setHeader('Cache-Control', firstParam(req.query.v)
+    ? 'public, max-age=3600, s-maxage=86400'
+    : 'public, max-age=0, s-maxage=300');
+  if (format !== 'og') {
+    const disposition = firstParam(req.query.download) === '1' ? 'attachment' : 'inline';
+    res.setHeader('Content-Disposition', `${disposition}; filename="${certificateFileName(cert, format)}"`);
+  }
+  return res.status(200).send(body);
+}
+
 function notFoundHtml(): string {
   return '<!doctype html><html lang="id"><head><meta charset="UTF-8" /><meta name="robots" content="noindex, nofollow" /><title>Halaman tidak ditemukan | Mentor.QA</title></head><body>Halaman tidak ditemukan.</body></html>';
 }
@@ -242,6 +306,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // One function serves every bot-only preview (Hobby plan function cap):
   // ?type=course&slug=… · ?type=share&shareId=… · ?type=page&path=… ·
   // ?type=mentor&slug=… · ?type=portfolio&slug=… · ?type=project&id=… ·
+  // ?type=certificate&code=… · ?type=certificate-file&code=…&format=og|png|pdf ·
   // default: library article.
   const type = firstParam(req.query.type);
   if (type === 'course') return handleCourse(res, firstParam(req.query.slug));
@@ -250,6 +315,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (type === 'mentor') return handleMentor(res, firstParam(req.query.slug));
   if (type === 'portfolio') return handlePortfolio(res, firstParam(req.query.slug));
   if (type === 'project') return handleProject(req, res, firstParam(req.query.id));
+  if (type === 'certificate') return handleCertificate(res, firstParam(req.query.code));
+  if (type === 'certificate-file') return handleCertificateFile(req, res);
 
   const slugParam = req.query.slug;
   const slug = typeof slugParam === 'string' ? slugParam : Array.isArray(slugParam) ? slugParam[0] : '';
