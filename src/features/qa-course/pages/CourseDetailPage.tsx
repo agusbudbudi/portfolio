@@ -11,6 +11,7 @@ import { useCourse } from '../hooks/useCourse';
 import { nextLesson, type Lesson } from '../lib/courseOutline';
 import CourseOutline from '../components/CourseOutline';
 import CourseLoginModal from '../components/CourseLoginModal';
+import CourseSequenceLockModal from '../components/CourseSequenceLockModal';
 
 // Each step maps to the product it uses, so it shows that product's brand
 // icon (same set as the header "Program" menu).
@@ -204,7 +205,19 @@ const CourseDetailPage: React.FC = () => {
         </aside>
       </div>
 
-      {lockedLesson && (
+      {lockedLesson?.lock === 'sequence' && (() => {
+        const required = lessons.find((l) => l.isNext);
+        return (
+          <CourseSequenceLockModal
+            courseTitle={course.title}
+            lessonTitle={lockedLesson.title}
+            requiredTitle={required?.title}
+            onClose={() => setLockedLesson(null)}
+            onGo={() => { setLockedLesson(null); if (required) navigate(required.href); }}
+          />
+        );
+      })()}
+      {lockedLesson && lockedLesson.lock !== 'sequence' && (
         <CourseLoginModal
           courseTitle={course.title}
           lessonTitle={lockedLesson.title}
