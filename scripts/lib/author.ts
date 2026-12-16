@@ -2,8 +2,8 @@
 // form's author picker stores (authorUserId + name + avatar at save time).
 import { listUsers } from '../../api/_lib/userStore.js';
 
-/** Default author for course content: Agus Budiman's users.id. */
-export const DEFAULT_AUTHOR_ID = '5104244e-8f70-4161-a43a-cbd7ae8e16c9';
+/** Default author for course content: the Mentor QA Indonesia account's users.id. */
+export const DEFAULT_AUTHOR_ID = '74754';
 
 export interface ResolvedAuthor {
   authorName: string;
