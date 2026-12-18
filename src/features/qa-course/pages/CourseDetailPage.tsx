@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Award, BookOpen, ChevronRight, Clock, FlaskConical, Layers } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Award, ChevronRight } from 'lucide-react';
+import DifficultyBadge from '../../../components/common/DifficultyBadge';
+import { GlassBookIcon, GlassClockIcon, GlassLayersIcon, GlassSimulatorIcon } from '../../../components/illustration/GlassProgramIcons';
 import PixelMosaic from '../../../components/illustration/PixelMosaic';
 import { QaLibraryIcon, QaPortfolioIcon, QaSimulatorIcon } from '../../../components/illustration/ProductIcons';
 import Seo from '../../../components/common/Seo';
 import LoadingState from '../../../components/common/LoadingState';
 import NotFoundState from '../../../components/common/NotFoundState';
-import { QA_COURSE_LEVEL_LABEL } from '../../../types/qaCourse';
 import { useCourse } from '../hooks/useCourse';
 import { nextLesson, type Lesson } from '../lib/courseOutline';
 import CourseOutline from '../components/CourseOutline';
@@ -86,14 +87,14 @@ const CourseDetailPage: React.FC = () => {
           <li aria-current="page" className="text-ld-graphite font-medium truncate max-w-[60vw]">{course.title}</li>
         </ol>
       </nav>
-      <p className="m-0 text-[11px] font-semibold uppercase tracking-widest text-ld-violet">QA Course · {QA_COURSE_LEVEL_LABEL[course.level]}</p>
-      <h1 className="m-0 mt-3 font-ld-display font-semibold text-[40px] sm:text-[52px] text-ld-onyx tracking-[-0.025em] leading-[1.05]">{course.title}</h1>
+      <DifficultyBadge difficulty={course.level} />
+      <h1 className="m-0 mt-4 font-ld-display font-semibold text-[40px] sm:text-[52px] text-ld-onyx tracking-[-0.025em] leading-[1.05]">{course.title}</h1>
       <p className="m-0 mt-4 text-ld-slate text-sm sm:text-base leading-relaxed max-w-2xl whitespace-pre-line">{course.description}</p>
       <ul className="m-0 mt-5 p-0 list-none flex flex-wrap gap-x-5 gap-y-2 text-sm text-ld-graphite">
-        <li className="inline-flex items-center gap-1.5"><Layers size={15} className="text-ld-violet" /> {course.modules.length} modul</li>
-        <li className="inline-flex items-center gap-1.5"><BookOpen size={15} className="text-ld-violet" /> {lessons.filter((l) => l.kind === 'article').length} artikel</li>
-        <li className="inline-flex items-center gap-1.5"><FlaskConical size={15} className="text-ld-violet" /> {lessons.filter((l) => l.kind === 'mission').length} misi praktik</li>
-        <li className="inline-flex items-center gap-1.5"><Clock size={15} className="text-ld-violet" /> ±{course.estimatedHours} jam</li>
+        <li className="inline-flex items-center gap-1.5"><GlassLayersIcon size={20} /> {course.modules.length} modul</li>
+        <li className="inline-flex items-center gap-1.5"><GlassBookIcon size={20} /> {lessons.filter((l) => l.kind === 'article').length} artikel</li>
+        <li className="inline-flex items-center gap-1.5"><GlassSimulatorIcon size={20} /> {lessons.filter((l) => l.kind === 'mission').length} misi praktik</li>
+        <li className="inline-flex items-center gap-1.5"><GlassClockIcon size={20} /> ±{course.estimatedHours} jam</li>
       </ul>
 
       <div className="mt-7 flex flex-col sm:flex-row sm:items-center gap-4">

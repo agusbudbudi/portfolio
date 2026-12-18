@@ -138,7 +138,7 @@ const ListItemModal: React.FC<ListItemModalProps> = ({ spec, index, displayNumbe
   return (
     <motion.div
       className={drawer
-        ? 'fixed inset-y-0 left-0 z-[1100] flex font-ld-sans pointer-events-none'
+        ? 'fixed top-14 bottom-0 left-0 z-[995] flex font-ld-sans pointer-events-none'
         : 'fixed inset-0 z-[1100] flex items-end sm:items-center justify-center bg-ld-onyx/50 backdrop-blur-sm sm:p-4 font-ld-sans'}
       {...(drawer ? {} : overlay)}
       onMouseDown={drawer ? undefined : (e) => { if (e.target === e.currentTarget) requestClose(); }}
@@ -148,7 +148,7 @@ const ListItemModal: React.FC<ListItemModalProps> = ({ spec, index, displayNumbe
         aria-modal={drawer ? undefined : true}
         aria-labelledby="list-item-modal-title"
         className={drawer
-          ? 'pointer-events-auto h-dvh w-[calc(58vw-48px)] flex flex-col bg-white border-r border-ld-frost overflow-hidden shadow-[1px_0_2px_rgba(39,40,53,0.04),4px_0_12px_rgba(39,40,53,0.05),16px_0_48px_rgba(39,40,53,0.08)]'
+          ? 'pointer-events-auto h-full w-[calc(58vw-48px)] flex flex-col bg-white border-r border-ld-frost overflow-hidden shadow-[1px_0_2px_rgba(39,40,53,0.03),6px_0_20px_rgba(39,40,53,0.035),24px_0_64px_rgba(39,40,53,0.05)]'
           : 'w-full sm:max-w-2xl h-dvh sm:h-auto sm:max-h-[92vh] flex flex-col bg-white sm:rounded-lg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0 overflow-hidden shadow-2xl'}
         {...(drawer ? drawerPanel : panel)}
         style={drawer && drawerWidth ? { width: drawerWidth } : undefined}

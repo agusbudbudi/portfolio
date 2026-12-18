@@ -1,58 +1,62 @@
 import React from 'react';
-import { Check, Lock, LogIn } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { SimulatorPhase } from '../../../types/qaSimulator';
 import type { PhaseState } from '../lib/progress';
+import { GlassCheckIcon, GlassLockIcon, GlassProgressIcon } from '../../../components/illustration/GlassProgramIcons';
 
 interface PhaseStepperProps {
   phases: SimulatorPhase[];
   states: PhaseState[];
   activeIndex: number;
   onSelect: (index: number) => void;
+  /** Share of submitted tasks per phase (0–1), drives the in-progress ring. */
+  progress?: number[];
 }
 
-const PhaseStepper: React.FC<PhaseStepperProps> = ({ phases, states, activeIndex, onSelect }) => (
-  <ol className="m-0 p-0 list-none flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0" aria-label="Phase">
-    {phases.map((phase, i) => {
-      const state = states[i];
-      const active = i === activeIndex;
-      const disabled = state === 'locked';
-      return (
-        <li key={phase.id} className="flex-1 min-w-[150px]">
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => onSelect(i)}
-            aria-current={active ? 'step' : undefined}
-            className={`w-full h-full flex items-center gap-3 px-3 py-3 rounded-lg border text-left transition-colors ${
-              active
-                ? 'bg-white border-ld-violet shadow-[0_0_0_3px_rgba(59,158,255,0.12)]'
-                : disabled
-                  ? 'bg-ld-cloud/60 border-ld-frost cursor-not-allowed'
-                  : 'bg-white border-ld-frost hover:border-ld-ash cursor-pointer'
-            }`}
-          >
-            <span
-              className={`flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold shrink-0 ${
-                state === 'completed'
-                  ? 'bg-emerald-500 text-white'
-                  : active
-                    ? 'bg-ld-violet text-white'
-                    : disabled
-                      ? 'bg-ld-frost text-ld-fog'
-                      : 'bg-ld-lilac text-ld-violet'
+// Minimal stepper: phase titles in one row with a light chevron between
+// (same reading as the /home project slider). The current phase is underlined
+// in blue. Icons (glass duo-tone): done = check, open = progress ring,
+// locked or login needed = padlock.
+const PhaseStepper: React.FC<PhaseStepperProps> = ({ phases, states, activeIndex, onSelect, progress = [] }) => (
+  <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <ol className="m-0 p-0 list-none flex items-center gap-1 min-w-max -ml-2" aria-label="Phase">
+      {phases.map((phase, i) => {
+        const state = states[i];
+        const active = i === activeIndex;
+        const locked = state === 'locked';
+        const done = state === 'completed';
+        return (
+          <li key={phase.id} className="inline-flex items-center gap-1">
+            {i > 0 && <ChevronRight size={14} aria-hidden="true" className="text-ld-ash" />}
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => onSelect(i)}
+              aria-current={active ? 'step' : undefined}
+              title={locked ? `${phase.title} (terkunci)` : state === 'login-required' ? `${phase.title} (perlu login)` : phase.title}
+              className={`relative inline-flex items-center gap-1.5 px-2 py-1.5 bg-transparent border-none text-sm whitespace-nowrap transition-colors ${
+                active
+                  ? 'font-semibold text-ld-onyx cursor-default'
+                  : locked
+                    ? 'text-ld-fog cursor-not-allowed'
+                    : 'text-ld-slate hover:text-ld-violet cursor-pointer'
               }`}
             >
-              {state === 'completed' ? <Check size={15} /> : state === 'locked' ? <Lock size={13} /> : state === 'login-required' ? <LogIn size={13} /> : i + 1}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase tracking-widest text-ld-fog">Phase {i + 1}</span>
-              <span className={`block text-sm font-semibold truncate ${disabled ? 'text-ld-fog' : 'text-ld-onyx'}`}>{phase.shortTitle}</span>
-            </span>
-          </button>
-        </li>
-      );
-    })}
-  </ol>
+              {done ? (
+                <GlassCheckIcon size={18} />
+              ) : locked || state === 'login-required' ? (
+                <GlassLockIcon size={16} />
+              ) : (
+                <GlassProgressIcon size={18} value={progress[i] ?? 0} />
+              )}
+              {phase.shortTitle}
+              {active && <span aria-hidden="true" className="absolute left-2 right-2 bottom-0 h-0.5 rounded-full bg-ld-violet" />}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
 );
 
 export default PhaseStepper;

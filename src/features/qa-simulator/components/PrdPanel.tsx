@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileText } from 'lucide-react';
+import { GlassDocIcon } from '../../../components/illustration/GlassProgramIcons';
 import type { SimulatorProject } from '../../../types/qaSimulator';
 import Markdown from './Markdown';
 
@@ -25,7 +25,7 @@ const PrdPanel: React.FC<PrdPanelProps> = ({ project, phaseIndex, className = ''
     <div className={`${embedded ? '' : 'bg-white rounded-lg border border-ld-frost/70 shadow-[0_4px_18px_rgba(30,27,75,0.035)]'} flex flex-col overflow-hidden ${className}`}>
       <div className={`px-4 pt-3 border-b border-ld-frost/60 ${versions.length > 1 ? '' : 'pb-3'}`}>
         <p className="m-0 flex items-start gap-2 text-sm font-semibold text-ld-onyx">
-          <FileText size={16} className="text-ld-violet shrink-0 mt-0.5" />
+          <GlassDocIcon size={18} className="shrink-0 mt-px" />
           <span>{project.prd.title}</span>
         </p>
         {versions.length > 1 && (

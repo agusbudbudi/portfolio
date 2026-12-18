@@ -20,6 +20,7 @@ const SimulatorHeader: React.FC = () => {
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
   return (
+    <>
     <header className="print:hidden sticky top-0 z-[1000] h-14 bg-ld-onyx text-white border-b border-white/10 font-ld-sans">
       <nav className="h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -45,7 +46,7 @@ const SimulatorHeader: React.FC = () => {
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => setDrawerOpen(true)}
+            onClick={() => setDrawerOpen((v) => !v)}
             aria-haspopup="dialog"
             aria-expanded={drawerOpen}
             className={`inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-lg text-sm border-none cursor-pointer transition-colors ${drawerOpen ? 'bg-white/10 text-white' : 'bg-transparent text-white/60 hover:text-white'}`}
@@ -79,8 +80,10 @@ const SimulatorHeader: React.FC = () => {
           )}
         </div>
       </nav>
-      <ProjectsDrawer open={drawerOpen} onClose={closeDrawer} />
     </header>
+    {/* Outside the header so it sits under it (top-14) and the header stays visible. */}
+    <ProjectsDrawer open={drawerOpen} onClose={closeDrawer} />
+    </>
   );
 };
 
