@@ -60,3 +60,14 @@ export const MENTORING_PLANS: MentoringPlan[] = [
     cta: 'Booking Interview Prep',
   },
 ];
+
+/** "Rp150.000" → 150000. */
+const rupiah = (s: string) => Number(s.replace(/\D/g, ''));
+
+/** Discount off the original price in %, rounded (null when there is none). */
+export function planDiscount(plan: MentoringPlan): number | null {
+  if (!plan.originalPrice) return null;
+  const original = rupiah(plan.originalPrice);
+  const price = rupiah(plan.price);
+  return original > price ? Math.round((1 - price / original) * 100) : null;
+}

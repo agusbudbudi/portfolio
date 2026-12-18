@@ -5,7 +5,16 @@ import { ArrowRight, ChevronDown, LayoutDashboard, Menu, X } from 'lucide-react'
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { ProductsMobileList, ProductsTrayPanel } from './ProductsTray';
 import CoursesTrayPanel from '../../../qa-course/components/CoursesTrayPanel';
+import { prefetchTrayCourses } from '../../../qa-course/lib/trayCourses';
 import OnboardingBanner, { OnboardingBannerSpacer } from '../../../onboarding/components/OnboardingBanner';
+
+// "New" label in the header: same gold, 3D look as PremiumBadge (amber
+// gradient, darker bottom edge, lit top), square-ish to fit the nav text.
+// Gold reads on both the white header and the blue hero header.
+const NEW_BADGE =
+  'inline-flex items-center px-1.5 py-1 rounded-sm border border-amber-500/60 bg-gradient-to-b from-amber-200 via-amber-300 to-amber-400 ' +
+  'text-[10px] font-semibold leading-none tracking-wide text-amber-950 ' +
+  'shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_0_#d97706]';
 
 const navLinks = [
   { label: 'Mentoring', to: '/mentoring' },
@@ -69,7 +78,7 @@ const LightdashNavbar: React.FC = () => {
   const trayOpen = tray !== null;
   const trayRef = useRef<HTMLDivElement>(null);
   const trayBtnRefs = useRef<Record<TrayKey, HTMLButtonElement | null>>({ program: null, courses: null });
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   const closeMenu = () => setIsMenuOpen(false);
   const closeTray = () => setTray(null);
@@ -96,22 +105,38 @@ const LightdashNavbar: React.FC = () => {
     window.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey); };
   }, [tray]);
+  // Prefetch the QA Course tray list once the page is idle (desktop only: the
+  // tray is a desktop panel), so the first open rarely waits.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia('(min-width: 1024px)').matches) return;
+    const run = () => { void prefetchTrayCourses().catch(() => {}); };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(run);
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(run, 2000);
+    return () => window.clearTimeout(t);
+  }, []);
   const coursesActive = tray === 'courses' || (tray === null && pathname.startsWith(qaCourseLink.to));
   const toggleMenu = () => setIsMenuOpen((v) => !v);
 
-  // Pages whose hero starts with a full-colour band (/mentoring: midnight) get a transparent, white-text
-  // header while at the very top; it turns back to the white bar once the
-  // page scrolls (or a menu/tray opens, since those panels are white).
-  const hasBlueHero = pathname === '/mentoring';
+  // At the very top of a page the header has no bottom border; it appears once
+  // the page scrolls (or a menu/tray opens, since those panels are white).
+  // Pages whose hero starts with a full-colour band (/mentoring: midnight) also
+  // get a transparent, white-text header while at the top. /home too, unless
+  // ?bg=light (saved white hero, see HomeRevampPage).
+  const hasBlueHero = pathname === '/mentoring'
+    || (pathname === '/home' && new URLSearchParams(search).get('bg') !== 'light');
   const [atTop, setAtTop] = useState(() => typeof window === 'undefined' || window.scrollY < 8);
   useEffect(() => {
-    if (!hasBlueHero) return;
     const onScroll = () => setAtTop(window.scrollY < 8);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [hasBlueHero]);
-  const onBlue = hasBlueHero && atTop && !trayOpen && !isMenuOpen;
+  }, [pathname]);
+  const resting = atTop && !trayOpen && !isMenuOpen;
+  const onBlue = hasBlueHero && resting;
 
   useEffect(() => {
     document.body.style.overflow = isMenuOpen ? 'hidden' : 'unset';
@@ -122,7 +147,9 @@ const LightdashNavbar: React.FC = () => {
     <>
       <header
         className={`fixed top-0 left-0 w-full h-16 border-b z-[1000] font-ld-sans transition-[background-color,border-color,backdrop-filter] duration-300 ${
-          onBlue ? 'bg-transparent border-transparent' : 'bg-ld-canvas/90 backdrop-blur-md border-ld-ash'
+          onBlue
+            ? 'bg-transparent border-transparent'
+            : `bg-ld-canvas/90 backdrop-blur-md ${resting ? 'border-transparent' : 'border-ld-frost'}`
         }`}
       >
         <nav className="max-w-[1200px] mx-auto px-4 sm:px-6 h-full flex justify-between items-center">
@@ -156,6 +183,9 @@ const LightdashNavbar: React.FC = () => {
               ref={(el) => { trayBtnRefs.current.courses = el; }}
               type="button"
               onClick={() => toggleTray('courses')}
+              // warm the tray's course list before it opens
+              onPointerEnter={() => { void prefetchTrayCourses().catch(() => {}); }}
+              onFocus={() => { void prefetchTrayCourses().catch(() => {}); }}
               aria-expanded={tray === 'courses'}
               aria-controls="courses-tray"
               className={`relative inline-flex items-center gap-1.5 h-full bg-transparent border-none cursor-pointer text-sm font-medium transition-colors ${
@@ -165,7 +195,7 @@ const LightdashNavbar: React.FC = () => {
               }`}
             >
               {qaCourseLink.label}
-              <span className={`inline-flex items-center px-1.5 py-1 rounded-sm text-[10px] font-semibold leading-none tracking-wide ${onBlue ? 'bg-white text-ld-violet' : 'bg-ld-violet text-white'}`}>
+              <span className={NEW_BADGE}>
                 New
               </span>
               <ChevronDown size={15} className={`-ml-0.5 transition-transform ${tray === 'courses' ? 'rotate-180' : ''}`} />
@@ -187,7 +217,7 @@ const LightdashNavbar: React.FC = () => {
                   <>
                     {link.label}
                     {link.badge && (
-                      <span className={`inline-flex items-center px-1.5 py-1 rounded-sm text-[10px] font-semibold leading-none tracking-wide ${onBlue ? 'bg-white text-ld-violet' : 'bg-ld-violet text-white'}`}>
+                      <span className={NEW_BADGE}>
                         {link.badge}
                       </span>
                     )}
@@ -310,7 +340,7 @@ const LightdashNavbar: React.FC = () => {
                     className={({ isActive }) => `flex items-center gap-2 px-6 py-4 text-[15px] font-medium transition-colors duration-150 no-underline ${isActive ? 'text-ld-violet bg-ld-lilac/50 shadow-[inset_3px_0_0_#3b9eff]' : 'text-ld-graphite hover:text-ld-violet hover:bg-ld-cloud'}`}
                   >
                     {qaSimulatorLink.label}
-                    <span className="inline-flex items-center px-1.5 py-1 rounded-sm bg-ld-violet text-white text-[10px] font-semibold leading-none tracking-wide">
+                    <span className={NEW_BADGE}>
                       New
                     </span>
                   </NavLink>
