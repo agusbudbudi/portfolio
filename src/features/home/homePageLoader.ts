@@ -4,5 +4,5 @@
 import { createPagePreloader } from '../../lib/pagePreloader';
 
 export const { preload: preloadHomePage, loaded: loadedHomePage } = createPagePreloader(
-  () => import('./pages/HomePage'),
+  () => import('./revamp/HomeRevampPage'),
 );

@@ -2,7 +2,7 @@ import React from 'react';
 import { BadgePercent } from 'lucide-react';
 
 // "Hemat 34%" label: red-to-rose gradient tag with a percent icon. Used for
-// the mentoring session price in the booking wizard summary and on the /home
+// the mentoring session price in the booking wizard summary and on the landing
 // pricing card. Percent from planDiscount() in mentoring/data/pricingPlans.
 
 const SIZE = {

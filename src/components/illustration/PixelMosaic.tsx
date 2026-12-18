@@ -18,19 +18,22 @@ const PixelMosaic: React.FC<{
   variant: 'blue' | 'white';
   className?: string;
   style?: React.CSSProperties;
-}> = ({ variant, className = '', style }) => {
+  /** Rows of B/W/P/. cells (default: the full 12 × 9 brand pattern). */
+  pattern?: readonly string[];
+}> = ({ variant, className = '', style, pattern = PATTERN }) => {
   const reduce = useReducedMotion();
   const tones = TONES[variant];
+  const cols = pattern[0].length;
   return (
     <motion.div
       aria-hidden="true"
-      className={`grid grid-cols-12 gap-1 pointer-events-none ${className}`}
-      style={style}
+      className={`grid gap-1 pointer-events-none ${className}`}
+      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, ...style }}
       initial={reduce ? 'show' : 'hidden'}
       whileInView="show"
       viewport={{ once: true, amount: 0.3 }}
     >
-      {PATTERN.flatMap((row, y) =>
+      {pattern.flatMap((row, y) =>
         [...row].map((ch, x) =>
           ch === '.' ? (
             <span key={`${x}-${y}`} className="aspect-square" />
@@ -40,7 +43,7 @@ const PixelMosaic: React.FC<{
               className={`aspect-square rounded-[2px] ${tones[ch as Tone]}`}
               variants={{
                 hidden: { opacity: 0, scale: 0.4 },
-                show: { opacity: 1, scale: 1, transition: { duration: 0.35, delay: 0.05 + (11 - x + y) * 0.04 } },
+                show: { opacity: 1, scale: 1, transition: { duration: 0.35, delay: 0.05 + (cols - 1 - x + y) * 0.04 } },
               }}
               {...(reduce || (x * 7 + y * 3) % 5 !== 0
                 ? {}

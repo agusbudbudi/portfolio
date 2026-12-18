@@ -5,7 +5,7 @@
 // `topik` must be a topic in the config (unknown ids are ignored, so a link
 // keeps working before the topic exists); `dari` + `nama` say what the
 // learner just finished. `mentor` picks a mentor (unknown ids are ignored),
-// e.g. the pricing CTA on /home: /mentoring/booking?mentor=<id>.
+// e.g. the pricing CTA on the landing (/): /mentoring/booking?mentor=<id>.
 
 export const REVIEW_TOPIC_ID = 'review-portfolio';
 

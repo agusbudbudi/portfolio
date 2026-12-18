@@ -181,7 +181,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
       if (saved && !saved.expertise.includes(prefill.topicId!)) store.setMentorId('');
     }
     if (addIntro) store.setIntroduction(prefill.introduction!);
-    // A link that names a mentor (e.g. the /home pricing CTA) selects them; the
+    // A link that names a mentor (e.g. the landing pricing CTA) selects them; the
     // topics they don't cover are dropped, as when picking a mentor by hand.
     const current = useBookingStore.getState();
     const linked = prefill.mentorId ? mentors.find((m) => m.id === prefill.mentorId) : undefined;

@@ -12,3 +12,13 @@ export const PIXEL_PATTERN = [
   '.......P..PW',
   '...........P',
 ];
+
+// Small version (8 cols × 6 rows, ~20 tiles) for tight corners, e.g. beside card copy.
+export const PIXEL_PATTERN_SMALL = [
+  '...PWWBB',
+  '....WBBW',
+  '..P.PWBB',
+  '.....WBW',
+  '......PB',
+  '.......W',
+];

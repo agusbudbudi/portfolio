@@ -124,10 +124,10 @@ const LightdashNavbar: React.FC = () => {
   // At the very top of a page the header has no bottom border; it appears once
   // the page scrolls (or a menu/tray opens, since those panels are white).
   // Pages whose hero starts with a full-colour band (/mentoring: midnight) also
-  // get a transparent, white-text header while at the top. /home too, unless
+  // get a transparent, white-text header while at the top. "/" too, unless
   // ?bg=light (saved white hero, see HomeRevampPage).
   const hasBlueHero = pathname === '/mentoring'
-    || (pathname === '/home' && new URLSearchParams(search).get('bg') !== 'light');
+    || (pathname === '/' && new URLSearchParams(search).get('bg') !== 'light');
   const [atTop, setAtTop] = useState(() => typeof window === 'undefined' || window.scrollY < 8);
   useEffect(() => {
     const onScroll = () => setAtTop(window.scrollY < 8);

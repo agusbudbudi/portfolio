@@ -66,6 +66,13 @@
   --animate-holographic: holographic 8s ease-in-out infinite;
   --animate-fade-in: fade-in 0.6s ease-out forwards;
   --animate-blink: blink 1s infinite;
+  /* landing: step slideshow progress bar (5s per step) */
+  --animate-step-fill: step-fill 5s linear forwards;
+}
+
+@keyframes step-fill {
+  from { width: 0%; }
+  to { width: 100%; }
 }
 
 /* Lightdash design tokens for the /mentoring page.
