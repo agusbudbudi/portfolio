@@ -14,16 +14,17 @@ import { track } from '../../../../lib/analytics';
 // Member dashboard home: courses the learner graduated from and simulator
 // projects whose portfolio is ready, each linking to the result page (course
 // graduation / simulator portfolio) plus a copy of the public share link when
-// one exists. Renders nothing until something is finished.
+// one exists. Both kinds open the shared results page (/selesai), where the
+// certificate and portfolio live. Renders nothing until something is finished.
 const LearningResultsCard: React.FC<{ courseRows: LearnerCourse[]; simRows: LearnerSimulatorRow[] }> = ({ courseRows, simRows }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
 
   const items = resultItems(courseRows, simRows).map((item) => ({
     ...item,
     subtitle: item.kind === 'course'
-      ? 'Course selesai, portfolio siap dibagikan'
-      : item.shareId ? 'Portfolio publik, siap dibagikan' : 'Portfolio siap. Aktifkan link publik untuk dibagikan',
-    ctaLabel: item.kind === 'course' ? 'Lihat hasil' : 'Lihat portfolio',
+      ? 'Course selesai. Sertifikat dan portfolio siap dibagikan'
+      : item.shareId ? 'Sertifikat siap, portfolio publik' : 'Sertifikat dan portfolio siap. Aktifkan link publik untuk dibagikan',
+    ctaLabel: 'Lihat hasil',
     shareUrl: item.kind === 'simulator' && item.shareId ? simulatorShareUrl(item.id, item.shareId) : null,
   }));
 
@@ -57,7 +58,7 @@ const LearningResultsCard: React.FC<{ courseRows: LearnerCourse[]; simRows: Lear
                 <p className="m-0 mt-0.5 text-xs text-ld-slate">{item.subtitle}</p>
               </div>
               {/* Phones: actions on their own full-width row, so every item lines up. */}
-              <div className="w-full sm:w-auto flex items-center gap-2 shrink-0">
+              <div className="w-full sm:w-auto flex flex-wrap items-center gap-2 shrink-0">
                 {item.shareUrl && (
                   <button
                     type="button"

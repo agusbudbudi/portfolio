@@ -339,7 +339,13 @@ const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCre
           <FormField
             label="Isi email"
             required
-            hint={<p className="m-0 mt-1 text-[11px] text-ld-fog">Markdown. Variabel: <code>{'{{first_name}}'}</code>, <code>{'{{name}}'}</code>. Link ke mentorqa.com otomatis diberi UTM.</p>}
+            hint={
+              <p className="m-0 mt-1 text-[11px] text-ld-fog">
+                Markdown. Variabel: <code>{'{{first_name}}'}</code>, <code>{'{{name}}'}</code>. Link ke mentorqa.com otomatis diberi UTM.
+                <br />
+                Segmen "Course belum selesai" dengan satu course: <code>{'{{course_done}}'}</code>, <code>{'{{course_total}}'}</code>, <code>{'{{course_percent}}'}</code>, <code>{'{{course_title}}'}</code> (materi yang ditandai selesai, misi tidak dihitung), dan <code>{'{{course_progress}}'}</code> di baris sendiri untuk kartu progres.
+              </p>
+            }
           >
             <textarea ref={bodyRef} value={form.bodyMd} onChange={(e) => set('bodyMd', e.target.value)} rows={12} className={`${INPUT_CLASS} font-mono resize-y`} />
           </FormField>

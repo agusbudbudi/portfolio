@@ -191,7 +191,7 @@ npm run sync:article-meta -- content/qa-course/<slug> --apply
 
 Sync is only needed when articles already existed (seeded before author/SEO
 support, or created manually). It sets the author (default
-`DEFAULT_AUTHOR_ID` in `scripts/lib/author.ts`, Agus Budiman; `--author-id`
+`DEFAULT_AUTHOR_ID` in `scripts/lib/author.ts`, Mentor QA Indonesia; `--author-id`
 to override) and the SEO fields, without touching status, visibility, or body.
 Works on any content folder, `course.json` not required.
 

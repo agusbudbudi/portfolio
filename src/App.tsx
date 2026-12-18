@@ -46,6 +46,7 @@ const PortfolioLandingPage = lazy(() => import('./features/saas-portfolio/pages/
 const QaPortfolioLandingPage = lazy(() => import('./features/saas-portfolio/pages/QaPortfolioLandingPage'));
 const PublicPortfolioPage = lazy(() => import('./features/saas-portfolio/pages/PublicPortfolioPage'));
 const QaLibraryIndexPage = lazy(() => import('./features/qa-library/pages/QaLibraryIndexPage'));
+const FaqPage = lazy(() => import('./features/faq/pages/FaqPage'));
 const QaLibraryArticleDetailPage = lazy(() => import('./features/qa-library/pages/QaLibraryArticleDetailPage'));
 const CoursesIndexPage = lazy(() => import('./features/qa-course/pages/CoursesIndexPage'));
 const CourseDetailPage = lazy(() => import('./features/qa-course/pages/CourseDetailPage'));
@@ -54,9 +55,11 @@ const QaSimulatorIndexPage = lazy(() => import('./features/qa-simulator/pages/Qa
 const QaSimulatorProjectPage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorProjectPage'));
 const QaSimulatorPortfolioPage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorPortfolioPage'));
 const QaSimulatorSharedPortfolioPage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorSharedPortfolioPage'));
+const QaSimulatorCompletePage = lazy(() => import('./features/qa-simulator/pages/QaSimulatorCompletePage'));
+const CertificateVerifyPage = lazy(() => import('./features/certificate/pages/CertificateVerifyPage'));
+const CertificateSearchPage = lazy(() => import('./features/certificate/pages/CertificateSearchPage'));
 import SimulatorLayout from './features/qa-simulator/components/SimulatorLayout';
 import CourseLayout from './features/qa-course/components/CourseLayout';
-import { HOME_FAQ } from './features/home/data/homeFaq';
 const SplitBillSandboxPage = lazy(() => import('./features/qa-simulator/pages/SplitBillSandboxPage'));
 const DompetKuApiSandboxPage = lazy(() => import('./features/qa-simulator/pages/DompetKuApiSandboxPage'));
 const DompetKuAppSandboxPage = lazy(() => import('./features/qa-simulator/pages/DompetKuAppSandboxPage'));
@@ -115,16 +118,6 @@ const mentoringServiceJsonLd = {
   },
   areaServed: 'ID',
   url: 'https://www.mentorqa.com/mentoring',
-};
-
-const homeFaqJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: HOME_FAQ.map((f) => ({
-    '@type': 'Question',
-    name: f.q,
-    acceptedAnswer: { '@type': 'Answer', text: f.a },
-  })),
 };
 
 const homeJsonLd = {
@@ -237,7 +230,7 @@ function App() {
             <LightdashLayout>
               <Seo
                 {...pageSeo('/')}
-                jsonLd={[homeJsonLd, homeFaqJsonLd]}
+                jsonLd={homeJsonLd}
               />
               <HomePage />
             </LightdashLayout>
@@ -355,6 +348,15 @@ function App() {
           }
         />
         <Route
+          path="/faq"
+          element={
+            <LightdashLayout>
+              {/* Seo + FAQPage JSON-LD rendered inside the page */}
+              <FaqPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
           path="/qa-library/:slug"
           element={
             <QaLibraryArticleLayout>
@@ -441,6 +443,32 @@ function App() {
           element={
             <SimulatorLayout>
               <QaSimulatorPortfolioPage />
+            </SimulatorLayout>
+          }
+        />
+        <Route
+          path="/c"
+          element={
+            <LightdashLayout>
+              <CertificateSearchPage />
+              <Snackbar placement="top-20 z-[1100]" />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/c/:code"
+          element={
+            <LightdashLayout>
+              <CertificateVerifyPage />
+              <Snackbar placement="top-20 z-[1100]" />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/qa-simulator/:projectId/selesai"
+          element={
+            <SimulatorLayout>
+              <QaSimulatorCompletePage />
             </SimulatorLayout>
           }
         />

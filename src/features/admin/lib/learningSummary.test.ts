@@ -82,7 +82,7 @@ describe('resultItems', () => {
   it('lists a simulator project once its portfolio is ready, with its share token', () => {
     expect(resultItems([], [sim(['a1'])])).toEqual([]);
     const [item] = resultItems([], [sim(['a1', 'a2', 'a3'], { shareId: 'tok' })]);
-    expect(item).toMatchObject({ kind: 'simulator', href: '/qa-simulator/splitbill/portfolio', shareId: 'tok' });
+    expect(item).toMatchObject({ kind: 'simulator', href: '/qa-simulator/splitbill/selesai', shareId: 'tok' });
   });
 });
 

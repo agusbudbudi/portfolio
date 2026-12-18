@@ -2,7 +2,12 @@ import React from 'react';
 import { useSnackbarStore } from '../../../../store/useSnackbarStore';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 
-export const Snackbar: React.FC = () => {
+/**
+ * placement: position + stacking classes for the toast column. The default
+ * sits at the top, above the site header (z-[1000]); pages that want the
+ * toast under the header pass something like "top-20 z-[1100]".
+ */
+export const Snackbar: React.FC<{ placement?: string }> = ({ placement = 'top-4 z-[1200]' }) => {
   const { toasts, dismiss } = useSnackbarStore();
 
   return (
@@ -24,7 +29,7 @@ export const Snackbar: React.FC = () => {
         }
       ` }} />
       {toasts.length > 0 && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1200] flex flex-col gap-2.5 max-w-xs w-[calc(100%-2rem)] pointer-events-none">
+        <div className={`fixed ${placement} left-1/2 -translate-x-1/2 flex flex-col gap-2.5 max-w-xs w-[calc(100%-2rem)] pointer-events-none`}>
           {toasts.map((toast) => {
             let Icon = Info;
             let variantClasses = '';

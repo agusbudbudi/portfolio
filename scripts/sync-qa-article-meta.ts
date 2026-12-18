@@ -9,7 +9,7 @@
 //   npm run sync:article-meta -- content/qa-course/junior-qa-ready
 //   npm run sync:article-meta -- content/qa-course/junior-qa-ready --apply
 // Options:
-//   --author-id <id>  users.id to set as author (default: DEFAULT_AUTHOR_ID, Agus Budiman)
+//   --author-id <id>  users.id to set as author (default: DEFAULT_AUTHOR_ID, Mentor QA Indonesia)
 import path from 'node:path';
 import { readQaLibraryArticleBySlug, updateQaLibraryArticle } from '../api/_lib/qaLibraryStore.js';
 import { readQaLibraryCategories } from '../api/_lib/configStore.js';
