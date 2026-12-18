@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { AlertTriangle, Eye, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Plus, Trash2 } from 'lucide-react';
+import { GlassAlertIcon, type DuoHue } from '../../../components/illustration/GlassProgramIcons';
+
+const AMBER: DuoHue = { from: '#fbbf24', to: '#d97706', light: '#f59e0b' };
 import type { AssignmentContent, SimulatorInputSpec } from '../../../types/qaSimulator';
 import { isItemFilled } from '../lib/progress';
 import { SIM_INPUT } from '../lib/ui';
@@ -131,7 +134,7 @@ const ListInput: React.FC<{ spec: ListSpec; content: AssignmentContent; disabled
                 ))}
                 {!complete && (
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[11px] font-medium">
-                    <AlertTriangle size={11} /> Belum lengkap
+                    <GlassAlertIcon size={13} hue={AMBER} /> Belum lengkap
                   </span>
                 )}
               </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Clock, ExternalLink, FileText, GraduationCap, Library } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
+import { GlassBookIcon, GlassClockIcon, GlassCourseIcon, GlassDocIcon, GlassLibraryIcon } from '../../../components/illustration/GlassProgramIcons';
 import type { SimulatorPhase, SimulatorProject } from '../../../types/qaSimulator';
 import { articleSlugFromUrl, usePhaseArticles } from '../hooks/usePhaseArticles';
 import Markdown from './Markdown';
@@ -24,9 +25,9 @@ const ReferencePanel: React.FC<ReferencePanelProps> = ({ project, phaseIndex, cl
   const resources = phase?.learn.resources ?? [];
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    { id: 'prd', label: 'PRD', icon: <FileText size={14} /> },
-    { id: 'context', label: 'Konteks & tim', icon: <BookOpen size={14} /> },
-    ...(resources.length > 0 ? [{ id: 'articles' as const, label: 'Materi', icon: <GraduationCap size={14} /> }] : []),
+    { id: 'prd', label: 'PRD', icon: <GlassDocIcon size={16} /> },
+    { id: 'context', label: 'Konteks & tim', icon: <GlassBookIcon size={16} /> },
+    ...(resources.length > 0 ? [{ id: 'articles' as const, label: 'Materi', icon: <GlassCourseIcon size={16} /> }] : []),
   ];
   const activeTab: Tab = tab === 'articles' && resources.length === 0 ? 'prd' : tab;
 
@@ -118,7 +119,7 @@ const ArticlesTab: React.FC<{ phase: SimulatorPhase }> = ({ phase }) => {
                 ) : external ? (
                   <ExternalLink size={18} />
                 ) : (
-                  <Library size={18} />
+                  <GlassLibraryIcon size={26} />
                 )}
               </span>
               <span className="min-w-0 flex-1">
@@ -128,7 +129,7 @@ const ArticlesTab: React.FC<{ phase: SimulatorPhase }> = ({ phase }) => {
                 {article?.excerpt && <span className="mt-1 text-xs text-ld-slate leading-relaxed line-clamp-2">{article.excerpt}</span>}
                 <span className="mt-1.5 flex items-center gap-1 text-[11px] text-ld-fog">
                   {article ? (
-                    <><Clock size={11} /> {article.readingTimeMinutes} menit baca</>
+                    <><GlassClockIcon size={13} /> {article.readingTimeMinutes} menit baca</>
                   ) : external ? (
                     <>{r.url.replace(/^https?:\/\//, '').split('/')[0]}</>
                   ) : (

@@ -1,0 +1,504 @@
+import React, { useId } from 'react';
+
+// Duotone icons of the Mentor.QA programs, made to sit on glass surfaces
+// (components/common/glass.ts). Two layers of the brand blue: a translucent
+// back layer that lets the glass show through, a solid gradient front layer,
+// plus white details. No tile of their own: the glass is the tile.
+// The flat brand set (ProductIcons.tsx) stays the icon everywhere else.
+// 48×48 viewBox; decorative (aria-hidden), pair with a visible label.
+
+/**
+ * Optional colour family replacing the brand blue (e.g. to match a coloured
+ * tile): `from`/`to` = front gradient, `light` = translucent back layer and
+ * solid accent strokes. Passed down as CSS variables, so only the parts that
+ * read them (gradient, LIGHT, ACCENT) change; white details and other fixed
+ * colours stay.
+ */
+export interface DuoHue { from: string; to: string; light: string }
+
+export interface GlassIconProps { size?: number; className?: string; hue?: DuoHue }
+
+// SVG presentation attributes can't read CSS variables, so these go through `style`.
+const LIGHT = { style: { fill: 'var(--duo-light, #3b9eff)' }, fillOpacity: 0.26 } as const;
+const ACCENT: React.CSSProperties = { stroke: 'var(--duo-accent, #2f8ff0)' };
+
+const Duo: React.FC<GlassIconProps & { children: (g: string) => React.ReactNode }> = ({ size = 40, className, hue, children }) => {
+  const id = useId().replace(/:/g, '');
+  const g = `url(#${id})`;
+  const vars = hue
+    ? ({ '--duo-from': hue.from, '--duo-to': hue.to, '--duo-light': hue.light, '--duo-accent': hue.to } as React.CSSProperties)
+    : undefined;
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" className={className} style={vars} aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--duo-from, #6cbcff)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--duo-to, #1f87e6)' }} />
+        </linearGradient>
+      </defs>
+      {children(g)}
+    </svg>
+  );
+};
+
+/** QA Course: mortarboard. */
+export const GlassCourseIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M11 24v9.5c0 2 5.8 5.5 13 5.5s13-3.5 13-5.5V24" {...LIGHT} />
+        <path d="M24 8 4 17.5 24 27l20-9.5z" fill={g} />
+        <path d="M24 12.5 13.5 17.5" stroke="#fff" strokeOpacity="0.65" strokeWidth="2" strokeLinecap="round" />
+        {/* solid colour: a gradient with objectBoundingBox can't paint a straight line */}
+        <path d="M40 19.5V31" style={ACCENT} strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="40" cy="33" r="2.6" fill={g} />
+      </>
+    )}
+  </Duo>
+);
+
+/** QA Simulator: lab flask with liquid. */
+export const GlassSimulatorIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M19.5 7h9v11.5l10 17.6A4.6 4.6 0 0 1 34.5 43h-21a4.6 4.6 0 0 1-4-6.9l10-17.6z" {...LIGHT} />
+        <path d="M13.8 29h20.4l4.3 7.1A4.6 4.6 0 0 1 34.5 43h-21a4.6 4.6 0 0 1-4-6.9z" fill={g} />
+        <rect x="16.5" y="4" width="15" height="4.5" rx="2.25" fill={g} />
+        <circle cx="19.5" cy="35.5" r="2.1" fill="#fff" fillOpacity="0.85" />
+        <circle cx="26" cy="38.5" r="1.4" fill="#fff" fillOpacity="0.7" />
+      </>
+    )}
+  </Duo>
+);
+
+/** QA Library: books on a shelf. */
+export const GlassLibraryIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="7" y="11" width="9" height="30" rx="2" {...LIGHT} />
+        <rect x="30" y="11" width="9" height="30" rx="2" transform="rotate(-12 34.5 26)" {...LIGHT} />
+        <rect x="18" y="6" width="10" height="35" rx="2" fill={g} />
+        <rect x="20.5" y="11" width="5" height="2" rx="1" fill="#fff" fillOpacity="0.8" />
+        <rect x="20.5" y="34" width="5" height="2" rx="1" fill="#fff" fillOpacity="0.8" />
+        <rect x="5" y="41" width="38" height="3.5" rx="1.75" fill={g} />
+      </>
+    )}
+  </Duo>
+);
+
+/** Portfolio QA: profile card with a verified badge. */
+export const GlassPortfolioIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="4" y="8" width="38" height="30" rx="5" {...LIGHT} />
+        <circle cx="16" cy="19.5" r="5" fill={g} />
+        <path d="M8.5 32a7.5 6 0 0 1 15 0z" fill={g} />
+        <rect x="27" y="16" width="10" height="3" rx="1.5" fill={g} />
+        <rect x="27" y="22" width="7" height="3" rx="1.5" fill={g} fillOpacity="0.55" />
+        <circle cx="38" cy="37" r="7" fill={g} />
+        <path d="M34.8 37.2l2.2 2.2 4.2-4.4" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Mentoring 1-on-1: two chat bubbles. */
+export const GlassMentoringIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M5 10a5 5 0 0 1 5-5h18a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5H14l-6 5v-5.6A5 5 0 0 1 5 19z" {...LIGHT} />
+        <path d="M15 21a5 5 0 0 1 5-5h18a5 5 0 0 1 5 5v10a5 5 0 0 1-3 4.6V42l-6.5-5.5H20a5 5 0 0 1-5-5z" fill={g} />
+        <circle cx="22.5" cy="26.3" r="1.9" fill="#fff" />
+        <circle cx="29" cy="26.3" r="1.9" fill="#fff" />
+        <circle cx="35.5" cy="26.3" r="1.9" fill="#fff" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Certificate of completion: document with a seal and ribbon. */
+export const GlassCertificateIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="4" y="7" width="38" height="28" rx="4" {...LIGHT} />
+        <rect x="10" y="14" width="18" height="3" rx="1.5" fill={g} />
+        <rect x="10" y="20" width="12" height="2.6" rx="1.3" fill={g} fillOpacity="0.55" />
+        <path d="M30 33v12l4-3 4 3V33z" fill={g} fillOpacity="0.7" />
+        <circle cx="34" cy="29" r="8" fill={g} />
+        <circle cx="34" cy="29" r="4.5" fill="none" stroke="#fff" strokeWidth="1.6" strokeOpacity="0.9" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Own link: two chain links (portfolio URL). */
+export const GlassLinkIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="5" y="24" width="26" height="13" rx="6.5" transform="rotate(-45 18 30.5)" fill="none" stroke="#3b9eff" strokeOpacity="0.45" strokeWidth="4.5" />
+        <rect x="17" y="11" width="26" height="13" rx="6.5" transform="rotate(-45 30 17.5)" fill="none" stroke={g} strokeWidth="4.5" />
+      </>
+    )}
+  </Duo>
+);
+
+/** PRD / requirement document with a highlighted line. */
+export const GlassDocIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M11 5h18l9 9v27a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" {...LIGHT} />
+        <path d="M29 5v6a3 3 0 0 0 3 3h6z" fill={g} />
+        <rect x="14" y="20" width="18" height="3.2" rx="1.6" fill={g} />
+        <rect x="14" y="27" width="20" height="3.2" rx="1.6" fill="#f5b301" fillOpacity="0.8" />
+        <rect x="14" y="34" width="12" height="3.2" rx="1.6" fill={g} fillOpacity="0.55" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Test case checklist on a clipboard. */
+export const GlassChecklistIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="8" y="8" width="32" height="36" rx="5" {...LIGHT} />
+        <rect x="17" y="4" width="14" height="8" rx="3" fill={g} />
+        <path d="M14 22l3 3 5-5.5M14 33l3 3 5-5.5" fill="none" stroke="#2f8ff0" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="26" y="21" width="9" height="3" rx="1.5" fill={g} />
+        <rect x="26" y="32" width="9" height="3" rx="1.5" fill={g} fillOpacity="0.55" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Bug found. */
+export const GlassBugIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M8 22h7M33 22h7M8 32h7M33 32h7M11 13l5 4M37 13l-5 4M11 41l5-4M37 41l-5-4" stroke="#3b9eff" strokeOpacity="0.45" strokeWidth="3" strokeLinecap="round" />
+        <path d="M16 15a8 8 0 0 1 16 0z" fill={g} />
+        <rect x="14" y="15" width="20" height="25" rx="10" fill={g} />
+        <path d="M24 18v19" stroke="#fff" strokeOpacity="0.7" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="19.5" cy="25" r="1.8" fill="#fff" fillOpacity="0.85" />
+        <circle cx="28.5" cy="30" r="1.8" fill="#fff" fillOpacity="0.85" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Trophy (graduation). */
+export const GlassTrophyIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M14 9H7v5a8 8 0 0 0 8 8M34 9h7v5a8 8 0 0 1-8 8" fill="none" stroke="#3b9eff" strokeOpacity="0.45" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M13 6h22v11a11 11 0 0 1-22 0z" fill={g} />
+        <rect x="21" y="27" width="6" height="8" fill={g} fillOpacity="0.7" />
+        <rect x="14" y="35" width="20" height="7" rx="2.5" {...LIGHT} />
+        <rect x="16" y="37.5" width="16" height="2" rx="1" fill={g} />
+        <path d="M20 12.5l2.6 2.6 5-5.2" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Search (magnifier over a page). */
+export const GlassSearchIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="21" cy="21" r="14" {...LIGHT} />
+        <circle cx="21" cy="21" r="10" fill="none" stroke={g} strokeWidth="4" />
+        <path d="M29 29l11 11" stroke="#2f8ff0" strokeWidth="5" strokeLinecap="round" />
+        <path d="M16 18a6 6 0 0 1 5-4" fill="none" stroke="#fff" strokeOpacity="0.85" strokeWidth="2" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Growth chart (readiness going up). */
+export const GlassChartIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="5" y="7" width="38" height="34" rx="6" {...LIGHT} />
+        <rect x="11" y="28" width="6" height="8" rx="1.5" fill={g} fillOpacity="0.55" />
+        <rect x="21" y="22" width="6" height="14" rx="1.5" fill={g} fillOpacity="0.75" />
+        <rect x="31" y="15" width="6" height="21" rx="1.5" fill={g} />
+        <path d="M10 22l9-7 7 4 11-8" fill="none" stroke="#10b981" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Eye (someone viewed it). */
+export const GlassEyeIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M3 24C8 14 15.5 9 24 9s16 5 21 15c-5 10-12.5 15-21 15S8 34 3 24z" {...LIGHT} />
+        <circle cx="24" cy="24" r="9" fill={g} />
+        <circle cx="24" cy="24" r="3.5" fill="#fff" fillOpacity="0.9" />
+        <circle cx="27.5" cy="20.5" r="1.6" fill="#fff" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Clock (duration). */
+export const GlassClockIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="24" cy="24" r="19" {...LIGHT} />
+        <circle cx="24" cy="24" r="13" fill={g} />
+        <path d="M24 17v7.5l5 3" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Stacked layers (phases). */
+export const GlassLayersIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M24 30 5 21l19-9 19 9z" {...LIGHT} />
+        <path d="M24 38 5 29l5-2.4 14 6.6 14-6.6 5 2.4z" {...LIGHT} />
+        <path d="M24 26 5 17 24 8l19 9z" fill={g} />
+        <path d="M24 12.5 14 17" stroke="#fff" strokeOpacity="0.65" strokeWidth="2" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/**
+ * QA career: briefcase with a "passed" check badge (/home hero eyebrow).
+ * tone "white": the same two layers in white (translucent back, solid front)
+ * with blue details, for blue surfaces where the brand blues would vanish.
+ */
+export const GlassCareerIcon: React.FC<GlassIconProps & { tone?: 'blue' | 'white' }> = ({ tone = 'blue', ...p }) => {
+  const white = tone === 'white';
+  const ink = '#2590ff';
+  return (
+    <Duo {...p}>
+      {(g) => (
+        <>
+          <path d="M17.5 13.5V10a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v3.5" fill="none" stroke={white ? '#fff' : '#2f8ff0'} strokeWidth="3" strokeLinecap="round" />
+          <rect x="4" y="13" width="40" height="28" rx="5" {...(white ? { fill: '#fff', fillOpacity: 0.4 } : LIGHT)} />
+          <path d="M9 13h30a5 5 0 0 1 5 5v8H4v-8a5 5 0 0 1 5-5z" fill={white ? '#fff' : g} />
+          <rect x="20.5" y="23" width="7" height="6" rx="1.5" fill={white ? ink : '#fff'} fillOpacity={white ? 1 : 0.9} />
+          <circle cx="36" cy="37" r="8" fill={white ? '#fff' : g} stroke={white ? ink : '#fff'} strokeWidth="2.5" />
+          <path d="M32.4 37.2l2.6 2.6 4.8-5" fill="none" stroke={white ? ink : '#fff'} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+    </Duo>
+  );
+};
+
+/** Fintech domain: phone with a Rupiah coin. */
+export const GlassFintechIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="5" y="3" width="21" height="40" rx="5" {...LIGHT} />
+        <rect x="9.5" y="9" width="12" height="3" rx="1.5" fill={g} fillOpacity="0.55" />
+        <rect x="9.5" y="15" width="8" height="2.6" rx="1.3" fill={g} fillOpacity="0.55" />
+        <circle cx="30" cy="29" r="14" fill={g} />
+        <text x="30" y="34" textAnchor="middle" fontFamily="Inter, sans-serif" fontSize="14" fontWeight="800" fill="#fff" letterSpacing="-0.3">Rp</text>
+      </>
+    )}
+  </Duo>
+);
+
+/** E-commerce domain: shopping bag. */
+export const GlassBagIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M17 17v-4a7 7 0 0 1 14 0v4" fill="none" stroke="#3b9eff" strokeOpacity="0.45" strokeWidth="3.4" strokeLinecap="round" />
+        <path d="M9 15h30l-2 26a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z" fill={g} />
+        <path d="M17 22a7 7 0 0 0 14 0" fill="none" stroke="#fff" strokeOpacity="0.85" strokeWidth="2.4" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Generic app domain: app window. */
+export const GlassAppIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="4" y="7" width="40" height="34" rx="6" {...LIGHT} />
+        <path d="M4 13a6 6 0 0 1 6-6h28a6 6 0 0 1 6 6v3H4z" fill={g} />
+        <rect x="10" y="22" width="14" height="13" rx="3" fill={g} fillOpacity="0.7" />
+        <rect x="28" y="23" width="10" height="3" rx="1.5" fill={g} fillOpacity="0.55" />
+        <rect x="28" y="30" width="7" height="3" rx="1.5" fill={g} fillOpacity="0.55" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Picks the domain icon from a domain label ("Fintech / …", "E-commerce / …"). */
+export const GlassDomainIcon: React.FC<GlassIconProps & { domain: string }> = ({ domain, ...rest }) => {
+  const d = domain.toLowerCase();
+  if (/fintech|wallet|bank|pay/.test(d)) return <GlassFintechIcon {...rest} />;
+  if (/commerce|marketplace|shop|retail/.test(d)) return <GlassBagIcon {...rest} />;
+  return <GlassAppIcon {...rest} />;
+};
+
+/** Level: three bars, filled up to the level (1 Pemula, 2 Menengah, 3 Lanjutan). */
+export const GlassLevelIcon: React.FC<GlassIconProps & { level: 1 | 2 | 3 }> = ({ level, ...p }) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        {[{ x: 7, y: 28, h: 14 }, { x: 19.5, y: 18, h: 24 }, { x: 32, y: 7, h: 35 }].map((b, i) =>
+          i < level
+            ? <rect key={i} x={b.x} y={b.y} width="9" height={b.h} rx="3" fill={g} />
+            : <rect key={i} x={b.x} y={b.y} width="9" height={b.h} rx="3" {...LIGHT} />
+        )}
+      </>
+    )}
+  </Duo>
+);
+
+/** Padlock (locked step). */
+export const GlassLockIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M15 21v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#3b9eff" strokeOpacity="0.45" strokeWidth="4.5" strokeLinecap="round" />
+        <rect x="8" y="20" width="32" height="24" rx="6" fill={g} />
+        <circle cx="24" cy="30" r="3.4" fill="#fff" fillOpacity="0.9" />
+        <path d="M24 32v5" stroke="#fff" strokeOpacity="0.9" strokeWidth="3" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Done: solid check badge. */
+export const GlassCheckIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="24" cy="24" r="21" {...LIGHT} />
+        <circle cx="24" cy="24" r="15" fill={g} />
+        <path d="M17.5 24.5l4.5 4.5 8.5-9" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** In progress: ring filled to `value` (0–1; a small arc shows even at 0). */
+export const GlassProgressIcon: React.FC<GlassIconProps & { value?: number }> = ({ value = 0, ...p }) => {
+  const r = 15;
+  const len = 2 * Math.PI * r;
+  const v = Math.min(1, Math.max(0.15, value));
+  return (
+    <Duo {...p}>
+      {(g) => (
+        <>
+          <circle cx="24" cy="24" r="21" {...LIGHT} />
+          <circle cx="24" cy="24" r={r} fill="#fff" fillOpacity="0.85" />
+          <circle cx="24" cy="24" r={r} fill="none" stroke="#3b9eff" strokeOpacity="0.25" strokeWidth="5" />
+          <circle
+            cx="24" cy="24" r={r} fill="none" stroke={g} strokeWidth="5" strokeLinecap="round"
+            strokeDasharray={`${v * len} ${len}`} transform="rotate(-90 24 24)"
+          />
+          <circle cx="24" cy="24" r="4" fill={g} />
+        </>
+      )}
+    </Duo>
+  );
+};
+
+/** Saved to the account: cloud with a check. */
+export const GlassCloudIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="30" cy="19" r="12" {...LIGHT} />
+        <path d="M14 39a9 9 0 0 1-1.5-17.9A11 11 0 0 1 34 20a9.5 9.5 0 0 1 1 19z" fill={g} />
+        <path d="M18.5 29.5l3.5 3.5 7-7" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Saved on this browser: laptop. */
+export const GlassDeviceIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="8" y="9" width="32" height="23" rx="4" fill={g} />
+        <rect x="12" y="13" width="24" height="15" rx="2" fill="#fff" fillOpacity="0.35" />
+        <path d="M3 35h42l-2.5 4.5a3 3 0 0 1-2.6 1.5H8.1a3 3 0 0 1-2.6-1.5z" {...LIGHT} />
+      </>
+    )}
+  </Duo>
+);
+
+/** Open book (context, key points). */
+export const GlassBookIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M24 12c-5-3.5-11.5-4.3-19-2.8v28c7.5-1.5 14-.7 19 2.8z" {...LIGHT} />
+        <path d="M24 12c5-3.5 11.5-4.3 19-2.8v28c-7.5-1.5-14-.7-19 2.8z" fill={g} />
+        <path d="M29 17.5c3-1.2 6.5-1.5 9.5-1M29 23.5c3-1.2 6.5-1.5 9.5-1" stroke="#fff" strokeOpacity="0.75" strokeWidth="2.2" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Chat bubbles (team messages). */
+export const GlassChatIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M20 14h20a4 4 0 0 1 4 4v13a4 4 0 0 1-4 4h-2v6l-7-6H20a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z" {...LIGHT} />
+        <path d="M8 6h22a4 4 0 0 1 4 4v13a4 4 0 0 1-4 4H17l-8 7v-7H8a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill={g} />
+        <circle cx="12.5" cy="16.5" r="2" fill="#fff" />
+        <circle cx="19" cy="16.5" r="2" fill="#fff" />
+        <circle cx="25.5" cy="16.5" r="2" fill="#fff" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Resume (clock inside a counter-clockwise arrow: welcome back). */
+export const GlassResumeIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M7.6 21A18 18 0 1 1 9.3 35" fill="none" stroke="#3b9eff" strokeOpacity="0.45" strokeWidth="4" strokeLinecap="round" />
+        <path d="M3.6 20.2l7.8.9-4.3 5.6z" fill="#2f8ff0" strokeLinejoin="round" stroke="#2f8ff0" strokeWidth="1.6" />
+        <circle cx="25" cy="25" r="12" fill={g} />
+        <path d="M25 18.5v7l4.5 2.8" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Alert (something went wrong). */
+export const GlassAlertIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="24" cy="24" r="21" {...LIGHT} />
+        <circle cx="24" cy="24" r="15" fill={g} />
+        <path d="M24 16.5v9" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
+        <circle cx="24" cy="31" r="2.1" fill="#fff" />
+      </>
+    )}
+  </Duo>
+);
+

@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SIM_CARD } from '../lib/ui';
+import ProductTag from '../components/ProductTag';
+import PhaseSummaryCard from '../components/PhaseSummaryCard';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle, ArrowRight, Award, FileUser, ChevronDown, ChevronRight, Clock, Cloud, CloudOff, FileText, HardDrive, History, Loader2, X,
+  ArrowRight, Award, ChevronDown, ChevronRight, CloudOff, FileText, FileUser, Loader2, X,
 } from 'lucide-react';
 import LoadingState from '../../../components/common/LoadingState';
 import { ogImageUrl } from '../../../lib/pageSeo';
@@ -30,15 +32,18 @@ import Collapse from '../components/Collapse';
 import PartyPopperIllustration from '../components/PartyPopperIllustration';
 import { BriefCard, LearnCard, SandboxCard } from '../components/PhaseIntro';
 import type { SimulatorProject } from '../../../types/qaSimulator';
+import { GlassAlertIcon, GlassResumeIcon, GlassCloudIcon, GlassDeviceIcon, GlassClockIcon, GlassDomainIcon, GlassLayersIcon, GlassLevelIcon } from '../../../components/illustration/GlassProgramIcons';
+
+const LEVEL_BARS = { beginner: 1, intermediate: 2, advanced: 3 } as const;
 
 const DIFFICULTY_LABEL = { beginner: 'Pemula', intermediate: 'Menengah', advanced: 'Lanjutan' } as const;
 
 const SyncIndicator: React.FC<{ status: SyncStatus; error: string | null }> = ({ status, error }) => {
   const map: Record<SyncStatus, { icon: React.ReactNode; label: string; cls: string }> = {
     loading: { icon: <Loader2 size={13} className="animate-spin" />, label: 'Memuat progress…', cls: 'text-ld-fog' },
-    local: { icon: <HardDrive size={13} />, label: 'Tersimpan di browser ini', cls: 'text-ld-slate' },
+    local: { icon: <GlassDeviceIcon size={16} />, label: 'Tersimpan di browser ini', cls: 'text-ld-slate' },
     saving: { icon: <Loader2 size={13} className="animate-spin" />, label: 'Menyimpan…', cls: 'text-ld-fog' },
-    saved: { icon: <Cloud size={13} />, label: 'Tersimpan di akunmu', cls: 'text-emerald-600' },
+    saved: { icon: <GlassCloudIcon size={16} />, label: 'Tersimpan di akunmu', cls: 'text-emerald-600' },
     error: { icon: <CloudOff size={13} />, label: error ?? 'Gagal sinkron', cls: 'text-red-500' },
   };
   const m = map[status];
@@ -58,7 +63,7 @@ const QaSimulatorProjectPage: React.FC = () => {
   if (error || !project) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 px-4 font-ld-sans text-center">
-        <AlertCircle className="text-ld-fog" size={32} />
+        <GlassAlertIcon size={40} />
         <p className="m-0 text-sm text-ld-slate">{error ?? 'Project tidak ditemukan.'}</p>
         <div className="flex gap-2">
           <button onClick={retry} className="px-4 py-2 rounded-lg bg-ld-violet text-white text-sm font-medium border-none cursor-pointer">Coba lagi</button>
@@ -283,10 +288,10 @@ const ProjectWorkspace: React.FC<{ project: SimulatorProject }> = ({ project }) 
           header. Fixed 44px height so the sticky PRD panel can offset below it. */}
       {showResume && resumeTask && (
         <div
-          className="print:hidden sticky top-14 z-[900] h-11 flex items-center gap-2.5 px-4 sm:px-6 lg:px-8 border-b border-ld-lavender bg-ld-lilac shadow-[0_8px_20px_-14px_rgba(39,40,53,0.35)]"
+          className="print:hidden sticky top-14 z-[900] h-11 flex items-center gap-2.5 px-4 sm:px-6 lg:px-8 border-b border-ld-lavender bg-ld-lilac"
           role="status"
         >
-          <History size={15} className="text-ld-violet shrink-0" aria-hidden="true" />
+          <GlassResumeIcon size={20} className="shrink-0" />
           <p className="m-0 flex-1 min-w-0 truncate text-sm text-ld-slate">
             <span className="font-semibold text-ld-onyx">Selamat datang kembali!</span>{' '}
             {doneInPhase}/{phase.assignments.length} tugas selesai · Berikutnya: Tugas {resumeIndex + 1} – {resumeTask.title}
@@ -320,11 +325,12 @@ const ProjectWorkspace: React.FC<{ project: SimulatorProject }> = ({ project }) 
           <div className="flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-8 justify-between">
             <div className="min-w-0">
               <h1 className="m-0 font-semibold text-xl sm:text-2xl text-ld-onyx tracking-[-0.02em] leading-tight">{project.title}</h1>
-              <div className="flex flex-wrap items-center gap-2 mt-2">
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-widest bg-ld-lilac text-ld-violet">{project.product}</span>
-                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-ld-cloud text-ld-slate">{project.domain}</span>
-                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-ld-cloud text-ld-slate">{DIFFICULTY_LABEL[project.difficulty]}</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-ld-cloud text-ld-slate"><Clock size={11} /> ±{project.estimatedHours} jam</span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2 text-sm text-ld-steel">
+                <ProductTag id={project.id} product={project.product} />
+                <MetaChip icon={<GlassDomainIcon domain={project.domain} size={20} />}>{project.domain}</MetaChip>
+                <MetaChip icon={<GlassLevelIcon level={LEVEL_BARS[project.difficulty]} size={20} />}>{DIFFICULTY_LABEL[project.difficulty]}</MetaChip>
+                <MetaChip icon={<GlassClockIcon size={20} />}>±{project.estimatedHours} jam</MetaChip>
+                <MetaChip icon={<GlassLayersIcon size={20} />}>{project.phases.length} phase</MetaChip>
               </div>
             </div>
 
@@ -345,31 +351,24 @@ const ProjectWorkspace: React.FC<{ project: SimulatorProject }> = ({ project }) 
             </div>
           </div>
 
-          <div className="mt-5">
-            <PhaseStepper phases={project.phases} states={states} activeIndex={activeIndex} onSelect={selectPhase} />
-          </div>
+        </div>
+
+        {/* Stepper band: own tint so it reads apart from the project header. */}
+        <div className="px-4 sm:px-6 lg:px-8 py-1 bg-ld-lilac/25 border-t border-ld-lavender/40">
+          <PhaseStepper
+              phases={project.phases}
+              states={states}
+              activeIndex={activeIndex}
+              onSelect={selectPhase}
+              progress={project.phases.map((p) => p.assignments.length ? p.assignments.filter((a) => progress.assignments[a.id]?.status === 'submitted').length / p.assignments.length : 0)}
+            />
         </div>
       </section>
 
       {/* ── Workspace: left = what to do, right = what to read ── */}
       <div className="px-4 sm:px-6 lg:px-8 pt-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(380px,42%)] 2xl:grid-cols-[minmax(0,1fr)_640px] gap-6 items-start">
         <div data-sim-workspace className="min-w-0 space-y-8">
-          {/* Phase header */}
-          <div className={`${SIM_CARD} p-5 md:p-6 flex flex-col md:flex-row md:items-center gap-4 justify-between`}>
-            <div className="min-w-0">
-              <p className="m-0 text-[11px] font-semibold uppercase tracking-widest text-ld-violet">Phase {activeIndex + 1} dari {project.phases.length}</p>
-              <h2 className="m-0 mt-1 text-xl sm:text-2xl font-semibold text-ld-onyx tracking-[-0.01em]">{phase.title}</h2>
-              <p className="m-0 mt-1.5 text-sm text-ld-slate">{phase.summary}</p>
-            </div>
-            {isOpen && (
-              <div className="shrink-0 md:text-right">
-                <p className="m-0 text-[10px] font-semibold uppercase tracking-widest text-ld-fog">Tugas phase ini</p>
-                <p className="m-0 mt-0.5 text-2xl font-semibold text-ld-onyx tabular-nums">
-                  {doneInPhase}<span className="text-ld-fog text-lg">/{phase.assignments.length}</span>
-                </p>
-              </div>
-            )}
-          </div>
+          <PhaseSummaryCard phase={phase} index={activeIndex} total={project.phases.length} done={doneInPhase} open={isOpen} />
 
           {state === 'locked' ? (
             <div className={`${SIM_CARD} p-6 text-center`}>
@@ -537,6 +536,12 @@ const ProjectWorkspace: React.FC<{ project: SimulatorProject }> = ({ project }) 
     </div>
   );
 };
+
+const MetaChip: React.FC<{ icon: React.ReactNode; children: React.ReactNode }> = ({ icon, children }) => (
+  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+    {icon}{children}
+  </span>
+);
 
 const WorkSection: React.FC<{ no: number; title: string; hint: string; children: React.ReactNode }> = ({ no, title, hint, children }) => (
   <section>

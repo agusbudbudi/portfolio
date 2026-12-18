@@ -1,14 +1,16 @@
 import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Clock, Layers, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, Clock, Layers, X } from 'lucide-react';
 import { useSimulatorIndex } from '../hooks/useSimulatorData';
 import type { SimulatorProjectSummary } from '../../../types/qaSimulator';
 import { PROJECT_MOCKUPS } from './landing/projectMockupMap';
+import ProductTag from './ProductTag';
+import { GlassClockIcon, GlassDomainIcon, GlassLayersIcon, GlassLevelIcon } from '../../../components/illustration/GlassProgramIcons';
 
-// Right-side drawer listing every simulator project (compact version of the
-// landing page's "Pilih project" cards), opened from the Labs header so the
-// learner can switch projects without leaving the workspace.
+// Right-side drawer opened from the Labs header: details of the project being
+// worked on first, then the other projects as compact cards, so the learner
+// can switch projects without leaving the workspace.
 
 const DIFFICULTY_LABEL = { beginner: 'Pemula', intermediate: 'Menengah', advanced: 'Lanjutan' } as const;
 
@@ -59,6 +61,46 @@ const CompactCard: React.FC<{ project: SimulatorProjectSummary; current: boolean
   );
 };
 
+const LEVEL_BARS = { beginner: 1, intermediate: 2, advanced: 3 } as const;
+
+// The open project: mockup banner, product tag, summary, meta and phase order.
+const CurrentProject: React.FC<{ project: SimulatorProjectSummary }> = ({ project }) => {
+  const mock = PROJECT_MOCKUPS[project.id];
+  return (
+    <section aria-labelledby="drawer-current-title" className="rounded-lg border border-ld-frost bg-white overflow-hidden">
+      {mock && (
+        <div className={`relative h-36 overflow-hidden ${mock.bg}`}>
+          <div className="absolute left-1/2 top-4 -translate-x-1/2">
+            <div className="scale-[0.8] origin-top"><mock.Mockup /></div>
+          </div>
+        </div>
+      )}
+      <div className="p-4">
+        <div className="flex items-center justify-between gap-2">
+          <ProductTag id={project.id} product={project.product} />
+          <span className="text-[11px] font-medium text-ld-violet">Sedang dibuka</span>
+        </div>
+        <h3 id="drawer-current-title" className="m-0 mt-2.5 text-base font-semibold leading-snug text-ld-onyx">{project.title}</h3>
+        <p className="m-0 mt-1.5 text-[13px] leading-relaxed text-ld-slate">{project.summary}</p>
+        <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-ld-steel">
+          <span className="inline-flex items-center gap-1.5 min-w-0"><GlassDomainIcon domain={project.domain} size={18} /><span className="truncate">{project.domain}</span></span>
+          <span className="inline-flex items-center gap-1.5"><GlassLevelIcon level={LEVEL_BARS[project.difficulty]} size={18} /> {DIFFICULTY_LABEL[project.difficulty]}</span>
+          <span className="inline-flex items-center gap-1.5"><GlassClockIcon size={18} /> ±{project.estimatedHours} jam</span>
+          <span className="inline-flex items-center gap-1.5"><GlassLayersIcon size={18} /> {project.phaseTitles.length} phase</span>
+        </div>
+        <ol aria-label="Tahapan project" className="m-0 mt-3 pt-3 border-t border-ld-frost/70 p-0 list-none flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-ld-slate">
+          {project.phaseTitles.map((t, i) => (
+            <li key={t} className="inline-flex items-center gap-1 whitespace-nowrap">
+              {i > 0 && <ChevronRight size={12} aria-hidden="true" className="text-ld-ash" />}
+              {t}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+};
+
 const ProjectsDrawer: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
   const { index, loading, error, retry } = useSimulatorIndex();
   const { pathname } = useLocation();
@@ -77,7 +119,7 @@ const ProjectsDrawer: React.FC<{ open: boolean; onClose: () => void }> = ({ open
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[1050] bg-ld-onyx/40 font-ld-sans"
+          className="print:hidden fixed inset-x-0 top-14 bottom-0 z-[995] bg-ld-onyx/40 font-ld-sans"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -87,7 +129,7 @@ const ProjectsDrawer: React.FC<{ open: boolean; onClose: () => void }> = ({ open
             role="dialog"
             aria-modal="true"
             aria-labelledby="projects-drawer-title"
-            className="absolute top-0 right-0 h-full w-full max-w-[440px] bg-ld-canvas shadow-2xl flex flex-col"
+            className="absolute top-0 right-0 h-full w-full max-w-[500px] bg-ld-canvas shadow-[-1px_0_2px_rgba(39,40,53,0.03),-6px_0_20px_rgba(39,40,53,0.035),-24px_0_64px_rgba(39,40,53,0.05)] flex flex-col"
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
@@ -114,11 +156,23 @@ const ProjectsDrawer: React.FC<{ open: boolean; onClose: () => void }> = ({ open
                   <p className="m-0 mb-3 text-sm text-ld-slate">{error ?? 'Gagal memuat project.'}</p>
                   <button onClick={retry} className="px-4 py-2 rounded-lg bg-ld-violet text-white text-sm font-medium border-none cursor-pointer">Coba lagi</button>
                 </div>
-              ) : (
-                index.projects.map((p) => (
-                  <CompactCard key={p.id} project={p} current={p.id === currentId} onPick={onClose} />
-                ))
-              )}
+              ) : (() => {
+                const current = index.projects.find((p) => p.id === currentId);
+                const others = index.projects.filter((p) => p.id !== currentId);
+                return (
+                  <>
+                    {current && <CurrentProject project={current} />}
+                    {others.length > 0 && (
+                      <>
+                        {current && <h3 className="m-0 pt-3 text-[11px] font-semibold uppercase tracking-widest text-ld-fog">Project lainnya</h3>}
+                        {others.map((p) => (
+                          <CompactCard key={p.id} project={p} current={false} onPick={onClose} />
+                        ))}
+                      </>
+                    )}
+                  </>
+                );
+              })()}
             </div>
 
             <div className="px-5 py-3.5 border-t border-ld-frost shrink-0">

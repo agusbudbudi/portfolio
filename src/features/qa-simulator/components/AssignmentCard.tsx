@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { SIM_CARD } from '../lib/ui';
 import { AnimatePresence } from 'framer-motion';
 import { CheckCircle2, ClipboardCheck, KeyRound, Pencil, RotateCcw, Send } from 'lucide-react';
+import { GlassChecklistIcon } from '../../../components/illustration/GlassProgramIcons';
 import type { AssignmentProgress, SimulatorAssignment } from '../../../types/qaSimulator';
 import StatusBadge from '../../admin/components/shared/StatusBadge';
 import { blankAssignment, rubricScore, submitBlocker } from '../lib/progress';
@@ -113,7 +114,7 @@ const AssignmentCard: React.FC<AssignmentCardProps> = ({ number, assignment, pro
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="m-0 inline-flex items-center gap-1.5 text-sm font-semibold text-ld-onyx">
-                    <ClipboardCheck size={15} className="text-ld-violet" /> Self-assessment selesai
+                    <GlassChecklistIcon size={18} /> Self-assessment selesai
                   </p>
                   <div className="mt-1.5 flex gap-1" aria-hidden="true">
                     {assignment.rubric.map((r) => (

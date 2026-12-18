@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { SIM_CARD } from '../lib/ui';
 import { Link } from 'react-router-dom';
-import { BookOpen, ChevronDown, ExternalLink, GraduationCap, MessageSquare, PlayCircle } from 'lucide-react';
+import { ChevronDown, ExternalLink, PlayCircle } from 'lucide-react';
+import { GlassBookIcon, GlassChatIcon, GlassCourseIcon } from '../../../components/illustration/GlassProgramIcons';
 import type { SimulatorPhase, SimulatorTeamMember } from '../../../types/qaSimulator';
 import Markdown from './Markdown';
 import Collapse from './Collapse';
@@ -41,7 +42,7 @@ export const BriefCard: React.FC<BriefCardProps> = ({ phase, team, onReplay }) =
               <span className="text-[15px] font-bold text-ld-onyx truncate">{from?.name}</span>
               <span className="px-1 rounded bg-ld-frost text-[10px] font-medium text-ld-slate truncate hidden sm:inline">{from?.role}</span>
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-ld-lilac text-ld-violet text-[10px] font-semibold shrink-0">
-                <MessageSquare size={10} /> {bubbles.length} pesan
+                <GlassChatIcon size={12} /> {bubbles.length} pesan
               </span>
             </span>
             <Collapse open={!open}>
@@ -86,9 +87,7 @@ export const LearnCard: React.FC<{ phase: SimulatorPhase; defaultOpen: boolean }
         aria-expanded={open}
         className="w-full flex items-center gap-3 px-4 md:px-6 py-4 bg-transparent border-none cursor-pointer text-left"
       >
-        <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-amber-50 text-amber-500 shrink-0">
-          <GraduationCap size={17} />
-        </span>
+        <GlassCourseIcon size={32} className="shrink-0" />
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-semibold text-ld-onyx">Materi: {phase.title}</span>
           <span className="block text-xs text-ld-fog">{phase.learn.keyPoints.length} poin penting · baca sebelum mengerjakan</span>
@@ -104,7 +103,7 @@ export const LearnCard: React.FC<{ phase: SimulatorPhase; defaultOpen: boolean }
             {phase.learn.keyPoints.map((kp) => (
               <div key={kp.title} className="border-l-2 border-ld-violet bg-ld-cloud/60 px-4 py-3">
                 <p className="m-0 mb-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-ld-onyx">
-                  <BookOpen size={14} className="text-ld-violet" /> {kp.title}
+                  <GlassBookIcon size={16} /> {kp.title}
                 </p>
                 <Markdown className="text-ld-slate">{kp.body}</Markdown>
               </div>
