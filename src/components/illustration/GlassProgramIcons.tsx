@@ -281,7 +281,7 @@ export const GlassLayersIcon: React.FC<GlassIconProps> = (p) => (
 );
 
 /**
- * QA career: briefcase with a "passed" check badge (/home hero eyebrow).
+ * QA career: briefcase with a "passed" check badge (landing hero eyebrow).
  * tone "white": the same two layers in white (translucent back, solid front)
  * with blue details, for blue surfaces where the brand blues would vanish.
  */

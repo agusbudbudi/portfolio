@@ -14,7 +14,7 @@ interface PhaseStepperProps {
 }
 
 // Minimal stepper: phase titles in one row with a light chevron between
-// (same reading as the /home project slider). The current phase is underlined
+// (same reading as the landing project slider). The current phase is underlined
 // in blue. Icons (glass duo-tone): done = check, open = progress ring,
 // locked or login needed = padlock.
 const PhaseStepper: React.FC<PhaseStepperProps> = ({ phases, states, activeIndex, onSelect, progress = [] }) => (

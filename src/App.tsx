@@ -22,6 +22,11 @@ const HomePage: React.FC = () => {
   return mod ? <mod.default /> : <LazyHomePage />;
 };
 
+const HomeAlias: React.FC = () => {
+  const { search, hash } = useLocation();
+  return <Navigate to={`/${search}${hash}`} replace />;
+};
+
 // Same preload pattern for the /programs ad landing page.
 const LazyProgramsPage = lazy(preloadProgramsPage);
 const ProgramsPage: React.FC = () => {
@@ -238,6 +243,8 @@ function App() {
             </LightdashLayout>
           }
         />
+        {/* Old preview URL of the landing before it replaced "/"; keeps ?query and #hash. */}
+        <Route path="/home" element={<HomeAlias />} />
         <Route
           path="/career-path"
           element={

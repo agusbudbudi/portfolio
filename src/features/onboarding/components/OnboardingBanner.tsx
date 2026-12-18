@@ -32,7 +32,7 @@ function useBannerEligible(): boolean {
   // guest coming back from the onboarding result must see it gone.
   const answered = readParkedClaim() !== null;
   // /career-path embeds the same questionnaire and the home page has its own
-  // invite card under the hero (HomePersonalizeCard), so no strip on either.
+  // invite card (RevampPersonalizeCard), so no strip there.
   const path = pathname.replace(/\/+$/, '') || '/';
   return !signedIn && !dismissed && !answered && path !== '/career-path' && path !== '/';
 }

@@ -5,8 +5,8 @@
 // - GLASS_SURFACE: the frame + the default translucent white fill.
 // - GLASS_TINT: tinted fills (pastels of the QA Simulator project thumbnails,
 //   projectMockupMap.ts) to pair with GLASS_FRAME instead of the white fill.
-// Used by HeroBadge tone="glass", the /home hero avatar ring, the /home step
-// slideshow frame and the /home program tiles. Not positioned: add `relative`
+// Used by HeroBadge tone="glass", the landing hero avatar ring, the landing step
+// slideshow frame and the landing program tiles. Not positioned: add `relative`
 // (or absolute/fixed) where used, the rim is an absolute ::before.
 export const GLASS_FRAME =
   'isolate backdrop-blur-[18px] backdrop-saturate-[1.8] ' +
