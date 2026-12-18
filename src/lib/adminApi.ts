@@ -7,6 +7,7 @@ import type {
   FeedbackFlow, FeedbackFlowData, FeedbackFlowPublic, FeedbackFlowSummary, FeedbackQuestion, FeedbackQuestionData,
   FeedbackQuestionSummary, FeedbackResponseRow,
 } from '../types/feedback';
+import type { Faq, FaqCategory, FaqData, FaqPatch } from '../types/faq';
 import type { OnboardingAnswers, OnboardingConfig, OnboardingMeResponse, OnboardingResultRecord, OnboardingStatus } from '../types/onboarding';
 
 export class UnauthorizedError extends Error {
@@ -533,4 +534,46 @@ export async function apiGetFeedbackResults(courseSlug: string, token: string): 
   if (res.status === 401) throw new UnauthorizedError();
   if (!res.ok) throw new ApiError(res.status, `Gagal memuat feedback (HTTP ${res.status}).`);
   return res.json();
+}
+
+// ---------- FAQ (Admin > Content > FAQ) ----------
+
+const FAQ_VERSION_HEADER = 'x-faq-updated-at';
+
+export function apiListFaqsAdmin(token: string): Promise<{ faqs: Faq[] }> {
+  return apiGetAuth<{ faqs: Faq[] }>('/api/faqs/admin', token);
+}
+
+export function apiCreateFaq(data: FaqData, token: string): Promise<Faq> {
+  return apiPostAuth<Faq>('/api/faqs/admin', data, token);
+}
+
+export function apiUpdateFaq(id: string, data: FaqData, updatedAt: string, token: string): Promise<Faq> {
+  return apiPut<Faq>(`/api/faqs/admin/${encodeURIComponent(id)}`, data, updatedAt, FAQ_VERSION_HEADER, token);
+}
+
+export async function apiPatchFaq(id: string, patch: FaqPatch, updatedAt: string, token: string): Promise<Faq> {
+  const res = await fetch(`/api/faqs/admin/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, [FAQ_VERSION_HEADER]: updatedAt },
+    body: JSON.stringify(patch),
+  });
+  if (res.status === 401) throw new UnauthorizedError();
+  if (res.status === 409) {
+    const body = await res.json().catch(() => null);
+    throw new ConflictError<Faq>(body?.current as Faq);
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(res.status, `Gagal menyimpan (HTTP ${res.status}).`, body?.errors);
+  }
+  return res.json();
+}
+
+export function apiReorderFaqs(category: FaqCategory, ids: string[], token: string): Promise<{ faqs: Faq[] }> {
+  return apiPut<{ faqs: Faq[] }>('/api/faqs/admin/order', { category, ids }, undefined, FAQ_VERSION_HEADER, token);
+}
+
+export function apiDeleteFaq(id: string, token: string): Promise<void> {
+  return apiDeleteAuth(`/api/faqs/admin/${encodeURIComponent(id)}`, token);
 }

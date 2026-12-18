@@ -15,6 +15,9 @@ import type { QaCourseWithProgress } from '../../../types/qaCourse';
 import { fetchMyCoursesForProject } from '../../qa-course/lib/courseApi';
 import { completedCourses } from '../../qa-course/lib/completedCourses';
 import CoursePortfolioView from '../../qa-course/components/CoursePortfolioView';
+import type { Certificate } from '../../../types/certificate';
+import { fetchMyCertificates } from '../../certificate/lib/certificateApi';
+import PortfolioCertificateCard, { ClaimCertificateCard } from '../../certificate/PortfolioCertificateCard';
 
 // Owner view of the QA case study: built from the learner's own progress,
 // with the share toggle. The public, read-only copy lives at
@@ -41,6 +44,16 @@ const Portfolio: React.FC<{ project: SimulatorProject }> = ({ project }) => {
       .catch(() => { /* no tab on failure: the case study still renders */ });
     return () => { cancelled = true; };
   }, [project.id, token]);
+  // The learner's certificates, for the right column (same layout as the public copy).
+  const [myCertificates, setMyCertificates] = useState<{ token: string; items: Certificate[] } | null>(null);
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    fetchMyCertificates(token)
+      .then((items) => { if (!cancelled) setMyCertificates({ token, items }); })
+      .catch(() => { if (!cancelled) setMyCertificates({ token, items: [] }); });
+    return () => { cancelled = true; };
+  }, [token]);
 
   if (status === 'loading') return <LoadingState label="Memuat hasil kerjamu…" className="min-h-[60vh]" />;
 
@@ -59,6 +72,32 @@ const Portfolio: React.FC<{ project: SimulatorProject }> = ({ project }) => {
   const author = user?.name ?? 'QA Engineer';
   const finished = courseRecords && courseRecords.token === token ? completedCourses(courseRecords.records, project, progress) : [];
 
+  // Right column, following the tab like the public copy: the certificate
+  // when issued (with a link to manage it), otherwise a prompt to claim it on
+  // the results page, where it is issued on open.
+  const certificates = myCertificates && myCertificates.token === token ? myCertificates.items.filter((c) => !c.revoked) : null;
+  const simulatorResults = `/qa-simulator/${project.id}/selesai`;
+  const renderAside = (tab: 'course' | 'simulator') => {
+    if (!certificates) return null;
+    if (tab === 'course' && finished.length > 0) {
+      return (
+        <div className="flex flex-col gap-4">
+          {finished.map(({ record }) => {
+            const cert = certificates.find((c) => c.kind === 'course' && c.programId === record.course.id);
+            const results = `/courses/${record.course.slug}/selesai`;
+            return cert
+              ? <PortfolioCertificateCard key={record.course.id} certificate={cert} manageHref={results} />
+              : <ClaimCertificateCard key={record.course.id} programLabel={`QA Course ${record.course.title}`} href={results} />;
+          })}
+        </div>
+      );
+    }
+    const cert = certificates.find((c) => c.kind === 'simulator' && c.programId === project.id);
+    return cert
+      ? <PortfolioCertificateCard certificate={cert} manageHref={simulatorResults} />
+      : <ClaimCertificateCard programLabel={`QA Simulator ${project.product}`} href={simulatorResults} />;
+  };
+
   return (
     <PortfolioDocument
       project={project}
@@ -70,6 +109,7 @@ const Portfolio: React.FC<{ project: SimulatorProject }> = ({ project }) => {
       courseView={finished.length > 0 ? (showSimulator) => (
         <CoursePortfolioView courses={finished} project={project} author={author} avatarUrl={user?.avatarUrl ?? undefined} onShowSimulator={showSimulator} />
       ) : undefined}
+      aside={token ? renderAside : undefined}
       toolbar={(
         <>
           <button

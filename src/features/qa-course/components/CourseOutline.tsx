@@ -10,7 +10,10 @@ interface CourseOutlineProps {
   lessons: Lesson[];
   /** Highlights the lesson being read (lesson drawer). */
   activeIndex?: number;
-  /** Guest clicked a lesson past the first: ask them to log in. */
+  /**
+   * A locked lesson was clicked: `lesson.lock` says why ('login' = guest past
+   * lesson 1, 'sequence' = a lesson before it isn't finished yet).
+   */
   onLocked: (lesson: Lesson) => void;
   /** Called after any lesson link is followed (e.g. close a drawer). */
   onNavigate?: () => void;
@@ -211,20 +214,18 @@ const CourseOutline: React.FC<CourseOutlineProps> = ({
                       </>
                     );
 
-                    if (!lesson.available || lesson.lock === 'sequence') {
+                    if (!lesson.available) {
                       return (
                         <li key={lesson.item.id} {...highlightProps(lesson)}>
-                          <div
-                            className={`${row} cursor-not-allowed`}
-                            aria-disabled="true"
-                            title={lesson.lock === 'sequence' ? 'Terbuka setelah kamu menyelesaikan lesson sebelumnya' : undefined}
-                          >
+                          <div className={`${row} cursor-not-allowed`} aria-disabled="true">
                             {body}
                           </div>
                         </li>
                       );
                     }
-                    if (lesson.lock === 'login') {
+                    // Locked rows stay clickable: the parent explains why
+                    // ('login' → login modal, 'sequence' → finish-first popup).
+                    if (lesson.lock) {
                       return (
                         <li key={lesson.item.id} {...highlightProps(lesson)}>
                           <button type="button" onClick={() => onLocked(lesson)} className={`${row} border-x-0 border-b-0 bg-transparent cursor-pointer hover:bg-ld-cloud`}>

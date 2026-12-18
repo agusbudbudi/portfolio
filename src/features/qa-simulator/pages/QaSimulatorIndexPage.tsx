@@ -13,7 +13,7 @@ import SimSkillsSection from '../components/landing/SimSkillsSection';
 import SimFaqSection from '../components/landing/SimFaqSection';
 import SimFinalCtaSection from '../components/landing/SimFinalCtaSection';
 import CoursePromoStrip from '../../qa-course/components/CoursePromoStrip';
-import { FAQ_ITEMS, SIM_PATH } from '../components/landing/content';
+import { SIM_PATH } from '../components/landing/content';
 import { PROJECT_MOCKUPS } from '../components/landing/projectMockupMap';
 import { DIFFICULTY_LABEL } from '../lib/ui';
 import { pageSeo, SITE_URL } from '../../../lib/pageSeo';
@@ -48,15 +48,6 @@ const JSON_LD = [
       courseMode: 'online',
       courseWorkload: 'PT4H',
     },
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: FAQ_ITEMS.map((f) => ({
-      '@type': 'Question',
-      name: f.q,
-      acceptedAnswer: { '@type': 'Answer', text: f.a },
-    })),
   },
   {
     '@context': 'https://schema.org',

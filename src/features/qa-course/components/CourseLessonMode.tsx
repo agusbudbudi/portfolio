@@ -8,6 +8,7 @@ import { addPendingArticle } from '../lib/courseApi';
 import type { Lesson } from '../lib/courseOutline';
 import CourseOutline from './CourseOutline';
 import CourseLoginModal from './CourseLoginModal';
+import CourseSequenceLockModal from './CourseSequenceLockModal';
 import LoadingState from '../../../components/common/LoadingState';
 import { DialogBody, DialogHeader } from '../../../components/common/DialogLayout';
 
@@ -303,7 +304,23 @@ const CourseLessonMode: React.FC<CourseLessonModeProps> = ({ courseSlug, article
 
       {!locked && feedbackPopup}
 
-      {loginFor && (
+      {loginFor?.lock === 'sequence' && (() => {
+        const required = lessons.find((l) => l.isNext);
+        return (
+          <CourseSequenceLockModal
+            courseTitle={course.title}
+            lessonTitle={loginFor.title}
+            requiredTitle={required?.title}
+            onClose={() => setLoginFor(null)}
+            onGo={() => {
+              setLoginFor(null);
+              // Already on it (e.g. clicked a later lesson in the sidebar): just close.
+              if (required && required !== current) navigate(required.href);
+            }}
+          />
+        );
+      })()}
+      {loginFor && loginFor.lock !== 'sequence' && (
         <CourseLoginModal
           courseTitle={course.title}
           lessonTitle={loginFor === current ? undefined : loginFor.title}

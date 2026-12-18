@@ -76,3 +76,13 @@ describe('manual email segment', () => {
     expect(validateEmailSegment({ kind: 'manual', emails: many }).ok).toBe(false);
   });
 });
+
+describe('course progress variables', () => {
+  const base = { subject: 'Hai', preheader: '', bodyMd: '{{course_progress}}' };
+  it('need a course_incomplete segment with one course', () => {
+    expect(validateEmailCampaignData({ ...base, segment: { kind: 'course_incomplete', courseId: 'c1' } }).ok).toBe(true);
+    expect(validateEmailCampaignData({ ...base, segment: { kind: 'course_incomplete' } }).ok).toBe(false);
+    expect(validateEmailCampaignData({ ...base, subject: '{{course_done}} selesai', bodyMd: 'x', segment: { kind: 'all' } }).ok).toBe(false);
+    expect(validateEmailCampaignData({ ...base, bodyMd: 'x', segment: { kind: 'all' } }).ok).toBe(true);
+  });
+});
