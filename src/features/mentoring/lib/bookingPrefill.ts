@@ -4,7 +4,8 @@
 //   /mentoring/booking?topik=review-portfolio&dari=simulator&nama=SplitBill
 // `topik` must be a topic in the config (unknown ids are ignored, so a link
 // keeps working before the topic exists); `dari` + `nama` say what the
-// learner just finished.
+// learner just finished. `mentor` picks a mentor (unknown ids are ignored),
+// e.g. the pricing CTA on /home: /mentoring/booking?mentor=<id>.
 
 export const REVIEW_TOPIC_ID = 'review-portfolio';
 
@@ -13,10 +14,11 @@ export type PrefillSource = 'simulator' | 'course';
 export interface BookingPrefill {
   topicId: string | null;
   introduction: string | null;
+  mentorId: string | null;
 }
 
 /** Query keys the wizard consumes (and then drops from the URL). */
-export const PREFILL_PARAMS = ['topik', 'dari', 'nama'] as const;
+export const PREFILL_PARAMS = ['topik', 'dari', 'nama', 'mentor'] as const;
 
 const MAX_NAME_LENGTH = 80;
 
@@ -30,13 +32,24 @@ export function prefillIntroduction(source: PrefillSource, name: string): string
     : `Saya baru menyelesaikan QA Course ${name}. Saya ingin review hasil belajar dan portfolio saya, serta masukan untuk langkah berikutnya.`;
 }
 
-export function readBookingPrefill(params: URLSearchParams, topicIds: readonly string[]): BookingPrefill {
+export function readBookingPrefill(
+  params: URLSearchParams,
+  topicIds: readonly string[],
+  mentorIds: readonly string[] = [],
+): BookingPrefill {
   const topik = params.get('topik');
   const topicId = topik && topicIds.includes(topik) ? topik : null;
   const dari = params.get('dari');
   const name = cleanName(params.get('nama'));
   const introduction = (dari === 'simulator' || dari === 'course') && name ? prefillIntroduction(dari, name) : null;
-  return { topicId, introduction };
+  const mentor = params.get('mentor');
+  const mentorId = mentor && mentorIds.includes(mentor) ? mentor : null;
+  return { topicId, introduction, mentorId };
+}
+
+/** Booking wizard with this mentor already selected. */
+export function bookingMentorUrl(mentorId: string): string {
+  return `/mentoring/booking?${new URLSearchParams({ mentor: mentorId }).toString()}`;
 }
 
 export function bookingPrefillUrl(source: PrefillSource, name: string, topicId: string = REVIEW_TOPIC_ID): string {
