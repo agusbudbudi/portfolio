@@ -16,6 +16,7 @@
     "course:thumbs": "tsx scripts/og/course-thumbs.tsx",
     "email:pixels": "tsx scripts/email/pixel-header.ts",
     "publish:course": "tsx --env-file=.env.local scripts/publish-qa-course.ts",
+    "course:replace-thumbs": "tsx --env-file=.env.local scripts/replace-course-thumbs.ts",
     "sync:article-meta": "tsx --env-file=.env.local scripts/sync-qa-article-meta.ts",
     "seed:feedback": "tsx --env-file=.env.local scripts/seed-course-feedback.ts",
     "seed:tools": "tsx --env-file=.env.local scripts/seed-tools.ts",
