@@ -7,7 +7,7 @@
 // before it are valid.
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BadgePercent, Calendar, CalendarCheck, Check, Clock, Loader2, Pencil, User as UserIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar, CalendarCheck, Check, Clock, Loader2, Pencil, User as UserIcon } from 'lucide-react';
 import { track } from '../../../../lib/analytics';
 import type { MentoringConfig, MentorConfig } from '../../../../hooks/useConfig';
 import { useDraft } from '../../../../hooks/useDraft';
@@ -19,7 +19,8 @@ import { useBookingProfileStore } from '../../../../store/useBookingProfileStore
 import { useSnackbarStore } from '../../../../store/useSnackbarStore';
 import { validateForm, type ValidationErrors } from '../../../../lib/validation';
 import { useBookingStore } from '../../../../store/useBookingStore';
-import { MENTORING_PLANS } from '../../data/pricingPlans';
+import { MENTORING_PLANS, planDiscount } from '../../data/pricingPlans';
+import DiscountBadge from '../../../../components/common/DiscountBadge';
 import { mergePrefillTopic, PREFILL_PARAMS, readBookingPrefill } from '../../lib/bookingPrefill';
 import DateField from './DateField';
 import TopicsField from './TopicsField';
@@ -47,12 +48,8 @@ const STEP_FIELDS: Record<1 | 2, (keyof ValidationErrors)[]> = {
 /** Single session = the price a booking from this page starts at. */
 const SESSION_PLAN = MENTORING_PLANS[0];
 
-/** "Rp150.000" → 150000. */
-const rupiah = (s: string) => Number(s.replace(/\D/g, ''));
 /** Discount off the original price, rounded (null when there is none). */
-const SESSION_DISCOUNT = SESSION_PLAN.originalPrice && rupiah(SESSION_PLAN.originalPrice) > rupiah(SESSION_PLAN.price)
-  ? Math.round((1 - rupiah(SESSION_PLAN.price) / rupiah(SESSION_PLAN.originalPrice)) * 100)
-  : null;
+const SESSION_DISCOUNT = planDiscount(SESSION_PLAN);
 
 const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-5 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium font-ld-sans border-none cursor-pointer transition-colors no-underline';
 const BTN_SECONDARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-4 rounded-lg border border-ld-ash bg-white hover:bg-ld-cloud text-ld-graphite text-sm font-medium font-ld-sans cursor-pointer transition-colors no-underline';
@@ -173,7 +170,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
     else if (!store.date) store.setDate(defaultDate);
     // Deep link (e.g. the promo on a results page): pick its topic and start
     // the description, without overwriting what the learner already wrote.
-    const prefill = readBookingPrefill(searchParams, topics.map((t) => t.id));
+    const prefill = readBookingPrefill(searchParams, topics.map((t) => t.id), mentors.map((m) => m.id));
     const restored = useBookingStore.getState(); // fresh: `store` predates the restore
     const addTopic = !!prefill.topicId && !restored.selectedTopics.includes(prefill.topicId);
     const addIntro = !!prefill.introduction && !restored.introduction.trim();
@@ -184,7 +181,17 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
       if (saved && !saved.expertise.includes(prefill.topicId!)) store.setMentorId('');
     }
     if (addIntro) store.setIntroduction(prefill.introduction!);
-    return addTopic || addIntro;
+    // A link that names a mentor (e.g. the /home pricing CTA) selects them; the
+    // topics they don't cover are dropped, as when picking a mentor by hand.
+    const current = useBookingStore.getState();
+    const linked = prefill.mentorId ? mentors.find((m) => m.id === prefill.mentorId) : undefined;
+    const pickMentor = !!linked && current.mentorId !== linked.id;
+    if (pickMentor) {
+      store.setMentorId(linked!.id);
+      const kept = current.selectedTopics.filter((t) => linked!.expertise.includes(t));
+      if (kept.length !== current.selectedTopics.length) store.setSelectedTopics(kept);
+    }
+    return addTopic || addIntro || pickMentor;
   });
 
   const {
@@ -530,9 +537,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] text-ld-steel">Biaya</span>
           {SESSION_DISCOUNT ? (
-            <span className="inline-flex items-center gap-1 pl-1.5 pr-2 py-0.5 rounded-[3px] bg-gradient-to-r from-red-500 to-rose-500 text-white text-[10px] font-semibold tracking-wide">
-              <BadgePercent size={12} strokeWidth={2.25} aria-hidden="true" /> Hemat {SESSION_DISCOUNT}%
-            </span>
+            <DiscountBadge percent={SESSION_DISCOUNT} />
           ) : null}
         </div>
         <div className="flex items-baseline justify-between gap-2">

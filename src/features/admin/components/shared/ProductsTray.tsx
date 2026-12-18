@@ -20,8 +20,8 @@ interface ProductEntry {
 }
 
 const PRODUCTS: ProductEntry[] = [
-  { icon: QaCourseIcon, name: 'QA Course', desc: 'Belajar QA dari nol: materi singkat, praktik, lalu lulus bawa portfolio.', to: '/courses', badge: 'New' },
-  { icon: QaSimulatorIcon, name: 'QA Simulator', desc: 'Simulasi kerja QA dengan PRD, tim, dan aplikasi staging berisi bug.', to: '/qa-simulator', badge: 'New' },
+  { icon: QaCourseIcon, name: 'QA Course', desc: 'Belajar QA dari nol sampai lulus bawa portfolio.', to: '/courses', badge: 'New' },
+  { icon: QaSimulatorIcon, name: 'QA Simulator', desc: 'Simulasi kerja QA dengan PRD dan aplikasi staging.', to: '/qa-simulator', badge: 'New' },
   { icon: QaLibraryIcon, name: 'QA Library', desc: 'Artikel praktis dari fundamental testing sampai automation.', to: '/qa-library' },
   { icon: QaPortfolioIcon, name: 'Portfolio QA', desc: 'Portfolio online gratis dengan link sendiri untuk recruiter.', to: '/portfolio' },
   { icon: MentoringIcon, name: 'Mentoring 1-on-1', desc: 'Sesi personal bareng praktisi: CV, interview, automation.', to: '/mentoring', paid: true },
@@ -46,11 +46,15 @@ export const ProductsTrayPanel: React.FC<{ onNavigate: () => void; id: string }>
                 : 'border-ld-frost bg-white hover:border-ld-violet/50 hover:bg-ld-cloud/50'
             }`}
           >
-            <Icon size={44} />
-            <span className="mt-3 flex items-center gap-2 text-sm font-semibold text-ld-onyx group-hover:text-ld-violet transition-colors">
-              {name} {badge && <Badge text={badge} />} {paid && <PremiumBadge />}
+            {/* icon row: the "Berbayar" badge sits level with the icon, top right */}
+            <span className="flex items-start justify-between gap-2">
+              <Icon size={44} />
+              {paid && <PremiumBadge className="mt-1" />}
             </span>
-            <span className="mt-1 text-xs text-ld-slate leading-relaxed">{desc}</span>
+            <span className="mt-3 flex items-center gap-2 text-sm font-semibold text-ld-onyx group-hover:text-ld-violet transition-colors">
+              {name} {badge && <Badge text={badge} />}
+            </span>
+            <span className="mt-1 text-xs text-ld-slate leading-relaxed line-clamp-2">{desc}</span>
             <span className="mt-auto pt-3 inline-flex items-center gap-1 text-xs font-medium text-ld-violet opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all">
               Buka <ArrowRight size={12} />
             </span>
