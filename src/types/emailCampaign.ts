@@ -24,13 +24,29 @@ export const EMAIL_SEGMENT_LABEL: Record<EmailSegmentKind, string> = {
   manual: 'Email tertentu',
 };
 
+/**
+ * Per-recipient course progress variables. Only for a `course_incomplete`
+ * segment that names one course (see `campaignCourseId`).
+ * `{{course_progress}}` alone on its own line renders a progress card.
+ */
+const COURSE_VAR_RE = /\{\{\s*course_(title|done|total|percent|progress)\s*\}\}/;
+
+export function usesCourseProgressVars(text: string): boolean {
+  return COURSE_VAR_RE.test(text);
+}
+
+/** The course whose progress the variables show, or null when the segment has none. */
+export function campaignCourseId(segment: EmailSegment): string | null {
+  return segment.kind === 'course_incomplete' && segment.courseId ? segment.courseId : null;
+}
+
 export type EmailCampaignStatus = 'draft' | 'sending' | 'sent';
 
 export interface EmailCampaignData {
   subject: string;
   /** Inbox preview text shown after the subject. */
   preheader: string;
-  /** Markdown. Supports {{first_name}} and {{name}}. */
+  /** Markdown. Supports {{first_name}}, {{name}} and the course progress variables. */
   bodyMd: string;
   ctaLabel?: string;
   ctaUrl?: string;

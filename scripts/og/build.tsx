@@ -602,6 +602,36 @@ const PersonalVisual: React.FC<{ v: Variant }> = ({ v }) => {
   );
 };
 
+const FaqVisual = () => {
+  const rows = [
+    { q: 'Apakah QA Course gratis?', a: 'Ya. Semua materi dan misi praktik gratis, cukup login dengan Google.', open: true },
+    { q: 'Apakah harus login untuk mencoba?' },
+    { q: 'Apakah saya mendapat sertifikat?' },
+    { q: 'Berapa lama durasi satu sesi mentoring?' },
+  ];
+  const chevron = (open?: boolean) => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={open ? T.violet : T.fog} strokeWidth="2.4" style={{ transform: open ? 'rotate(180deg)' : 'none', flexShrink: 0 }}><path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  );
+  return (
+    <div style={{ width: 470, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={row({ gap: 8, marginBottom: 4 })}>
+        {['Umum', 'QA Course', 'QA Simulator', 'Mentoring'].map((c, i) => (
+          <Pill key={c} bg={i === 1 ? T.violet : T.white} fg={i === 1 ? T.white : T.slate} style={{ fontSize: 13, border: i === 1 ? 'none' : `1px solid ${T.frost}` }}>{c}</Pill>
+        ))}
+      </div>
+      {rows.map((r) => (
+        <div key={r.q} style={card({ padding: '16px 18px', border: `1px solid ${r.open ? T.lavender : T.frost}` })}>
+          <div style={row({ justifyContent: 'space-between', gap: 12 })}>
+            <span style={{ fontSize: 17, fontWeight: 600, color: T.graphite }}>{r.q}</span>
+            {chevron(r.open)}
+          </div>
+          {r.a && <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${T.frost}`, fontSize: 15, lineHeight: 1.5, color: T.slate }}>{r.a}</div>}
+        </div>
+      ))}
+    </div>
+  );
+};
+
 // ── Specs ───────────────────────────────────────────────────────────────────
 
 const SPECS: Spec[] = [
@@ -613,6 +643,7 @@ const SPECS: Spec[] = [
   { name: 'mentoring', icon: MentoringIcon, label: 'Mentoring 1-on-1', badge: PAID, headline: ['Dibimbing langsung oleh ', ['praktisi QA']], sub: 'Review CV dan portfolio, latihan interview, sampai automation.', path: '/mentoring', visual: <MentoringVisual /> },
   { name: 'programs', icon: DashboardIcon, label: 'Program', tone: 'blue', titleSize: 68, badge: { text: 'Mulai gratis', bg: T.white, fg: DEEP_BLUE }, headline: ['Mau jadi ', ['QA Engineer'], '? Pilih jalurmu.'], sub: 'Course, simulasi kerja, portfolio, dan mentoring. Mulai dari satu klik.', path: '/programs', visual: <ProgramsVisual /> },
   { name: 'career-path', icon: DashboardIcon, label: 'Find Your QA Journey', badge: FREE, headline: ['Level Up Karier QA\u2011mu, ', ['Mulai\u00a0dari\u00a0Sini.']], sub: '4 pertanyaan singkat. Dapatkan program yang cocok dengan tujuanmu.', path: '/career-path', visual: <CareerPathVisual /> },
+  { name: 'faq', icon: QaLibraryIcon, label: 'FAQ', headline: ['Pertanyaan seputar belajar ', ['QA Engineer']], sub: 'Biaya, login, sertifikat, sampai cara booking mentoring.', path: '/faq', visual: <FaqVisual /> },
   { name: 'mentoring-booking', icon: MentoringIcon, label: 'Booking mentoring', badge: PAID, headline: ['Pilih mentor, topik, dan ', ['jadwalmu']], sub: 'Sesi 60 menit, termasuk akhir pekan. Konfirmasi lewat WhatsApp.', path: '/mentoring/booking', visual: <BookingVisual /> },
   { name: 'personal-portfolio', icon: QaPortfolioIcon, label: 'Portfolio pribadi', headline: ['Agus Budiman, ', ['QA Engineer']], sub: '6+ tahun di automation, manual, dan API testing.', path: '/personal-portfolio', visual: <PersonalVisual v="base" /> },
   { name: 'personal-about', icon: QaPortfolioIcon, label: 'Tentang', headline: ['Perjalanan karier sebagai ', ['QA Engineer']], sub: 'Pengalaman kerja, pendidikan, dan cerita di baliknya.', path: '/personal-portfolio/about', visual: <PersonalVisual v="about" /> },

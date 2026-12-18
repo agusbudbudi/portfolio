@@ -31,7 +31,7 @@ import {
   ApiTestingIcon, AutomationIcon, BootcampIcon, CapstoneIcon, CareerAdviceIcon, DummyProjectIcon, FreeGiftIcon, LearningIcon, MockInterviewIcon, PdfFileIcon,
   ReviewCvIcon, ReviewPortfolioIcon,
 } from '../../../components/illustration/ProjectTypeIcons';
-import FaqAccordion from '../../../components/common/FaqAccordion';
+import LandingFaqSection from '../../faq/components/LandingFaqSection';
 import { SKILL_LEVEL_LABELS, type SkillLevel } from '../../../types/portfolio';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { apiCheckSlug } from '../../../lib/adminApi';
@@ -1050,55 +1050,20 @@ const MentoringSection: React.FC = () => (
 /* FAQ + final CTA                                                     */
 /* ------------------------------------------------------------------ */
 
-const FAQS = [
-  {
-    q: 'Cocok untuk fresh graduate yang belum punya pengalaman kerja?',
-    a: 'Tentu bisa. Isi dengan capstone project, automation practice, API testing, atau project bootcamp. Recruiter lebih peduli pada bukti kerja nyata daripada status pengalaman.',
-  },
-  {
-    q: 'Apakah benar-benar gratis?',
-    a: 'Ya, membuat dan mempublikasikan portfolio QA di Mentor.QA sepenuhnya gratis, tanpa biaya tersembunyi.',
-  },
-  {
-    q: 'Bagaimana kalau saya belum pernah membuat automation?',
-    a: 'Tidak masalah. Mulai dari manual testing dan test case yang sudah pernah kamu kerjakan. Automation bisa ditambahkan begitu kamu mulai belajar.',
-  },
-  {
-    q: 'Apakah project dari bootcamp boleh dimasukkan ke portfolio?',
-    a: 'Boleh banget. Project bootcamp, capstone, atau latihan pribadi tetap valid ditampilkan, selama menunjukkan proses dan hasil kerjamu sebagai QA.',
-  },
-  {
-    q: 'Perlu skill desain atau coding?',
-    a: 'Tidak perlu. Cukup isi profil, proyek, sertifikasi, dan pengalaman kerja. Tampilan portfolio sudah didesain untuk kamu.',
-  },
-  {
-    q: 'Berapa lama waktu yang dibutuhkan?',
-    a: 'Sekitar 5-10 menit kalau data sudah siap. Kamu juga bisa simpan draft dan lanjutkan kapan saja.',
-  },
-  {
-    q: 'Bisa diedit setelah dipublish?',
-    a: 'Bisa, kapan saja. Perubahan langsung tampil di link yang sama, jadi link yang sudah kamu tempel di CV dan LinkedIn tetap berlaku.',
-  },
-  {
-    q: 'Bisa disembunyikan dulu dari publik?',
-    a: 'Bisa. Simpan sebagai draft dan link publiknya tidak bisa dibuka siapa pun. Kalau sudah siap, tinggal publish. Portfolio yang sudah tayang juga bisa dijadikan draft lagi.',
-  },
-  {
-    q: 'Apakah portfolio saya bisa ditemukan di Google?',
-    a: 'Bisa. Portfolio yang sudah dipublish punya judul dan deskripsi sendiri, jadi namamu bisa muncul saat recruiter mencari di Google. Portfolio draft tidak tampil di mana pun.',
-  },
-];
-
+// FAQs toggled on for the Portfolio landing in Admin > Content > FAQ.
 const FaqSection: React.FC = () => (
-  <section id="faq" className="border-t border-ld-frost bg-white py-8 md:py-20">
-    <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
+  <LandingFaqSection
+    landing="portfolio"
+    sectionClassName="border-t border-ld-frost bg-white py-8 md:py-20"
+    containerClassName="mx-auto grid max-w-[1200px] grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_1.6fr] lg:gap-16"
+    listClassName="w-full"
+    header={
       <div>
         <h2 className={H2}>Pertanyaan Umum</h2>
         <p className={`${LEAD} mt-4 sm:text-base`}>Masih ada yang mengganjal? Berikut jawaban seputar Portfolio QA di Mentor.QA.</p>
       </div>
-      <FaqAccordion items={FAQS} className="w-full" />
-    </div>
-  </section>
+    }
+  />
 );
 
 // "Klaim URL" CTA, used in the hero (centred) and the final CTA (left-aligned). Only a visual hook for now: the slug is not passed
