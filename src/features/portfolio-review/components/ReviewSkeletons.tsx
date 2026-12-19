@@ -17,7 +17,7 @@ const CardHeader: React.FC<{ back?: boolean; chip?: boolean; eyebrow?: boolean; 
       {eyebrow && <Bone className="h-3 w-24" />}
       <div className="flex items-center gap-2">
         <Bone className="h-5 w-44" />
-        {chip && <Bone className="h-5 w-20 rounded-full" />}
+        {chip && <Bone className="h-5 w-20 rounded-md" />}
       </div>
     </div>
     {right && <Bone className="h-4 w-16" />}
@@ -29,7 +29,7 @@ const RowSkeleton: React.FC = () => (
   <div className="flex items-stretch rounded-xl border border-ld-frost overflow-hidden">
     <Bone className="w-[96px] sm:w-[108px] min-h-[104px] rounded-none shrink-0" />
     <div className="flex-1 min-w-0 p-3.5 md:p-4 flex flex-col">
-      <div className="flex items-center gap-2"><Bone className="h-4 w-24" /><Bone className="h-4 w-20 rounded-full" /></div>
+      <div className="flex items-center gap-2"><Bone className="h-4 w-24" /><Bone className="h-4 w-20 rounded-md" /></div>
       <div className="mt-3 flex flex-wrap items-center gap-5">
         <span className="flex items-center gap-2"><Bone className="w-6 h-6 rounded-full" /><Bone className="h-3.5 w-32" /></span>
         <span className="flex items-center gap-2"><Bone className="w-5 h-5 rounded" /><Bone className="h-3.5 w-28" /></span>
@@ -91,7 +91,7 @@ export const ReviewDetailSkeleton: React.FC = () => (
             <div className="flex items-center gap-4 rounded-xl border border-ld-frost p-4 md:p-5">
               <Bone className="w-14 h-14 rounded-2xl shrink-0" />
               <div className="flex-1 flex flex-col gap-2"><Bone className="h-4 w-2/3" /><Bone className="h-3 w-1/2" /></div>
-              <Bone className="hidden sm:block h-7 w-24 rounded-full" />
+              <Bone className="hidden sm:block h-7 w-24 rounded-md" />
             </div>
             <div className="rounded-xl bg-ld-cloud p-4 md:p-5">
               <Bone className="h-4 w-40 bg-white" />
@@ -147,45 +147,74 @@ export const ReviewWizardSkeleton: React.FC = () => (
 );
 
 /** Mentor review screen: header bar, assignment nav, work column, rubric/notes panel, bottom bar. */
+/** Mirrors MentorReviewWorkspace: header, steps + assignment nav, the work, the assessment panel, full-width bottom bar. */
 export const MentorWorkspaceSkeleton: React.FC = () => (
-  <Status label="Membuka review" className="flex flex-col gap-3">
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-ld-frost bg-white px-4 md:px-5 py-3">
-      <div className="flex flex-col gap-2"><Bone className="h-4 w-56" /><Bone className="h-3 w-40" /></div>
-      <Bone className="h-3.5 w-24" />
+  <Status label="Membuka review" className="flex flex-col gap-3 max-lg:pb-36 lg:h-[calc(100dvh-4.75rem)] lg:-mb-3">
+    <div className="shrink-0 flex items-center justify-between gap-3 rounded-xl border border-ld-frost bg-white px-3.5 md:px-4 py-2.5">
+      <div className="flex items-center gap-3">
+        <Bone className="w-9 h-9 rounded-full shrink-0" />
+        <div className="flex flex-col gap-1.5"><Bone className="h-4 w-56" /><Bone className="h-3 w-44" /></div>
+      </div>
+      <Bone className="h-3 w-24" />
     </div>
-    <div className="flex flex-wrap gap-4 items-start">
-      <div className="flex-[1_1_220px] lg:flex-[0_0_220px] rounded-xl border border-ld-frost bg-white p-3 flex flex-col gap-4">
+
+    <div className="flex flex-wrap gap-3 items-start lg:flex-nowrap lg:items-stretch lg:flex-1 lg:min-h-0">
+      <div className="flex-[1_1_220px] lg:flex-[0_0_220px] rounded-xl border border-ld-frost bg-white p-2.5 flex flex-col gap-3 lg:overflow-hidden">
+        <div className="rounded-lg bg-ld-cloud/60 p-2.5 flex flex-col gap-2.5">
+          {[0, 1, 2].map((i) => <div key={i} className="flex items-center gap-2"><Bone className="w-5 h-5 rounded-full shrink-0" /><Bone className={`h-3 ${i === 0 ? 'w-36' : 'w-28'}`} /></div>)}
+        </div>
+        <Bone className="h-14 w-full rounded-lg" />
         {[3, 2, 2].map((n, g) => (
           <div key={g} className="flex flex-col gap-2">
             <Bone className="h-2.5 w-28 ml-2" />
-            {Array.from({ length: n }, (_, i) => <div key={i} className="flex items-center gap-2 px-2"><Bone className="w-4 h-4 rounded" /><Bone className="h-3.5 flex-1" /></div>)}
+            {Array.from({ length: n }, (_, i) => <div key={i} className="flex items-center gap-2 px-2 py-1"><Bone className="w-4 h-4 rounded-full shrink-0" /><Bone className="h-3.5 flex-1" /></div>)}
           </div>
         ))}
       </div>
-      <div className="flex-[999_1_420px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5 flex flex-col gap-3">
+
+      <div className="flex-[999_1_420px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5 flex flex-col gap-3 lg:overflow-hidden">
         <Bone className="h-2.5 w-24" />
-        <Bone className="h-5 w-64" />
+        <div className="flex items-center justify-between gap-3"><Bone className="h-5 w-64" /><Bone className="h-8 w-52 rounded-md" /></div>
         {[0, 1, 2].map((i) => (
-          <div key={i} className="rounded-xl border border-ld-frost px-4 py-3 flex flex-col gap-2">
-            <div className="flex justify-between"><Bone className="h-3.5 w-48" /><Bone className="h-8 w-24 rounded-md" /></div>
+          <div key={i} className="mt-1 rounded-xl border border-ld-frost px-4 py-3 flex flex-col gap-2">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col gap-1.5"><Bone className="h-2.5 w-14" /><Bone className="h-3.5 w-48" /></div>
+              <Bone className="h-8 w-20 rounded-md" />
+            </div>
             <Bone className="h-3 w-4/5" />
+            <Bone className="h-3 w-3/5" />
           </div>
         ))}
+        <div className="mt-auto pt-4 border-0 border-t border-solid border-ld-frost flex justify-between">
+          <Bone className="h-10 w-28 rounded-lg" />
+          <Bone className="h-10 w-48 rounded-lg" />
+        </div>
       </div>
-      <div className="flex-[1_1_320px] lg:flex-[0_0_360px] xl:flex-[0_0_400px] flex flex-col gap-3">
+
+      <div className="flex-[1_1_320px] lg:flex-[0_0_360px] xl:flex-[0_0_400px] flex flex-col gap-3 lg:overflow-hidden">
         <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-3">
-          <Bone className="h-4 w-20" />
+          <div className="flex items-center gap-2"><Bone className="w-5 h-5 rounded-full" /><Bone className="h-4 w-28" /><Bone className="h-3 w-10" /></div>
+          <Bone className="h-3 w-4/5" />
           {[0, 1, 2].map((i) => <div key={i} className="flex items-center justify-between gap-3"><span className="flex items-center gap-2"><Bone className="w-4 h-4 rounded" /><Bone className="h-3.5 w-40" /></span><Bone className="h-3 w-16" /></div>)}
         </div>
-        <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-3">
-          <Bone className="h-4 w-24" />
-          <Bone className="h-16 w-full rounded-lg" />
-          <Bone className="h-16 w-full rounded-lg" />
+        <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-2.5">
+          <div className="flex items-center gap-2"><Bone className="w-5 h-5 rounded-full" /><Bone className="h-4 w-24" /><Bone className="h-3 w-14" /></div>
+          <Bone className="h-3 w-full" />
+          <div className="flex gap-1.5"><Bone className="h-7 w-16 rounded-md" /><Bone className="h-7 w-24 rounded-md" /></div>
+        </div>
+        <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-2.5">
+          <div className="flex items-center gap-2"><Bone className="w-5 h-5 rounded-full" /><Bone className="h-4 w-40" /></div>
+          <Bone className="h-3 w-4/5" />
+          <div className="flex gap-1.5">{[0, 1, 2].map((i) => <Bone key={i} className="h-9 w-24 rounded-lg" />)}</div>
         </div>
       </div>
     </div>
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-ld-frost bg-white px-4 md:px-5 py-3">
-      <Bone className="h-3.5 w-64" />
+
+    <div className="shrink-0 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 z-20 lg:-mx-3 flex flex-wrap items-center justify-between gap-3 border-0 border-t border-solid border-ld-frost bg-white px-4 md:px-6 py-3">
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-1.5">{['w-20', 'w-24', 'w-20', 'w-28', 'w-24'].map((w, i) => <Bone key={i} className={`h-7 ${w} rounded-md`} />)}</div>
+        <Bone className="h-3 w-72" />
+      </div>
       <Bone className="h-11 w-32 rounded-lg" />
     </div>
   </Status>
