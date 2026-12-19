@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AlertCircle, ArrowUpRight, CheckCircle2, RotateCcw } from 'lucide-react';
+import TabToggle from '../../../components/common/TabToggle';
+import PersonAvatar from './PersonAvatar';
 import Checkbox from '../../../components/common/Checkbox';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import { track } from '../../../lib/analytics';
 import { bookingPrefillUrl } from '../../mentoring/lib/bookingPrefill';
 import {
-  assignmentScores, canRequestRevision, overallScores, PRIORITY_LABELS, revisionDeadline, rubricGaps, VERDICT_LABELS,
+  ACTION_PRIORITIES, ANNOTATION_LABELS, assignmentScores, canRequestRevision, overallScores, PRIORITY_LABELS, revisionDeadline, rubricGaps, VERDICT_LABELS,
 } from '../../../lib/portfolioReview';
-import type { ActionPriority, PhaseVerdict, PortfolioReviewDetail } from '../../../types/portfolioReview';
+import type {
+  ActionPriority, AnnotationKind, PhaseVerdict, PortfolioReviewDetail, ReviewAnnotation, ReviewSnapshotAssignment,
+} from '../../../types/portfolioReview';
 import { confirmAction } from '../../../store/useConfirmStore';
 import { rateReview, requestReviewRevision, setReviewActionDone, setReviewBadgeHidden } from '../lib/portfolioReviewApi';
 import RatingForm from './RatingForm';
@@ -23,8 +28,11 @@ const VERDICT_TONE: Record<PhaseVerdict, string> = {
   almost: 'border-[#f7dcb4] bg-[#fffaf2] text-amber-800',
   redo: 'border-red-200 bg-red-50 text-red-700',
 };
-const PRIORITY_TONE: Record<ActionPriority, string> = { high: 'text-red-700', medium: 'text-amber-800', low: 'text-ld-slate' };
-const COLLAPSED_COUNT = 2;
+const PRIORITY_TONE: Record<ActionPriority, string> = {
+  high: 'border-red-200 bg-red-50 text-red-700',
+  medium: 'border-amber-200 bg-amber-50 text-amber-800',
+  low: 'border-ld-frost bg-ld-cloud text-ld-slate',
+};
 
 const ScoreBar: React.FC<{ label: string; value: number; strong?: boolean }> = ({ label, value, strong }) => (
   <div>
@@ -155,12 +163,113 @@ const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onC
   );
 };
 
+type NoteFilter = 'all' | AnnotationKind;
+const KIND_ORDER: Record<AnnotationKind, number> = { issue: 0, suggestion: 1, praise: 2 };
+const FILTER_ACTIVE: Record<NoteFilter, string> = {
+  all: 'border-ld-violet bg-ld-lilac text-[#1f6fbf]',
+  issue: 'border-amber-300 bg-amber-50 text-amber-800',
+  suggestion: 'border-indigo-300 bg-indigo-50 text-indigo-700',
+  praise: 'border-emerald-300 bg-emerald-50 text-emerald-700',
+};
+
+/** One assignment's notes: grouped by what they point at (whole assignment, then rows), or shown inside the work. */
+const AssignmentNotes: React.FC<{
+  assignment: ReviewSnapshotAssignment;
+  phaseTitle: string;
+  notes: ReviewAnnotation[];
+  score: { self: number; mentor: number };
+  labels: { self: string; mentor: string };
+  workLabel: string;
+}> = ({ assignment, phaseTitle, notes, score, labels, workLabel }) => {
+  const [inWork, setInWork] = useState(false);
+  const sorted = [...notes].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
+  const groups = new Map<number | null, ReviewAnnotation[]>();
+  for (const n of [...sorted].sort((a, b) => (a.itemIndex ?? -1) - (b.itemIndex ?? -1))) {
+    groups.set(n.itemIndex, [...(groups.get(n.itemIndex) ?? []), n]);
+  }
+  const firstField = assignment.fields?.[0]?.id;
+  const rowTitle = (i: number) => {
+    const row = assignment.content.items?.[i];
+    const t = row && firstField ? row[firstField] : '';
+    return `Baris ${i + 1}${t ? ` · ${t}` : ''}`;
+  };
+  const hasRows = (assignment.content.items?.length ?? 0) > 0;
+
+  return (
+    <article className="rounded-xl border border-ld-frost bg-white">
+      <header className="flex flex-wrap items-start justify-between gap-2 px-4 pt-4">
+        <div className="min-w-0">
+          <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">{phaseTitle}</p>
+          <h3 className="m-0 mt-0.5 text-[15px] font-semibold text-ld-onyx">{assignment.title}</h3>
+        </div>
+        <span className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-ld-frost bg-ld-cloud/60 text-xs text-ld-slate">
+          {labels.mentor} <strong className="text-ld-onyx">{score.mentor}%</strong>
+          <span aria-hidden="true">·</span> {labels.self} {score.self}%
+        </span>
+      </header>
+
+      <div className="px-4 pt-3">
+        <TabToggle
+          label={`Tampilan catatan ${assignment.title}`}
+          value={inWork ? 'work' : 'notes'}
+          onChange={(v) => setInWork(v === 'work')}
+          options={[{ value: 'notes', label: 'Catatan', count: notes.length }, { value: 'work', label: workLabel }]}
+        />
+      </div>
+
+      <div className="p-4 flex flex-col gap-3">
+        {inWork ? (
+          <>
+            {groups.get(null) && (
+              <div className="flex flex-col gap-2">
+                <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">Untuk seluruh assignment</p>
+                {groups.get(null)!.map((n) => <AnnotationNote key={n.id} annotation={n} assignment={assignment} hideAnchor />)}
+              </div>
+            )}
+            <SnapshotAssignment
+              assignment={assignment}
+              rowClassName={(i) => (groups.get(i) ? 'border-[#f7dcb4]' : 'border-ld-frost')}
+              renderRowFooter={(i) => groups.get(i) && (
+                <div className="mt-3 pt-3 border-0 border-t border-dashed border-ld-frost flex flex-col gap-2">
+                  {groups.get(i)!.map((n) => <AnnotationNote key={n.id} annotation={n} assignment={assignment} hideAnchor />)}
+                </div>
+              )}
+            />
+          </>
+        ) : notes.length === 0 ? (
+          <p className="m-0 text-sm text-ld-fog">Tidak ada catatan dengan filter ini.</p>
+        ) : (
+          [...groups.entries()].map(([index, list]) => (
+            <div key={index ?? 'all'} className="flex flex-col gap-2">
+              <p className="m-0 text-xs font-semibold text-ld-graphite truncate">
+                {index === null ? 'Seluruh assignment' : rowTitle(index)}
+                {index !== null && hasRows && <span className="font-normal text-ld-slate"> ({list.length} catatan)</span>}
+              </p>
+              {list.map((n) => <AnnotationNote key={n.id} annotation={n} assignment={assignment} hideAnchor />)}
+            </div>
+          ))
+        )}
+      </div>
+    </article>
+  );
+};
+
+const VERDICT_META: Record<PhaseVerdict, { icon: React.ReactNode; meaning: string }> = {
+  ready: { icon: <CheckCircle2 size={18} aria-hidden="true" />, meaning: 'Sudah sesuai standar kerja.' },
+  almost: { icon: <AlertCircle size={18} aria-hidden="true" />, meaning: 'Sedikit lagi, perbaiki action item.' },
+  redo: { icon: <RotateCcw size={18} aria-hidden="true" />, meaning: 'Perlu dikerjakan ulang.' },
+};
+
 const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
   const result = review.review!;
   const [actionsDone, setActionsDone] = useState(review.actionsDone);
-  const [showAll, setShowAll] = useState(false);
+  const [filter, setFilter] = useState<NoteFilter>('all');
   const isOwner = review.viewerRole === 'mentee';
+  // Who "kamu" is depends on who is reading.
+  const labels = review.viewerRole === 'mentee'
+    ? { self: 'Kamu', mentor: 'Mentor' }
+    : review.viewerRole === 'mentor' ? { self: 'Mentee', mentor: 'Kamu' } : { self: 'Mentee', mentor: 'Mentor' };
 
   useEffect(() => {
     if (isOwner) track('portfolio_review_viewed', { project_id: review.projectId, round: 1 });
@@ -168,11 +277,14 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
 
   const scores = overallScores(review.snapshot, result);
   const gaps = rubricGaps(review.snapshot, result).slice(0, 2).map((g) => g.label);
+  const counts = { all: result.annotations.length, issue: 0, suggestion: 0, praise: 0 } as Record<NoteFilter, number>;
+  for (const n of result.annotations) counts[n.kind] += 1;
   const annotated = review.snapshot.phases.flatMap((p) => p.assignments.map((a) => ({ phase: p, assignment: a })))
-    .filter(({ assignment }) => result.annotations.some((n) => n.assignmentId === assignment.id));
-  const shown = showAll ? annotated : annotated.slice(0, COLLAPSED_COUNT);
-  const hiddenNotes = annotated.slice(COLLAPSED_COUNT).reduce((n, { assignment }) => n + result.annotations.filter((x) => x.assignmentId === assignment.id).length, 0);
+    .map((x) => ({ ...x, notes: result.annotations.filter((n) => n.assignmentId === x.assignment.id && (filter === 'all' || n.kind === filter)) }))
+    .filter((x) => x.notes.length > 0);
+  const sortedActions = [...result.actions].sort((a, b) => ACTION_PRIORITIES.indexOf(a.priority) - ACTION_PRIORITIES.indexOf(b.priority));
   const doneCount = result.actions.filter((a) => actionsDone[a.id]).length;
+  const paragraphs = result.summary.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
 
   const toggle = async (actionId: string, done: boolean, priority: ActionPriority) => {
     const previous = actionsDone;
@@ -191,87 +303,108 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <section aria-label="Ringkasan review" className="flex flex-wrap gap-6">
-        <div className="flex-[999_1_380px] min-w-0 flex flex-col gap-3">
-          <p className="m-0 text-[13px] text-ld-slate">Direview oleh <span className="font-semibold text-ld-onyx">{review.mentorName}</span></p>
-          <p className="m-0 text-[15px] leading-[1.7] text-ld-graphite whitespace-pre-wrap">{result.summary}</p>
+    <div className="flex flex-col gap-6">
+      <section aria-label="Ringkasan review" className="flex flex-wrap gap-4">
+        <div className="flex-[999_1_380px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5">
+          <div className="flex items-center gap-3">
+            <PersonAvatar name={review.mentorName} src={review.mentorAvatar} size={40} />
+            <div className="min-w-0">
+              <p className="m-0 text-sm font-semibold text-ld-onyx">{review.viewerRole === 'mentor' ? 'Ringkasan kamu' : `Ringkasan dari ${review.mentorName}`}</p>
+              <p className="m-0 text-xs text-ld-slate">Dikirim {formatDate(review.reviewedAt)}</p>
+            </div>
+          </div>
+          <div className="mt-3.5 pl-3.5 border-0 border-l-[3px] border-solid border-ld-lilac flex flex-col gap-2.5">
+            {paragraphs.map((t, i) => (
+              <p key={i} className="m-0 text-[15px] leading-[1.7] text-ld-graphite whitespace-pre-wrap break-words">{t}</p>
+            ))}
+          </div>
         </div>
-        <div className="flex-[1_1_240px] rounded-xl bg-ld-cloud p-4 flex flex-col gap-3 self-start">
-          <p className="m-0 text-xs font-semibold text-ld-slate">Skor rubric</p>
-          <ScoreBar label="Penilaian kamu" value={scores.self} />
-          <ScoreBar label="Penilaian mentor" value={scores.mentor} strong />
-          {gaps.length > 0 && <p className="m-0 text-xs text-ld-slate leading-relaxed">Selisih terbesar: {gaps.join(', ')}.</p>}
+        <div className="flex-[1_1_240px] rounded-xl bg-ld-cloud p-4 flex flex-col gap-3 self-stretch">
+          <p className="m-0 text-xs font-semibold text-ld-slate">Skor rubric keseluruhan</p>
+          <ScoreBar label={`Penilaian ${labels.self.toLowerCase()}`} value={scores.self} />
+          <ScoreBar label={`Penilaian ${labels.mentor.toLowerCase()}`} value={scores.mentor} strong />
+          {gaps.length > 0 && (
+            <p className="m-0 mt-auto text-xs text-ld-slate leading-relaxed">
+              {review.viewerRole === 'mentee' ? 'Kamu centang, mentor belum: ' : 'Dicentang mentee, belum oleh mentor: '}{gaps.join(', ')}.
+            </p>
+          )}
         </div>
-        <div className="basis-full grid gap-2.5 grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
+        <ul aria-label="Verdict per fase" className="basis-full m-0 p-0 list-none grid gap-2.5 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
           {review.snapshot.phases.map((p) => {
             const verdict = result.verdicts[p.id];
             return (
-              <div key={p.id} className={`rounded-[10px] border px-3.5 py-3 ${verdict ? VERDICT_TONE[verdict] : 'border-ld-frost'}`}>
-                <p className="m-0 text-xs text-ld-slate">{p.title}</p>
-                <p className="m-0 mt-1 text-sm font-semibold">{verdict ? VERDICT_LABELS[verdict] : '-'}</p>
-              </div>
+              <li key={p.id} className={`rounded-xl border px-3.5 py-3 flex gap-2.5 ${verdict ? VERDICT_TONE[verdict] : 'border-ld-frost'}`}>
+                {verdict && <span className="mt-0.5 shrink-0">{VERDICT_META[verdict].icon}</span>}
+                <span className="min-w-0">
+                  <span className="block text-xs text-ld-slate truncate">{p.title}</span>
+                  <span className="block text-sm font-semibold">{verdict ? VERDICT_LABELS[verdict] : '-'}</span>
+                  {verdict && <span className="block mt-0.5 text-xs text-ld-graphite/80">{VERDICT_META[verdict].meaning}</span>}
+                </span>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </section>
 
       <div className="flex flex-wrap gap-5 items-start">
         <section aria-labelledby="review-notes" className="flex-[999_1_440px] min-w-0 flex flex-col gap-3">
-          <h2 id="review-notes" className="m-0 text-base font-semibold text-ld-onyx">Catatan per assignment</h2>
-          {annotated.length === 0 && <p className="m-0 text-sm text-ld-fog">Tidak ada catatan.</p>}
-          {shown.map(({ phase, assignment }) => {
-            const s = assignmentScores(assignment, result);
-            return (
-              <details key={assignment.id} className="group rounded-xl border border-ld-frost bg-white p-4" open>
-                <summary className="flex flex-wrap items-baseline justify-between gap-2 cursor-pointer list-none">
-                  <span>
-                    <span className="block text-xs text-ld-slate">{phase.title}</span>
-                    <span className="block text-[15px] font-semibold text-ld-onyx">{assignment.title}</span>
-                  </span>
-                  <span className="text-xs text-ld-slate">Kamu {s.self}% · Mentor {s.mentor}%</span>
-                </summary>
-                <div className="mt-3 flex flex-col gap-2.5">
-                  {result.annotations.filter((n) => n.assignmentId === assignment.id).map((n) => (
-                    <AnnotationNote key={n.id} annotation={n} assignment={assignment} />
-                  ))}
-                  <details className="mt-1">
-                    <summary className="cursor-pointer text-[13px] font-medium text-ld-violet">Lihat karya yang kamu ajukan</summary>
-                    <div className="mt-3"><SnapshotAssignment assignment={assignment} /></div>
-                  </details>
-                </div>
-              </details>
-            );
-          })}
-          {!showAll && annotated.length > COLLAPSED_COUNT && (
-            <button type="button" onClick={() => setShowAll(true)} className="h-12 rounded-xl border border-ld-frost bg-white text-sm font-medium text-ld-graphite cursor-pointer hover:bg-ld-cloud">
-              Tampilkan {annotated.length - COLLAPSED_COUNT} assignment lain ({hiddenNotes} catatan)
-            </button>
-          )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="review-notes" className="m-0 text-base font-semibold text-ld-onyx">Catatan per assignment</h2>
+            <div role="radiogroup" aria-label="Filter catatan" className="flex flex-wrap gap-1.5">
+              {(['all', 'issue', 'suggestion', 'praise'] as const).map((k) => counts[k] > 0 && (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={filter === k}
+                  onClick={() => setFilter(k)}
+                  className={`h-8 px-3 rounded-full border text-xs font-medium cursor-pointer transition-colors ${filter === k ? FILTER_ACTIVE[k] : 'border-ld-frost bg-white text-ld-graphite hover:bg-ld-cloud'}`}
+                >
+                  {k === 'all' ? 'Semua' : ANNOTATION_LABELS[k]} {counts[k]}
+                </button>
+              ))}
+            </div>
+          </div>
+          {counts.all === 0 && <p className="m-0 text-sm text-ld-fog">Tidak ada catatan.</p>}
+          {annotated.map(({ phase, assignment, notes }) => (
+            <AssignmentNotes
+              key={assignment.id}
+              assignment={assignment}
+              phaseTitle={phase.title}
+              notes={notes}
+              score={assignmentScores(assignment, result)}
+              labels={labels}
+              workLabel={isOwner ? 'Lihat di karya kamu' : 'Lihat di karya mentee'}
+            />
+          ))}
         </section>
 
         <aside aria-labelledby="review-actions" className="flex-[1_1_300px] flex flex-col gap-3 lg:sticky lg:top-20">
           <div className="rounded-xl border border-ld-frost bg-white p-4">
             <div className="flex justify-between items-baseline">
               <h2 id="review-actions" className="m-0 text-base font-semibold text-ld-onyx">Action item</h2>
-              <span className="text-[13px] text-ld-slate">{doneCount} dari {result.actions.length} selesai</span>
+              <span className="text-[13px] text-ld-slate">{doneCount}/{result.actions.length} selesai</span>
             </div>
+            <span className="block mt-2 h-1.5 rounded-full bg-ld-frost overflow-hidden" aria-hidden="true">
+              <span className="block h-1.5 bg-emerald-500 transition-[width]" style={{ width: `${result.actions.length ? (doneCount / result.actions.length) * 100 : 0}%` }} />
+            </span>
+            {isOwner && <p className="m-0 mt-2 text-xs text-ld-slate">Kerjakan dari prioritas tinggi, lalu centang yang sudah selesai.</p>}
             <ul className="m-0 mt-2 p-0 list-none">
-              {result.actions.map((a) => (
-                <li key={a.id} className="py-3 border-t border-ld-frost first:border-t-0">
+              {sortedActions.map((a) => (
+                <li key={a.id} className="py-3 border-0 border-t border-solid border-ld-frost first:border-t-0">
                   <Checkbox checked={!!actionsDone[a.id]} disabled={!isOwner} onChange={(on) => toggle(a.id, on, a.priority)}>
-                    <span className={actionsDone[a.id] ? 'text-ld-steel line-through' : 'text-ld-onyx'}>{a.text}</span>
+                    <span className={`leading-snug ${actionsDone[a.id] ? 'text-ld-steel line-through' : 'text-ld-onyx'}`}>{a.text}</span>
                   </Checkbox>
-                  <span className="flex flex-wrap gap-3 mt-1 pl-7 text-xs">
-                    <span className={`font-semibold ${PRIORITY_TONE[a.priority]}`}>{PRIORITY_LABELS[a.priority]}</span>
+                  <span className="flex flex-wrap items-center gap-2 mt-1.5 pl-7 text-xs">
+                    <span className={`px-2 py-0.5 rounded-full border font-semibold ${PRIORITY_TONE[a.priority]}`}>{PRIORITY_LABELS[a.priority]}</span>
                     {review.revisionResult && (
                       <span className={`font-semibold ${review.revisionResult.actions[a.id] ? 'text-emerald-700' : 'text-ld-slate'}`}>
                         Mentor: {review.revisionResult.actions[a.id] ? 'sudah' : 'belum'}
                       </span>
                     )}
                     {a.link && (a.link.startsWith('/')
-                      ? <Link to={a.link} className="text-ld-violet">Buka materi</Link>
-                      : <a href={a.link} target="_blank" rel="noopener noreferrer nofollow" className="text-ld-violet">Buka materi</a>)}
+                      ? <Link to={a.link} className="inline-flex items-center gap-0.5 font-medium text-ld-violet no-underline hover:underline">Buka materi<ArrowUpRight size={12} aria-hidden="true" /></Link>
+                      : <a href={a.link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-0.5 font-medium text-ld-violet no-underline hover:underline">Buka materi<ArrowUpRight size={12} aria-hidden="true" /></a>)}
                   </span>
                 </li>
               ))}
@@ -282,6 +415,14 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
               </p>
             )}
           </div>
+          {!isOwner && (
+            <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-1.5 text-[13px] text-ld-graphite">
+              <p className="m-0 text-sm font-semibold text-ld-onyx">Progres mentee</p>
+              <p className="m-0">{doneCount} dari {result.actions.length} action item ditandai selesai.</p>
+              {review.status === 'reviewed' && review.reviewedAt && <p className="m-0 text-ld-slate">Masa revisi sampai {formatDate(revisionDeadline(review.reviewedAt))}.</p>}
+              {review.rating !== null && <p className="m-0">Rating: <span className="font-semibold text-ld-onyx">{review.rating}/5</span>{review.ratingComment ? ` · "${review.ratingComment}"` : ''}</p>}
+            </div>
+          )}
           {isOwner && <ClosingPanel review={review} token={token} onChanged={onChanged} />}
           {isOwner && (
             <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-2.5">
