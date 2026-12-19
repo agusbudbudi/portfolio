@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Ban, Download, ExternalLink, Star, X } from 'lucide-react';
 import { useAdminAuthStore } from '../../../../../store/useAdminAuthStore';
 import { useAdminMentorStore } from '../../../../../store/useAdminMentorStore';
 import { useSnackbarStore } from '../../../../../store/useSnackbarStore';
 import { confirmAction } from '../../../../../store/useConfirmStore';
 import LoadingState from '../../../../../components/common/LoadingState';
 import Select from '../../../../../components/common/Select';
-import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER } from '../../shared/adminCard';
+import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_HEADER } from '../../shared/adminCard';
 import ReviewStatusChip from '../../../../portfolio-review/components/ReviewStatusChip';
 import {
   cancelReview, confirmReviewPayment, downloadPaymentProof, fetchAdminReviews, fetchPaymentProof, reassignReview, rejectReviewPayment,
@@ -51,7 +52,7 @@ const INPUT = 'w-full box-border px-3 py-2 rounded-lg border border-ld-frost tex
 
 // ---- selected review panel -----------------------------------------------------
 
-const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onChanged: () => void }> = ({ review, token, onChanged }) => {
+const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onChanged: () => void; onClose: () => void }> = ({ review, token, onChanged, onClose }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
   const mentors = useAdminMentorStore((s) => s.mentors).filter((m) => m.verificationStatus === 'verified' && m.id !== review.mentorId);
   const [proof, setProof] = useState<PaymentProofFile | null>(null);
@@ -83,85 +84,128 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
   };
 
   const hours = review.paymentSubmittedAt ? Math.round((Date.now() - Date.parse(review.paymentSubmittedAt)) / 3_600_000) : null;
+  const withMentor = WITH_MENTOR.includes(review.status);
+  const cancellable = ['awaiting_payment', 'payment_submitted', 'payment_rejected', 'submitted', 'in_review'].includes(review.status);
+  const hasResult = ['reviewed', 'revision_submitted', 'closed'].includes(review.status);
+  const facts: { label: string; value: React.ReactNode }[] = [
+    { label: 'Status', value: <ReviewStatusChip status={review.status} /> },
+    { label: 'Project', value: review.product },
+    { label: 'Mentor', value: <span className="inline-flex items-center gap-1.5 min-w-0"><PersonAvatar name={review.mentorName} src={review.mentorAvatar} size={20} /><span className="truncate">{review.mentorName}</span></span> },
+    { label: 'Harga', value: formatRupiah(review.price) },
+    { label: 'Diajukan', value: formatDate(review.createdAt) },
+    ...(withMentor && review.slaDueAt ? [{ label: 'Tenggat mentor', value: <span className={Date.parse(review.slaDueAt) < Date.now() ? 'font-semibold text-red-700' : ''}>{formatDate(review.slaDueAt)}</span> }] : []),
+    ...(review.reviewedAt ? [{ label: 'Review dikirim', value: formatDate(review.reviewedAt) }] : []),
+    ...(review.closedAt ? [{ label: review.status === 'closed' ? 'Ditutup' : 'Berakhir', value: formatDate(review.closedAt) }] : []),
+  ];
+  const SECTION = 'flex flex-col gap-2 px-4 py-4 border-0 border-t border-solid border-ld-frost';
+  const SECTION_TITLE = 'm-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate';
+
   return (
-    <aside aria-label="Detail review" className={`${ADMIN_CARD} flex-[1_1_340px] max-w-[440px] self-start`}>
-      <div className={ADMIN_CARD_HEADER}>
-        <PersonAvatar name={review.menteeName} src={review.menteeAvatar} size={36} />
-        <div className="min-w-0">
-          <h2 className="m-0 text-sm font-semibold text-ld-onyx truncate">{review.menteeName} · {review.product}</h2>
-          <p className="m-0 text-xs text-ld-slate truncate">{review.menteeEmail} · mentor {review.mentorName}</p>
+    <aside aria-label="Detail review" className={`${ADMIN_CARD} flex-[1_1_340px] max-w-[440px] self-start lg:sticky lg:top-20 overflow-hidden`}>
+      <div className="flex items-center gap-3 px-4 py-3.5">
+        <PersonAvatar name={review.menteeName} src={review.menteeAvatar} size={40} />
+        <div className="min-w-0 flex-1">
+          <h2 className="m-0 text-sm font-semibold text-ld-onyx truncate">{review.menteeName}</h2>
+          <p className="m-0 text-xs text-ld-slate truncate" title={review.menteeEmail}>{review.menteeEmail}</p>
         </div>
+        <button type="button" aria-label="Tutup detail" onClick={onClose} className="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg border-none bg-transparent text-ld-slate cursor-pointer hover:bg-ld-cloud hover:text-ld-onyx"><X size={16} /></button>
       </div>
-      <div className={`${ADMIN_CARD_BODY} flex flex-col gap-4 text-sm`}>
-        <div className="flex items-center gap-2 flex-wrap"><ReviewStatusChip status={review.status} /><span className="text-xs text-ld-slate">{formatRupiah(review.price)}</span></div>
-        {review.menteeNote && <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-graphite">"{review.menteeNote}"</p>}
-        {review.rating !== null && (
-          <p className="m-0 text-[13px] text-ld-graphite">Rating mentee: <span className="font-semibold text-ld-honey-deep">{review.rating}/5</span>{review.ratingComment ? ` · "${review.ratingComment}"` : ''}</p>
-        )}
-        {['reviewed', 'revision_submitted', 'closed'].includes(review.status) && (
-          <a href={`/dashboard/reviews/${review.id}`} target="_blank" rel="noopener" className="text-[13px] text-ld-violet">Lihat hasil review</a>
-        )}
 
-        {review.hasPaymentProof && (
-          <div className="flex flex-col gap-2">
-            <p className="m-0 text-xs font-semibold uppercase tracking-wider text-ld-slate">Bukti transfer</p>
-            {proofError && <p className="m-0 text-xs text-red-600">Gagal memuat bukti.</p>}
-            {proof?.previewUrl && (
-              <img src={proof.previewUrl} alt={`Bukti transfer dari ${review.paymentSender ?? 'mentee'}`} className="block w-full max-h-80 object-contain rounded-lg border border-ld-frost bg-ld-cloud" />
-            )}
-            {proof && !proof.isImage && <p className="m-0 text-xs text-ld-slate">Bukti berupa PDF. Unduh untuk membukanya.</p>}
-            {proof && (
-              <button type="button" onClick={() => downloadPaymentProof(proof)} className="self-start p-0 border-none bg-transparent text-xs text-ld-violet underline cursor-pointer">
-                Unduh file asli
-              </button>
-            )}
-            <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
-              <dt className="text-ld-slate">Pengirim</dt><dd className="m-0 text-ld-onyx">{review.paymentSender}</dd>
-              {review.paymentMethod && <><dt className="text-ld-slate">Metode</dt><dd className="m-0 text-ld-onyx">{review.paymentMethod.name} <span className="text-ld-slate">({PAYMENT_METHOD_LABELS[review.paymentMethod.kind]})</span></dd></>}
-              <dt className="text-ld-slate">Diunggah</dt><dd className="m-0 text-ld-onyx">{formatDate(review.paymentSubmittedAt)}{hours !== null && review.status === 'payment_submitted' ? ` (${hours} jam lalu)` : ''}</dd>
-            </dl>
-          </div>
-        )}
+      <dl className="m-0 px-4 pb-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px] items-center">
+        {facts.map((f) => (
+          <React.Fragment key={f.label}>
+            <dt className="text-ld-slate">{f.label}</dt>
+            <dd className="m-0 min-w-0 text-ld-onyx">{f.value}</dd>
+          </React.Fragment>
+        ))}
+      </dl>
 
-        {review.status === 'payment_submitted' && (
-          <div className="flex flex-col gap-2 pt-3 border-t border-ld-frost">
-            <p className="m-0 text-xs text-ld-slate">Cocokkan nominal dan nama pengirim dengan mutasi rekening. Setelah dikonfirmasi, tenggat mentor 3 hari kerja mulai jalan.</p>
-            <label className="block">
-              <span className="block mb-1 text-xs text-ld-graphite">Alasan penolakan (wajib jika ditolak)</span>
-              <input className={INPUT} value={reason} maxLength={300} placeholder="Misal: nominal tidak sesuai" onChange={(e) => setReason(e.target.value)} />
-            </label>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={busy || reason.trim().length < 3}
-                className="flex-1 px-4 py-2 rounded-lg border border-red-200 bg-white text-sm text-red-600 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                onClick={() => run(async () => {
-                  await rejectReviewPayment(review.id, reason, token);
-                  track('portfolio_review_payment_rejected', { project_id: review.projectId, hours_to_confirm: hours ?? 0 });
-                }, 'Bukti ditolak. Mentee diminta upload ulang.')}
-              >
-                Tolak
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                className={`${ADMIN_BTN_PRIMARY} flex-[2]`}
-                onClick={() => run(async () => {
-                  await confirmReviewPayment(review.id, token);
-                  track('portfolio_review_payment_confirmed', { project_id: review.projectId, hours_to_confirm: hours ?? 0 });
-                }, 'Pembayaran dikonfirmasi. Review masuk antrian mentor.')}
-              >
-                Konfirmasi pembayaran
-              </button>
-            </div>
-          </div>
-        )}
+      {(review.menteeNote || review.rating !== null || hasResult) && (
+        <div className={SECTION}>
+          {review.menteeNote && (
+            <>
+              <p className={SECTION_TITLE}>Catatan mentee</p>
+              <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] leading-relaxed text-ld-graphite whitespace-pre-wrap break-words">{review.menteeNote}</p>
+            </>
+          )}
+          {review.rating !== null && (
+            <>
+              <p className={`${SECTION_TITLE} ${review.menteeNote ? 'mt-2' : ''}`}>Rating mentee</p>
+              <p className="m-0 flex flex-wrap items-baseline gap-x-2 text-[13px] text-ld-graphite">
+                <span className="inline-flex items-center gap-1 font-semibold text-ld-honey-deep"><Star size={13} fill="currentColor" aria-hidden="true" />{review.rating}/5</span>
+                {review.ratingComment && <span className="break-words">"{review.ratingComment}"</span>}
+              </p>
+            </>
+          )}
+          {hasResult && (
+            <a href={`/dashboard/reviews/${review.id}`} target="_blank" rel="noopener" className={`${ADMIN_BTN_SECONDARY} mt-1 inline-flex items-center justify-center gap-1.5 no-underline`}>
+              Lihat hasil review<ExternalLink size={13} aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      )}
 
-        {(review.status === 'submitted' || review.status === 'in_review') && (
-          <div className="flex flex-col gap-2 pt-3 border-t border-ld-frost">
-            <p className="m-0 text-xs text-ld-slate">Tenggat mentor: <span className="font-semibold text-ld-onyx">{formatDate(review.slaDueAt)}</span></p>
-            <div className="block">
-              <span className="block mb-1 text-xs text-ld-graphite" aria-hidden="true">Alihkan ke mentor</span>
+      {review.hasPaymentProof && (
+        <div className={SECTION}>
+          <p className={SECTION_TITLE}>Bukti transfer</p>
+          {proofError && <p className="m-0 text-xs text-red-600">Gagal memuat bukti.</p>}
+          {!proof && !proofError && <div className="h-40 rounded-lg bg-ld-cloud animate-pulse" aria-label="Memuat bukti" />}
+          {proof?.previewUrl && (
+            <img src={proof.previewUrl} alt={`Bukti transfer dari ${review.paymentSender ?? 'mentee'}`} className="block w-full max-h-80 object-contain rounded-lg border border-ld-frost bg-ld-cloud" />
+          )}
+          {proof && !proof.isImage && <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-xs text-ld-slate">Bukti berupa PDF. Unduh untuk membukanya.</p>}
+          <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+            <dt className="text-ld-slate">Pengirim</dt><dd className="m-0 text-ld-onyx break-words">{review.paymentSender}</dd>
+            {review.paymentMethod && <><dt className="text-ld-slate">Metode</dt><dd className="m-0 text-ld-onyx">{review.paymentMethod.name} <span className="text-ld-slate">({PAYMENT_METHOD_LABELS[review.paymentMethod.kind]})</span></dd></>}
+            <dt className="text-ld-slate">Diunggah</dt><dd className="m-0 text-ld-onyx">{formatDate(review.paymentSubmittedAt)}{hours !== null && review.status === 'payment_submitted' ? <span className="text-ld-slate"> ({hours} jam lalu)</span> : null}</dd>
+          </dl>
+          {proof && (
+            <button type="button" onClick={() => downloadPaymentProof(proof)} className={`${ADMIN_BTN_SECONDARY} mt-1 inline-flex items-center justify-center gap-1.5`}>
+              <Download size={14} aria-hidden="true" />Unduh file asli
+            </button>
+          )}
+        </div>
+      )}
+
+      {review.status === 'payment_submitted' && (
+        <div className={`${SECTION} bg-amber-50/40`}>
+          <p className={SECTION_TITLE}>Konfirmasi pembayaran</p>
+          <p className="m-0 text-xs leading-relaxed text-ld-slate">Cocokkan nominal dan nama pengirim dengan mutasi rekening. Setelah dikonfirmasi, tenggat mentor 3 hari kerja mulai jalan.</p>
+          <button
+            type="button"
+            disabled={busy}
+            className={`${ADMIN_BTN_PRIMARY} w-full`}
+            onClick={() => run(async () => {
+              await confirmReviewPayment(review.id, token);
+              track('portfolio_review_payment_confirmed', { project_id: review.projectId, hours_to_confirm: hours ?? 0 });
+            }, 'Pembayaran dikonfirmasi. Review masuk antrian mentor.')}
+          >
+            Konfirmasi pembayaran
+          </button>
+          <label className="block mt-2">
+            <span className="block mb-1 text-xs text-ld-graphite">Atau tolak, dengan alasan untuk mentee</span>
+            <input className={INPUT} value={reason} maxLength={300} placeholder="Misal: nominal tidak sesuai" onChange={(e) => setReason(e.target.value)} />
+          </label>
+          <button
+            type="button"
+            disabled={busy || reason.trim().length < 3}
+            className="w-full h-10 rounded-lg border border-red-200 bg-white text-sm font-medium text-red-600 cursor-pointer hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => run(async () => {
+              await rejectReviewPayment(review.id, reason, token);
+              track('portfolio_review_payment_rejected', { project_id: review.projectId, hours_to_confirm: hours ?? 0 });
+            }, 'Bukti ditolak. Mentee diminta upload ulang.')}
+          >
+            Tolak bukti
+          </button>
+        </div>
+      )}
+
+      {(review.status === 'submitted' || review.status === 'in_review') && (
+        <div className={SECTION}>
+          <p className={SECTION_TITLE}>Alihkan ke mentor lain</p>
+          <p className="m-0 text-xs text-ld-slate">Tenggat 3 hari kerja dimulai lagi untuk mentor baru. Draft review ikut pindah.</p>
+          <div className="flex gap-2">
+            <div className="flex-1 min-w-0">
               <Select
                 aria-label="Alihkan ke mentor"
                 value={newMentor}
@@ -180,22 +224,24 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
               Alihkan
             </button>
           </div>
-        )}
+        </div>
+      )}
 
-        {['awaiting_payment', 'payment_submitted', 'payment_rejected', 'submitted', 'in_review'].includes(review.status) && (
+      {cancellable && (
+        <div className="px-4 py-3 border-0 border-t border-solid border-ld-frost">
           <button
             type="button"
             disabled={busy}
-            className="self-start px-0 py-1 border-none bg-transparent text-xs text-red-600 underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 p-0 border-none bg-transparent text-xs font-medium text-red-600 cursor-pointer hover:underline"
             onClick={async () => {
               if (!(await confirmAction({ title: 'Batalkan review ini?', description: 'Pengembalian dana dilakukan manual di luar aplikasi.', confirmLabel: 'Batalkan review' }))) return;
               await run(() => cancelReview(review.id, token, true), 'Review dibatalkan.');
             }}
           >
-            Batalkan review
+            <Ban size={13} aria-hidden="true" />Batalkan review
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </aside>
   );
 };
@@ -348,7 +394,7 @@ const PortfolioReviewsTab: React.FC<{ view?: ReviewsAdminView }> = ({ view = 'qu
           )}
         </section>
 
-        {selected && <ReviewPanel key={selected.id} review={selected} token={token} onChanged={load} />}
+        {selected && <ReviewPanel key={selected.id} review={selected} token={token} onChanged={load} onClose={() => setSelectedId(null)} />}
       </div>
     </div>
   );
