@@ -3,11 +3,11 @@ import {
   addWorkingDaysWib, buildReviewSnapshot, canRequestReview, canTransition, formatRupiah, isPaymentExpired,
   isReviewSource, mentorHasCapacity, newReviewId, REVIEW_ID_PATTERN, reviewsOpen, validateMenteeNote,
   validatePaymentSender, validateRejectReason, validateReviewSettings, DEFAULT_REVIEW_SETTINGS, normalizeReviewSettings,
-  assignmentScores, emptyMentorReview, newItemId, overallScores, reviewReadiness, rubricGaps, validateMentorReview,
+  assignmentScores, emptyMentorReview, snapshotChanges, newItemId, overallScores, reviewReadiness, rubricGaps, validateMentorReview,
   canRequestRevision, revisionDeadline, validateRating, validateRevisionResult, mentorFeeRecap,
   nextReviewTask, reviewChecklist, reviewStage,
 } from './portfolioReview';
-import type { MentorReview } from '../types/portfolioReview';
+import type { MentorReview, ReviewSnapshot } from '../types/portfolioReview';
 import type { ProjectProgress, SimulatorProject } from '../types/qaSimulator';
 
 const project = {
@@ -389,5 +389,24 @@ describe('mentor workspace guidance', () => {
     const done = { ...r, summary: 'x'.repeat(200), actions: [...r.actions, { id: 'act000002', text: 'b', priority: 'low' as const }] };
     expect(reviewStage(reviewChecklist(done, snap))).toBe('ready');
     expect(nextReviewTask(reviewChecklist(done, snap))).toBeNull();
+  });
+});
+
+describe('snapshotChanges', () => {
+  const snap = (items: Record<string, string>[], text = ''): ReviewSnapshot => ({
+    projectId: 'p', projectTitle: 'P', product: 'P', takenAt: '2026-12-01T00:00:00.000Z',
+    phases: [{ id: 'ph', title: 'Ph', assignments: [{ id: 'a1', title: 'A', content: { items, text }, rubric: [], selfRubric: [] }] }],
+  });
+
+  it('flags edited and new rows by position, and removed rows', () => {
+    const before = snap([{ t: 'x' }, { t: 'y' }, { t: 'z' }]);
+    expect(snapshotChanges(before, snap([{ t: 'x' }, { t: 'Y' }, { t: 'z' }, { t: 'w' }])).a1)
+      .toEqual({ changed: true, rows: { 1: 'changed', 3: 'new' }, removedRows: 0, textChanged: false });
+    expect(snapshotChanges(before, snap([{ t: 'x' }])).a1).toMatchObject({ changed: true, rows: {}, removedRows: 2 });
+  });
+
+  it('says unchanged when nothing moved, ignoring surrounding spaces in text', () => {
+    expect(snapshotChanges(snap([{ t: 'x' }], 'abc'), snap([{ t: 'x' }], ' abc ')).a1.changed).toBe(false);
+    expect(snapshotChanges(snap([], 'abc'), snap([], 'abd')).a1).toMatchObject({ changed: true, textChanged: true });
   });
 });

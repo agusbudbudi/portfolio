@@ -297,6 +297,43 @@ export function snapshotAssignments(snapshot: ReviewSnapshot): ReviewSnapshotAss
   return snapshot.phases.flatMap((p) => p.assignments);
 }
 
+export type RowChange = 'changed' | 'new';
+
+export interface AssignmentChange {
+  changed: boolean;
+  /** Row index in the revised work → how it differs from the same index before. */
+  rows: Record<number, RowChange>;
+  /** Rows that were there before and are gone now. */
+  removedRows: number;
+  /** Free text or link edited. */
+  textChanged: boolean;
+}
+
+/**
+ * What the learner changed for the revision, per assignment id (compared by
+ * position: list rows keep their order in a snapshot). An assignment missing
+ * from `before` counts as changed with every row new.
+ */
+export function snapshotChanges(before: ReviewSnapshot, after: ReviewSnapshot): Record<string, AssignmentChange> {
+  const old = new Map(snapshotAssignments(before).map((a) => [a.id, a]));
+  const out: Record<string, AssignmentChange> = {};
+  for (const a of snapshotAssignments(after)) {
+    const prev = old.get(a.id);
+    const items = a.content.items ?? [];
+    const prevItems = prev?.content.items ?? [];
+    const rows: Record<number, RowChange> = {};
+    items.forEach((row, i) => {
+      if (i >= prevItems.length) rows[i] = 'new';
+      else if (JSON.stringify(row) !== JSON.stringify(prevItems[i])) rows[i] = 'changed';
+    });
+    const textChanged = (a.content.text ?? '').trim() !== (prev?.content.text ?? '').trim()
+      || (a.content.url ?? '').trim() !== (prev?.content.url ?? '').trim();
+    const removedRows = Math.max(0, prevItems.length - items.length);
+    out[a.id] = { changed: textChanged || removedRows > 0 || Object.keys(rows).length > 0, rows, removedRows, textChanged };
+  }
+  return out;
+}
+
 const ITEM_ID = /^[a-z0-9]{6,24}$/;
 
 export function newItemId(random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): string {

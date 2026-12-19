@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, ChevronLeft, ChevronRight, Lightbulb, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Lightbulb, Pencil, Plus, Trash2, X } from 'lucide-react';
 import Checkbox from '../../../components/common/Checkbox';
 import Select from '../../../components/common/Select';
 import { MentorWorkspaceSkeleton } from './ReviewSkeletons';
@@ -289,11 +289,20 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
   if (detail.status !== 'in_review') {
     return (
       <section className="rounded-xl border border-ld-frost bg-white">
-        <header className="flex flex-wrap items-center gap-3 px-4 md:px-6 py-4 border-b border-ld-frost">
-          <button type="button" onClick={() => navigate('/dashboard/reviews')} className="text-sm text-ld-violet bg-transparent border-none cursor-pointer p-0">Antrian</button>
-          <PersonAvatar name={detail.menteeName ?? 'Mentee'} src={detail.menteeAvatar} size={32} />
-          <h1 className="m-0 text-base font-semibold text-ld-onyx">Review {detail.product} · {detail.menteeName}</h1>
-          <ReviewStatusChip status={detail.status} />
+        <header className="flex flex-wrap items-center gap-3 px-4 md:px-6 py-4 border-0 border-b border-solid border-ld-frost">
+          <button type="button" aria-label="Kembali ke antrian" onClick={() => navigate('/dashboard/reviews')} className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg border-none bg-transparent text-ld-slate cursor-pointer hover:bg-ld-cloud hover:text-ld-onyx"><ArrowLeft size={18} /></button>
+          <PersonAvatar name={detail.menteeName ?? 'Mentee'} src={detail.menteeAvatar} size={40} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="m-0 text-base font-semibold text-ld-onyx">{detail.status === 'revision_submitted' ? 'Cek revisi' : 'Review'} {detail.product} · {detail.menteeName}</h1>
+              <ReviewStatusChip status={detail.status} />
+            </div>
+            <p className="m-0 mt-0.5 text-xs text-ld-slate">
+              {detail.status === 'revision_submitted'
+                ? <>Revisi diajukan {formatDue(detail.revisionSubmittedAt)} · <span className="font-medium text-ld-graphite">cek paling lambat {formatDue(detail.slaDueAt)}</span></>
+                : <>Review dikirim {formatDue(detail.reviewedAt)}</>}
+            </p>
+          </div>
         </header>
         <div className="p-4 md:p-6">
           {detail.status === 'revision_submitted' && detail.review
