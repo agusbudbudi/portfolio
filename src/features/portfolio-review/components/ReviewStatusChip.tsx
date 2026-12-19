@@ -1,24 +1,26 @@
 import React from 'react';
 import type { PortfolioReviewStatus } from '../../../types/portfolioReview';
 import { REVIEW_STATUS_LABELS } from '../../../lib/portfolioReview';
+import StatusBadge, { type StatusBadgeTone } from '../../admin/components/shared/StatusBadge';
 
-const TONE: Record<PortfolioReviewStatus, string> = {
-  awaiting_payment: 'bg-amber-50 text-amber-800',
-  payment_submitted: 'bg-amber-50 text-amber-800',
-  payment_rejected: 'bg-red-50 text-red-700',
-  submitted: 'bg-ld-lilac text-[#1f6fbf]',
-  in_review: 'bg-ld-lilac text-[#1f6fbf]',
-  reviewed: 'bg-emerald-50 text-emerald-700',
-  revision_submitted: 'bg-ld-lilac text-[#1f6fbf]',
-  closed: 'bg-emerald-50 text-emerald-700',
-  expired: 'bg-ld-cloud text-ld-slate',
-  cancelled: 'bg-ld-cloud text-ld-slate',
+// Review status on the shared StatusBadge chip (same look as bookings,
+// portfolios and users): amber = waiting on the learner's payment, violet =
+// with the admin or mentor, emerald = result ready / done, red = rejected.
+const TONE: Record<PortfolioReviewStatus, StatusBadgeTone> = {
+  awaiting_payment: 'amber',
+  payment_submitted: 'amber',
+  payment_rejected: 'red',
+  submitted: 'violet',
+  in_review: 'violet',
+  reviewed: 'emerald',
+  revision_submitted: 'violet',
+  closed: 'emerald',
+  expired: 'slate',
+  cancelled: 'slate',
 };
 
 const ReviewStatusChip: React.FC<{ status: PortfolioReviewStatus }> = ({ status }) => (
-  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap ${TONE[status]}`}>
-    {REVIEW_STATUS_LABELS[status]}
-  </span>
+  <StatusBadge tone={TONE[status]} className="whitespace-nowrap">{REVIEW_STATUS_LABELS[status]}</StatusBadge>
 );
 
 export default ReviewStatusChip;
