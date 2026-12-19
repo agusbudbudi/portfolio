@@ -565,3 +565,58 @@ export const GlassAlertIcon: React.FC<GlassIconProps> = (p) => (
   </Duo>
 );
 
+
+/** Praise: star badge. */
+export const GlassStarIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="24" cy="24" r="21" {...LIGHT} />
+        <path d="M24 9.5l4.4 8.9 9.8 1.4-7.1 6.9 1.7 9.8L24 31.9l-8.8 4.6 1.7-9.8-7.1-6.9 9.8-1.4z" fill={g} strokeLinejoin="round" />
+        <path d="M24 15.5l-2 4.2" stroke="#fff" strokeOpacity="0.7" strokeWidth="2.2" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Needs fixing: warning triangle. */
+export const GlassWarningIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="24" cy="24" r="21" {...LIGHT} />
+        <path d="M21.4 10.6a3 3 0 0 1 5.2 0l12.5 21.9a3 3 0 0 1-2.6 4.5H11.5a3 3 0 0 1-2.6-4.5z" fill={g} />
+        <path d="M24 18.5v8" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
+        <circle cx="24" cy="31.6" r="2" fill="#fff" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Suggestion: light bulb. */
+export const GlassBulbIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="24" cy="20" r="19" {...LIGHT} />
+        <path d="M24 7a12 12 0 0 0-7 21.8c1.2.9 2 2.3 2 3.8V34h10v-1.4c0-1.5.8-2.9 2-3.8A12 12 0 0 0 24 7z" fill={g} />
+        <path d="M19.5 18a5 5 0 0 1 4.5-4.5" fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M19.5 38.5h9M21 42.5h6" style={ACCENT} strokeWidth="2.6" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Redo: circular arrow badge. */
+export const GlassRedoIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="24" cy="24" r="21" {...LIGHT} />
+        <circle cx="24" cy="24" r="15" fill={g} />
+        <path d="M30.5 24a6.5 6.5 0 1 1-2-4.7" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        <path d="M29.6 14.8v5.4h-5.4" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);

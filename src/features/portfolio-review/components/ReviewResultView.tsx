@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ArrowUpRight, CheckCircle2, RotateCcw } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import { GlassAlertIcon, GlassCheckIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
+import { AMBER_HUE, GREEN_HUE, RED_HUE } from '../lib/reviewHues';
 import TabToggle from '../../../components/common/TabToggle';
 import PersonAvatar from './PersonAvatar';
 import Checkbox from '../../../components/common/Checkbox';
@@ -17,6 +19,7 @@ import { confirmAction } from '../../../store/useConfirmStore';
 import { rateReview, requestReviewRevision, setReviewActionDone, setReviewBadgeHidden } from '../lib/portfolioReviewApi';
 import RatingForm from './RatingForm';
 import AnnotationNote from './AnnotationNote';
+import AnnotationKindIcon from './AnnotationKindIcon';
 import SnapshotAssignment from './SnapshotAssignment';
 
 // The learner's review result (mockups PR-Result / PR-Mobile): mentor summary,
@@ -255,9 +258,9 @@ const AssignmentNotes: React.FC<{
 };
 
 const VERDICT_META: Record<PhaseVerdict, { icon: React.ReactNode; meaning: string }> = {
-  ready: { icon: <CheckCircle2 size={18} aria-hidden="true" />, meaning: 'Sudah sesuai standar kerja.' },
-  almost: { icon: <AlertCircle size={18} aria-hidden="true" />, meaning: 'Sedikit lagi, perbaiki action item.' },
-  redo: { icon: <RotateCcw size={18} aria-hidden="true" />, meaning: 'Perlu dikerjakan ulang.' },
+  ready: { icon: <GlassCheckIcon size={36} hue={GREEN_HUE} />, meaning: 'Sudah sesuai standar kerja.' },
+  almost: { icon: <GlassAlertIcon size={36} hue={AMBER_HUE} />, meaning: 'Sedikit lagi, perbaiki action item.' },
+  redo: { icon: <GlassRedoIcon size={36} hue={RED_HUE} />, meaning: 'Perlu dikerjakan ulang.' },
 };
 
 const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
@@ -333,8 +336,8 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
           {review.snapshot.phases.map((p) => {
             const verdict = result.verdicts[p.id];
             return (
-              <li key={p.id} className={`rounded-xl border px-3.5 py-3 flex gap-2.5 ${verdict ? VERDICT_TONE[verdict] : 'border-ld-frost'}`}>
-                {verdict && <span className="mt-0.5 shrink-0">{VERDICT_META[verdict].icon}</span>}
+              <li key={p.id} className={`rounded-xl border px-3.5 py-3 flex items-center gap-3 ${verdict ? VERDICT_TONE[verdict] : 'border-ld-frost'}`}>
+                {verdict && <span className="shrink-0">{VERDICT_META[verdict].icon}</span>}
                 <span className="min-w-0">
                   <span className="block text-xs text-ld-slate truncate">{p.title}</span>
                   <span className="block text-sm font-semibold">{verdict ? VERDICT_LABELS[verdict] : '-'}</span>
@@ -358,8 +361,9 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
                   role="radio"
                   aria-checked={filter === k}
                   onClick={() => setFilter(k)}
-                  className={`h-8 px-3 rounded-full border text-xs font-medium cursor-pointer transition-colors ${filter === k ? FILTER_ACTIVE[k] : 'border-ld-frost bg-white text-ld-graphite hover:bg-ld-cloud'}`}
+                  className={`h-8 inline-flex items-center gap-1 ${k === 'all' ? 'px-3' : 'pl-1.5 pr-3'} rounded-full border text-xs font-medium cursor-pointer transition-colors ${filter === k ? FILTER_ACTIVE[k] : 'border-ld-frost bg-white text-ld-graphite hover:bg-ld-cloud'}`}
                 >
+                  {k !== 'all' && <AnnotationKindIcon kind={k} size={18} />}
                   {k === 'all' ? 'Semua' : ANNOTATION_LABELS[k]} {counts[k]}
                 </button>
               ))}

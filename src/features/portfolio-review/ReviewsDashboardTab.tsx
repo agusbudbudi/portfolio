@@ -29,6 +29,7 @@ import ReviewStatusChip from './components/ReviewStatusChip';
 import ReviewResultView from './components/ReviewResultView';
 import MentorReviewWorkspace from './components/MentorReviewWorkspace';
 import ReviewProgress from './components/ReviewProgress';
+import { GREEN_HUE, RED_HUE } from './lib/reviewHues';
 import ReviewRow from './components/ReviewRow';
 import NotReadyCard from './components/NotReadyCard';
 import {
@@ -390,8 +391,6 @@ const WHAT_YOU_GET: { icon: React.FC<GlassIconProps>; title: string; text: strin
   { icon: GlassChecklistIcon, title: 'Action item + 1x revisi', text: 'Daftar perbaikan, lalu mentor mengecek hasil revisimu.' },
 ];
 
-const RED_HUE: DuoHue = { from: '#fca5a5', to: '#dc2626', light: '#f87171' };
-const GREEN_HUE: DuoHue = { from: '#6ee7b7', to: '#059669', light: '#34d399' };
 const GREY_HUE: DuoHue = { from: '#dfe3e8', to: '#9aa1ad', light: '#cdd2d9' };
 
 /** Very pale blue tile with a hairline ring: light enough for the duotone icon's own blue to stand out. */
@@ -497,7 +496,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
     >
       <div className="flex flex-col gap-6">
         {!['expired', 'cancelled'].includes(review.status) && (
-          <div className="pb-5 border-b border-ld-frost"><ReviewProgress review={review} /></div>
+          <div className="-mx-4 md:-mx-6 px-4 md:px-6 pb-5 border-b border-ld-frost"><ReviewProgress review={review} /></div>
         )}
         {review.review ? <ReviewResultView review={review} token={token} onChanged={load} /> : (
           <div className="flex flex-wrap gap-6 items-start">
