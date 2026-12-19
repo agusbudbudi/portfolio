@@ -3,15 +3,17 @@ import type { ReviewSnapshotAssignment } from '../../../types/portfolioReview';
 
 // The learner's frozen answer for one assignment: free text, a link, or list
 // rows (test cases, bug reports). `renderRowAside` adds per-row controls (the
-// mentor's "+ Catatan", annotation counts) and `rowClassName` highlights rows.
+// mentor's "+ Catatan"), `renderRowFooter` content under a row (its notes) and
+// `rowClassName` highlights rows.
 
 interface Props {
   assignment: ReviewSnapshotAssignment;
   renderRowAside?: (index: number) => React.ReactNode;
+  renderRowFooter?: (index: number) => React.ReactNode;
   rowClassName?: (index: number) => string;
 }
 
-const SnapshotAssignment: React.FC<Props> = ({ assignment, renderRowAside, rowClassName }) => {
+const SnapshotAssignment: React.FC<Props> = ({ assignment, renderRowAside, renderRowFooter, rowClassName }) => {
   const { content, fields } = assignment;
   const items = content.items ?? [];
   const hasAnything = !!content.text?.trim() || !!content.url?.trim() || items.length > 0;
@@ -46,6 +48,7 @@ const SnapshotAssignment: React.FC<Props> = ({ assignment, renderRowAside, rowCl
                     ))}
                   </dl>
                 )}
+                {renderRowFooter?.(index)}
               </li>
             );
           })}

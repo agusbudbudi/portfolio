@@ -21,15 +21,17 @@ interface Props {
   annotation: ReviewAnnotation;
   assignment?: ReviewSnapshotAssignment;
   actions?: React.ReactNode;
+  /** Shown right under its row: the "Baris n" anchor would only repeat it. */
+  hideAnchor?: boolean;
 }
 
-const AnnotationNote: React.FC<Props> = ({ annotation, assignment, actions }) => {
+const AnnotationNote: React.FC<Props> = ({ annotation, assignment, actions, hideAnchor }) => {
   const tone = ANNOTATION_TONE[annotation.kind];
   return (
     <div className={`rounded-[10px] border px-3.5 py-3 text-[13px] leading-relaxed text-ld-graphite ${tone.box}`}>
       <div className="flex items-center gap-2 flex-wrap mb-1">
         <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${tone.chip}`}>{ANNOTATION_LABELS[annotation.kind]}</span>
-        <span className="text-xs text-ld-slate truncate max-w-[260px]">{annotationAnchor(annotation, assignment)}</span>
+        {!hideAnchor && <span className="text-xs text-ld-slate truncate max-w-[260px]">{annotationAnchor(annotation, assignment)}</span>}
         {actions && <span className="ml-auto flex gap-1">{actions}</span>}
       </div>
       <p className="m-0 whitespace-pre-wrap break-words">{annotation.body}</p>

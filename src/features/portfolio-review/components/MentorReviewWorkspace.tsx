@@ -316,6 +316,13 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
   };
   const notesFor = (assignmentId: string) => draft.annotations.filter((n) => n.assignmentId === assignmentId);
 
+  const noteActions = (n: ReviewAnnotation) => (
+    <>
+      <button type="button" aria-label="Ubah catatan" onClick={() => openComposer(n.itemIndex, n)} className="w-7 h-7 flex items-center justify-center rounded-md border-none bg-transparent text-ld-slate cursor-pointer hover:bg-white hover:text-ld-onyx"><Pencil size={13} /></button>
+      <button type="button" aria-label="Hapus catatan" onClick={() => update((d) => ({ ...d, annotations: d.annotations.filter((x) => x.id !== n.id) }))} className="w-7 h-7 flex items-center justify-center rounded-md border-none bg-transparent text-ld-slate cursor-pointer hover:bg-white hover:text-red-600"><Trash2 size={13} /></button>
+    </>
+  );
+
   const openComposer = (itemIndex: number | null, existing?: ReviewAnnotation) => setComposer(existing
     ? { editingId: existing.id, itemIndex: existing.itemIndex, kind: existing.kind, body: existing.body }
     : { editingId: null, itemIndex, kind: 'issue', body: '' });
@@ -456,20 +463,37 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
                 </div>
               )}
               <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">{current.phase.title}</p>
-              <h2 className="m-0 mt-1 text-lg font-semibold text-ld-onyx">{current.assignment.title}</h2>
+              <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
+                <h2 className="m-0 text-lg font-semibold text-ld-onyx">{current.assignment.title}</h2>
+                <button type="button" onClick={() => openComposer(null)} className="shrink-0 inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-dashed border-ld-ash bg-white text-xs font-medium text-ld-slate cursor-pointer hover:border-ld-violet hover:text-ld-violet">
+                  <Plus size={13} aria-hidden="true" />Catatan untuk seluruh assignment
+                </button>
+              </div>
+              {(() => {
+                const general = notesFor(current.assignment.id).filter((n) => n.itemIndex === null);
+                return general.length > 0 && (
+                  <div className="mt-4 flex flex-col gap-2">
+                    <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">Catatan untuk seluruh assignment</p>
+                    {general.map((n) => <AnnotationNote key={n.id} annotation={n} assignment={current.assignment} hideAnchor actions={noteActions(n)} />)}
+                  </div>
+                );
+              })()}
               <div className="mt-4">
                 <SnapshotAssignment
                   assignment={current.assignment}
                   rowClassName={(i) => (composer && composer.itemIndex === i ? 'border-[#9fd0ff] shadow-[0_0_0_3px_#e3f2ff]' : 'border-ld-frost')}
-                  renderRowAside={(i) => {
-                    const count = notesFor(current.assignment.id).filter((n) => n.itemIndex === i).length;
+                  renderRowAside={(i) => (
+                    <button type="button" onClick={() => openComposer(i)} className="shrink-0 h-8 px-2.5 rounded-md border border-dashed border-ld-ash bg-white text-xs font-medium text-ld-slate cursor-pointer hover:border-ld-violet hover:text-ld-violet">
+                      + Catatan
+                    </button>
+                  )}
+                  renderRowFooter={(i) => {
+                    const rowNotes = notesFor(current.assignment.id).filter((n) => n.itemIndex === i);
+                    if (rowNotes.length === 0) return null;
                     return (
-                      <span className="flex items-center gap-2 shrink-0">
-                        {count > 0 && <span className="text-[11px] font-semibold text-ld-slate">{count} catatan</span>}
-                        <button type="button" onClick={() => openComposer(i)} className="h-8 px-2.5 rounded-md border border-dashed border-ld-ash bg-white text-xs font-medium text-ld-slate cursor-pointer hover:border-ld-violet hover:text-ld-violet">
-                          + Catatan
-                        </button>
-                      </span>
+                      <div className="mt-3 pt-3 border-0 border-t border-dashed border-ld-frost flex flex-col gap-2" aria-label={`Catatan baris ${i + 1}`}>
+                        {rowNotes.map((n) => <AnnotationNote key={n.id} annotation={n} assignment={current.assignment} hideAnchor actions={noteActions(n)} />)}
+                      </div>
                     );
                   }}
                 />
@@ -538,23 +562,23 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
                     Minimal {notesItem.target} catatan di seluruh review, sekarang <strong className={notesItem.done ? 'text-emerald-700' : 'text-ld-onyx'}>{notesItem.current}</strong>.
                   </p>
                 )}
+                {(() => {
+                  const mine = notesFor(current.assignment.id);
+                  if (mine.length === 0) {
+                    return <p className="m-0 text-xs text-ld-fog">Klik "+ Catatan" di baris karya mentee, atau "Catatan untuk seluruh assignment" di atas karya. Catatan tampil langsung di bawah barisnya.</p>;
+                  }
+                  return (
+                    <ul className="m-0 p-0 list-none flex flex-wrap gap-1.5" aria-label="Catatan di assignment ini">
+                      {ANNOTATION_KINDS.map((k) => {
+                        const n = mine.filter((x) => x.kind === k).length;
+                        return n > 0 && <li key={k} className={`h-7 px-2.5 inline-flex items-center rounded-full border text-xs ${KIND_ACTIVE[k]}`}>{n} {ANNOTATION_LABELS[k].toLowerCase()}</li>;
+                      })}
+                    </ul>
+                  );
+                })()}
                 <button type="button" onClick={() => openComposer(null)} className="self-start inline-flex items-center gap-1 text-xs font-medium text-ld-violet bg-transparent border-none cursor-pointer p-0">
                   <Plus size={13} aria-hidden="true" />Catatan untuk seluruh assignment
                 </button>
-                {notesFor(current.assignment.id).length === 0 && <p className="m-0 text-xs text-ld-fog">Belum ada catatan. Klik "+ Catatan" di baris untuk catatan per baris.</p>}
-                {notesFor(current.assignment.id).map((n) => (
-                  <AnnotationNote
-                    key={n.id}
-                    annotation={n}
-                    assignment={current.assignment}
-                    actions={(
-                      <>
-                        <button type="button" aria-label="Ubah catatan" onClick={() => openComposer(n.itemIndex, n)} className="w-7 h-7 flex items-center justify-center rounded-md border-none bg-transparent text-ld-slate cursor-pointer hover:bg-white"><Pencil size={13} /></button>
-                        <button type="button" aria-label="Hapus catatan" onClick={() => update((d) => ({ ...d, annotations: d.annotations.filter((x) => x.id !== n.id) }))} className="w-7 h-7 flex items-center justify-center rounded-md border-none bg-transparent text-ld-slate cursor-pointer hover:bg-white"><Trash2 size={13} /></button>
-                      </>
-                    )}
-                  />
-                ))}
               </div>
 
               <fieldset className="m-0 rounded-xl border border-ld-frost bg-white p-4">
