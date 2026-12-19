@@ -58,7 +58,6 @@ const SettingsCard: React.FC<{ token: string }> = ({ token }) => {
   const [draft, setDraft] = useState<PortfolioReviewSettings | null>(null);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [projects, setProjects] = useState<{ id: string; title: string }[]>([]);
-  const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -101,9 +100,8 @@ const SettingsCard: React.FC<{ token: string }> = ({ token }) => {
             {openForRequests ? `Dibuka · ${draft.mentors.length} mentor menerima review` : 'Belum dibuka: isi rekening dan pilih minimal 1 mentor.'}
           </p>
         </div>
-        <button type="button" className={ADMIN_BTN_SECONDARY} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Tutup' : 'Ubah pengaturan'}</button>
+
       </div>
-      {open && (
         <div className={`${ADMIN_CARD_BODY} grid gap-6 lg:grid-cols-3`}>
           <fieldset className="m-0 p-0 border-none flex flex-col gap-3">
             <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-ld-slate">Harga per project</legend>
@@ -173,7 +171,6 @@ const SettingsCard: React.FC<{ token: string }> = ({ token }) => {
             <button type="button" className={ADMIN_BTN_PRIMARY} disabled={saving} onClick={save}>{saving ? 'Menyimpan…' : 'Simpan pengaturan'}</button>
           </div>
         </div>
-      )}
     </section>
   );
 };
@@ -330,7 +327,6 @@ const monthLabel = (month: string) =>
 
 /** Sent reviews per mentor per month, gross (before the mentor's share), for paying mentors by hand. */
 const FeeRecapCard: React.FC<{ items: AdminPortfolioReview[] }> = ({ items }) => {
-  const [open, setOpen] = useState(false);
   const rows = useMemo(() => mentorFeeRecap(items), [items]);
   return (
     <section className={ADMIN_CARD}>
@@ -339,10 +335,8 @@ const FeeRecapCard: React.FC<{ items: AdminPortfolioReview[] }> = ({ items }) =>
           <h2 className="m-0 text-sm font-semibold text-ld-onyx">Rekap fee mentor</h2>
           <p className="m-0 text-xs text-ld-slate">Review terkirim per mentor per bulan (WIB). Nilai kotor, sebelum bagi hasil.</p>
         </div>
-        <button type="button" className={ADMIN_BTN_SECONDARY} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Tutup' : 'Lihat rekap'}</button>
       </div>
-      {open && (
-        rows.length === 0 ? <p className="m-0 p-4 text-sm text-ld-fog">Belum ada review terkirim.</p> : (
+      {rows.length === 0 ? <p className="m-0 p-4 text-sm text-ld-fog">Belum ada review terkirim.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-[13px]">
               <thead>
@@ -365,15 +359,17 @@ const FeeRecapCard: React.FC<{ items: AdminPortfolioReview[] }> = ({ items }) =>
               </tbody>
             </table>
           </div>
-        )
-      )}
+        )}
     </section>
   );
 };
 
 // ---- tab -----------------------------------------------------------------------
 
-const PortfolioReviewsTab: React.FC = () => {
+/** Sub pages of the admin menu "Review Portfolio" (sidebar sub menu). */
+export type ReviewsAdminView = 'queue' | 'settings' | 'fees';
+
+const PortfolioReviewsTab: React.FC<{ view?: ReviewsAdminView }> = ({ view = 'queue' }) => {
   const token = useAdminAuthStore((s) => s.token);
   const [items, setItems] = useState<AdminPortfolioReview[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -399,13 +395,17 @@ const PortfolioReviewsTab: React.FC = () => {
   }, [items, now]);
 
   if (!token) return null;
+  if (view === 'settings') return <SettingsCard token={token} />;
+  if (view === 'fees') {
+    if (error) return <p className="m-0 p-4 text-sm text-red-600">{error}</p>;
+    if (!items) return <LoadingState label="Memuat rekap" />;
+    return <FeeRecapCard items={items} />;
+  }
   const visible = (items ?? []).filter((r) => matches(filter, r, now));
   const selected = (items ?? []).find((r) => r.id === selectedId) ?? null;
 
   return (
     <div className="flex flex-col gap-4">
-      <SettingsCard token={token} />
-      {items && <FeeRecapCard items={items} />}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><p className="m-0 text-xs text-amber-900">Perlu konfirmasi bayar</p><p className="m-0 mt-1 text-2xl font-bold text-ld-onyx">{counts.payment}</p></div>
