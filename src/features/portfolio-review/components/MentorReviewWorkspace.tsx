@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Lightbulb, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from 'lucide-react';
 import Checkbox from '../../../components/common/Checkbox';
 import Select from '../../../components/common/Select';
 import { MentorWorkspaceSkeleton } from './ReviewSkeletons';
@@ -26,7 +26,7 @@ import ReviewResultView from './ReviewResultView';
 import RevisionCheckView from './RevisionCheckView';
 import { REVIEW_ASIDE_FLEX } from '../lib/reviewLayout';
 import { VERDICT_CHIP } from '../lib/verdictStyle';
-import { GlassChartIcon } from '../../../components/illustration/GlassProgramIcons';
+import { GlassBulbIcon, GlassChartIcon } from '../../../components/illustration/GlassProgramIcons';
 
 // Mentor review screen (mockup PR-Mentor): assignments on the left, the
 // learner's frozen work in the middle with "+ Catatan" per row, rubric +
@@ -474,8 +474,8 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
           <>
             <section aria-label="Karya mentee" className="flex-[999_1_420px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5 relative lg:overflow-y-auto">
               {!guideHidden && (
-                <div className="mb-4 relative rounded-lg border border-[#cfe6ff] bg-[#f3f9ff] pl-3 pr-9 py-2.5 flex gap-2.5 text-[12.5px] leading-relaxed text-ld-graphite">
-                  <Lightbulb size={16} aria-hidden="true" className="shrink-0 mt-0.5 text-ld-violet" />
+                <div className="mb-4 relative rounded-none border-0 border-l-[3px] border-solid border-ld-violet bg-[#f3f9ff] pl-3.5 pr-10 py-3 flex gap-3 text-[13px] leading-relaxed text-ld-graphite">
+                  <GlassBulbIcon size={28} className="shrink-0" />
                   <div>
                     <p className="m-0 font-semibold text-ld-onyx">Cara mengerjakan review</p>
                     <p className="m-0">Buka assignment satu per satu: baca karya mentee di sini, lalu di panel kanan <strong>centang rubric</strong> (wajib), tambah <strong>catatan</strong> bila perlu, dan pilih <strong>verdict fase</strong>. Terakhir tulis <strong>ringkasan &amp; action item</strong>. Bar bawah selalu menunjukkan langkah berikutnya. Draft tersimpan otomatis.</p>
