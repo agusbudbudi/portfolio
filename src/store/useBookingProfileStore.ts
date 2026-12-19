@@ -39,7 +39,8 @@ export const useBookingProfileStore = create<BookingProfileState>((set, get) => 
   load: async () => {
     const token = requireToken();
     if (!token) return;
-    set({ loading: true, loadError: null });
+    // Stale-while-revalidate: after the first load, refresh without hiding the list.
+    set({ loading: !get().loaded, loadError: null });
     try {
       const { bookings } = await apiGetMyBookings(token);
       set({ bookings });
