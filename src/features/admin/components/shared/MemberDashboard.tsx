@@ -311,7 +311,7 @@ const MemberDashboard: React.FC = () => {
     { id: 'courses', label: 'QA Course', icon: QaCourseIcon, badge: 'New' },
     { id: 'simulator', label: 'QA Simulator', icon: QaSimulatorIcon, badge: 'New' },
     { id: 'portfolios', label: 'Portfolio', icon: QaPortfolioIcon },
-    { id: 'reviews', label: 'Review Portfolio', icon: QaPortfolioIcon, badge: 'New' },
+    { id: 'reviews', label: 'Review Mentor', icon: QaPortfolioIcon },
     { id: 'booking', label: 'Mentoring', icon: MentoringIcon },
     {
       id: 'mentor',

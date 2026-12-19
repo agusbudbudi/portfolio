@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, Copy, FileText, Upload } from 'lucide-react';
+import { CalendarClock, Check, CheckCircle2, Copy, Download, FileText, Hourglass, ListChecks, Send, Upload, XCircle } from 'lucide-react';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../store/useSnackbarStore';
 import { confirmAction } from '../../store/useConfirmStore';
 import DashboardCard from '../admin/components/shared/DashboardCard';
 import { CARD_ACTION_PRIMARY, CARD_ACTION_SECONDARY, CARD_ACTION_DANGER, LIST_ACTION_NEUTRAL } from '../admin/components/shared/DashboardCardHeader';
-import { QaPortfolioIcon } from '../../components/illustration/ProductIcons';
-import LoadingState from '../../components/common/LoadingState';
+import DashboardBanner from '../admin/components/shared/DashboardBanner';
+import { LearningListSkeleton } from '../admin/components/shared/DashboardSkeletons';
 import { useLearnerSimulator } from '../qa-simulator/hooks/useLearnerSimulator';
 import { isPortfolioReady } from '../qa-simulator/lib/progress';
 import { track } from '../../lib/analytics';
@@ -23,6 +23,10 @@ import {
 import ReviewStatusChip from './components/ReviewStatusChip';
 import ReviewResultView from './components/ReviewResultView';
 import MentorReviewWorkspace from './components/MentorReviewWorkspace';
+import ReviewProgress from './components/ReviewProgress';
+import ReviewRow from './components/ReviewRow';
+import ProjectTile from './components/ProjectTile';
+import { formatReviewDate, nextStep, type NextStepTone } from './lib/reviewProgress';
 
 // Dashboard menu "Review portfolio" (PRD tab "Portfolio Review", mockups
 // PR-Request / PR-Result). Routes inside /dashboard/reviews:
@@ -34,13 +38,13 @@ import MentorReviewWorkspace from './components/MentorReviewWorkspace';
 
 const BASE = '/dashboard/reviews';
 
-function formatDate(iso: string | null, withTime = false): string {
-  if (!iso) return '-';
-  return new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta',
-    ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
-  }).format(new Date(iso)) + (withTime ? ' WIB' : '');
-}
+const formatDate = formatReviewDate;
+
+const HOW_IT_WORKS = [
+  { icon: Send, title: 'Ajukan project', text: 'Pilih mentor dan tulis apa yang ingin kamu fokuskan.' },
+  { icon: ListChecks, title: 'Mentor mereview', text: 'Catatan per assignment, skor rubric, dan daftar perbaikan dalam 3 hari kerja.' },
+  { icon: CheckCircle2, title: 'Revisi 1x', text: 'Kerjakan perbaikannya, mentor mengecek lagi. Badge "Direview mentor" tampil di portfolio.' },
+];
 
 function errorText(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
@@ -78,25 +82,33 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
   const activeProjects = new Set((items ?? []).filter((r) => !['closed', 'expired', 'cancelled'].includes(r.status)).map((r) => r.projectId));
   const requestable = finished.filter((r) => !activeProjects.has(r.project.id));
 
+  const loading = !items && !error;
+  const banner = (
+    <DashboardBanner
+      title="Review hasil project dari mentor"
+      description="Mentor membaca hasil QA Simulator kamu, memberi catatan per assignment dan daftar perbaikan. Tanpa jadwal sesi, termasuk 1x revisi."
+    />
+  );
+
   return (
     <div className="space-y-5">
       {queue && (
-        <DashboardCard eyebrow="Mentor" title="Antrian review kamu" actions={<span className="text-sm text-ld-slate">{queue.filter((q) => q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted').length} perlu dikerjakan</span>}>
+        <DashboardCard
+          eyebrow="Mentor"
+          title="Antrian review kamu"
+          actions={<span className="text-sm text-ld-slate">{queue.filter((q) => q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted').length} perlu dikerjakan</span>}
+        >
           {queue.length === 0 ? (
             <p className="m-0 text-sm text-ld-fog">Belum ada review yang ditugaskan ke kamu.</p>
           ) : (
             <ul className="m-0 p-0 list-none flex flex-col gap-3">
               {queue.map((q) => (
                 <li key={q.id}>
-                  <Link to={`${BASE}/mentor/${q.id}`} className="flex flex-wrap items-center gap-3 rounded-xl border border-ld-frost bg-white p-4 no-underline hover:border-ld-violet transition-colors">
-                    <span className="flex-1 min-w-[200px]">
-                      <span className="block text-sm font-semibold text-ld-onyx">{q.menteeName} · {q.product}</span>
-                      <span className="block text-xs text-ld-slate">
-                        {(q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted') && q.slaDueAt ? `Tenggat ${formatDate(q.slaDueAt, true)}` : `Dikirim ${formatDate(q.reviewedAt)}`}
-                      </span>
-                    </span>
-                    <ReviewStatusChip status={q.status} />
-                  </Link>
+                  <ReviewRow
+                    review={q}
+                    to={`${BASE}/mentor/${q.id}`}
+                    who={`${q.menteeName} · ${(q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted') && q.slaDueAt ? `tenggat ${formatDate(q.slaDueAt, true)}` : `dikirim ${formatDate(q.reviewedAt)}`}`}
+                  />
                 </li>
               ))}
             </ul>
@@ -104,52 +116,67 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
         </DashboardCard>
       )}
 
-      <DashboardCard icon={<QaPortfolioIcon size={44} />} eyebrow="Review portfolio" title="Review dari mentor">
-        <p className="m-0 mb-4 text-sm text-ld-slate leading-relaxed">
-          Mentor membaca hasil project QA Simulator kamu, memberi catatan per assignment dan daftar perbaikan. Tanpa jadwal sesi, termasuk 1x revisi.
-        </p>
-        {error && <p className="m-0 text-sm text-red-600">{error}</p>}
-        {!items && !error && <LoadingState label="Memuat review" />}
-        {items && items.length === 0 && <p className="m-0 text-sm text-ld-fog">Belum ada pengajuan review.</p>}
-        {items && items.length > 0 && (
+      {banner}
+
+      {loading && <LearningListSkeleton label="Memuat review" count={1} />}
+      {error && <p className="m-0 text-sm text-red-600">{error}</p>}
+
+      {items && items.length > 0 && (
+        <DashboardCard title="Pengajuan kamu" actions={<span className="text-sm text-ld-slate">{items.length} review</span>}>
           <ul className="m-0 p-0 list-none flex flex-col gap-3">
             {items.map((r) => (
               <li key={r.id}>
-                <Link to={`${BASE}/${r.id}`} className="flex flex-wrap items-center gap-3 rounded-xl border border-ld-frost bg-white p-4 no-underline hover:border-ld-violet transition-colors">
-                  <span className="flex-1 min-w-[200px]">
-                    <span className="block text-sm font-semibold text-ld-onyx">{r.product}</span>
-                    <span className="block text-xs text-ld-slate">Mentor {r.mentorName} · diajukan {formatDate(r.createdAt)}</span>
-                  </span>
-                  <ReviewStatusChip status={r.status} />
-                </Link>
+                <ReviewRow review={r} to={`${BASE}/${r.id}`} who={`Mentor ${r.mentorName} · diajukan ${formatDate(r.createdAt)}`} />
               </li>
             ))}
           </ul>
-        )}
-      </DashboardCard>
+        </DashboardCard>
+      )}
 
-      {requestable.length > 0 && (
-        <DashboardCard title="Siap direview">
-          <ul className="m-0 p-0 list-none flex flex-col gap-3">
-            {requestable.map(({ project }) => (
-              <li key={project.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-ld-frost p-4">
-                <span className="flex-1 min-w-[200px]">
-                  <span className="block text-sm font-semibold text-ld-onyx">{project.product}</span>
-                  <span className="block text-xs text-ld-slate">{project.phases.length} fase selesai</span>
-                </span>
-                <button
-                  type="button"
-                  className={LIST_ACTION_NEUTRAL}
-                  onClick={() => {
-                    track('portfolio_review_cta_clicked', { placement: 'dashboard', project_id: project.id });
-                    navigate(`${BASE}/new?project=${project.id}&source=simulator`);
-                  }}
-                >
-                  Minta review
-                </button>
-              </li>
-            ))}
-          </ul>
+      {items && (
+        <DashboardCard title={requestable.length > 0 ? 'Siap direview' : 'Belum ada project yang siap direview'}>
+          {requestable.length > 0 ? (
+            <ul className="m-0 p-0 list-none flex flex-col gap-3">
+              {requestable.map(({ project }) => (
+                <li key={project.id} className="flex flex-wrap items-center gap-4 rounded-xl border border-ld-frost p-3.5 md:p-4">
+                  <ProjectTile projectId={project.id} product={project.product} />
+                  <span className="flex-1 min-w-[180px]">
+                    <span className="block text-[15px] font-semibold text-ld-onyx">{project.product}</span>
+                    <span className="block mt-0.5 text-xs text-ld-slate">{project.phases.length} fase selesai · siap direview mentor</span>
+                  </span>
+                  <button
+                    type="button"
+                    className={CARD_ACTION_PRIMARY}
+                    onClick={() => {
+                      track('portfolio_review_cta_clicked', { placement: 'dashboard', project_id: project.id });
+                      navigate(`${BASE}/new?project=${project.id}&source=simulator`);
+                    }}
+                  >
+                    Minta review
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="m-0 text-sm text-ld-slate max-w-xl">Selesaikan semua fase satu project QA Simulator, lalu minta mentor mereview hasilnya di sini.</p>
+              <Link to="/dashboard/simulator" className={CARD_ACTION_SECONDARY}>Buka QA Simulator</Link>
+            </div>
+          )}
+          {items.length === 0 && (
+            <ol className="m-0 mt-5 p-0 list-none grid gap-3 md:grid-cols-3">
+              {HOW_IT_WORKS.map(({ icon: Icon, title, text }, i) => (
+                <li key={title} className="rounded-xl bg-ld-cloud p-4">
+                  <span className="flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-lg bg-white text-ld-violet flex items-center justify-center"><Icon size={16} aria-hidden="true" /></span>
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-ld-fog">Langkah {i + 1}</span>
+                  </span>
+                  <p className="m-0 mt-2.5 text-sm font-semibold text-ld-onyx">{title}</p>
+                  <p className="m-0 mt-1 text-[13px] text-ld-slate leading-relaxed">{text}</p>
+                </li>
+              ))}
+            </ol>
+          )}
         </DashboardCard>
       )}
     </div>
@@ -183,7 +210,7 @@ const RequestWizard: React.FC<{ token: string }> = ({ token }) => {
 
   const shownError = projectId ? error : 'Project tidak dipilih.';
   if (shownError) return <DashboardCard title="Minta review mentor" onBack={() => navigate(BASE)}><p className="m-0 text-sm text-red-600">{shownError}</p></DashboardCard>;
-  if (!offer) return <LoadingState label="Memuat penawaran review" />;
+  if (!offer) return <LearningListSkeleton label="Memuat penawaran review" count={1} />;
 
   const back = () => (step === 2 ? setStep(1) : navigate(BASE));
   if (!offer.eligible || !offer.open || offer.price === null) {
@@ -212,10 +239,30 @@ const RequestWizard: React.FC<{ token: string }> = ({ token }) => {
 
   return (
     <DashboardCard
-      eyebrow={`Langkah ${step} dari 3`}
+      eyebrow={`Minta review · ${offer.product}`}
       title={step === 1 ? 'Pilih mentor' : 'Catatan untuk mentor'}
       onBack={back}
     >
+      <ol aria-label="Langkah pengajuan" className="m-0 mb-6 p-0 list-none flex flex-wrap gap-2">
+        {['Pilih mentor', 'Catatan untuk mentor', 'Pembayaran'].map((label, i) => {
+          const n = i + 1;
+          const done = n < step;
+          const active = n === step;
+          return (
+            <li
+              key={label}
+              aria-current={active ? 'step' : undefined}
+              className={`flex items-center gap-2 h-9 pl-1.5 pr-3.5 rounded-full border text-[13px] ${active ? 'border-[#9fd0ff] bg-ld-lilac text-[#1f6fbf] font-semibold' : 'border-ld-frost bg-white text-ld-graphite'}`}
+            >
+              <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold ${done ? 'bg-emerald-500 text-white' : active ? 'bg-ld-violet text-white' : 'bg-ld-cloud text-ld-slate'}`}>
+                {done ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : n}
+              </span>
+              {label}
+              {done && <span className="sr-only">(selesai)</span>}
+            </li>
+          );
+        })}
+      </ol>
       <div className="flex flex-wrap gap-6 items-start">
         <div className="flex-[999_1_420px] min-w-0">
           {step === 1 && (
@@ -224,12 +271,15 @@ const RequestWizard: React.FC<{ token: string }> = ({ token }) => {
               {offer.mentors.length === 0 && <p className="m-0 text-sm text-ld-fog">Belum ada mentor yang menerima review.</p>}
               <div className="flex flex-col gap-3">
                 {offer.mentors.map((m) => (
-                  <label key={m.id} className={`flex gap-3 items-start rounded-xl border p-4 cursor-pointer transition-colors ${mentorId === m.id ? 'border-ld-violet bg-[#f5faff]' : 'border-ld-frost bg-white hover:border-ld-ash'} ${m.available ? '' : 'opacity-60 cursor-not-allowed'}`}>
-                    <input type="radio" name="mentor" value={m.id} checked={mentorId === m.id} disabled={!m.available} onChange={() => setMentorId(m.id)} className="mt-3 accent-ld-violet" />
-                    <Avatar name={m.name} src={m.avatar} />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-ld-onyx">{m.name}{!m.available && <span className="ml-2 text-xs font-medium text-ld-slate">Kuota penuh</span>}</span>
-                      <span className="block text-[13px] text-ld-slate leading-relaxed line-clamp-2">{m.bio}</span>
+                  <label key={m.id} className={`flex gap-3.5 items-center rounded-xl border p-4 transition-colors focus-within:outline-2 focus-within:outline-ld-violet ${mentorId === m.id ? 'border-ld-violet bg-[#f5faff] shadow-[0_0_0_3px_#e3f2ff]' : 'border-ld-frost bg-white hover:border-ld-ash'} ${m.available ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'}`}>
+                    <input type="radio" name="mentor" value={m.id} checked={mentorId === m.id} disabled={!m.available} onChange={() => setMentorId(m.id)} className="sr-only" />
+                    <Avatar name={m.name} src={m.avatar} size={48} />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[15px] font-semibold text-ld-onyx">{m.name}{!m.available && <span className="ml-2 text-xs font-medium text-ld-slate">Kuota penuh</span>}</span>
+                      <span className="block mt-0.5 text-[13px] text-ld-slate leading-relaxed line-clamp-2">{m.bio}</span>
+                    </span>
+                    <span aria-hidden="true" className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center ${mentorId === m.id ? 'bg-ld-violet text-white' : 'border-2 border-ld-ash bg-white'}`}>
+                      {mentorId === m.id && <Check size={14} strokeWidth={3} />}
                     </span>
                   </label>
                 ))}
@@ -259,13 +309,20 @@ const RequestWizard: React.FC<{ token: string }> = ({ token }) => {
             )}
           </div>
         </div>
-        <aside aria-label="Ringkasan" className="flex-[1_1_260px] rounded-xl bg-ld-cloud p-4 text-sm">
-          <p className="m-0 font-semibold text-ld-onyx">{offer.product}</p>
-          <p className="m-0 mt-0.5 text-xs text-ld-slate">{offer.projectTitle}</p>
-          <p className="m-0 mt-3 text-ld-slate">Mentor: <span className="text-ld-onyx">{mentor?.name ?? 'belum dipilih'}</span></p>
-          <div className="mt-3 pt-3 border-t border-ld-frost flex justify-between font-semibold text-ld-onyx"><span>Total</span><span>{formatRupiah(offer.price)}</span></div>
-          <p className="m-0 mt-1 text-xs text-emerald-700">Termasuk 1x revisi</p>
-          <p className="m-0 mt-3 text-xs text-ld-slate leading-relaxed">Hasil project dibekukan saat kamu lanjut ke pembayaran. Mentor membaca versi itu.</p>
+        <aside aria-label="Ringkasan" className="flex-[1_1_260px] rounded-xl border border-ld-frost p-4 text-sm flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <ProjectTile projectId={projectId} product={offer.product} />
+            <div className="min-w-0">
+              <p className="m-0 font-semibold text-ld-onyx">{offer.product}</p>
+              <p className="m-0 text-xs text-ld-slate line-clamp-2">{offer.projectTitle}</p>
+            </div>
+          </div>
+          <p className="m-0 flex items-center gap-2 text-[13px] text-ld-slate">
+            Mentor: {mentor ? <><Avatar name={mentor.name} src={mentor.avatar} size={22} /><span className="text-ld-onyx font-medium">{mentor.name}</span></> : <span className="text-ld-fog">belum dipilih</span>}
+          </p>
+          <div className="pt-3 border-t border-ld-frost flex justify-between font-semibold text-ld-onyx"><span>Total</span><span>{formatRupiah(offer.price)}</span></div>
+          <p className="m-0 -mt-1.5 text-xs text-emerald-700">Termasuk 1x revisi</p>
+          <p className="m-0 text-xs text-ld-slate leading-relaxed">Mentor membaca hasil project versi saat kamu lanjut ke pembayaran. Perubahan setelahnya tidak ikut direview.</p>
         </aside>
       </div>
     </DashboardCard>
@@ -381,15 +438,33 @@ const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDo
   );
 };
 
-const STATUS_COPY: Partial<Record<PortfolioReview['status'], string>> = {
-  payment_submitted: 'Bukti transfer sudah terkirim. Admin sedang mengecek pembayaran, biasanya dalam 12 jam.',
-  submitted: 'Pembayaran dikonfirmasi. Review kamu sudah di antrian mentor.',
-  in_review: 'Mentor sedang membaca hasil project kamu.',
-  reviewed: 'Review selesai. Hasilnya segera tampil di halaman ini.',
-  revision_submitted: 'Revisi kamu sedang dicek mentor.',
-  closed: 'Review ditutup.',
-  expired: 'Pengajuan kedaluwarsa karena bukti transfer tidak diunggah dalam 48 jam. Ajukan lagi kapan saja.',
-  cancelled: 'Pengajuan dibatalkan.',
+const WHAT_YOU_GET = [
+  { icon: FileText, title: 'Catatan per assignment', text: 'Bagian yang sudah bagus dan yang perlu diperbaiki, sampai per baris test case.' },
+  { icon: ListChecks, title: 'Skor rubric', text: 'Penilaian mentor dibandingkan penilaian kamu sendiri.' },
+  { icon: CheckCircle2, title: 'Action item + 1x revisi', text: 'Daftar perbaikan, lalu mentor mengecek hasil revisimu.' },
+];
+
+const PANEL_TONE: Record<NextStepTone, { tile: string; icon: React.ElementType }> = {
+  action: { tile: 'bg-ld-lilac text-ld-violet', icon: CalendarClock },
+  waiting: { tile: 'bg-ld-lilac text-ld-violet', icon: Hourglass },
+  done: { tile: 'bg-emerald-50 text-emerald-600', icon: CheckCircle2 },
+  ended: { tile: 'bg-ld-cloud text-ld-steel', icon: XCircle },
+  problem: { tile: 'bg-red-50 text-red-600', icon: XCircle },
+};
+
+/** "What happens now" for a review without a result yet. */
+const StatusPanel: React.FC<{ review: PortfolioReview }> = ({ review }) => {
+  const step = nextStep(review);
+  const { tile, icon: Icon } = PANEL_TONE[step.tone];
+  return (
+    <div className="flex items-start gap-3.5 rounded-xl border border-ld-frost p-4">
+      <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${tile}`}><Icon size={20} aria-hidden="true" /></span>
+      <div className="min-w-0">
+        <p className="m-0 text-[15px] font-semibold text-ld-onyx">{step.title}</p>
+        <p className="m-0 mt-1 text-sm text-ld-slate leading-relaxed">{step.detail}</p>
+      </div>
+    </div>
+  );
 };
 
 const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) => {
@@ -404,7 +479,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
   useEffect(load, [load]);
 
   if (error) return <DashboardCard title="Review portfolio" onBack={() => navigate(BASE)}><p className="m-0 text-sm text-red-600">{error}</p></DashboardCard>;
-  if (!review) return <LoadingState label="Memuat review" />;
+  if (!review) return <LearningListSkeleton label="Memuat review" count={1} />;
 
   const cancellable = MENTEE_CANCELLABLE_STATUSES.includes(review.status);
   const cancel = async () => {
@@ -428,44 +503,81 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
 
   return (
     <DashboardCard
-      eyebrow="Review portfolio"
+      eyebrow="Review Mentor"
       title={`Review ${review.product}`}
       badge={<ReviewStatusChip status={review.status} />}
       onBack={() => navigate(BASE)}
     >
-      {review.review ? <ReviewResultView review={review} token={token} onChanged={load} /> : (
-      <div className="flex flex-wrap gap-6 items-start">
-        <div className="flex-[999_1_420px] min-w-0 flex flex-col gap-4">
-          {PAYMENT_UPLOAD_STATUSES.includes(review.status) ? (
-            <PaymentForm review={review} token={token} onDone={() => load()} />
-          ) : (
-            <p className="m-0 text-sm text-ld-graphite leading-relaxed">{STATUS_COPY[review.status]}</p>
-          )}
-          {(review.status === 'submitted' || review.status === 'in_review') && review.slaDueAt && (
-            <p className="m-0 text-sm text-ld-slate">Tenggat mentor: <span className="font-semibold text-ld-onyx">{formatDate(review.slaDueAt, true)}</span></p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {review.hasPaymentProof && <button type="button" className={CARD_ACTION_SECONDARY} onClick={viewProof}>Unduh bukti transfer</button>}
-            {cancellable && <button type="button" className={CARD_ACTION_DANGER} onClick={cancel}>Batalkan pengajuan</button>}
-            {(review.status === 'expired' || review.status === 'cancelled') && (
-              <Link to={`${BASE}/new?project=${review.projectId}&source=simulator`} className={CARD_ACTION_PRIMARY}>Ajukan lagi</Link>
-            )}
+      <div className="flex flex-col gap-6">
+        {!['expired', 'cancelled'].includes(review.status) && (
+          <div className="pb-5 border-b border-ld-frost"><ReviewProgress review={review} /></div>
+        )}
+        {review.review ? <ReviewResultView review={review} token={token} onChanged={load} /> : (
+          <div className="flex flex-wrap gap-6 items-start">
+            <div className="flex-[999_1_420px] min-w-0 flex flex-col gap-4">
+              {PAYMENT_UPLOAD_STATUSES.includes(review.status)
+                ? <PaymentForm review={review} token={token} onDone={() => load()} />
+                : <StatusPanel review={review} />}
+              {['payment_submitted', 'submitted', 'in_review'].includes(review.status) && (
+                <div className="rounded-xl bg-ld-cloud p-4">
+                  <p className="m-0 text-sm font-semibold text-ld-onyx">Yang akan kamu terima</p>
+                  <ul className="m-0 mt-3 p-0 list-none grid gap-3 sm:grid-cols-3">
+                    {WHAT_YOU_GET.map(({ icon: Icon, title, text }) => (
+                      <li key={title} className="flex gap-2.5">
+                        <span className="w-8 h-8 rounded-lg bg-white text-ld-violet flex items-center justify-center shrink-0"><Icon size={16} aria-hidden="true" /></span>
+                        <span className="min-w-0">
+                          <span className="block text-[13px] font-semibold text-ld-onyx">{title}</span>
+                          <span className="block mt-0.5 text-xs text-ld-slate leading-relaxed">{text}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="m-0 mt-4 text-xs text-ld-slate">
+                    Kami kirim email saat hasilnya siap. Sambil menunggu, <Link to={`/qa-simulator/${review.projectId}/portfolio`} className="text-ld-violet">lihat lagi portfolio {review.product}</Link>.
+                  </p>
+                </div>
+              )}
+              {(cancellable || review.status === 'expired' || review.status === 'cancelled') && (
+                <div className="flex flex-wrap gap-2">
+                  {(review.status === 'expired' || review.status === 'cancelled') && (
+                    <Link to={`${BASE}/new?project=${review.projectId}&source=simulator`} className={CARD_ACTION_PRIMARY}>Ajukan lagi</Link>
+                  )}
+                  {cancellable && <button type="button" className={CARD_ACTION_DANGER} onClick={cancel}>Batalkan pengajuan</button>}
+                </div>
+              )}
+            </div>
+            <aside aria-label="Ringkasan pengajuan" className="flex-[1_1_280px] rounded-xl border border-ld-frost p-4 text-sm flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <ProjectTile projectId={review.projectId} product={review.product} />
+                <div className="min-w-0">
+                  <p className="m-0 font-semibold text-ld-onyx">{review.product}</p>
+                  <p className="m-0 text-xs text-ld-slate">{review.snapshot.phases.length} fase · {assignments} assignment</p>
+                </div>
+              </div>
+              <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
+                <dt className="text-ld-slate">Mentor</dt>
+                <dd className="m-0 flex items-center gap-2 min-w-0 text-ld-onyx font-medium"><Avatar name={review.mentorName} src={review.mentorAvatar} size={22} /><span className="truncate">{review.mentorName}</span></dd>
+                <dt className="text-ld-slate">Diajukan</dt>
+                <dd className="m-0 text-ld-onyx">{formatDate(review.snapshot.takenAt)}</dd>
+                <dt className="text-ld-slate">Total</dt>
+                <dd className="m-0 text-ld-onyx font-semibold">{formatRupiah(review.price)} <span className="font-normal text-xs text-emerald-700">· termasuk 1x revisi</span></dd>
+              </dl>
+              {review.menteeNote && (
+                <div>
+                  <p className="m-0 mb-1 text-xs text-ld-slate">Catatan kamu untuk mentor</p>
+                  <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-graphite leading-relaxed">{review.menteeNote}</p>
+                </div>
+              )}
+              <p className="m-0 text-xs text-ld-slate leading-relaxed">Mentor membaca hasil project versi saat kamu mengajukan. Perubahan setelahnya di simulator tidak ikut direview.</p>
+              {review.hasPaymentProof && (
+                <button type="button" onClick={viewProof} className="self-start inline-flex items-center gap-1.5 p-0 border-none bg-transparent text-[13px] text-ld-violet cursor-pointer hover:underline">
+                  <Download size={14} aria-hidden="true" />Unduh bukti transfer
+                </button>
+              )}
+            </aside>
           </div>
-        </div>
-        <aside aria-label="Ringkasan pengajuan" className="flex-[1_1_280px] rounded-xl border border-ld-frost p-4 text-sm flex flex-col gap-3">
-          <div>
-            <p className="m-0 font-semibold text-ld-onyx">{review.product}</p>
-            <p className="m-0 text-xs text-ld-slate">{review.snapshot.phases.length} fase · {assignments} assignment · dibekukan {formatDate(review.snapshot.takenAt)}</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Avatar name={review.mentorName} src={review.mentorAvatar} size={36} />
-            <p className="m-0 font-semibold text-ld-onyx">{review.mentorName}</p>
-          </div>
-          {review.menteeNote && <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-graphite leading-relaxed">"{review.menteeNote}"</p>}
-          <div className="pt-3 border-t border-ld-frost flex justify-between font-semibold text-ld-onyx"><span>Total</span><span>{formatRupiah(review.price)}</span></div>
-        </aside>
+        )}
       </div>
-      )}
     </DashboardCard>
   );
 };
