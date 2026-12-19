@@ -387,6 +387,8 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
   const saveLabel = { saved: 'Draft tersimpan', dirty: 'Belum tersimpan', saving: 'Menyimpan…', error: 'Gagal menyimpan, coba lagi' }[saveState];
   const saveDot = { saved: 'bg-emerald-500', dirty: 'bg-amber-500', saving: 'bg-ld-violet', error: 'bg-red-500' }[saveState];
 
+  // Each scrolling column is `relative`: absolutely positioned children
+  // (sr-only labels) would otherwise escape its clip and lengthen the page.
   // From lg the screen is a workspace: the viewport height under the dashboard
   // header (4rem) minus main's top padding (0.75rem; the bottom padding is
   // eaten by -mb-3 so the bar sits on the screen edge); header and bottom bar
@@ -408,7 +410,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
       </header>
 
       <div className="flex flex-wrap gap-3 items-start lg:flex-nowrap lg:items-stretch lg:flex-1 lg:min-h-0">
-        <nav aria-label="Assignment" className="flex-[1_1_220px] lg:flex-[0_0_220px] rounded-xl border border-ld-frost bg-white p-2.5 flex flex-col gap-3 lg:overflow-y-auto">
+        <nav aria-label="Assignment" className="flex-[1_1_220px] lg:flex-[0_0_220px] rounded-xl border border-ld-frost bg-white p-2.5 flex flex-col gap-3 relative lg:overflow-y-auto">
           <ol aria-label="Langkah review" className="m-0 p-2.5 list-none rounded-lg bg-ld-cloud/60 flex flex-col gap-2">
             {REVIEW_STAGES.map((s, i) => {
               const done = i < stageIndex;
@@ -470,7 +472,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
 
         {current && (
           <>
-            <section aria-label="Karya mentee" className="flex-[999_1_420px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5 lg:overflow-y-auto">
+            <section aria-label="Karya mentee" className="flex-[999_1_420px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5 relative lg:overflow-y-auto">
               {!guideHidden && (
                 <div className="mb-4 relative rounded-lg border border-[#cfe6ff] bg-[#f3f9ff] pl-3 pr-9 py-2.5 flex gap-2.5 text-[12.5px] leading-relaxed text-ld-graphite">
                   <Lightbulb size={16} aria-hidden="true" className="shrink-0 mt-0.5 text-ld-violet" />
@@ -533,7 +535,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
               </div>
             </section>
 
-            <aside aria-label="Penilaian mentor" className={`${REVIEW_ASIDE_FLEX} flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5 [&>*]:shrink-0`}>
+            <aside aria-label="Penilaian mentor" className={`${REVIEW_ASIDE_FLEX} flex flex-col gap-3 relative lg:overflow-y-auto lg:pr-0.5 [&>*]:shrink-0`}>
               <div className="rounded-xl border border-ld-frost bg-white p-4">
                 <SectionHead n={1} done={draft.rubric[current.assignment.id] !== undefined} title="Centang rubric" tag="Wajib">
                   {draft.rubric[current.assignment.id] !== undefined && (() => {
@@ -627,14 +629,14 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
 
         {selection.kind === 'summary' && (
           <>
-          <section aria-label="Ringkasan dan action item" className="flex-[999_1_520px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5 flex flex-col gap-5 lg:overflow-y-auto">
+          <section aria-label="Ringkasan dan action item" className="flex-[999_1_520px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5 flex flex-col gap-5 relative lg:overflow-y-auto">
             <label className="block">
               <span className="block text-sm font-semibold text-ld-onyx">Ringkasan untuk mentee</span>
               <span className="block mb-2 text-xs text-ld-slate">Minimal {REVIEW_MIN.summary} karakter. Pakai rekap di samping supaya tidak ada yang terlewat.</span>
               <ol className="m-0 mb-2.5 p-0 list-none grid gap-1.5 sm:grid-cols-3">
                 {SUMMARY_GUIDE.map((g, i) => (
                   <li key={g.title} className="rounded-lg border border-ld-frost bg-ld-cloud/50 px-3 py-2">
-                    <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ld-onyx"><StepMark n={i + 1} done={false} />{g.title}</span>
+                    <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ld-onyx"><StepMark n={i + 1} done={false} active />{g.title}</span>
                     <span className="block mt-0.5 text-[11.5px] leading-snug text-ld-slate">{g.hint}</span>
                   </li>
                 ))}
@@ -690,7 +692,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
             </div>
           </section>
 
-          <aside aria-label="Rekap penilaian" className={`${REVIEW_ASIDE_FLEX} flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5 [&>*]:shrink-0`}>
+          <aside aria-label="Rekap penilaian" className={`${REVIEW_ASIDE_FLEX} flex flex-col gap-3 relative lg:overflow-y-auto lg:pr-0.5 [&>*]:shrink-0`}>
             {(() => {
               const overall = overallScores(detail.snapshot, draft);
               const assessedCount = assignments.filter((x) => draft.rubric[x.assignment.id] !== undefined).length;
