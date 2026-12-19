@@ -534,6 +534,37 @@ export function rubricGaps(snapshot: ReviewSnapshot, review: MentorReview): { as
     .sort((x, y) => y.weight - x.weight);
 }
 
+/** Rubric items the mentor ticked but the learner did not: met without the learner noticing. */
+export function rubricUnderrated(snapshot: ReviewSnapshot, review: MentorReview): { assignmentId: string; label: string; weight: number }[] {
+  return snapshotAssignments(snapshot)
+    .flatMap((a) => a.rubric
+      .filter((r) => (review.rubric[a.id] ?? []).includes(r.id) && !a.selfRubric.includes(r.id))
+      .map((r) => ({ assignmentId: a.id, label: r.label, weight: r.weight })))
+    .sort((x, y) => y.weight - x.weight);
+}
+
+/** Weighted self vs mentor score per phase, in snapshot order. */
+export function phaseScores(snapshot: ReviewSnapshot, review: MentorReview): ({ phaseId: string; title: string } & ScorePair)[] {
+  return snapshot.phases.map((p) => {
+    let selfScore = 0; let mentorScore = 0; let max = 0;
+    for (const a of p.assignments) {
+      const s = percent(a, a.selfRubric);
+      const m = percent(a, review.rubric[a.id] ?? []);
+      selfScore += s.score; mentorScore += m.score; max += s.max;
+    }
+    return { phaseId: p.id, title: p.title, self: toPercent(selfScore, max), mentor: toPercent(mentorScore, max) };
+  });
+}
+
+export type SelfCalibration = 'accurate' | 'over' | 'under';
+
+/** How close the self-assessment was: within 10 points is accurate, else over- or under-rated. */
+export function selfCalibration(scores: ScorePair): SelfCalibration {
+  const diff = scores.mentor - scores.self;
+  if (Math.abs(diff) < 10) return 'accurate';
+  return diff < 0 ? 'over' : 'under';
+}
+
 // ---- stage 3: revision, rating, closing --------------------------------------
 
 /** Days after the review is sent during which the learner may ask for the revision round. */

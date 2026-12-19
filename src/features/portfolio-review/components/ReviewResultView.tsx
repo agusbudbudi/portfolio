@@ -11,7 +11,8 @@ import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import { track } from '../../../lib/analytics';
 import { bookingPrefillUrl } from '../../mentoring/lib/bookingPrefill';
 import {
-  ACTION_PRIORITIES, ANNOTATION_LABELS, assignmentScores, canRequestRevision, overallScores, PRIORITY_LABELS, revisionDeadline, rubricGaps, VERDICT_LABELS,
+  ACTION_PRIORITIES, ANNOTATION_LABELS, assignmentScores, canRequestRevision, overallScores, phaseScores, PRIORITY_LABELS, revisionDeadline, rubricGaps,
+  rubricUnderrated, selfCalibration, VERDICT_LABELS,
 } from '../../../lib/portfolioReview';
 import type {
   ActionPriority, AnnotationKind, PhaseVerdict, PortfolioReviewDetail, ReviewAnnotation, ReviewSnapshotAssignment,
@@ -41,19 +42,36 @@ const PRIORITY_TONE: Record<ActionPriority, string> = {
 
 /**
  * Overall rubric score: the mentor's score large, one bar with the
- * self-assessment as a marker, the gap between them, and the criteria the
- * learner ticked that the mentor didn't.
+ * self-assessment as a marker, how accurate the self-assessment was, the
+ * score per phase, and the criteria the two disagree on in both directions.
  */
 const ScoreCard: React.FC<{
   self: number;
   mentor: number;
   labels: { self: string; mentor: string };
-  gaps: string[];
+  phases: { phaseId: string; title: string; self: number; mentor: number }[];
+  overrated: string[];
+  underrated: string[];
   viewerRole: PortfolioReviewDetail['viewerRole'];
-}> = ({ self, mentor, labels, gaps, viewerRole }) => {
-  const diff = mentor - self;
-  const tone = diff < 0 ? 'border-amber-200 bg-amber-50 text-amber-800' : diff > 0 ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-ld-frost bg-ld-cloud text-ld-slate';
-  const diffText = diff === 0 ? 'Sama dengan penilaian diri' : `${Math.abs(diff)} poin ${diff < 0 ? 'di bawah' : 'di atas'} penilaian diri`;
+}> = ({ self, mentor, labels, phases, overrated, underrated, viewerRole }) => {
+  const diff = Math.abs(mentor - self);
+  const calibration = selfCalibration({ self, mentor });
+  const mentee = viewerRole === 'mentee';
+  const calibrationView = {
+    accurate: { tone: 'border-emerald-200 bg-emerald-50 text-emerald-800', text: mentee ? `Penilaian dirimu akurat (selisih ${diff} poin)` : `Penilaian diri mentee akurat (selisih ${diff} poin)` },
+    over: { tone: 'border-amber-200 bg-amber-50 text-amber-800', text: mentee ? `Kamu menilai diri ${diff} poin lebih tinggi` : `Mentee menilai diri ${diff} poin lebih tinggi` },
+    under: { tone: 'border-indigo-200 bg-indigo-50 text-indigo-700', text: mentee ? `Kamu lebih baik dari penilaianmu (+${diff} poin)` : `Mentee lebih baik dari penilaian dirinya (+${diff} poin)` },
+  }[calibration];
+  const gapList = (items: string[], dot: string) => (
+    <ul className="m-0 p-0 list-none flex flex-col gap-1">
+      {items.slice(0, 3).map((g) => (
+        <li key={g} className="flex items-start gap-1.5 text-xs leading-relaxed text-ld-slate">
+          <span aria-hidden="true" className={`mt-1.5 w-1 h-1 rounded-full shrink-0 ${dot}`} />{g}
+        </li>
+      ))}
+      {items.length > 3 && <li className="text-xs text-ld-fog pl-2.5">dan {items.length - 3} lainnya</li>}
+    </ul>
+  );
   return (
     <div className={`${CARD} p-4 md:p-5 flex flex-col gap-4`}>
       <div className="flex items-start justify-between gap-3">
@@ -76,17 +94,42 @@ const ScoreCard: React.FC<{
           <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="w-0.5 h-3 rounded-full bg-ld-graphite" />{labels.self} {self}%</span>
         </p>
       </div>
-      <span className={`self-start px-2 py-1 rounded-md border text-xs font-medium ${tone}`}>{diffText}</span>
-      {gaps.length > 0 && (
+      <span className={`self-start px-2 py-1 rounded-md border text-xs font-medium ${calibrationView.tone}`}>{calibrationView.text}</span>
+
+      {phases.length > 1 && (
         <div className="pt-3 border-0 border-t border-solid border-ld-frost">
-          <p className="m-0 mb-1.5 text-xs font-medium text-ld-graphite">{viewerRole === 'mentee' ? 'Kamu centang, mentor belum' : 'Dicentang mentee, belum oleh mentor'}</p>
-          <ul className="m-0 p-0 list-none flex flex-col gap-1">
-            {gaps.map((g) => (
-              <li key={g} className="flex items-start gap-1.5 text-xs leading-relaxed text-ld-slate">
-                <span aria-hidden="true" className="mt-1.5 w-1 h-1 rounded-full bg-amber-500 shrink-0" />{g}
+          <p className="m-0 mb-2 text-xs font-medium text-ld-graphite">Per fase</p>
+          <ul className="m-0 p-0 list-none flex flex-col gap-2.5">
+            {phases.map((p) => (
+              <li key={p.phaseId}>
+                <p className="m-0 flex items-baseline justify-between gap-2 text-xs">
+                  <span className="min-w-0 truncate text-ld-graphite">{p.title}</span>
+                  <span className="shrink-0 font-semibold text-ld-onyx tabular-nums">{p.mentor}%</span>
+                </p>
+                <span className="relative mt-1 block h-1.5 rounded-full bg-[#e3e7ec]" role="img" aria-label={`${p.title}: ${labels.mentor.toLowerCase()} ${p.mentor}%, ${labels.self.toLowerCase()} ${p.self}%`}>
+                  <span className="absolute inset-y-0 left-0 rounded-full bg-ld-violet" style={{ width: `${p.mentor}%` }} />
+                  <span aria-hidden="true" className="absolute -top-0.5 -bottom-0.5 w-0.5 rounded-full bg-ld-graphite" style={{ left: `calc(${p.self}% - 1px)` }} />
+                </span>
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {(overrated.length > 0 || underrated.length > 0) && (
+        <div className="pt-3 border-0 border-t border-solid border-ld-frost flex flex-col gap-3">
+          {overrated.length > 0 && (
+            <div>
+              <p className="m-0 mb-1.5 text-xs font-medium text-ld-graphite">{mentee ? 'Kamu centang, mentor belum' : 'Dicentang mentee, belum oleh mentor'}</p>
+              {gapList(overrated, 'bg-amber-500')}
+            </div>
+          )}
+          {underrated.length > 0 && (
+            <div>
+              <p className="m-0 mb-1.5 text-xs font-medium text-ld-graphite">{mentee ? 'Sudah terpenuhi, tapi tidak kamu centang' : 'Terpenuhi, tapi tidak dicentang mentee'}</p>
+              {gapList(underrated, 'bg-emerald-500')}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -377,7 +420,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
   }, [isOwner, review.projectId]);
 
   const scores = overallScores(review.snapshot, result);
-  const gaps = rubricGaps(review.snapshot, result).slice(0, 2).map((g) => g.label);
+  const gaps = rubricGaps(review.snapshot, result).map((g) => g.label);
   const counts = { all: result.annotations.length, issue: 0, suggestion: 0, praise: 0 } as Record<NoteFilter, number>;
   for (const n of result.annotations) counts[n.kind] += 1;
   // One card per phase, holding its assignments that have notes under the current filter.
@@ -447,7 +490,15 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
             </button>
           )}
         </div>
-        <ScoreCard self={scores.self} mentor={scores.mentor} labels={labels} gaps={gaps} viewerRole={review.viewerRole} />
+        <ScoreCard
+          self={scores.self}
+          mentor={scores.mentor}
+          labels={labels}
+          phases={phaseScores(review.snapshot, result)}
+          overrated={gaps}
+          underrated={rubricUnderrated(review.snapshot, result).map((g) => g.label)}
+          viewerRole={review.viewerRole}
+        />
       </section>
 
       <div className={`${REVIEW_SPLIT} items-start`}>

@@ -3,7 +3,7 @@ import {
   addWorkingDaysWib, buildReviewSnapshot, canRequestReview, canTransition, formatRupiah, isPaymentExpired,
   isReviewSource, mentorHasCapacity, newReviewId, REVIEW_ID_PATTERN, reviewsOpen, validateMenteeNote,
   validatePaymentSender, validateRejectReason, validateReviewSettings, DEFAULT_REVIEW_SETTINGS, normalizeReviewSettings,
-  assignmentScores, emptyMentorReview, snapshotChanges, sortLearnerReviews, isEndedReview, newItemId, overallScores, reviewReadiness, rubricGaps, validateMentorReview,
+  assignmentScores, emptyMentorReview, snapshotChanges, phaseScores, rubricUnderrated, selfCalibration, sortLearnerReviews, isEndedReview, newItemId, overallScores, reviewReadiness, rubricGaps, validateMentorReview,
   canRequestRevision, revisionDeadline, validateRating, validateRevisionResult, mentorFeeRecap,
   nextReviewTask, reviewChecklist, reviewStage,
 } from './portfolioReview';
@@ -421,5 +421,33 @@ describe('sortLearnerReviews', () => {
     expect(sorted.map((x) => x.status)).toEqual(['awaiting_payment', 'reviewed', 'submitted', 'in_review', 'closed', 'cancelled']);
     expect(isEndedReview('expired')).toBe(true);
     expect(isEndedReview('closed')).toBe(false);
+  });
+});
+
+describe('score breakdown', () => {
+  const snap: ReviewSnapshot = {
+    projectId: 'p', projectTitle: 'P', product: 'P', takenAt: '2026-12-01T00:00:00.000Z',
+    phases: [
+      { id: 'ph1', title: 'Satu', assignments: [{ id: 'a1', title: 'A', content: {}, rubric: [{ id: 'r1', label: 'R1', weight: 3 }, { id: 'r2', label: 'R2', weight: 1 }], selfRubric: ['r1'] }] },
+      { id: 'ph2', title: 'Dua', assignments: [{ id: 'a2', title: 'B', content: {}, rubric: [{ id: 'r3', label: 'R3', weight: 1 }], selfRubric: [] }] },
+    ],
+  };
+  const review = { ...emptyMentorReview(), rubric: { a1: ['r2'], a2: ['r3'] } };
+
+  it('scores each phase by weight', () => {
+    expect(phaseScores(snap, review)).toEqual([
+      { phaseId: 'ph1', title: 'Satu', self: 75, mentor: 25 },
+      { phaseId: 'ph2', title: 'Dua', self: 0, mentor: 100 },
+    ]);
+  });
+
+  it('lists what the mentor saw that the learner missed', () => {
+    expect(rubricUnderrated(snap, review).map((r) => r.label)).toEqual(['R2', 'R3']);
+  });
+
+  it('reads the self-assessment within 10 points as accurate', () => {
+    expect(selfCalibration({ self: 60, mentor: 65 })).toBe('accurate');
+    expect(selfCalibration({ self: 80, mentor: 60 })).toBe('over');
+    expect(selfCalibration({ self: 20, mentor: 40 })).toBe('under');
   });
 });
