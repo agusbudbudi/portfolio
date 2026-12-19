@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ListChecks } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, ListChecks } from 'lucide-react';
 import { GlassAlertIcon, GlassChartIcon, GlassChecklistIcon, GlassCheckIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
 import { AMBER_HUE, GREEN_HUE, RED_HUE } from '../lib/reviewHues';
 import TabToggle from '../../../components/common/TabToggle';
@@ -365,6 +365,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
   const result = review.review!;
   const [actionsDone, setActionsDone] = useState(review.actionsDone);
   const [filter, setFilter] = useState<NoteFilter>('all');
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const isOwner = review.viewerRole === 'mentee';
   // Who "kamu" is depends on who is reading.
   const labels = review.viewerRole === 'mentee'
@@ -391,6 +392,8 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
   const actionFor = new Map(sortedActions.flatMap((a, i) => (a.fromNote ? [[a.fromNote, { id: a.id, number: i + 1 }] as const] : [])));
   const doneCount = result.actions.filter((a) => actionsDone[a.id]).length;
   const paragraphs = result.summary.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+  // Long summaries open collapsed (about 6 lines) with a toggle.
+  const longSummary = result.summary.length > 420 || result.summary.split('\n').length > 6;
 
   const toggle = async (actionId: string, done: boolean, priority: ActionPriority) => {
     const previous = actionsDone;
@@ -420,11 +423,29 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
               <p className="m-0 text-xs text-ld-slate">Dikirim {formatDate(review.reviewedAt)}</p>
             </div>
           </div>
-          <div className="mt-3.5 pl-3.5 border-0 border-l-[3px] border-solid border-ld-lilac flex flex-col gap-2.5">
-            {paragraphs.map((t, i) => (
-              <p key={i} className="m-0 text-[15px] leading-[1.7] text-ld-graphite whitespace-pre-wrap break-words">{t}</p>
-            ))}
+          <div className="relative mt-3.5">
+            <div
+              id="review-summary-text"
+              className={`pl-3.5 border-0 border-l-[3px] border-solid border-ld-lilac flex flex-col gap-2.5 ${longSummary && !summaryOpen ? 'max-h-44 overflow-hidden' : ''}`}
+            >
+              {paragraphs.map((t, i) => (
+                <p key={i} className="m-0 text-[15px] leading-[1.7] text-ld-graphite whitespace-pre-wrap break-words">{t}</p>
+              ))}
+            </div>
+            {longSummary && !summaryOpen && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white to-white/0" />}
           </div>
+          {longSummary && (
+            <button
+              type="button"
+              aria-expanded={summaryOpen}
+              aria-controls="review-summary-text"
+              onClick={() => setSummaryOpen(!summaryOpen)}
+              className="mt-2 inline-flex items-center gap-1 p-0 border-none bg-transparent text-[13px] font-medium text-ld-violet cursor-pointer hover:underline"
+            >
+              {summaryOpen ? 'Sembunyikan' : 'Lihat selengkapnya'}
+              <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${summaryOpen ? 'rotate-180' : ''}`} />
+            </button>
+          )}
         </div>
         <ScoreCard self={scores.self} mentor={scores.mentor} labels={labels} gaps={gaps} viewerRole={review.viewerRole} />
       </section>
