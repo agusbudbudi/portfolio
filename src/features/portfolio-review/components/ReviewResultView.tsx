@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CalendarDays, ChevronDown, ListChecks, Star } from 'lucide-react';
-import { GlassAlertIcon, GlassChartIcon, GlassChecklistIcon, GlassCheckIcon, GlassMentoringIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
+import { GlassAlertIcon, GlassChartIcon, GlassChecklistIcon, GlassCheckIcon, GlassMentoringIcon, GlassRedoIcon, GlassReviewedSealIcon } from '../../../components/illustration/GlassProgramIcons';
 import { AMBER_HUE, GREEN_HUE, RED_HUE } from '../lib/reviewHues';
 import TabToggle from '../../../components/common/TabToggle';
 import PersonAvatar from './PersonAvatar';
@@ -316,21 +316,44 @@ const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onC
     );
   }
 
+  const month = review.closedAt
+    ? new Date(review.closedAt).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })
+    : '';
   return (
-    <div className={`${CARD} p-4 flex flex-col gap-3`}>
+    <div className={`${CARD} overflow-hidden`}>
       {review.rating === null ? (
-        <RatingForm
-          submitLabel="Kirim rating"
-          busy={busy}
-          onSubmit={(rating, comment) => run(async () => {
-            await rateReview(review.id, 'rating', rating, comment, token);
-            track('portfolio_review_closed', { project_id: review.projectId, rating, revised: !!review.revisionResult });
-          }, 'Terima kasih atas rating-nya.')}
-        />
+        <div className="p-4">
+          <RatingForm
+            submitLabel="Kirim rating"
+            busy={busy}
+            onSubmit={(rating, comment) => run(async () => {
+              await rateReview(review.id, 'rating', rating, comment, token);
+              track('portfolio_review_closed', { project_id: review.projectId, rating, revised: !!review.revisionResult });
+            }, 'Terima kasih atas rating-nya.')}
+          />
+        </div>
       ) : (
-        <p className="m-0 text-sm text-ld-graphite">Rating kamu: <span className="font-semibold text-ld-onyx">{review.rating}/5</span></p>
+        <div className="px-4 py-3.5">
+          <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">Rating kamu</p>
+          <p className="m-0 mt-1.5 flex items-center gap-2">
+            <span className="inline-flex" aria-label={`Rating ${review.rating} dari 5`}>
+              {[1, 2, 3, 4, 5].map((i) => <Star key={i} size={18} aria-hidden="true" className={i <= review.rating! ? 'text-ld-honey' : 'text-ld-frost'} fill="currentColor" />)}
+            </span>
+            <span className="text-sm font-semibold text-ld-onyx">{review.rating}/5</span>
+          </p>
+          {review.ratingComment && <p className="m-0 mt-1.5 text-[13px] leading-relaxed text-ld-slate break-words">"{review.ratingComment}"</p>}
+        </div>
       )}
-      <div className="pt-3 border-t border-ld-frost">
+      <div className="px-4 py-3.5 border-0 border-t border-solid border-ld-frost flex flex-col gap-3">
+        <div className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 transition-opacity ${badgeHidden ? 'border-dashed border-ld-ash bg-ld-cloud/40 opacity-60' : 'border-[#cfe6ff] bg-[linear-gradient(135deg,#f3f9ff_0%,#ffffff_75%)]'}`}>
+          <GlassReviewedSealIcon size={36} className="shrink-0" />
+          <div className="min-w-0">
+            <p className="m-0 text-[10px] font-semibold uppercase tracking-wider text-ld-violet">Direview mentor</p>
+            <p className="m-0 text-[13px] font-semibold text-ld-onyx truncate">{review.mentorName}</p>
+            {month && <p className="m-0 text-[11px] text-ld-slate">{month}</p>}
+          </div>
+          <span className="ml-auto shrink-0 text-[11px] font-medium text-ld-slate">{badgeHidden ? 'Disembunyikan' : 'Pratinjau'}</span>
+        </div>
         <Checkbox
           checked={!badgeHidden}
           disabled={busy}
@@ -340,8 +363,14 @@ const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onC
           }}
           description="Tampil di portfolio QA Simulator publik kamu. Isi review tetap privat."
         >
-          Tampilkan badge "Direview mentor"
+          Tampilkan badge di portfolio
         </Checkbox>
+        <Link
+          to={`/qa-simulator/${review.projectId}/portfolio`}
+          className="inline-flex items-center justify-center gap-1.5 h-10 rounded-lg border border-ld-frost bg-white text-sm font-medium text-ld-onyx no-underline hover:bg-ld-cloud"
+        >
+          Lihat badge di portfolio<ArrowUpRight size={14} aria-hidden="true" />
+        </Link>
       </div>
     </div>
   );
