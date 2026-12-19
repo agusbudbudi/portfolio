@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ListChecks } from 'lucide-react';
-import { GlassAlertIcon, GlassChartIcon, GlassCheckIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
+import { GlassAlertIcon, GlassChartIcon, GlassChecklistIcon, GlassCheckIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
 import { AMBER_HUE, GREEN_HUE, RED_HUE } from '../lib/reviewHues';
 import TabToggle from '../../../components/common/TabToggle';
 import PersonAvatar from './PersonAvatar';
@@ -105,60 +105,83 @@ function formatDate(iso: string | null): string {
   return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date(iso));
 }
 
-/** What the learner can do next: revision round, close with a rating, rate later, badge. */
-const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onChanged?: () => void }> = ({ review, token, onChanged }) => {
+/**
+ * "Langkah berikutnya" at the top of the learner's result while the revision
+ * round is open (Design canvas PR2-Result): how many action items are left,
+ * the revision deadline, progress, and Ajukan revisi / Tutup tanpa revisi
+ * (the latter opens the rating form in place).
+ */
+const NextStepBanner: React.FC<{ review: PortfolioReviewDetail; token: string; onChanged?: () => void; doneCount: number }> = ({ review, token, onChanged, doneCount }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
   const [mode, setMode] = useState<'idle' | 'close'>('idle');
   const [busy, setBusy] = useState(false);
-  const [badgeHidden, setBadgeHidden] = useState(review.badgeHidden);
-  // Time-based: read once when the panel mounts (lint-pure render).
+  // Time-based: read once when the banner mounts (lint-pure render).
   const [now] = useState(() => new Date().toISOString());
-  const result = review.review!;
+  const total = review.review!.actions.length;
+  const left = total - doneCount;
+  const open = canRequestRevision(review.status, review.reviewedAt, now);
+  const deadline = review.reviewedAt ? formatDate(revisionDeadline(review.reviewedAt)) : '';
 
   const run = async (fn: () => Promise<unknown>, message: string) => {
     setBusy(true);
     try { await fn(); showSnackbar(message, 'success'); onChanged?.(); } catch (err) { showSnackbar(err instanceof Error ? err.message : 'Gagal.', 'error'); } finally { setBusy(false); }
   };
 
-  if (review.status === 'reviewed') {
-    const open = canRequestRevision(review.status, review.reviewedAt, now);
-    if (mode === 'close') {
-      return (
-        <div className={`${CARD} p-4`}>
-          <RatingForm
-            submitLabel="Tutup review"
-            busy={busy}
-            onCancel={() => setMode('idle')}
-            onSubmit={(rating, comment) => run(async () => {
-              await rateReview(review.id, 'close', rating, comment, token);
-              track('portfolio_review_closed', { project_id: review.projectId, rating, revised: false });
-            }, 'Review ditutup. Terima kasih atas rating-nya.')}
-          />
-        </div>
-      );
-    }
+  if (mode === 'close') {
     return (
-      <div className={`${CARD} p-4 flex flex-col gap-2.5`}>
-        <p className="m-0 text-sm font-semibold text-ld-onyx">Revisi (1x, termasuk)</p>
-        <p className="m-0 text-[13px] text-ld-slate leading-relaxed">
+      <section aria-label="Tutup review" className={`${CARD} p-4 md:p-5`}>
+        <RatingForm
+          submitLabel="Tutup review"
+          busy={busy}
+          onCancel={() => setMode('idle')}
+          onSubmit={(rating, comment) => run(async () => {
+            await rateReview(review.id, 'close', rating, comment, token);
+            track('portfolio_review_closed', { project_id: review.projectId, rating, revised: false });
+          }, 'Review ditutup. Terima kasih atas rating-nya.')}
+        />
+      </section>
+    );
+  }
+
+  const title = !open
+    ? 'Masa revisi sudah lewat'
+    : left > 0 ? `Kerjakan ${left} action item lagi, lalu ajukan revisi` : 'Semua action item selesai. Ajukan revisi sekarang';
+  return (
+    <section aria-label="Langkah berikutnya" className="rounded-xl border border-[#cfe6ff] bg-[#f3f9ff] p-4 md:p-5 flex flex-wrap items-center gap-4 md:gap-5">
+      <span className="shrink-0 w-12 h-12 rounded-xl bg-white border border-[#cfe6ff] flex items-center justify-center">
+        <GlassChecklistIcon size={30} />
+      </span>
+      <div className="flex-[999_1_360px] min-w-0 flex flex-col gap-1.5">
+        <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-[#1f6fbf]">Langkah berikutnya</p>
+        <h2 className="m-0 text-base md:text-lg font-semibold text-ld-onyx">{title}</h2>
+        <p className="m-0 text-[13px] leading-relaxed text-ld-graphite">
           {open
-            ? `Kerjakan action item di simulator, lalu ajukan revisi sebelum ${formatDate(revisionDeadline(review.reviewedAt!))}. Mentor mengecek dalam 2 hari kerja.`
-            : 'Masa revisi sudah lewat.'}
+            ? <>Revisi 1x sudah termasuk, sampai <strong className="text-ld-onyx">{deadline}</strong>. Mentor mengecek dalam 2 hari kerja.</>
+            : 'Kamu masih bisa menutup review dan memberi rating.'}
         </p>
+        {total > 0 && (
+          <div className="mt-1 flex items-center gap-2.5 max-w-md">
+            <span className="flex-1 h-2 rounded-full bg-[#dbeafe] overflow-hidden" aria-hidden="true">
+              <span className="block h-2 rounded-full bg-ld-violet transition-[width]" style={{ width: `${(doneCount / total) * 100}%` }} />
+            </span>
+            <span className="text-xs font-semibold text-ld-onyx tabular-nums">{doneCount}/{total} selesai</span>
+          </div>
+        )}
+      </div>
+      <div className="flex-[1_1_220px] flex flex-col gap-2">
         {open && (
           <button
             type="button"
             disabled={busy}
             onClick={async () => {
-              const done = result.actions.filter((a) => review.actionsDone[a.id]).length;
               if (!(await confirmAction({
                 title: 'Ajukan revisi?',
-                description: `Mentor akan membaca hasil project terbaru kamu di simulator. Revisi hanya 1x. ${done} dari ${result.actions.length} action item sudah kamu tandai selesai.`,
+                description: `Mentor akan membaca hasil project terbaru kamu di simulator. Revisi hanya 1x. ${doneCount} dari ${total} action item sudah kamu tandai selesai.`,
                 confirmLabel: 'Ajukan revisi',
               }))) return;
               await run(async () => {
                 await requestReviewRevision(review.id, token);
-                track('portfolio_review_revision_requested', { project_id: review.projectId, actions_done: done, actions_total: result.actions.length });
+                track('portfolio_review_revision_requested', { project_id: review.projectId, actions_done: doneCount, actions_total: total });
               }, 'Revisi diajukan. Mentor akan mengecek dalam 2 hari kerja.');
             }}
             className="h-11 rounded-lg border-none bg-ld-midnight text-[15px] font-medium text-white cursor-pointer disabled:opacity-60"
@@ -166,12 +189,27 @@ const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onC
             Ajukan revisi
           </button>
         )}
-        <button type="button" onClick={() => setMode('close')} className="h-10 rounded-lg border border-ld-frost bg-white text-sm text-ld-graphite cursor-pointer hover:bg-ld-cloud">
+        <button type="button" onClick={() => setMode('close')} className="h-10 rounded-lg border border-ld-frost bg-white text-sm font-medium text-ld-graphite cursor-pointer hover:bg-ld-cloud">
           Tutup tanpa revisi
         </button>
       </div>
-    );
-  }
+    </section>
+  );
+};
+
+/** What the learner can do next: revision round, close with a rating, rate later, badge. */
+const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onChanged?: () => void }> = ({ review, token, onChanged }) => {
+  const showSnackbar = useSnackbarStore((s) => s.show);
+  const [busy, setBusy] = useState(false);
+  const [badgeHidden, setBadgeHidden] = useState(review.badgeHidden);
+
+  const run = async (fn: () => Promise<unknown>, message: string) => {
+    setBusy(true);
+    try { await fn(); showSnackbar(message, 'success'); onChanged?.(); } catch (err) { showSnackbar(err instanceof Error ? err.message : 'Gagal.', 'error'); } finally { setBusy(false); }
+  };
+
+  // The revision round itself lives in NextStepBanner at the top of the page.
+  if (review.status === 'reviewed') return null;
 
   if (review.status === 'revision_submitted') {
     return (
@@ -372,6 +410,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
 
   return (
     <div className="flex flex-col gap-3 md:gap-4">
+      {isOwner && review.status === 'reviewed' && <NextStepBanner review={review} token={token} onChanged={onChanged} doneCount={doneCount} />}
       <section aria-label="Ringkasan review" className={REVIEW_SPLIT}>
         <div className={`min-w-0 ${CARD} p-4 md:p-5`}>
           <div className="flex items-center gap-3">
