@@ -494,6 +494,24 @@ export async function readBadgeByShareId(shareId: string): Promise<PublicReviewB
   return { mentorName: str(row.mentor_name) ?? 'Mentor', mentorAvatar: str(row.mentor_avatar) ?? undefined, closedAt: row.closed_at as string };
 }
 
+/** Badge for a public simulator certificate (/c/:code): the holder's closed, visible review of that project. */
+export async function readBadgeByCertificateCode(code: string): Promise<PublicReviewBadge | null> {
+  await expireUnpaid();
+  const result = await getClient().execute({
+    sql: `SELECT m.name AS mentor_name, m.avatar AS mentor_avatar, r.closed_at
+            FROM certificates c
+            JOIN portfolio_reviews r ON r.mentee_user_id = c.user_id AND r.project_id = c.program_id
+            LEFT JOIN mentors m ON m.id = r.mentor_id
+           WHERE c.code = ? AND c.kind = 'simulator' AND c.revoked_at IS NULL
+             AND r.status = 'closed' AND r.badge_hidden = 0 AND r.reviewed_at IS NOT NULL
+           ORDER BY r.closed_at DESC LIMIT 1`,
+    args: [code],
+  });
+  const row = result.rows[0];
+  if (!row) return null;
+  return { mentorName: str(row.mentor_name) ?? 'Mentor', mentorAvatar: str(row.mentor_avatar) ?? undefined, closedAt: row.closed_at as string };
+}
+
 /** Owner's own badge for a project (owner portfolio page), hidden or not. */
 export async function readOwnBadge(userId: string, projectId: string): Promise<(PublicReviewBadge & { reviewId: string; hidden: boolean }) | null> {
   await expireUnpaid();

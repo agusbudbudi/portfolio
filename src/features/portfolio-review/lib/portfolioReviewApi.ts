@@ -79,12 +79,44 @@ export async function uploadPaymentProof(id: string, file: File, sender: string,
   }, 'Gagal mengunggah bukti');
 }
 
-/** Object URL of the transfer proof (owner or admin). Revoke it when done. */
-export async function fetchPaymentProofUrl(id: string, token: string): Promise<string> {
+export interface PaymentProofFile {
+  blob: Blob;
+  isImage: boolean;
+  /** data: URL for an image preview. The CSP allows data: images but not blob: or <object>. */
+  previewUrl: string | null;
+  filename: string;
+}
+
+function readAsDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(reader.error ?? new Error('Gagal membaca file.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** The transfer proof (owner or admin), fetched with the session token: it never has a public URL. */
+export async function fetchPaymentProof(id: string, token: string): Promise<PaymentProofFile> {
   const res = await fetch(`${BASE}/${encodeURIComponent(id)}/payment-proof`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
   if (res.status === 401) throw new UnauthorizedError();
   if (!res.ok) throw new ApiError(res.status, `Gagal memuat bukti transfer (HTTP ${res.status}).`);
-  return URL.createObjectURL(await res.blob());
+  const blob = await res.blob();
+  const isImage = blob.type.startsWith('image/');
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[blob.type] ?? 'bin';
+  return { blob, isImage, previewUrl: isImage ? await readAsDataUrl(blob) : null, filename: `bukti-transfer-${id}.${ext}` };
+}
+
+/** Save the proof to the device (a download is not subject to the page CSP, unlike opening a blob: URL). */
+export function downloadPaymentProof(file: PaymentProofFile): void {
+  const url = URL.createObjectURL(file.blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = file.filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export function cancelReview(id: string, token: string, asAdmin = false): Promise<{ ok: true }> {
@@ -182,6 +214,17 @@ export async function fetchOwnReviewBadge(projectId: string, token: string): Pro
 export async function fetchPublicReviewBadge(shareId: string): Promise<PublicReviewBadge | null> {
   try {
     const res = await fetch(`${BASE}/public/by-share/${encodeURIComponent(shareId)}`);
+    if (!res.ok) return null;
+    return ((await res.json()) as { badge: PublicReviewBadge | null }).badge;
+  } catch {
+    return null;
+  }
+}
+
+/** Public: the badge on a simulator certificate's verification page. Never throws. */
+export async function fetchCertificateReviewBadge(code: string): Promise<PublicReviewBadge | null> {
+  try {
+    const res = await fetch(`${BASE}/public/by-certificate/${encodeURIComponent(code)}`);
     if (!res.ok) return null;
     return ((await res.json()) as { badge: PublicReviewBadge | null }).badge;
   } catch {

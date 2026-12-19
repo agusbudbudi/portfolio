@@ -9,10 +9,11 @@ import {
   cancelByAdmin, cancelByMentee, confirmPayment, createReview, listAdminReviews, listMenteeReviews, listMentorQueue, mentorLoads,
   readPaymentProof, readReviewDetail, readReviewForViewer, readReviewSettings, reassignReview, rejectPayment, saveMentorReview,
   setActionDone, startReview, submitMentorReview, submitPayment, writeReviewSettings,
-  closeWithRating, rateReview, readBadgeByShareId, readOwnBadge, requestRevision, setBadgeHidden, submitRevisionResult,
+  closeWithRating, rateReview, readBadgeByCertificateCode, readBadgeByShareId, readOwnBadge, requestRevision, setBadgeHidden, submitRevisionResult,
 } from '../_lib/portfolioReviewStore.js';
 import { notifyReview } from '../_lib/portfolioReviewEmail.js';
 import { SHARE_ID_PATTERN } from '../_lib/simulatorStore.js';
+import { normalizeCertificateCode } from '../../src/lib/certificate.js';
 import { SIMULATOR_ID_PATTERN } from '../../src/lib/qaSimulatorValidation.js';
 import {
   buildReviewSnapshot, canRequestReview, isReviewSource, mentorHasCapacity, newReviewId, PAYMENT_PROOF_MAX_BYTES,
@@ -49,6 +50,7 @@ import type { PortfolioReviewSettings, ReviewOffer } from '../../src/types/portf
 //   PUT  /api/portfolio-reviews/:id/badge { hidden }  owner → { ok }
 //   GET  /api/portfolio-reviews/badge?project=<id>    login → own badge | null
 //   GET  /api/portfolio-reviews/public/by-share/:shareId public → { badge: PublicReviewBadge | null }
+//   GET  /api/portfolio-reviews/public/by-certificate/:code public → { badge: PublicReviewBadge | null }
 
 function body(req: VercelRequest): Record<string, unknown> {
   return typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {};
@@ -354,10 +356,14 @@ async function handleSettings(req: VercelRequest, res: VercelResponse) {
   const check = validateReviewSettings(b.settings);
   if (!check.ok) return res.status(400).json({ error: 'invalid_settings', errors: check.errors });
   const mentors = await verifiedMentorsById();
-  const unknown = check.settings.mentors.filter((s) => !mentors.has(s.mentorId)).map((s) => s.mentorId);
-  if (unknown.length > 0) {
-    return res.status(400).json({ error: 'invalid_settings', errors: unknown.map((id) => `mentors: "${id}" bukan mentor terverifikasi.`) });
-  }
+  const errors = check.settings.mentors.flatMap((s) => {
+    const m = mentors.get(s.mentorId);
+    if (!m) return [`mentors: "${s.mentorId}" bukan mentor terverifikasi.`];
+    // The review screen is found through mentors.user_id: without an account the mentor could never open their queue.
+    if (!m.userId) return [`mentors: ${m.name} belum terhubung ke akun login.`];
+    return [];
+  });
+  if (errors.length > 0) return res.status(400).json({ error: 'invalid_settings', errors, message: errors[0] });
   const expected = typeof b.expectedUpdatedAt === 'string' ? b.expectedUpdatedAt : null;
   const written = await writeReviewSettings(check.settings, expected);
   if (!written.ok) return res.status(409).json({ error: 'conflict', current: await readReviewSettings() });
@@ -422,6 +428,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (first === 'public' && second === 'by-share' && third && path.length === 3) {
       if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
       const badge = SHARE_ID_PATTERN.test(third) ? await readBadgeByShareId(third) : null;
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      return res.status(200).json({ badge });
+    }
+    if (first === 'public' && second === 'by-certificate' && third && path.length === 3) {
+      if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
+      const code = normalizeCertificateCode(third);
+      const badge = code ? await readBadgeByCertificateCode(code) : null;
       res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
       return res.status(200).json({ badge });
     }

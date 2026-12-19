@@ -10,12 +10,13 @@ import { ConflictError } from '../../../../../lib/adminApi';
 import { fetchSimulatorIndex } from '../../../../qa-simulator/lib/simulatorApi';
 import ReviewStatusChip from '../../../../portfolio-review/components/ReviewStatusChip';
 import {
-  cancelReview, confirmReviewPayment, fetchAdminReviews, fetchPaymentProofUrl, fetchReviewSettings, reassignReview,
+  cancelReview, confirmReviewPayment, downloadPaymentProof, fetchAdminReviews, fetchPaymentProof, fetchReviewSettings, reassignReview,
   rejectReviewPayment, saveReviewSettings,
 } from '../../../../portfolio-review/lib/portfolioReviewApi';
 import { DEFAULT_MENTOR_QUOTA, formatRupiah } from '../../../../../lib/portfolioReview';
 import { track } from '../../../../../lib/analytics';
 import type { AdminPortfolioReview, PortfolioReviewSettings } from '../../../../../types/portfolioReview';
+import type { PaymentProofFile } from '../../../../portfolio-review/lib/portfolioReviewApi';
 
 // Superadmin menu "Review Portfolio" (mockup PR-Admin): settings (price per
 // project, bank account, mentors who take reviews), the queue, and the
@@ -139,6 +140,8 @@ const SettingsCard: React.FC<{ token: string }> = ({ token }) => {
                 <div key={m.id} className="flex items-center gap-3">
                   <Checkbox
                     className="flex-1"
+                    disabled={!m.userId && !s}
+                    description={m.userId ? undefined : 'Belum terhubung ke akun login, tidak bisa membuka antrian.'}
                     checked={!!s}
                     onChange={(on) => setDraft({
                       ...draft,
@@ -178,7 +181,7 @@ const SettingsCard: React.FC<{ token: string }> = ({ token }) => {
 const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onChanged: () => void }> = ({ review, token, onChanged }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
   const mentors = useAdminMentorStore((s) => s.mentors).filter((m) => m.verificationStatus === 'verified' && m.id !== review.mentorId);
-  const [proofUrl, setProofUrl] = useState<string | null>(null);
+  const [proof, setProof] = useState<PaymentProofFile | null>(null);
   const [proofError, setProofError] = useState(false);
   const [reason, setReason] = useState('');
   const [newMentor, setNewMentor] = useState('');
@@ -186,12 +189,11 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
 
   useEffect(() => {
     if (!review.hasPaymentProof) return;
-    let url: string | null = null;
     let cancelled = false;
-    fetchPaymentProofUrl(review.id, token)
-      .then((u) => { url = u; if (cancelled) URL.revokeObjectURL(u); else setProofUrl(u); })
-      .catch(() => setProofError(true));
-    return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
+    fetchPaymentProof(review.id, token)
+      .then((file) => { if (!cancelled) setProof(file); })
+      .catch(() => { if (!cancelled) setProofError(true); });
+    return () => { cancelled = true; };
   }, [review.id, review.hasPaymentProof, review.paymentSubmittedAt, token]);
 
   const run = async (fn: () => Promise<unknown>, success: string) => {
@@ -230,12 +232,15 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
           <div className="flex flex-col gap-2">
             <p className="m-0 text-xs font-semibold uppercase tracking-wider text-ld-slate">Bukti transfer</p>
             {proofError && <p className="m-0 text-xs text-red-600">Gagal memuat bukti.</p>}
-            {proofUrl && (
-              <a href={proofUrl} target="_blank" rel="noopener" className="block rounded-lg border border-ld-frost overflow-hidden bg-ld-cloud">
-                <object data={proofUrl} aria-label="Bukti transfer" className="block w-full h-56 pointer-events-none" />
-              </a>
+            {proof?.previewUrl && (
+              <img src={proof.previewUrl} alt={`Bukti transfer dari ${review.paymentSender ?? 'mentee'}`} className="block w-full max-h-80 object-contain rounded-lg border border-ld-frost bg-ld-cloud" />
             )}
-            {proofUrl && <a href={proofUrl} target="_blank" rel="noopener" className="text-xs text-ld-violet">Buka ukuran penuh</a>}
+            {proof && !proof.isImage && <p className="m-0 text-xs text-ld-slate">Bukti berupa PDF. Unduh untuk membukanya.</p>}
+            {proof && (
+              <button type="button" onClick={() => downloadPaymentProof(proof)} className="self-start p-0 border-none bg-transparent text-xs text-ld-violet underline cursor-pointer">
+                Unduh file asli
+              </button>
+            )}
             <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
               <dt className="text-ld-slate">Pengirim</dt><dd className="m-0 text-ld-onyx">{review.paymentSender}</dd>
               <dt className="text-ld-slate">Diunggah</dt><dd className="m-0 text-ld-onyx">{formatDate(review.paymentSubmittedAt)}{hours !== null && review.status === 'payment_submitted' ? ` (${hours} jam lalu)` : ''}</dd>

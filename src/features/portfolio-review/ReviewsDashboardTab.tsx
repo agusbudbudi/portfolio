@@ -17,7 +17,7 @@ import {
 } from '../../lib/portfolioReview';
 import type { MentorQueueItem, PortfolioReview, PortfolioReviewDetail, ReviewBankAccount } from '../../types/portfolioReview';
 import {
-  cancelReview, createReview, fetchMentorQueue, fetchMyReviews, fetchPaymentProofUrl, fetchReview, fetchReviewOffer, uploadPaymentProof,
+  cancelReview, createReview, downloadPaymentProof, fetchMentorQueue, fetchMyReviews, fetchPaymentProof, fetchReview, fetchReviewOffer, uploadPaymentProof,
   type ReviewOfferResponse,
 } from './lib/portfolioReviewApi';
 import ReviewStatusChip from './components/ReviewStatusChip';
@@ -419,9 +419,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
   };
   const viewProof = async () => {
     try {
-      const url = await fetchPaymentProofUrl(review.id, token);
-      window.open(url, '_blank', 'noopener');
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      downloadPaymentProof(await fetchPaymentProof(review.id, token));
     } catch (err) {
       showSnackbar(errorText(err, 'Gagal membuka bukti.'), 'error');
     }
@@ -447,7 +445,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
             <p className="m-0 text-sm text-ld-slate">Tenggat mentor: <span className="font-semibold text-ld-onyx">{formatDate(review.slaDueAt, true)}</span></p>
           )}
           <div className="flex flex-wrap gap-2">
-            {review.hasPaymentProof && <button type="button" className={CARD_ACTION_SECONDARY} onClick={viewProof}>Lihat bukti transfer</button>}
+            {review.hasPaymentProof && <button type="button" className={CARD_ACTION_SECONDARY} onClick={viewProof}>Unduh bukti transfer</button>}
             {cancellable && <button type="button" className={CARD_ACTION_DANGER} onClick={cancel}>Batalkan pengajuan</button>}
             {(review.status === 'expired' || review.status === 'cancelled') && (
               <Link to={`${BASE}/new?project=${review.projectId}&source=simulator`} className={CARD_ACTION_PRIMARY}>Ajukan lagi</Link>
