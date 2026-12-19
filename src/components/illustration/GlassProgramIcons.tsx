@@ -253,6 +253,19 @@ export const GlassEyeIcon: React.FC<GlassIconProps> = (p) => (
   </Duo>
 );
 
+/** Upload: a tray with an arrow going up into it (send a file). */
+export const GlassUploadIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M6 26h9l3 5h12l3-5h9v10a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6z" {...LIGHT} />
+        <path d="M24 6 14.5 16H20v11h8V16h5.5z" fill={g} />
+        <path d="M24 10.5 18.6 16" stroke="#fff" strokeOpacity="0.6" strokeWidth="2" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);
+
 /** Clock (duration). */
 export const GlassClockIcon: React.FC<GlassIconProps> = (p) => (
   <Duo {...p}>

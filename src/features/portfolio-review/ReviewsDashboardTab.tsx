@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarClock, Check, CheckCircle2, Copy, Download, FileText, Hourglass, Info, ListChecks, Send, Upload, XCircle } from 'lucide-react';
+import { CalendarClock, Check, CheckCircle2, Copy, Download, FileText, Hourglass, Info, ListChecks, Send, XCircle } from 'lucide-react';
 import Stepper from '../../components/common/Stepper';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../store/useSnackbarStore';
@@ -26,6 +26,7 @@ import ReviewResultView from './components/ReviewResultView';
 import MentorReviewWorkspace from './components/MentorReviewWorkspace';
 import ReviewProgress from './components/ReviewProgress';
 import ReviewRow from './components/ReviewRow';
+import ProofDropzone from './components/ProofDropzone';
 import PersonAvatar from './components/PersonAvatar';
 import ProjectPhoneThumb from '../qa-simulator/components/ProjectPhoneThumb';
 import { formatReviewDate, nextStep, type NextStepTone } from './lib/reviewProgress';
@@ -395,31 +396,19 @@ const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDo
         Transfer lalu upload bukti sebelum {formatDate(paymentDeadline(deadlineFrom), true)}. Admin cek dalam 12 jam, lalu tenggat mentor ({REVIEW_SLA_WORKING_DAYS} hari kerja) mulai berjalan.
       </p>
       {bank ? <BankBox bank={bank} price={review.price} /> : <p className="m-0 text-sm text-ld-fog">Memuat rekening tujuan…</p>}
-      <div>
-        <span className="block mb-1.5 text-sm font-medium text-ld-graphite">Bukti transfer <span className="text-red-600">*</span></span>
-        <label className="flex items-center gap-3 rounded-xl border border-dashed border-ld-ash bg-white px-4 py-3 cursor-pointer hover:border-ld-violet focus-within:outline-2 focus-within:outline-ld-violet">
-          <span className="w-10 h-10 rounded-lg bg-ld-lilac text-[#1f6fbf] flex items-center justify-center shrink-0">
-            {file ? <FileText size={18} aria-hidden="true" /> : <Upload size={18} aria-hidden="true" />}
-          </span>
-          <span className="flex-1 min-w-0">
-            <span className="block text-sm font-semibold text-ld-onyx truncate">{file ? file.name : 'Pilih file'}</span>
-            <span className="block text-xs text-ld-slate">{file ? `${Math.round(file.size / 1024)} KB` : 'JPG, PNG, WebP atau PDF, maks 2 MB'}</span>
-          </span>
-          <input type="file" accept={PAYMENT_PROOF_TYPES.join(',')} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
-        </label>
-        {fileError && <p className="m-0 mt-1.5 text-xs text-red-600">{fileError}</p>}
-        <p className="m-0 mt-1.5 text-xs text-ld-slate">Hanya kamu dan admin yang bisa melihat file ini.</p>
-      </div>
+      <ProofDropzone file={file} error={fileError} onPick={pick} onClear={() => { setFile(null); setFileError(null); }} />
       <label className="block">
-        <span className="block mb-1.5 text-sm font-medium text-ld-graphite">Nama pengirim di rekening <span className="text-red-600">*</span></span>
+        <span className="block mb-1.5 text-sm font-medium text-ld-graphite">Nama pengirim <span className="text-red-600" aria-hidden="true">*</span></span>
         <input
           value={sender}
           required
           minLength={2}
           maxLength={80}
+          autoComplete="name"
           onChange={(e) => setSender(e.target.value)}
-          className="w-full box-border px-3.5 py-2.5 rounded-lg border border-ld-frost text-sm text-ld-onyx font-[inherit] focus:outline-2 focus:outline-ld-violet"
+          className="w-full box-border h-11 px-3.5 rounded-lg border border-ld-frost text-sm text-ld-onyx font-[inherit] focus:outline-none focus:border-ld-violet focus:ring-2 focus:ring-ld-violet/15"
         />
+        <span className="block mt-1.5 text-xs text-ld-slate">Sesuai nama di rekening atau e-wallet yang kamu pakai, supaya admin mudah mencocokkan transfer.</span>
       </label>
       <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-4 border-t border-ld-frost">
         <button type="button" className={`${CARD_ACTION_DANGER} justify-center`} onClick={onCancel}>Batalkan pengajuan</button>
