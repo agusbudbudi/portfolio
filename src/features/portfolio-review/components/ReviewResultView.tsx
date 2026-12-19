@@ -1,10 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CalendarDays, ChevronDown, ListChecks, Star } from 'lucide-react';
-import { GlassAlertIcon, GlassChartIcon, GlassChecklistIcon, GlassCheckIcon, GlassMentoringIcon, GlassRedoIcon, GlassReviewedSealIcon } from '../../../components/illustration/GlassProgramIcons';
+import { GlassAlertIcon, GlassChartIcon, GlassChecklistIcon, GlassCheckIcon, GlassMentoringIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
 import { AMBER_HUE, GREEN_HUE, RED_HUE } from '../lib/reviewHues';
 import TabToggle from '../../../components/common/TabToggle';
 import PersonAvatar from './PersonAvatar';
+import ReviewBadgeCard from './ReviewBadgeCard';
 import { ADMIN_CARD as CARD } from '../../admin/components/shared/adminCard';
 import Checkbox from '../../../components/common/Checkbox';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
@@ -316,9 +317,6 @@ const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onC
     );
   }
 
-  const month = review.closedAt
-    ? new Date(review.closedAt).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })
-    : '';
   return (
     <div className={`${CARD} overflow-hidden`}>
       {review.rating === null ? (
@@ -345,14 +343,10 @@ const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onC
         </div>
       )}
       <div className="px-4 py-3.5 border-0 border-t border-solid border-ld-frost flex flex-col gap-3">
-        <div className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 transition-opacity ${badgeHidden ? 'border-dashed border-ld-ash bg-ld-cloud/40 opacity-60' : 'border-[#cfe6ff] bg-[linear-gradient(135deg,#f3f9ff_0%,#ffffff_75%)]'}`}>
-          <GlassReviewedSealIcon size={36} className="shrink-0" />
-          <div className="min-w-0">
-            <p className="m-0 text-[10px] font-semibold uppercase tracking-wider text-ld-violet">Direview mentor</p>
-            <p className="m-0 text-[13px] font-semibold text-ld-onyx truncate">{review.mentorName}</p>
-            {month && <p className="m-0 text-[11px] text-ld-slate">{month}</p>}
-          </div>
-          <span className="ml-auto shrink-0 text-[11px] font-medium text-ld-slate">{badgeHidden ? 'Disembunyikan' : 'Pratinjau'}</span>
+        {/* The same card the portfolio pages show; dimmed while hidden. */}
+        <div className={`relative transition-opacity ${badgeHidden ? 'opacity-50' : ''}`}>
+          <ReviewBadgeCard badge={{ mentorName: review.mentorName, mentorAvatar: review.mentorAvatar, closedAt: review.closedAt ?? review.updatedAt }} />
+          <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md border border-ld-frost bg-white text-[10px] font-semibold uppercase tracking-wide text-ld-slate">{badgeHidden ? 'Disembunyikan' : 'Pratinjau'}</span>
         </div>
         <Checkbox
           checked={!badgeHidden}
@@ -365,12 +359,15 @@ const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onC
         >
           Tampilkan badge di portfolio
         </Checkbox>
-        <Link
-          to={`/qa-simulator/${review.projectId}/portfolio`}
+        <a
+          href={`/qa-simulator/${review.projectId}/portfolio`}
+          target="_blank"
+          rel="noopener noreferrer"
           className="inline-flex items-center justify-center gap-1.5 h-10 rounded-lg border border-ld-frost bg-white text-sm font-medium text-ld-onyx no-underline hover:bg-ld-cloud"
         >
           Lihat badge di portfolio<ArrowUpRight size={14} aria-hidden="true" />
-        </Link>
+          <span className="sr-only">(tab baru)</span>
+        </a>
       </div>
     </div>
   );
