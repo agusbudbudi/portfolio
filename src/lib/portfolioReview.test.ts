@@ -4,7 +4,7 @@ import {
   isReviewSource, mentorHasCapacity, newReviewId, REVIEW_ID_PATTERN, reviewsOpen, validateMenteeNote,
   validatePaymentSender, validateRejectReason, validateReviewSettings, DEFAULT_REVIEW_SETTINGS,
   assignmentScores, emptyMentorReview, newItemId, overallScores, reviewReadiness, rubricGaps, validateMentorReview,
-  canRequestRevision, revisionDeadline, validateRating, validateRevisionResult,
+  canRequestRevision, revisionDeadline, validateRating, validateRevisionResult, mentorFeeRecap,
 } from './portfolioReview';
 import type { MentorReview } from '../types/portfolioReview';
 import type { ProjectProgress, SimulatorProject } from '../types/qaSimulator';
@@ -304,5 +304,21 @@ describe('revision and rating', () => {
       .toEqual({ ok: true, result: { actions: { act000001: true, act000002: false }, note: 'ok' } });
     expect(validateRevisionResult({ actions: { act000001: true } }, review).ok).toBe(false);
     expect(validateRevisionResult({ actions: { act000001: true, act000002: true, ghost: true } }, review).ok).toBe(false);
+  });
+});
+
+describe('mentor fee recap', () => {
+  it('groups sent reviews per mentor per WIB month', () => {
+    const rows = mentorFeeRecap([
+      { mentorId: 'agus', mentorName: 'Agus', status: 'closed', reviewedAt: '2026-11-30T18:00:00.000Z', price: 79000 }, // 1 Dec WIB
+      { mentorId: 'agus', mentorName: 'Agus', status: 'reviewed', reviewedAt: '2026-12-10T03:00:00.000Z', price: 49000 },
+      { mentorId: 'rina', mentorName: 'Rina', status: 'revision_submitted', reviewedAt: '2026-11-20T03:00:00.000Z', price: 79000 },
+      { mentorId: 'agus', mentorName: 'Agus', status: 'cancelled', reviewedAt: null, price: 79000 },
+      { mentorId: 'agus', mentorName: 'Agus', status: 'in_review', reviewedAt: null, price: 79000 },
+    ]);
+    expect(rows).toEqual([
+      { month: '2026-12', mentorId: 'agus', mentorName: 'Agus', reviews: 2, gross: 128000 },
+      { month: '2026-11', mentorId: 'rina', mentorName: 'Rina', reviews: 1, gross: 79000 },
+    ]);
   });
 });

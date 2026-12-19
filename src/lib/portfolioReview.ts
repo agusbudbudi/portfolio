@@ -473,3 +473,34 @@ export function validateRevisionResult(input: unknown, review: MentorReview): Re
   if (note.length > REVISION_NOTE_MAX) return { ok: false, error: `Catatan maksimal ${REVISION_NOTE_MAX} karakter.` };
   return { ok: true, result: { actions, note } };
 }
+
+// ---- admin: mentor fee recap -----------------------------------------------
+
+export interface MentorFeeRow {
+  /** WIB month of the review being sent, "2026-12". */
+  month: string;
+  mentorId: string;
+  mentorName: string;
+  reviews: number;
+  /** Sum of what learners paid, before the mentor's share. */
+  gross: number;
+}
+
+const SENT_STATUSES: readonly PortfolioReviewStatus[] = ['reviewed', 'revision_submitted', 'closed'];
+
+/** Sent reviews per mentor per month (WIB), newest month first. Cancelled or unsent reviews don't count. */
+export function mentorFeeRecap(
+  reviews: readonly { mentorId: string; mentorName: string; status: PortfolioReviewStatus; reviewedAt: string | null; price: number }[]
+): MentorFeeRow[] {
+  const rows = new Map<string, MentorFeeRow>();
+  for (const r of reviews) {
+    if (!r.reviewedAt || !SENT_STATUSES.includes(r.status)) continue;
+    const month = new Date(Date.parse(r.reviewedAt) + WIB_OFFSET_MS).toISOString().slice(0, 7);
+    const key = `${month}|${r.mentorId}`;
+    const row = rows.get(key) ?? { month, mentorId: r.mentorId, mentorName: r.mentorName, reviews: 0, gross: 0 };
+    row.reviews += 1;
+    row.gross += r.price;
+    rows.set(key, row);
+  }
+  return [...rows.values()].sort((a, b) => b.month.localeCompare(a.month) || a.mentorName.localeCompare(b.mentorName));
+}

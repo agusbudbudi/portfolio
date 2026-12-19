@@ -13,7 +13,7 @@ import {
   cancelReview, confirmReviewPayment, downloadPaymentProof, fetchAdminReviews, fetchPaymentProof, fetchReviewSettings, reassignReview,
   rejectReviewPayment, saveReviewSettings,
 } from '../../../../portfolio-review/lib/portfolioReviewApi';
-import { DEFAULT_MENTOR_QUOTA, formatRupiah } from '../../../../../lib/portfolioReview';
+import { DEFAULT_MENTOR_QUOTA, formatRupiah, mentorFeeRecap } from '../../../../../lib/portfolioReview';
 import { track } from '../../../../../lib/analytics';
 import type { AdminPortfolioReview, PortfolioReviewSettings } from '../../../../../types/portfolioReview';
 import type { PaymentProofFile } from '../../../../portfolio-review/lib/portfolioReviewApi';
@@ -321,6 +321,54 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
   );
 };
 
+// ---- mentor fee recap ----------------------------------------------------------
+
+const monthLabel = (month: string) =>
+  new Date(`${month}-15T00:00:00.000Z`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** Sent reviews per mentor per month, gross (before the mentor's share), for paying mentors by hand. */
+const FeeRecapCard: React.FC<{ items: AdminPortfolioReview[] }> = ({ items }) => {
+  const [open, setOpen] = useState(false);
+  const rows = useMemo(() => mentorFeeRecap(items), [items]);
+  return (
+    <section className={ADMIN_CARD}>
+      <div className={`${ADMIN_CARD_HEADER} justify-between flex-wrap`}>
+        <div>
+          <h2 className="m-0 text-sm font-semibold text-ld-onyx">Rekap fee mentor</h2>
+          <p className="m-0 text-xs text-ld-slate">Review terkirim per mentor per bulan (WIB). Nilai kotor, sebelum bagi hasil.</p>
+        </div>
+        <button type="button" className={ADMIN_BTN_SECONDARY} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Tutup' : 'Lihat rekap'}</button>
+      </div>
+      {open && (
+        rows.length === 0 ? <p className="m-0 p-4 text-sm text-ld-fog">Belum ada review terkirim.</p> : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-[13px]">
+              <thead>
+                <tr className="text-left text-[11px] uppercase tracking-wider text-ld-slate">
+                  <th className="px-4 py-2.5 font-semibold">Bulan</th>
+                  <th className="px-4 py-2.5 font-semibold">Mentor</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Review</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Nilai kotor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={`${r.month}-${r.mentorId}`} className="border-t border-ld-frost/60">
+                    <td className="px-4 py-2.5 text-ld-graphite">{monthLabel(r.month)}</td>
+                    <td className="px-4 py-2.5 font-medium text-ld-onyx">{r.mentorName}</td>
+                    <td className="px-4 py-2.5 text-right text-ld-graphite">{r.reviews}</td>
+                    <td className="px-4 py-2.5 text-right text-ld-onyx">{formatRupiah(r.gross)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      )}
+    </section>
+  );
+};
+
 // ---- tab -----------------------------------------------------------------------
 
 const PortfolioReviewsTab: React.FC = () => {
@@ -355,6 +403,7 @@ const PortfolioReviewsTab: React.FC = () => {
   return (
     <div className="flex flex-col gap-4">
       <SettingsCard token={token} />
+      {items && <FeeRecapCard items={items} />}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><p className="m-0 text-xs text-amber-900">Perlu konfirmasi bayar</p><p className="m-0 mt-1 text-2xl font-bold text-ld-onyx">{counts.payment}</p></div>
