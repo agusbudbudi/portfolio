@@ -533,7 +533,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
               </div>
             </section>
 
-            <aside aria-label="Penilaian mentor" className={`${REVIEW_ASIDE_FLEX} flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5`}>
+            <aside aria-label="Penilaian mentor" className={`${REVIEW_ASIDE_FLEX} flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5 [&>*]:shrink-0`}>
               <div className="rounded-xl border border-ld-frost bg-white p-4">
                 <SectionHead n={1} done={draft.rubric[current.assignment.id] !== undefined} title="Centang rubric" tag="Wajib">
                   {draft.rubric[current.assignment.id] !== undefined && (() => {
@@ -690,12 +690,12 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
             </div>
           </section>
 
-          <aside aria-label="Rekap penilaian" className={`${REVIEW_ASIDE_FLEX} flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5`}>
+          <aside aria-label="Rekap penilaian" className={`${REVIEW_ASIDE_FLEX} flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5 [&>*]:shrink-0`}>
             {(() => {
               const overall = overallScores(detail.snapshot, draft);
               const assessedCount = assignments.filter((x) => draft.rubric[x.assignment.id] !== undefined).length;
               return (
-                <div className="rounded-xl border border-ld-frost bg-white overflow-hidden">
+                <div className="shrink-0 rounded-xl border border-ld-frost bg-white overflow-hidden">
                   <div className="p-4 flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
