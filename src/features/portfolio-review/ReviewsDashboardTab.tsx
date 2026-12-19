@@ -10,7 +10,8 @@ import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../store/useSnackbarStore';
 import { confirmAction } from '../../store/useConfirmStore';
 import DashboardCard from '../admin/components/shared/DashboardCard';
-import { CARD_ACTION_PRIMARY, CARD_ACTION_SECONDARY, CARD_ACTION_DANGER } from '../admin/components/shared/DashboardCardHeader';
+import DashboardCardHeader, { CARD_ACTION_PRIMARY, CARD_ACTION_SECONDARY, CARD_ACTION_DANGER } from '../admin/components/shared/DashboardCardHeader';
+import { ADMIN_CARD, ADMIN_CARD_BODY } from '../admin/components/shared/adminCard';
 import DashboardBanner from '../admin/components/shared/DashboardBanner';
 import { ReviewDetailSkeleton, ReviewListSkeleton, ReviewWizardSkeleton } from './components/ReviewSkeletons';
 import { useLearnerSimulator } from '../qa-simulator/hooks/useLearnerSimulator';
@@ -505,20 +506,24 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
   };
   const assignments = review.snapshot.phases.reduce((n, p) => n + p.assignments.length, 0);
 
+  // Every section is its own card on the dashboard background: the header
+  // card (title + steps), then the result or the request's status / payment.
   return (
-    <DashboardCard
-      eyebrow="Review Mentor"
-      title={`Review ${review.product}`}
-      badge={<ReviewStatusChip status={review.status} />}
-      onBack={() => navigate(BASE)}
-    >
-      <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3 md:gap-4">
+      <section className={ADMIN_CARD}>
+        <DashboardCardHeader
+          eyebrow="Review Mentor"
+          title={`Review ${review.product}`}
+          badge={<ReviewStatusChip status={review.status} />}
+          onBack={() => navigate(BASE)}
+        />
         {!['expired', 'cancelled'].includes(review.status) && (
-          <div className="-mx-4 md:-mx-6 -mt-4 md:-mt-6 px-4 md:px-6 py-3 border-b border-ld-frost bg-ld-cloud/40"><ReviewProgress review={review} /></div>
+          <div className="px-4 md:px-6 py-3 bg-ld-cloud/40"><ReviewProgress review={review} /></div>
         )}
+      </section>
         {review.review ? <ReviewResultView review={review} token={token} onChanged={load} /> : (
-          <div className="flex flex-wrap gap-6 items-start">
-            <div className="flex-[999_1_420px] min-w-0 flex flex-col gap-4">
+          <div className="flex flex-wrap gap-3 md:gap-4 items-start">
+            <div className={`${ADMIN_CARD} ${ADMIN_CARD_BODY} flex-[999_1_420px] min-w-0 flex flex-col gap-4`}>
               {PAYMENT_UPLOAD_STATUSES.includes(review.status)
                 ? <PaymentForm review={review} token={token} onDone={() => load()} onCancel={cancel} />
                 : (
@@ -537,7 +542,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
                 </div>
               )}
             </div>
-            <aside aria-label="Ringkasan pengajuan" className="flex-[1_1_320px] max-w-full lg:max-w-[360px] rounded-xl border border-ld-frost overflow-hidden text-sm">
+            <aside aria-label="Ringkasan pengajuan" className={`${ADMIN_CARD} flex-[1_1_320px] max-w-full lg:max-w-[360px] text-sm`}>
               <ProjectPhoneThumb projectId={review.projectId} className="h-32 border-b border-ld-frost" scaleClassName="scale-[0.58]" topClassName="top-4" lift={false} />
               <div className="p-4 flex flex-col gap-4">
               <div className="min-w-0">
@@ -571,8 +576,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
             </aside>
           </div>
         )}
-      </div>
-    </DashboardCard>
+    </div>
   );
 };
 

@@ -70,45 +70,44 @@ const AsideSkeleton: React.FC<{ className?: string }> = ({ className = '' }) => 
 );
 
 /** Detail page: header, 5-step tracker, status panel + "what you'll get", summary aside. */
+/** Review detail: header card with the step band, then the content and summary cards. */
 export const ReviewDetailSkeleton: React.FC = () => (
-  <Status label="Memuat review">
+  <Status label="Memuat review" className="flex flex-col gap-3 md:gap-4">
     <section className={ADMIN_CARD}>
       <CardHeader back chip />
-      <div className={`${ADMIN_CARD_BODY} flex flex-col gap-6`}>
-        <div className="-mx-4 md:-mx-6 -mt-4 md:-mt-6 px-4 md:px-6 py-3 border-b border-ld-frost bg-ld-cloud/40 flex items-center gap-2.5">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <React.Fragment key={i}>
-              {i > 0 && <Bone className="flex-1 min-w-3 h-0.5" />}
-              <div className="flex items-center gap-2.5 shrink-0">
-                <Bone className="w-9 h-9 rounded-[10px] shrink-0" />
-                <div className={`flex-col gap-1.5 ${i === 3 ? 'flex' : 'hidden md:flex'}`}><Bone className="h-3 w-20" /><Bone className="h-2.5 w-14" /></div>
-              </div>
-            </React.Fragment>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-6 items-start">
-          <div className="flex-[999_1_420px] min-w-0 flex flex-col gap-4">
-            <div className="flex items-center gap-4 rounded-xl border border-ld-frost p-4 md:p-5">
-              <Bone className="w-14 h-14 rounded-2xl shrink-0" />
-              <div className="flex-1 flex flex-col gap-2"><Bone className="h-4 w-2/3" /><Bone className="h-3 w-1/2" /></div>
-              <Bone className="hidden sm:block h-7 w-24 rounded-md" />
+      <div className="px-4 md:px-6 py-3 bg-ld-cloud/40 flex items-center gap-2.5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <React.Fragment key={i}>
+            {i > 0 && <Bone className="flex-1 min-w-3 h-0.5" />}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <Bone className="w-9 h-9 rounded-[10px] shrink-0" />
+              <div className={`flex-col gap-1.5 ${i === 3 ? 'flex' : 'hidden md:flex'}`}><Bone className="h-3 w-20" /><Bone className="h-2.5 w-14" /></div>
             </div>
-            <div className="rounded-xl bg-ld-cloud p-4 md:p-5">
-              <Bone className="h-4 w-40 bg-white" />
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="rounded-xl border border-ld-frost bg-white p-4 flex sm:flex-col gap-3">
-                    <Bone className="w-11 h-11 rounded-xl shrink-0" />
-                    <div className="flex-1 flex flex-col gap-2"><Bone className="h-3.5 w-3/4" /><Bone className="h-3 w-full" /><Bone className="h-3 w-2/3" /></div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          <AsideSkeleton className="flex-[1_1_320px] max-w-full lg:max-w-[360px]" />
-        </div>
+          </React.Fragment>
+        ))}
       </div>
     </section>
+    <div className="flex flex-wrap gap-3 md:gap-4 items-start">
+      <div className={`${ADMIN_CARD} ${ADMIN_CARD_BODY} flex-[999_1_420px] min-w-0 flex flex-col gap-4`}>
+        <div className="flex items-center gap-4 rounded-xl border border-ld-frost p-4 md:p-5">
+          <Bone className="w-14 h-14 rounded-2xl shrink-0" />
+          <div className="flex-1 flex flex-col gap-2"><Bone className="h-4 w-2/3" /><Bone className="h-3 w-1/2" /></div>
+          <Bone className="hidden sm:block h-7 w-24 rounded-md" />
+        </div>
+        <div className="rounded-xl bg-ld-cloud p-4 md:p-5">
+          <Bone className="h-4 w-40 bg-white" />
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="rounded-xl border border-ld-frost bg-white p-4 flex sm:flex-col gap-3">
+                <Bone className="w-11 h-11 rounded-xl shrink-0" />
+                <div className="flex-1 flex flex-col gap-2"><Bone className="h-3.5 w-3/4" /><Bone className="h-3 w-full" /><Bone className="h-3 w-2/3" /></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <AsideSkeleton className={`${ADMIN_CARD} flex-[1_1_320px] max-w-full lg:max-w-[360px]`} />
+    </div>
   </Status>
 );
 

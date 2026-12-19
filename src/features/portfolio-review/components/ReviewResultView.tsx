@@ -5,6 +5,7 @@ import { GlassAlertIcon, GlassCheckIcon, GlassRedoIcon } from '../../../componen
 import { AMBER_HUE, GREEN_HUE, RED_HUE } from '../lib/reviewHues';
 import TabToggle from '../../../components/common/TabToggle';
 import PersonAvatar from './PersonAvatar';
+import { ADMIN_CARD as CARD } from '../../admin/components/shared/adminCard';
 import Checkbox from '../../../components/common/Checkbox';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import { track } from '../../../lib/analytics';
@@ -77,7 +78,7 @@ const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onC
     const open = canRequestRevision(review.status, review.reviewedAt, now);
     if (mode === 'close') {
       return (
-        <div className="rounded-xl border border-ld-frost bg-white p-4">
+        <div className={`${CARD} p-4`}>
           <RatingForm
             submitLabel="Tutup review"
             busy={busy}
@@ -91,7 +92,7 @@ const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onC
       );
     }
     return (
-      <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-2.5">
+      <div className={`${CARD} p-4 flex flex-col gap-2.5`}>
         <p className="m-0 text-sm font-semibold text-ld-onyx">Revisi (1x, termasuk)</p>
         <p className="m-0 text-[13px] text-ld-slate leading-relaxed">
           {open
@@ -128,7 +129,7 @@ const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onC
 
   if (review.status === 'revision_submitted') {
     return (
-      <div className="rounded-xl border border-ld-frost bg-white p-4">
+      <div className={`${CARD} p-4`}>
         <p className="m-0 text-sm font-semibold text-ld-onyx">Revisi sedang dicek</p>
         <p className="m-0 mt-1 text-[13px] text-ld-slate leading-relaxed">Mentor mengecek action item kamu paling lambat {formatDate(review.slaDueAt)}.</p>
       </div>
@@ -136,7 +137,7 @@ const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onC
   }
 
   return (
-    <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-3">
+    <div className={`${CARD} p-4 flex flex-col gap-3`}>
       {review.rating === null ? (
         <RatingForm
           submitLabel="Kirim rating"
@@ -324,9 +325,9 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <section aria-label="Ringkasan review" className="flex flex-wrap gap-4">
-        <div className="flex-[999_1_380px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5">
+    <div className="flex flex-col gap-3 md:gap-4">
+      <section aria-label="Ringkasan review" className="flex flex-wrap gap-3 md:gap-4">
+        <div className={`flex-[999_1_380px] min-w-0 ${CARD} p-4 md:p-5`}>
           <div className="flex items-center gap-3">
             <PersonAvatar name={review.mentorName} src={review.mentorAvatar} size={40} />
             <div className="min-w-0">
@@ -340,7 +341,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
             ))}
           </div>
         </div>
-        <div className="flex-[1_1_240px] rounded-xl bg-ld-cloud p-4 flex flex-col gap-3 self-stretch">
+        <div className={`${CARD} flex-[1_1_240px] p-4 flex flex-col gap-3 self-stretch`}>
           <p className="m-0 text-xs font-semibold text-ld-slate">Skor rubric keseluruhan</p>
           <ScoreBar label={`Penilaian ${labels.self.toLowerCase()}`} value={scores.self} />
           <ScoreBar label={`Penilaian ${labels.mentor.toLowerCase()}`} value={scores.mentor} strong />
@@ -350,7 +351,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
             </p>
           )}
         </div>
-        <ul aria-label="Verdict per fase" className="basis-full m-0 p-0 list-none grid gap-2.5 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
+        <ul aria-label="Verdict per fase" className="basis-full m-0 p-0 list-none grid gap-3 md:gap-4 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
           {review.snapshot.phases.map((p) => {
             const verdict = result.verdicts[p.id];
             return (
@@ -367,7 +368,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
         </ul>
       </section>
 
-      <div className="flex flex-wrap gap-5 items-start">
+      <div className="flex flex-wrap gap-3 md:gap-4 items-start">
         <section aria-labelledby="review-notes" className="flex-[999_1_440px] min-w-0 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="review-notes" className="m-0 text-base font-semibold text-ld-onyx">Catatan per assignment</h2>
@@ -392,7 +393,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
             const verdict = result.verdicts[phase.id];
             const noteCount = items.reduce((n, x) => n + x.notes.length, 0);
             return (
-              <article key={phase.id} aria-labelledby={`phase-${phase.id}`} className="rounded-xl border border-ld-frost bg-white overflow-hidden">
+              <article key={phase.id} aria-labelledby={`phase-${phase.id}`} className={`${CARD} overflow-hidden`}>
                 <header className="flex flex-wrap items-center justify-between gap-2 px-4 md:px-5 py-3 border-0 border-b border-solid border-ld-frost bg-ld-cloud/40">
                   <div className="min-w-0">
                     <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">Fase {index + 1}</p>
@@ -420,7 +421,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
         </section>
 
         <aside aria-labelledby="review-actions" className="flex-[1_1_300px] flex flex-col gap-3 lg:sticky lg:top-20">
-          <div className="rounded-xl border border-ld-frost bg-white p-4">
+          <div className={`${CARD} p-4`}>
             <div className="flex justify-between items-baseline">
               <h2 id="review-actions" className="m-0 text-base font-semibold text-ld-onyx">Action item</h2>
               <span className="text-[13px] text-ld-slate">{doneCount}/{result.actions.length} selesai</span>
@@ -456,7 +457,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
             )}
           </div>
           {!isOwner && (
-            <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-1.5 text-[13px] text-ld-graphite">
+            <div className={`${CARD} p-4 flex flex-col gap-1.5 text-[13px] text-ld-graphite`}>
               <p className="m-0 text-sm font-semibold text-ld-onyx">Progres mentee</p>
               <p className="m-0">{doneCount} dari {result.actions.length} action item ditandai selesai.</p>
               {review.status === 'reviewed' && review.reviewedAt && <p className="m-0 text-ld-slate">Masa revisi sampai {formatDate(revisionDeadline(review.reviewedAt))}.</p>}
@@ -465,7 +466,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
           )}
           {isOwner && <ClosingPanel review={review} token={token} onChanged={onChanged} />}
           {isOwner && (
-            <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-2.5">
+            <div className={`${CARD} p-4 flex flex-col gap-2.5`}>
               <p className="m-0 text-sm font-semibold text-ld-onyx">Mau bahas langsung?</p>
               <p className="m-0 text-[13px] text-ld-slate leading-relaxed">Booking sesi 1:1 dengan mentor. Topik Review Portfolio sudah terisi.</p>
               <Link
