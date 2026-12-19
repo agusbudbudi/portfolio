@@ -217,7 +217,7 @@ export const GlassSearchIcon: React.FC<GlassIconProps> = (p) => (
       <>
         <circle cx="21" cy="21" r="14" {...LIGHT} />
         <circle cx="21" cy="21" r="10" fill="none" stroke={g} strokeWidth="4" />
-        <path d="M29 29l11 11" stroke="#2f8ff0" strokeWidth="5" strokeLinecap="round" />
+        <path d="M29 29l11 11" style={ACCENT} strokeWidth="5" strokeLinecap="round" />
         <path d="M16 18a6 6 0 0 1 5-4" fill="none" stroke="#fff" strokeOpacity="0.85" strokeWidth="2" strokeLinecap="round" />
       </>
     )}
