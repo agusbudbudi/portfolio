@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { Check, ChevronDown, Download, Info } from 'lucide-react';
 import Stepper from '../../components/common/Stepper';
 import {
-  GlassCalendarIcon, GlassChartIcon, GlassChecklistIcon, GlassClockIcon, GlassDocIcon, GlassFintechIcon, GlassTrophyIcon,
+  GlassBankIcon, GlassCalendarIcon, GlassChartIcon, GlassChecklistIcon, GlassClockIcon, GlassDocIcon, GlassFintechIcon, GlassTrophyIcon,
   type DuoHue, type GlassIconProps,
 } from '../../components/illustration/GlassProgramIcons';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
@@ -19,8 +19,9 @@ import { isPortfolioReady } from '../qa-simulator/lib/progress';
 import { track } from '../../lib/analytics';
 import {
   formatRupiah, isEndedReview, isReviewSource, MENTEE_CANCELLABLE_STATUSES, MENTEE_NOTE_MAX, PAYMENT_PROOF_MAX_BYTES, PAYMENT_PROOF_TYPES,
-  PAYMENT_UPLOAD_STATUSES, paymentDeadline, REVIEW_SLA_WORKING_DAYS, sortLearnerReviews,
+  PAYMENT_METHOD_LABELS, PAYMENT_UPLOAD_STATUSES, paymentDeadline, REVIEW_SLA_WORKING_DAYS, revisionDeadline, sortLearnerReviews,
 } from '../../lib/portfolioReview';
+import TabToggle from '../../components/common/TabToggle';
 import type { PortfolioReview, PortfolioReviewDetail, ReviewPaymentMethod } from '../../types/portfolioReview';
 import {
   cancelReview, createReview, downloadPaymentProof, fetchPaymentProof, fetchReviewOffer, uploadPaymentProof,
@@ -53,6 +54,9 @@ import { dueLabel, formatReviewDate, nextStep, type NextStepTone } from './lib/r
 const BASE = '/dashboard/reviews';
 
 const formatDate = formatReviewDate;
+const formatDateTime = (iso: string | null) => (iso
+  ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(iso)) + ' WIB'
+  : '-');
 
 function errorText(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
@@ -470,6 +474,102 @@ const WhatYouGet: React.FC<{ review: PortfolioReview }> = ({ review }) => (
   </section>
 );
 
+/** The request at a glance: project, mentor, date, price, the learner's note, proof download. */
+const RequestSummaryCard: React.FC<{ review: PortfolioReviewDetail; onViewProof: () => void; className?: string; showProof?: boolean }> = ({ review, onViewProof, className = '', showProof = true }) => {
+  const assignments = review.snapshot.phases.reduce((n, p) => n + p.assignments.length, 0);
+  return (
+    <aside aria-label="Ringkasan pengajuan" className={`${ADMIN_CARD} text-sm ${className}`}>
+      <ProjectPhoneThumb projectId={review.projectId} className="h-32 border-b border-ld-frost" scaleClassName="scale-[0.58]" topClassName="top-4" lift={false} />
+      <div className="p-4 flex flex-col gap-4">
+      <div className="min-w-0">
+        <p className="m-0 text-[15px] font-semibold text-ld-onyx">{review.product}</p>
+        <p className="m-0 text-xs text-ld-slate">{review.snapshot.phases.length} fase · {assignments} assignment</p>
+      </div>
+      <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
+        <dt className="text-ld-slate">Mentor</dt>
+        <dd className="m-0 flex items-center gap-2 min-w-0 text-ld-onyx font-medium"><Avatar name={review.mentorName} src={review.mentorAvatar} size={22} /><span className="truncate">{review.mentorName}</span></dd>
+        <dt className="text-ld-slate">Diajukan</dt>
+        <dd className="m-0 text-ld-onyx">{formatDate(review.snapshot.takenAt)}</dd>
+        <dt className="text-ld-slate">Total</dt>
+        <dd className="m-0 text-ld-onyx font-semibold">{formatRupiah(review.price)} <span className="font-normal text-xs text-emerald-700">· termasuk 1x revisi</span></dd>
+      </dl>
+      {review.menteeNote && (
+        <div>
+          <p className="m-0 mb-1 text-xs text-ld-slate">Catatan kamu untuk mentor</p>
+          <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-graphite leading-relaxed">{review.menteeNote}</p>
+        </div>
+      )}
+      <p className="m-0 flex gap-2 rounded-lg bg-ld-cloud px-3 py-2.5 text-xs text-ld-slate leading-relaxed">
+        <Info size={15} className="shrink-0 mt-px text-ld-violet" aria-hidden="true" />
+        <span>Mentor membaca hasil project versi saat kamu mengajukan. Perubahan setelahnya di simulator tidak ikut direview.</span>
+      </p>
+      {showProof && review.hasPaymentProof && (
+        <button type="button" onClick={onViewProof} className="self-start inline-flex items-center gap-1.5 p-0 border-none bg-transparent text-[13px] text-ld-violet cursor-pointer hover:underline">
+          <Download size={14} aria-hidden="true" />Unduh bukti transfer
+        </button>
+      )}
+      </div>
+    </aside>
+  );
+};
+
+/** Tab "Detail pengajuan" once the result is out: payment details, terms, and the request summary. */
+const RequestDetailView: React.FC<{ review: PortfolioReviewDetail; onViewProof: () => void }> = ({ review, onViewProof }) => {
+  const rows: { label: string; value: React.ReactNode }[] = [
+    { label: 'Total', value: <span className="font-semibold">{formatRupiah(review.price)}</span> },
+    ...(review.paymentMethod ? [{ label: 'Metode', value: <>{review.paymentMethod.name} <span className="text-ld-slate">({PAYMENT_METHOD_LABELS[review.paymentMethod.kind]})</span></> }] : []),
+    ...(review.paymentSender ? [{ label: 'Nama pengirim', value: review.paymentSender }] : []),
+    { label: 'Bukti diunggah', value: formatDateTime(review.paymentSubmittedAt) },
+    { label: 'Dikonfirmasi admin', value: formatDateTime(review.submittedAt) },
+    { label: 'Review dikirim', value: formatDateTime(review.reviewedAt) },
+    ...(review.closedAt ? [{ label: 'Ditutup', value: formatDateTime(review.closedAt) }] : []),
+  ];
+  return (
+    <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+      <div className="flex flex-col gap-3 md:gap-4 min-w-0">
+        <section aria-labelledby="payment-detail" className={`${ADMIN_CARD} ${ADMIN_CARD_BODY} flex flex-col gap-4`}>
+          <div className="flex items-center gap-3">
+            <GlassBankIcon size={36} />
+            <div>
+              <h2 id="payment-detail" className="m-0 text-base font-semibold text-ld-onyx">Rincian pembayaran</h2>
+              <p className="m-0 text-xs text-ld-slate">Pembayaran sudah dikonfirmasi admin.</p>
+            </div>
+            <span className="ml-auto px-2 py-0.5 rounded-md border border-emerald-200 bg-emerald-50 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Lunas</span>
+          </div>
+          <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-[13px]">
+            {rows.map((r) => (
+              <React.Fragment key={r.label}>
+                <dt className="text-ld-slate">{r.label}</dt>
+                <dd className="m-0 min-w-0 text-ld-onyx break-words">{r.value}</dd>
+              </React.Fragment>
+            ))}
+          </dl>
+          {review.hasPaymentProof && (
+            <button type="button" onClick={onViewProof} className={`${CARD_ACTION_SECONDARY} self-start inline-flex items-center gap-1.5`}>
+              <Download size={14} aria-hidden="true" />Unduh bukti transfer
+            </button>
+          )}
+        </section>
+        <section aria-labelledby="request-terms" className={`${ADMIN_CARD} ${ADMIN_CARD_BODY} flex flex-col gap-3`}>
+          <h2 id="request-terms" className="m-0 text-base font-semibold text-ld-onyx">Ketentuan</h2>
+          <ul className="m-0 p-0 list-none flex flex-col gap-2.5 text-[13px] leading-relaxed text-ld-graphite">
+            <li className="flex gap-2.5"><Check size={16} className="shrink-0 mt-0.5 text-emerald-600" aria-hidden="true" />
+              <span>1x revisi sudah termasuk{review.status === 'reviewed' && review.reviewedAt ? <>, bisa diajukan sampai <strong className="text-ld-onyx">{formatDate(revisionDeadline(review.reviewedAt))}</strong></> : ''}. Mentor mengecek revisi dalam 2 hari kerja.</span>
+            </li>
+            <li className="flex gap-2.5"><Check size={16} className="shrink-0 mt-0.5 text-emerald-600" aria-hidden="true" />
+              <span>Isi review hanya bisa dilihat kamu, mentor, dan admin. Badge "Direview mentor" boleh kamu tampilkan atau sembunyikan.</span>
+            </li>
+            <li className="flex gap-2.5"><Info size={16} className="shrink-0 mt-0.5 text-ld-violet" aria-hidden="true" />
+              <span>Ada masalah pembayaran atau review? Hubungi admin Mentor.QA dengan menyebut ID review <span className="font-mono text-xs text-ld-onyx">{review.id}</span>.</span>
+            </li>
+          </ul>
+        </section>
+      </div>
+      <RequestSummaryCard review={review} onViewProof={onViewProof} showProof={false} />
+    </div>
+  );
+};
+
 const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) => {
   const navigate = useNavigate();
   const showSnackbar = useSnackbarStore((s) => s.show);
@@ -477,6 +577,14 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
   const entry = reviewDetailCache.useEntry(key, reviewDetailLoader(token, id), 'Review tidak ditemukan.');
   const review = entry.value ?? null;
   const error = review ? null : entry.error ?? null;
+  // Once the result is out: tabs Hasil review | Detail pengajuan, kept in ?tab=.
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'pengajuan' ? 'request' : 'result';
+  const setTab = (next: 'result' | 'request') => setParams((cur) => {
+    const p = new URLSearchParams(cur);
+    if (next === 'request') p.set('tab', 'pengajuan'); else p.delete('tab');
+    return p;
+  }, { replace: true });
   // After a write: everything review-related goes stale, this screen reloads at once.
   const load = useCallback(() => {
     invalidateReviewData();
@@ -504,8 +612,6 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
       showSnackbar(errorText(err, 'Gagal membuka bukti.'), 'error');
     }
   };
-  const assignments = review.snapshot.phases.reduce((n, p) => n + p.assignments.length, 0);
-
   // Every section is its own card on the dashboard background: the header
   // card (title + steps), then the result or the request's status / payment.
   return (
@@ -516,12 +622,22 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
           title={`Review ${review.product}`}
           badge={<ReviewStatusChip status={review.status} />}
           onBack={() => navigate(BASE)}
+          actions={review.review ? (
+            <TabToggle
+              label="Bagian review"
+              value={tab}
+              onChange={setTab}
+              options={[{ value: 'result', label: 'Hasil review' }, { value: 'request', label: 'Detail pengajuan' }]}
+            />
+          ) : undefined}
         />
         {!['expired', 'cancelled'].includes(review.status) && (
           <div className="px-4 md:px-6 py-3 bg-ld-cloud/40"><ReviewProgress review={review} /></div>
         )}
       </section>
-        {review.review ? <ReviewResultView review={review} token={token} onChanged={load} /> : (
+        {review.review ? (tab === 'request'
+          ? <RequestDetailView review={review} onViewProof={viewProof} />
+          : <ReviewResultView review={review} token={token} onChanged={load} />) : (
           <div className="flex flex-wrap gap-3 md:gap-4 items-start">
             <div className={`${ADMIN_CARD} ${ADMIN_CARD_BODY} flex-[999_1_420px] min-w-0 flex flex-col gap-4`}>
               {PAYMENT_UPLOAD_STATUSES.includes(review.status)
@@ -542,38 +658,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
                 </div>
               )}
             </div>
-            <aside aria-label="Ringkasan pengajuan" className={`${ADMIN_CARD} flex-[1_1_320px] max-w-full lg:max-w-[360px] text-sm`}>
-              <ProjectPhoneThumb projectId={review.projectId} className="h-32 border-b border-ld-frost" scaleClassName="scale-[0.58]" topClassName="top-4" lift={false} />
-              <div className="p-4 flex flex-col gap-4">
-              <div className="min-w-0">
-                <p className="m-0 text-[15px] font-semibold text-ld-onyx">{review.product}</p>
-                <p className="m-0 text-xs text-ld-slate">{review.snapshot.phases.length} fase · {assignments} assignment</p>
-              </div>
-              <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
-                <dt className="text-ld-slate">Mentor</dt>
-                <dd className="m-0 flex items-center gap-2 min-w-0 text-ld-onyx font-medium"><Avatar name={review.mentorName} src={review.mentorAvatar} size={22} /><span className="truncate">{review.mentorName}</span></dd>
-                <dt className="text-ld-slate">Diajukan</dt>
-                <dd className="m-0 text-ld-onyx">{formatDate(review.snapshot.takenAt)}</dd>
-                <dt className="text-ld-slate">Total</dt>
-                <dd className="m-0 text-ld-onyx font-semibold">{formatRupiah(review.price)} <span className="font-normal text-xs text-emerald-700">· termasuk 1x revisi</span></dd>
-              </dl>
-              {review.menteeNote && (
-                <div>
-                  <p className="m-0 mb-1 text-xs text-ld-slate">Catatan kamu untuk mentor</p>
-                  <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-graphite leading-relaxed">{review.menteeNote}</p>
-                </div>
-              )}
-              <p className="m-0 flex gap-2 rounded-lg bg-ld-cloud px-3 py-2.5 text-xs text-ld-slate leading-relaxed">
-                <Info size={15} className="shrink-0 mt-px text-ld-violet" aria-hidden="true" />
-                <span>Mentor membaca hasil project versi saat kamu mengajukan. Perubahan setelahnya di simulator tidak ikut direview.</span>
-              </p>
-              {review.hasPaymentProof && (
-                <button type="button" onClick={viewProof} className="self-start inline-flex items-center gap-1.5 p-0 border-none bg-transparent text-[13px] text-ld-violet cursor-pointer hover:underline">
-                  <Download size={14} aria-hidden="true" />Unduh bukti transfer
-                </button>
-              )}
-              </div>
-            </aside>
+            <RequestSummaryCard review={review} onViewProof={viewProof} className="flex-[1_1_320px] max-w-full lg:max-w-[360px]" />
           </div>
         )}
     </div>
