@@ -25,9 +25,11 @@ interface Props<T extends string> {
   /** Accessible name of the tablist. */
   label: string;
   className?: string;
+  /** false = the active chip jumps instead of sliding (small toggles inside cards). */
+  animate?: boolean;
 }
 
-function TabToggle<T extends string>({ value, onChange, options, label, className = '' }: Props<T>) {
+function TabToggle<T extends string>({ value, onChange, options, label, className = '', animate = true }: Props<T>) {
   const reduce = useReducedMotion();
   const pillId = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -62,7 +64,7 @@ function TabToggle<T extends string>({ value, onChange, options, label, classNam
           >
             {active && (
               <motion.span
-                layoutId={reduce ? undefined : pillId}
+                layoutId={reduce || !animate ? undefined : pillId}
                 className="absolute inset-0 rounded-lg bg-white shadow-[0_1px_3px_rgba(39,40,53,0.1),0_1px_2px_rgba(39,40,53,0.06)]"
                 transition={{ type: 'spring', stiffness: 500, damping: 38 }}
                 aria-hidden="true"

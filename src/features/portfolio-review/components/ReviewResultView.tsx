@@ -214,6 +214,7 @@ const AssignmentNotes: React.FC<{
       <div className="px-4 pt-3">
         <TabToggle
           label={`Tampilan catatan ${assignment.title}`}
+          animate={false}
           value={inWork ? 'work' : 'notes'}
           onChange={(v) => setInWork(v === 'work')}
           options={[{ value: 'notes', label: 'Catatan', count: notes.length }, { value: 'work', label: workLabel }]}
