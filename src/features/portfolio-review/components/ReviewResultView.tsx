@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ChevronDown, ListChecks } from 'lucide-react';
-import { GlassAlertIcon, GlassChartIcon, GlassChecklistIcon, GlassCheckIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
+import { ArrowUpRight, CalendarDays, ChevronDown, ListChecks } from 'lucide-react';
+import { GlassAlertIcon, GlassChartIcon, GlassChecklistIcon, GlassCheckIcon, GlassMentoringIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
 import { AMBER_HUE, GREEN_HUE, RED_HUE } from '../lib/reviewHues';
 import TabToggle from '../../../components/common/TabToggle';
 import PersonAvatar from './PersonAvatar';
@@ -635,16 +635,31 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
           )}
           {isOwner && <ClosingPanel review={review} token={token} onChanged={onChanged} />}
           {isOwner && (
-            <div className={`${CARD} p-4 flex flex-col gap-2.5`}>
-              <p className="m-0 text-sm font-semibold text-ld-onyx">Mau bahas langsung?</p>
-              <p className="m-0 text-[13px] text-ld-slate leading-relaxed">Booking sesi 1:1 dengan mentor. Topik Review Portfolio sudah terisi.</p>
-              <Link
-                to={bookingPrefillUrl('simulator', review.product)}
-                onClick={() => track('portfolio_review_booking_clicked', { mentor_id: review.mentorId })}
-                className="inline-flex items-center justify-center h-10 rounded-lg border border-ld-frost text-sm font-medium text-ld-graphite no-underline hover:bg-ld-cloud"
-              >
-                Booking sesi
-              </Link>
+            <div className={`${CARD} overflow-hidden`}>
+              <div className="relative px-4 pt-4 pb-3.5 bg-[linear-gradient(135deg,#f3f9ff_0%,#ffffff_70%)]">
+                <GlassMentoringIcon size={40} className="absolute top-3 right-3 opacity-90" />
+                <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-[#1f6fbf]">Sesi 1:1</p>
+                <p className="m-0 mt-1 text-sm font-semibold text-ld-onyx">Mau bahas langsung?</p>
+                <div className="mt-3 flex items-center gap-3">
+                  <span className="rounded-full ring-2 ring-white shadow-[0_2px_8px_rgba(39,40,53,0.12)]">
+                    <PersonAvatar name={review.mentorName} src={review.mentorAvatar} size={48} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="m-0 text-sm font-semibold text-ld-onyx truncate">{review.mentorName}</p>
+                    <p className="m-0 text-xs text-ld-slate">Mentor yang mereview project kamu</p>
+                  </div>
+                </div>
+              </div>
+              <div className="px-4 pb-4 pt-3 flex flex-col gap-3 border-0 border-t border-solid border-ld-frost">
+                <p className="m-0 text-[13px] leading-relaxed text-ld-graphite">Bahas catatan dan action item secara langsung. Topik Review Portfolio sudah terisi di form booking.</p>
+                <Link
+                  to={bookingPrefillUrl('simulator', review.product)}
+                  onClick={() => track('portfolio_review_booking_clicked', { mentor_id: review.mentorId })}
+                  className="inline-flex items-center justify-center gap-2 h-10 rounded-lg border border-ld-frost bg-white text-sm font-medium text-ld-onyx no-underline hover:bg-ld-cloud"
+                >
+                  <CalendarDays size={15} aria-hidden="true" />Booking sesi dengan {review.mentorName.split(' ')[0]}
+                </Link>
+              </div>
             </div>
           )}
         </aside>
