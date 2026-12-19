@@ -31,8 +31,10 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'Semua' },
 ];
 
+/** Work sitting with a mentor past its deadline: the first review or the revision check. */
+const WITH_MENTOR = ['submitted', 'in_review', 'revision_submitted'];
 const isOverdue = (r: AdminPortfolioReview, now: number) =>
-  (r.status === 'submitted' || r.status === 'in_review') && !!r.slaDueAt && Date.parse(r.slaDueAt) < now;
+  WITH_MENTOR.includes(r.status) && !!r.slaDueAt && Date.parse(r.slaDueAt) < now;
 
 function matches(filter: Filter, r: AdminPortfolioReview, now: number): boolean {
   switch (filter) {
@@ -455,7 +457,7 @@ const PortfolioReviewsTab: React.FC = () => {
                       <td className="px-4 py-3 text-ld-graphite">{r.mentorName}</td>
                       <td className="px-4 py-3"><ReviewStatusChip status={r.status} /></td>
                       <td className={`px-4 py-3 whitespace-nowrap ${isOverdue(r, now) ? 'text-red-700 font-semibold' : 'text-ld-slate'}`}>
-                        {r.slaDueAt && (r.status === 'submitted' || r.status === 'in_review') ? formatDate(r.slaDueAt) : '-'}
+                        {r.slaDueAt && WITH_MENTOR.includes(r.status) ? formatDate(r.slaDueAt) : '-'}
                       </td>
                     </tr>
                   ))}
