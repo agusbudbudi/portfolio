@@ -125,7 +125,14 @@ interface NavItem {
 // a mentor" is derived from the mentor record's verification status, not
 // `user.roles` — role grants are a manual admin step and don't track
 // application state.
-const MemberDashboard: React.FC = () => {
+/**
+ * `mode`: 'user' = the learner's dashboard (learning, portfolio, own reviews
+ * and bookings); 'mentor' = a verified mentor's dashboard (review queue,
+ * assigned sessions, mentor profile). AdminPage picks it from the view the
+ * account chose; an account that turns out not to be a verified mentor falls
+ * back to the user mode.
+ */
+const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: requestedMode = 'user' }) => {
   const { user, token, logout } = useAdminAuthStore();
   const showSnackbar = useSnackbarStore((s) => s.show);
   const openConfirm = useConfirmStore((s) => s.open);
@@ -305,16 +312,19 @@ const MemberDashboard: React.FC = () => {
 
   const isEdit = mentor !== null;
   const isVerifiedMentor = mentor?.verificationStatus === 'verified';
+  // Mentor mode while the profile loads (no flicker), user mode if it isn't a verified mentor.
+  const mode: 'user' | 'mentor' = requestedMode === 'mentor' && (loading || isVerifiedMentor) ? 'mentor' : 'user';
+  const isMentorMode = mode === 'mentor';
   // In the user view an admin sees the same role badge a member would.
   const isAdminAccount = !!user?.roles.includes('admin');
-  const userRole: UserRole = isVerifiedMentor ? 'Mentor' : 'Mentee';
+  const userRole: UserRole = isMentorMode ? 'Mentor' : 'Mentee';
 
   // Load what only one screen needs when that screen opens, not on every
   // dashboard visit: mentors' assigned sessions (Mentoring tab) and the
   // tool/skill catalogs (portfolio form pickers).
   useEffect(() => {
-    if (activeNav === 'booking' && isVerifiedMentor) loadAssigned();
-  }, [activeNav, isVerifiedMentor, loadAssigned]);
+    if (isMentorMode && isVerifiedMentor && (activeNav === 'booking' || activeNav === 'home')) loadAssigned();
+  }, [activeNav, isMentorMode, isVerifiedMentor, loadAssigned]);
   useEffect(() => {
     if (showPortfolioForm) { loadTools(); loadSkills(); }
   }, [showPortfolioForm, loadTools, loadSkills]);
@@ -330,18 +340,23 @@ const MemberDashboard: React.FC = () => {
   const bookingDetail = myBookings.find((b) => b.id === bookingDetailId) ?? null;
   const assignedBookingDetail = assignedBookings.find((b) => b.id === assignedBookingDetailId) ?? null;
 
-  const NAV_ITEMS: NavItem[] = [
+  // Mentor mode: the mentor's work only. User mode: learning, portfolio and
+  // the learner's own reviews / bookings; "Aplikasi Mentor" only while an
+  // application is pending or rejected (a verified mentor manages the
+  // profile from the mentor view).
+  const NAV_ITEMS: NavItem[] = isMentorMode ? [
+    { id: 'home', label: 'Beranda Mentor', icon: DashboardIcon },
+    { id: 'reviews', label: 'Antrian Review', icon: ReviewMentorIcon },
+    { id: 'booking', label: 'Sesi Mentoring', icon: MentoringIcon },
+    { id: 'mentor', label: 'Profil Mentor', icon: MentorIcon },
+  ] : [
     { id: 'home', label: 'Dashboard', icon: DashboardIcon },
     { id: 'courses', label: 'QA Course', icon: QaCourseIcon },
     { id: 'simulator', label: 'QA Simulator', icon: QaSimulatorIcon },
     { id: 'portfolios', label: 'Portfolio', icon: QaPortfolioIcon },
     { id: 'reviews', label: 'Review Mentor', icon: ReviewMentorIcon, badge: 'New' },
     { id: 'booking', label: 'Mentoring', icon: MentoringIcon },
-    {
-      id: 'mentor',
-      label: isVerifiedMentor ? 'Profil Mentor' : 'Aplikasi Mentor',
-      icon: MentorIcon,
-    },
+    ...(mentor && !isVerifiedMentor ? [{ id: 'mentor' as const, label: 'Aplikasi Mentor', icon: MentorIcon }] : []),
   ];
 
   const activeItem = NAV_ITEMS.find((item) => item.id === activeNav) ?? NAV_ITEMS[0];
@@ -363,7 +378,7 @@ const MemberDashboard: React.FC = () => {
 
       <nav className={`flex-1 overflow-y-auto overflow-x-hidden ${mobile ? 'p-4 space-y-1.5' : mini ? 'px-2 py-3 space-y-1' : 'p-3 space-y-1'}`} aria-label="Menu dashboard">
         {/* Non-applicants reach the mentor flow via the status card on the Mentoring tab. */}
-        {NAV_ITEMS.filter((item) => item.id !== 'mentor' || !!mentor).map((item) => {
+        {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeNav === item.id;
           return (
@@ -1137,14 +1152,23 @@ const MemberDashboard: React.FC = () => {
             <ProfileMenu
               user={user}
               roleLabel={userRole === 'Mentee' ? null : userRole}
-              showViewSwitch={isAdminAccount}
+              showViewSwitch={isAdminAccount || isVerifiedMentor}
+              views={[...(isAdminAccount ? ['admin' as const] : []), ...(isVerifiedMentor ? ['mentor' as const] : []), 'user' as const]}
+              currentView={mode}
               onLogout={() => { logout(); showSnackbar('Kamu telah berhasil keluar.', 'info'); }}
             />
           )}
         </header>
 
         <main className={`flex-1 w-full ${isMentorWorkspace ? 'p-2 md:p-3' : 'p-3 md:p-4'}`}>
-          {activeNav === 'home' && (
+          {activeNav === 'home' && isMentorMode && (
+            <div className="space-y-5">
+              <ReviewsDashboardTab audience="mentor" />
+              {assignedBookingsCard}
+            </div>
+          )}
+
+          {activeNav === 'home' && !isMentorMode && (
             <div className="space-y-5">
               <HomeLearningCards
                 onCreatePortfolio={openPortfolioEditor}
@@ -1233,11 +1257,16 @@ const MemberDashboard: React.FC = () => {
             </div>
           )}
 
-          {activeNav === 'booking' && (
-            bookingDetailCard ? bookingDetailCard : assignedBookingDetailCard ? assignedBookingDetailCard : (
+          {activeNav === 'booking' && isMentorMode && (
+            assignedBookingDetailCard ? assignedBookingDetailCard : (
+              <div className="space-y-5">{assignedBookingsCard}</div>
+            )
+          )}
+
+          {activeNav === 'booking' && !isMentorMode && (
+            bookingDetailCard ? bookingDetailCard : (
               <div className="space-y-5">
-                {mentorStatusCard}
-                {isVerifiedMentor && assignedBookingsCard}
+                {!isVerifiedMentor && mentorStatusCard}
                 {bookingStatusCard}
               </div>
             )
@@ -1271,7 +1300,7 @@ const MemberDashboard: React.FC = () => {
 
           {activeNav === 'courses' && <CourseDashboardTab />}
           {activeNav === 'simulator' && <SimulatorDashboardTab />}
-          {activeNav === 'reviews' && <ReviewsDashboardTab />}
+          {activeNav === 'reviews' && <ReviewsDashboardTab audience={isMentorMode ? 'mentor' : 'user'} />}
 
           {activeNav === 'portfolios' && (
             // A failed load shows the status card (with the error), never the create step.

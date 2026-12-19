@@ -67,7 +67,7 @@ const Avatar = PersonAvatar;
 
 // ---- list -------------------------------------------------------------------
 
-const ReviewList: React.FC<{ token: string }> = ({ token }) => {
+const ReviewList: React.FC<{ token: string; audience: 'user' | 'mentor' }> = ({ token, audience }) => {
   const navigate = useNavigate();
   const { rows } = useLearnerSimulator(token);
   // Shared SWR caches (same pattern as the QA Course / QA Simulator tabs): a
@@ -97,11 +97,11 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
     />
   );
 
-  return (
-    <div className="space-y-5">
-      {banner}
-
-      {queue && (
+  // Mentor view: the queue only (the learner's own requests live in the user view).
+  if (audience === 'mentor') {
+    if (!queue) return queueEntry.error ? <p className="m-0 text-sm text-red-600">{queueEntry.error}</p> : <ReviewListSkeleton />;
+    return (
+      <div className="space-y-5">
         <DashboardCard
           eyebrow="Mentor"
           title="Antrian review kamu"
@@ -126,7 +126,14 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
             </ul>
           )}
         </DashboardCard>
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {banner}
+
 
       {loading && <ReviewListSkeleton />}
       {error && <p className="m-0 text-sm text-red-600">{error}</p>}
@@ -666,7 +673,8 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
   );
 };
 
-const ReviewsDashboardTab: React.FC = () => {
+/** `audience`: 'user' = the learner's requests, 'mentor' = the mentor's review queue (see MemberDashboard modes). */
+const ReviewsDashboardTab: React.FC<{ audience?: 'user' | 'mentor' }> = ({ audience = 'user' }) => {
   const token = useAdminAuthStore((s) => s.token);
   const location = useLocation();
   const [sub, subId] = location.pathname.replace(/^\/dashboard\/reviews\/?/, '').split('/');
@@ -674,7 +682,7 @@ const ReviewsDashboardTab: React.FC = () => {
   if (sub === 'new') return <RequestWizard token={token} />;
   if (sub === 'mentor' && subId) return <MentorReviewWorkspace key={subId} id={subId} token={token} />;
   if (sub) return <ReviewDetail key={sub} id={sub} token={token} />;
-  return <ReviewList token={token} />;
+  return <ReviewList token={token} audience={audience} />;
 };
 
 export default ReviewsDashboardTab;

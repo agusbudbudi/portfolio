@@ -308,6 +308,7 @@ const AdminDashboard: React.FC = () => {
               user={user}
               roleLabel="Admin"
               showViewSwitch
+              views={['admin', ...(user.roles.includes('mentor') ? ['mentor' as const] : []), 'user']}
               currentView="admin"
               onLogout={() => { logout(); showSnackbar('Kamu telah berhasil keluar.', 'info'); }}
             />
