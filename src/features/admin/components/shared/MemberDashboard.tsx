@@ -22,6 +22,7 @@ import MentorForm from '../mentor/MentorForm';
 import { clearPortfolioClaim, readPortfolioClaim } from '../../../../lib/portfolioClaim';
 import ProfileMenu from './ProfileMenu';
 import SimulatorDashboardTab from '../../../qa-simulator/components/SimulatorDashboardTab';
+import ReviewsDashboardTab from '../../../portfolio-review/ReviewsDashboardTab';
 import CourseDashboardTab from '../../../qa-course/components/CourseDashboardTab';
 import HomeLearningCards from './HomeLearningCards';
 import { ShortcutCardSkeleton } from './DashboardSkeletons';
@@ -102,7 +103,7 @@ function formatMonth(value?: string): string {
   return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
 }
 
-type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses';
+type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses' | 'reviews';
 
 interface NavItem {
   id: NavId;
@@ -153,7 +154,7 @@ const MemberDashboard: React.FC = () => {
   const navigate = useNavigate();
   const activeNav: NavId = (() => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
-    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' ? seg : 'home';
+    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'reviews' ? seg : 'home';
   })();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -310,6 +311,7 @@ const MemberDashboard: React.FC = () => {
     { id: 'courses', label: 'QA Course', icon: QaCourseIcon, badge: 'New' },
     { id: 'simulator', label: 'QA Simulator', icon: QaSimulatorIcon, badge: 'New' },
     { id: 'portfolios', label: 'Portfolio', icon: QaPortfolioIcon },
+    { id: 'reviews', label: 'Review Portfolio', icon: QaPortfolioIcon, badge: 'New' },
     { id: 'booking', label: 'Mentoring', icon: MentoringIcon },
     {
       id: 'mentor',
@@ -1230,6 +1232,7 @@ const MemberDashboard: React.FC = () => {
 
           {activeNav === 'courses' && <CourseDashboardTab />}
           {activeNav === 'simulator' && <SimulatorDashboardTab />}
+          {activeNav === 'reviews' && <ReviewsDashboardTab />}
 
           {activeNav === 'portfolios' && (
             // A failed load shows the status card (with the error), never the create step.

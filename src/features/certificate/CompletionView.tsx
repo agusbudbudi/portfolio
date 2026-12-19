@@ -6,6 +6,8 @@ import TrophyIllustration from '../qa-simulator/components/TrophyIllustration';
 import Seo from '../../components/common/Seo';
 import CertificatePanel, { type CertificateProgram } from './CertificatePanel';
 import MentoringPromoBar from './MentoringPromoBar';
+import { track } from '../../lib/analytics';
+import type { PortfolioReviewSource } from '../../types/portfolioReview';
 
 // The one "hasil" (results) page every finished program lands on, so learners
 // meet the same steps whether they finished a QA Course or a QA Simulator
@@ -31,11 +33,13 @@ interface CompletionViewProps {
   portfolios: CompletionPortfolio[];
   /** Secondary links under the page (next course, mentoring, …). */
   links: { to: string; label: string }[];
+  /** Where a "Minta review mentor" click came from (Portfolio Review). */
+  reviewSource: PortfolioReviewSource;
   /** Rendered last, e.g. the course's feedback checkpoint popup. */
   children?: React.ReactNode;
 }
 
-const CompletionView: React.FC<CompletionViewProps> = ({ seo, eyebrow, title, description, certificate, programName, portfolios, links, children }) => (
+const CompletionView: React.FC<CompletionViewProps> = ({ seo, eyebrow, title, description, certificate, programName, portfolios, links, reviewSource, children }) => (
   // Bottom padding leaves room for the mentoring promo bar.
   <div className="font-ld-sans max-w-[1080px] mx-auto px-4 sm:px-6 pt-8 md:pt-10 pb-48 sm:pb-36 flex flex-col gap-7">
     <Seo path={seo.path} title={seo.title} description={seo.description} noindex />
@@ -74,6 +78,23 @@ const CompletionView: React.FC<CompletionViewProps> = ({ seo, eyebrow, title, de
                   <span className="block text-xs text-ld-slate">Test plan, test case, dan bug report yang kamu tulis</span>
                 </span>
                 <ArrowUpRight size={16} className="text-ld-fog group-hover:text-ld-violet shrink-0" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <ul className="m-0 mt-3 p-0 list-none flex flex-col gap-3">
+          {portfolios.map(({ projectId, product }) => (
+            <li key={projectId} className="flex flex-wrap items-center gap-3 rounded-xl border border-ld-frost bg-ld-cloud p-4">
+              <span className="flex-1 min-w-[220px]">
+                <span className="block text-sm font-semibold text-ld-onyx">Minta review mentor untuk {product}</span>
+                <span className="block text-xs text-ld-slate">Catatan per assignment dan daftar perbaikan dari mentor, tanpa jadwal sesi. Termasuk 1x revisi.</span>
+              </span>
+              <Link
+                to={`/dashboard/reviews/new?project=${projectId}&source=${encodeURIComponent(reviewSource)}`}
+                onClick={() => track('portfolio_review_cta_clicked', { placement: reviewSource === 'simulator' ? 'completion' : 'course_graduation', project_id: projectId })}
+                className="inline-flex items-center h-10 px-4 rounded-lg bg-ld-midnight text-white text-sm font-medium no-underline hover:bg-ld-onyx"
+              >
+                Minta review
               </Link>
             </li>
           ))}

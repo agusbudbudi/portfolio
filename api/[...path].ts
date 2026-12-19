@@ -20,6 +20,7 @@ import emailCampaignsHandler from './_endpoints/email-campaigns.js';
 import emailHandler from './_endpoints/email.js';
 import certificatesHandler from './_endpoints/certificates.js';
 import faqsHandler from './_endpoints/faqs.js';
+import portfolioReviewsHandler from './_endpoints/portfolio-reviews.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const segments = req.query.path;
@@ -66,6 +67,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return certificatesHandler(req, res);
     case 'faqs':
       return faqsHandler(req, res);
+    case 'portfolio-reviews':
+      return portfolioReviewsHandler(req, res);
     case 'admin-config': {
       // Map the resource parameter from path for the admin-config sub-handler
       const subPath = req.query.path;

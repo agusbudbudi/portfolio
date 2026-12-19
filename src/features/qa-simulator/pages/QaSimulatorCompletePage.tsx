@@ -62,6 +62,7 @@ const Completion: React.FC<{ project: SimulatorProject }> = ({ project }) => {
       certificate={{ kind: 'simulator', programId: project.id, label: `QA Simulator ${project.product}` }}
       programName={project.product}
       portfolios={[{ projectId: project.id, product: project.product }]}
+      reviewSource="simulator"
       links={[{ to: '/qa-simulator', label: 'Lihat simulasi lain' }, { to: '/mentoring/booking', label: 'Booking review mentor' }]}
     />
   );

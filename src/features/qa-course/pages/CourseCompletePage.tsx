@@ -59,6 +59,7 @@ const CourseCompletePage: React.FC = () => {
       certificate={{ kind: 'course', programId: course.slug, label: `QA Course ${course.title}` }}
       programName={course.title}
       portfolios={portfolios}
+      reviewSource={`course:${course.slug}`}
       links={[{ to: '/courses', label: 'Lihat course lain' }, { to: '/mentoring/booking', label: 'Booking review mentor' }]}
     >
       {feedbackPopup}
