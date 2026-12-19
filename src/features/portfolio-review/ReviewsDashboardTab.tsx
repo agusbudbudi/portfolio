@@ -514,7 +514,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
     >
       <div className="flex flex-col gap-6">
         {!['expired', 'cancelled'].includes(review.status) && (
-          <div className="-mx-4 md:-mx-6 px-4 md:px-6 pb-5 border-b border-ld-frost"><ReviewProgress review={review} /></div>
+          <div className="-mx-4 md:-mx-6 -mt-4 md:-mt-6 px-4 md:px-6 py-3 border-b border-ld-frost bg-ld-cloud/40"><ReviewProgress review={review} /></div>
         )}
         {review.review ? <ReviewResultView review={review} token={token} onChanged={load} /> : (
           <div className="flex flex-wrap gap-6 items-start">

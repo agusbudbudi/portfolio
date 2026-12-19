@@ -75,15 +75,15 @@ export const ReviewDetailSkeleton: React.FC = () => (
     <section className={ADMIN_CARD}>
       <CardHeader back chip />
       <div className={`${ADMIN_CARD_BODY} flex flex-col gap-6`}>
-        <div className="pb-5 border-b border-ld-frost grid grid-cols-1 sm:grid-cols-5 gap-4 sm:gap-0">
+        <div className="-mx-4 md:-mx-6 -mt-4 md:-mt-6 px-4 md:px-6 py-3 border-b border-ld-frost bg-ld-cloud/40 flex items-center gap-2.5">
           {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex sm:flex-col sm:items-center gap-3 sm:gap-2.5">
-              <Bone className="w-12 h-12 rounded-2xl shrink-0" />
-              <div className="flex flex-col sm:items-center gap-1.5 pt-1 sm:pt-0">
-                <Bone className="h-3.5 w-20" />
-                <Bone className="h-2.5 w-14" />
+            <React.Fragment key={i}>
+              {i > 0 && <Bone className="flex-1 min-w-3 h-0.5" />}
+              <div className="flex items-center gap-2.5 shrink-0">
+                <Bone className="w-9 h-9 rounded-[10px] shrink-0" />
+                <div className={`flex-col gap-1.5 ${i === 3 ? 'flex' : 'hidden md:flex'}`}><Bone className="h-3 w-20" /><Bone className="h-2.5 w-14" /></div>
               </div>
-            </div>
+            </React.Fragment>
           ))}
         </div>
         <div className="flex flex-wrap gap-6 items-start">
