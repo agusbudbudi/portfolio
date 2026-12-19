@@ -73,8 +73,10 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
   const queue = queueEntry.value ?? null;
 
   const finished = useMemo(() => (rows ?? []).filter((r) => isPortfolioReady(r.project, r.progress)), [rows]);
-  const activeProjects = new Set((items ?? []).filter((r) => !['closed', 'expired', 'cancelled'].includes(r.status)).map((r) => r.projectId));
-  const requestable = finished.filter((r) => !activeProjects.has(r.project.id));
+  // A project leaves "Siap direview" once it has a review in progress or one
+  // that was completed (closed); only cancelled or expired requests bring it back.
+  const takenProjects = new Set((items ?? []).filter((r) => !['expired', 'cancelled'].includes(r.status)).map((r) => r.projectId));
+  const requestable = finished.filter((r) => !takenProjects.has(r.project.id));
 
   const loading = !items && !error;
   const banner = (
