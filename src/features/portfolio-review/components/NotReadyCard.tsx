@@ -39,7 +39,7 @@ const NotReadyCard: React.FC<Props> = ({ rows, showHowItWorks }) => {
         <span className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 ${SOFT_TILE}`}><GlassSimulatorIcon size={40} /></span>
         <div className="flex-1 min-w-0">
           <h2 id="not-ready-title" className="m-0 font-ld-display text-base font-semibold text-ld-onyx">Belum ada project yang siap direview</h2>
-          <p className="m-0 mt-1 text-sm text-ld-slate leading-relaxed max-w-xl">
+          <p className="m-0 mt-1 text-sm text-ld-slate leading-relaxed">
             Selesaikan semua fase satu project QA Simulator, lalu minta mentor mereview hasilnya di sini.
           </p>
         </div>
@@ -55,7 +55,7 @@ const NotReadyCard: React.FC<Props> = ({ rows, showHowItWorks }) => {
             {projects.map(({ project, completion }) => (
               <li key={project.id}>
                 <Link to={`/qa-simulator/${project.id}`} className="group flex items-stretch h-full rounded-xl border border-ld-frost bg-white overflow-hidden no-underline hover:border-ld-violet transition-colors">
-                  <ProjectPhoneThumb projectId={project.id} className="w-[76px] self-stretch min-h-[96px]" scaleClassName="scale-[0.4]" topClassName="top-2.5" />
+                  <ProjectPhoneThumb projectId={project.id} className="w-[96px] sm:w-[108px] self-stretch min-h-[104px]" scaleClassName="scale-[0.45] sm:scale-[0.5]" />
                   <span className="flex-1 min-w-0 p-3 flex flex-col">
                     <span className="text-sm font-semibold text-ld-onyx truncate">{project.product}</span>
                     <span className="mt-auto pt-2 flex items-center gap-2">
