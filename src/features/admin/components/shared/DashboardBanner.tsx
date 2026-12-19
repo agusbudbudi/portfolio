@@ -44,9 +44,9 @@ const DashboardBanner: React.FC<DashboardBannerProps> = ({ title, description, a
   };
 
   return (
-    <section className="relative overflow-hidden -mx-4 md:-mx-6 -mt-4 md:-mt-6 border-b border-ld-frost/70 bg-[linear-gradient(100deg,#ffffff_0%,#ffffff_45%,var(--color-ld-lilac)_70%,var(--color-ld-violet)_100%)]">
+    <section className="relative overflow-hidden -mx-3 md:-mx-4 -mt-3 md:-mt-4 border-b border-ld-frost/70 bg-[linear-gradient(100deg,#ffffff_0%,#ffffff_45%,var(--color-ld-lilac)_70%,var(--color-ld-violet)_100%)]">
       <PixelMosaic variant="white" className="absolute -top-2 right-12 opacity-70" style={{ width: 'min(26%, 130px)' }} />
-      <div className={`relative grid grid-cols-1 md:grid-cols-[1fr_auto] items-center gap-3 px-4 md:px-6 py-3 ${dismissKey ? 'pr-12 md:pr-14' : ''}`}>
+      <div className={`relative grid grid-cols-1 md:grid-cols-[1fr_auto] items-center gap-3 px-3 md:px-4 py-3 ${dismissKey ? 'pr-12 md:pr-14' : ''}`}>
         <div className="min-w-0">
           <p className="m-0 font-ld-display text-[15px] font-semibold tracking-[-0.01em] leading-snug text-ld-onyx">{title}</p>
           <div className="m-0 mt-0.5 text-[13px] text-ld-slate leading-snug max-w-[860px]">{description}</div>

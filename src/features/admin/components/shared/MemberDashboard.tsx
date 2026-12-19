@@ -1143,7 +1143,7 @@ const MemberDashboard: React.FC = () => {
           )}
         </header>
 
-        <main className={`flex-1 w-full ${isMentorWorkspace ? 'p-2 md:p-3' : 'p-4 md:p-6'}`}>
+        <main className={`flex-1 w-full ${isMentorWorkspace ? 'p-2 md:p-3' : 'p-3 md:p-4'}`}>
           {activeNav === 'home' && (
             <div className="space-y-5">
               <HomeLearningCards
