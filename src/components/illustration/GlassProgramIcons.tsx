@@ -170,7 +170,7 @@ export const GlassChecklistIcon: React.FC<GlassIconProps> = (p) => (
       <>
         <rect x="8" y="8" width="32" height="36" rx="5" {...LIGHT} />
         <rect x="17" y="4" width="14" height="8" rx="3" fill={g} />
-        <path d="M14 22l3 3 5-5.5M14 33l3 3 5-5.5" fill="none" stroke="#2f8ff0" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M14 22l3 3 5-5.5M14 33l3 3 5-5.5" fill="none" style={ACCENT} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         <rect x="26" y="21" width="9" height="3" rx="1.5" fill={g} />
         <rect x="26" y="32" width="9" height="3" rx="1.5" fill={g} fillOpacity="0.55" />
       </>
@@ -199,7 +199,7 @@ export const GlassTrophyIcon: React.FC<GlassIconProps> = (p) => (
   <Duo {...p}>
     {(g) => (
       <>
-        <path d="M14 9H7v5a8 8 0 0 0 8 8M34 9h7v5a8 8 0 0 1-8 8" fill="none" stroke="#3b9eff" strokeOpacity="0.45" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M14 9H7v5a8 8 0 0 0 8 8M34 9h7v5a8 8 0 0 1-8 8" fill="none" style={{ stroke: 'var(--duo-light, #3b9eff)' }} strokeOpacity="0.45" strokeWidth="3.2" strokeLinecap="round" />
         <path d="M13 6h22v11a11 11 0 0 1-22 0z" fill={g} />
         <rect x="21" y="27" width="6" height="8" fill={g} fillOpacity="0.7" />
         <rect x="14" y="35" width="20" height="7" rx="2.5" {...LIGHT} />
