@@ -401,10 +401,11 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
                   role="radio"
                   aria-checked={filter === k}
                   onClick={() => setFilter(k)}
-                  className={`h-8 inline-flex items-center gap-1 ${k === 'all' ? 'px-3' : 'pl-1.5 pr-3'} rounded-lg border text-xs font-medium cursor-pointer transition-colors ${filter === k ? FILTER_ACTIVE[k] : 'border-ld-frost bg-white text-ld-graphite hover:bg-ld-cloud'}`}
+                  className={`h-8 inline-flex items-center gap-1 ${k === 'all' ? 'pl-3 pr-1.5' : 'pl-1.5 pr-1.5'} rounded-lg border text-xs font-medium cursor-pointer transition-colors ${filter === k ? FILTER_ACTIVE[k] : 'border-ld-frost bg-white text-ld-graphite hover:bg-ld-cloud'}`}
                 >
                   {k !== 'all' && <AnnotationKindIcon kind={k} size={18} />}
-                  {k === 'all' ? 'Semua' : ANNOTATION_LABELS[k]} {counts[k]}
+                  {k === 'all' ? 'Semua' : ANNOTATION_LABELS[k]}
+                  <span className={`ml-0.5 min-w-5 h-5 px-1 inline-flex items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${filter === k ? 'bg-white/80' : 'bg-ld-cloud text-ld-slate'}`}>{counts[k]}</span>
                 </button>
               ))}
             </div>
