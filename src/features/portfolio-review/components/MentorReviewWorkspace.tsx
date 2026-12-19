@@ -12,7 +12,7 @@ import { confirmAction } from '../../../store/useConfirmStore';
 import { ConflictError } from '../../../lib/adminApi';
 import { track } from '../../../lib/analytics';
 import {
-  ANNOTATION_KINDS, ANNOTATION_LABELS, ACTION_PRIORITIES, assignmentScores, emptyMentorReview, isSafeActionLink, newItemId, PHASE_VERDICTS,
+  ANNOTATION_KINDS, ANNOTATION_LABELS, ACTION_PRIORITIES, assignmentScores, emptyMentorReview, isSafeActionLink, newItemId, overallScores, PHASE_VERDICTS,
   nextReviewTask, PRIORITY_LABELS, REVIEW_LIMITS, REVIEW_MIN, REVIEW_STAGES, reviewChecklist, reviewReadiness, reviewStage, VERDICT_LABELS,
 } from '../../../lib/portfolioReview';
 import type {
@@ -26,6 +26,7 @@ import ReviewResultView from './ReviewResultView';
 import RevisionCheckView from './RevisionCheckView';
 import { REVIEW_ASIDE_FLEX } from '../lib/reviewLayout';
 import { VERDICT_CHIP } from '../lib/verdictStyle';
+import { GlassChartIcon } from '../../../components/illustration/GlassProgramIcons';
 
 // Mentor review screen (mockup PR-Mentor): assignments on the left, the
 // learner's frozen work in the middle with "+ Catatan" per row, rubric +
@@ -690,42 +691,83 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
           </section>
 
           <aside aria-label="Rekap penilaian" className={`${REVIEW_ASIDE_FLEX} flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5`}>
-            <div className="rounded-xl border border-ld-frost bg-white p-4">
-              <h3 className="m-0 text-sm font-semibold text-ld-onyx">Rekap penilaian</h3>
-              <p className="m-0 mt-0.5 text-xs text-ld-slate">Skor rubric kamu dibanding penilaian mentee. Klik untuk membuka assignment.</p>
-              <div className="mt-3 flex flex-col gap-3">
-                {detail.snapshot.phases.map((p) => (
-                  <div key={p.id}>
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">{p.title}</p>
-                      {draft.verdicts[p.id]
-                        ? <span className={`px-2 py-0.5 rounded-md border text-[11px] font-medium ${VERDICT_CHIP[draft.verdicts[p.id]]}`}>{VERDICT_LABELS[draft.verdicts[p.id]]}</span>
-                        : <span className="px-2 py-0.5 rounded-md border border-[#f5b971] bg-[#fff4e0] text-[11px] font-medium text-[#9a5b00]">Belum ada verdict</span>}
+            {(() => {
+              const overall = overallScores(detail.snapshot, draft);
+              const assessedCount = assignments.filter((x) => draft.rubric[x.assignment.id] !== undefined).length;
+              return (
+                <div className="rounded-xl border border-ld-frost bg-white overflow-hidden">
+                  <div className="p-4 flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="m-0 text-sm font-semibold text-ld-onyx">Rekap penilaian</h3>
+                        <p className="m-0 mt-0.5 text-xs text-ld-slate">Skor rubric kamu dibanding penilaian diri mentee.</p>
+                      </div>
+                      <GlassChartIcon size={32} />
                     </div>
-                    <ul className="m-0 p-0 list-none">
-                      {p.assignments.map((a) => {
-                        const assessed = draft.rubric[a.id] !== undefined;
-                        const sc = assignmentScores(a, draft);
-                        const gap = assessed ? sc.mentor - sc.self : 0;
-                        return (
-                          <li key={a.id}>
-                            <button type="button" onClick={() => go({ kind: 'assignment', id: a.id })} className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg border-none bg-transparent text-left text-[12.5px] cursor-pointer hover:bg-ld-cloud">
-                              <span className="flex-1 min-w-0 truncate text-ld-graphite">{a.title}</span>
-                              {assessed ? (
-                                <span className="shrink-0 text-xs text-ld-slate">
-                                  <strong className="text-ld-onyx">{sc.mentor}%</strong> · mentee {sc.self}%
-                                  {Math.abs(gap) >= 20 && <span className={`ml-1 font-medium ${gap < 0 ? 'text-[#9a5b00]' : 'text-emerald-700'}`}>({gap > 0 ? '+' : ''}{gap})</span>}
-                                </span>
-                              ) : <span className="shrink-0 text-xs font-medium text-[#9a5b00]">Belum dinilai</span>}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="rounded-lg bg-ld-cloud/70 px-3 py-2">
+                        <p className="m-0 text-lg font-bold leading-tight text-ld-onyx tabular-nums">{overall.mentor}%</p>
+                        <p className="m-0 text-[11px] text-ld-slate">Skor kamu</p>
+                      </div>
+                      <div className="rounded-lg bg-ld-cloud/70 px-3 py-2">
+                        <p className="m-0 text-lg font-bold leading-tight text-ld-onyx tabular-nums">{overall.self}%</p>
+                        <p className="m-0 text-[11px] text-ld-slate">Diri mentee</p>
+                      </div>
+                      <div className="rounded-lg bg-ld-cloud/70 px-3 py-2">
+                        <p className="m-0 text-lg font-bold leading-tight text-ld-onyx tabular-nums">{assessedCount}/{assignments.length}</p>
+                        <p className="m-0 text-[11px] text-ld-slate">Dinilai</p>
+                      </div>
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
+                  {detail.snapshot.phases.map((p) => (
+                    <section key={p.id} aria-label={p.title} className="px-4 py-3 border-0 border-t border-solid border-ld-frost">
+                      <div className="flex items-start justify-between gap-2 mb-1.5">
+                        <p className="m-0 text-[11px] font-semibold uppercase tracking-wider leading-snug text-ld-slate">{p.title}</p>
+                        {draft.verdicts[p.id]
+                          ? <span className={`shrink-0 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${VERDICT_CHIP[draft.verdicts[p.id]]}`}>{VERDICT_LABELS[draft.verdicts[p.id]]}</span>
+                          : <span className="shrink-0 px-2 py-0.5 rounded-md border border-ld-frost bg-ld-cloud text-[11px] font-medium text-ld-slate">Belum ada verdict</span>}
+                      </div>
+                      <ul className="-mx-2 my-0 p-0 list-none flex flex-col">
+                        {p.assignments.map((a) => {
+                          const assessed = draft.rubric[a.id] !== undefined;
+                          const sc = assignmentScores(a, draft);
+                          const gap = sc.mentor - sc.self;
+                          return (
+                            <li key={a.id}>
+                              <button type="button" onClick={() => go({ kind: 'assignment', id: a.id })} className="w-full px-2 py-2 rounded-lg border-none bg-transparent text-left cursor-pointer hover:bg-ld-cloud">
+                                <span className="flex items-start justify-between gap-3">
+                                  <span className="min-w-0 text-[12.5px] leading-snug text-ld-graphite line-clamp-2">{a.title}</span>
+                                  {assessed
+                                    ? <span className="shrink-0 text-[13px] font-semibold text-ld-onyx tabular-nums">{sc.mentor}%</span>
+                                    : <span className="shrink-0 px-1.5 py-0.5 rounded-md border border-amber-200 bg-amber-50 text-[10.5px] font-semibold text-amber-800">Belum dinilai</span>}
+                                </span>
+                                {assessed && (
+                                  <span className="mt-1.5 flex items-center gap-2">
+                                    <span className="relative flex-1 h-1.5 rounded-full bg-[#e3e7ec]" aria-hidden="true">
+                                      <span className="absolute inset-y-0 left-0 rounded-full bg-ld-violet" style={{ width: `${sc.mentor}%` }} />
+                                      <span className="absolute -top-0.5 -bottom-0.5 w-0.5 rounded-full bg-ld-graphite" style={{ left: `calc(${sc.self}% - 1px)` }} />
+                                    </span>
+                                    <span className="shrink-0 text-[11px] text-ld-slate tabular-nums">mentee {sc.self}%</span>
+                                    {Math.abs(gap) >= 20 && (
+                                      <span className={`shrink-0 px-1.5 rounded-md border text-[10.5px] font-semibold tabular-nums ${gap < 0 ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>{gap > 0 ? '+' : ''}{gap}</span>
+                                    )}
+                                  </span>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  ))}
+                  <p className="m-0 px-4 py-2.5 border-0 border-t border-solid border-ld-frost bg-ld-cloud/40 flex items-center gap-3 text-[11px] text-ld-slate">
+                    <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="w-2.5 h-1.5 rounded-full bg-ld-violet" />Skor kamu</span>
+                    <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="w-0.5 h-3 rounded-full bg-ld-graphite" />Penilaian diri mentee</span>
+                    <span className="ml-auto">Klik untuk membuka</span>
+                  </p>
+                </div>
+              );
+            })()}
 
             {(() => {
               const toFix = draft.annotations.filter((n) => n.kind !== 'praise');
