@@ -5,6 +5,7 @@ import {
   validatePaymentSender, validateRejectReason, validateReviewSettings, DEFAULT_REVIEW_SETTINGS, normalizeReviewSettings,
   assignmentScores, emptyMentorReview, newItemId, overallScores, reviewReadiness, rubricGaps, validateMentorReview,
   canRequestRevision, revisionDeadline, validateRating, validateRevisionResult, mentorFeeRecap,
+  nextReviewTask, reviewChecklist, reviewStage,
 } from './portfolioReview';
 import type { MentorReview } from '../types/portfolioReview';
 import type { ProjectProgress, SimulatorProject } from '../types/qaSimulator';
@@ -340,5 +341,42 @@ describe('mentor fee recap', () => {
       { month: '2026-12', mentorId: 'agus', mentorName: 'Agus', reviews: 2, gross: 128000 },
       { month: '2026-11', mentorId: 'rina', mentorName: 'Rina', reviews: 1, gross: 79000 },
     ]);
+  });
+});
+
+describe('mentor workspace guidance', () => {
+  const snap = buildReviewSnapshot(project, progress(['a1', 'a2']), '2026-12-19T00:00:00.000Z');
+
+  it('starts at assessing, pointing at the first unassessed assignment', () => {
+    const items = reviewChecklist(emptyMentorReview(), snap);
+    expect(reviewStage(items)).toBe('assess');
+    expect(nextReviewTask(items)).toMatchObject({ key: 'rubric', hint: 'Centang rubric di "Pertanyaan ke PM".', jump: { kind: 'assignment', id: 'a1' } });
+    expect(items.map((i) => `${i.label} ${i.current}/${i.target}`)).toEqual(['Rubric 0/2', 'Catatan 0/3', 'Verdict 0/2', 'Ringkasan 0/200', 'Action item 0/2']);
+  });
+
+  it('moves to verdicts once assignments are assessed and noted, preferring a phase that is ready', () => {
+    const r: MentorReview = {
+      ...emptyMentorReview(),
+      rubric: { a1: [], a2: [] },
+      annotations: [1, 2, 3].map((n) => ({ id: `ann00000${n}`, assignmentId: 'a2', itemIndex: null, kind: 'issue' as const, body: 'x' })),
+    };
+    const items = reviewChecklist(r, snap);
+    expect(reviewStage(items)).toBe('verdict');
+    expect(nextReviewTask(items)).toMatchObject({ key: 'verdicts', jump: { kind: 'assignment', id: 'a1' } });
+  });
+
+  it('ends at the summary, then ready', () => {
+    const r: MentorReview = {
+      annotations: [1, 2, 3].map((n) => ({ id: `ann00000${n}`, assignmentId: 'a1', itemIndex: null, kind: 'praise' as const, body: 'x' })),
+      rubric: { a1: [], a2: [] },
+      verdicts: { p1: 'ready', p2: 'almost' },
+      summary: 'x'.repeat(50),
+      actions: [{ id: 'act000001', text: 'a', priority: 'high' }],
+    };
+    expect(reviewStage(reviewChecklist(r, snap))).toBe('summary');
+    expect(nextReviewTask(reviewChecklist(r, snap))?.hint).toBe('Tulis ringkasan untuk mentee (50/200 karakter).');
+    const done = { ...r, summary: 'x'.repeat(200), actions: [...r.actions, { id: 'act000002', text: 'b', priority: 'low' as const }] };
+    expect(reviewStage(reviewChecklist(done, snap))).toBe('ready');
+    expect(nextReviewTask(reviewChecklist(done, snap))).toBeNull();
   });
 });

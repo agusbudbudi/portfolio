@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Lightbulb, Pencil, Plus, Trash2, X } from 'lucide-react';
 import Checkbox from '../../../components/common/Checkbox';
 import Select from '../../../components/common/Select';
 import { MentorWorkspaceSkeleton } from './ReviewSkeletons';
@@ -12,7 +12,7 @@ import { ConflictError } from '../../../lib/adminApi';
 import { track } from '../../../lib/analytics';
 import {
   ANNOTATION_KINDS, ANNOTATION_LABELS, ACTION_PRIORITIES, assignmentScores, emptyMentorReview, isSafeActionLink, newItemId, PHASE_VERDICTS,
-  PRIORITY_LABELS, REVIEW_LIMITS, REVIEW_MIN, reviewReadiness, VERDICT_LABELS,
+  nextReviewTask, PRIORITY_LABELS, REVIEW_LIMITS, REVIEW_MIN, REVIEW_STAGES, reviewChecklist, reviewReadiness, reviewStage, VERDICT_LABELS,
 } from '../../../lib/portfolioReview';
 import type {
   AnnotationKind, MentorReview, PortfolioReviewDetail, ReviewAnnotation, ReviewSnapshotAssignment,
@@ -70,6 +70,33 @@ const MenteeNote: React.FC<{ note: string }> = ({ note }) => {
   );
 };
 
+const GUIDE_KEY = 'mentor-review-guide-dismissed';
+
+function readGuideDismissed(): boolean {
+  try { return window.localStorage.getItem(GUIDE_KEY) === '1'; } catch { return false; }
+}
+
+/** Numbered step marker: a number while open, a check once done. */
+const StepMark: React.FC<{ n: number; done: boolean; active?: boolean }> = ({ n, done, active }) => (
+  <span
+    aria-hidden="true"
+    className={`w-5 h-5 shrink-0 rounded-full flex items-center justify-center text-[11px] font-semibold ${
+      done ? 'bg-emerald-500 text-white' : active ? 'bg-ld-violet text-white' : 'bg-ld-cloud text-ld-slate'
+    }`}
+  >
+    {done ? <Check size={12} strokeWidth={3} /> : n}
+  </span>
+);
+
+const SectionHead: React.FC<{ n: number; done: boolean; title: string; tag: string; children?: React.ReactNode }> = ({ n, done, title, tag, children }) => (
+  <div className="flex items-center gap-2">
+    <StepMark n={n} done={done} active={!done} />
+    <h3 className="m-0 text-sm font-semibold text-ld-onyx">{title}</h3>
+    <span className={`text-[11px] font-medium ${tag === 'Wajib' ? 'text-[#9a5b00]' : 'text-ld-slate'}`}>{tag}</span>
+    <span className="ml-auto">{children}</span>
+  </div>
+);
+
 const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, token }) => {
   const navigate = useNavigate();
   const showSnackbar = useSnackbarStore((s) => s.show);
@@ -80,6 +107,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
   const [selection, setSelection] = useState<Selection | null>(null);
   const [composer, setComposer] = useState<Composer | null>(null);
   const [sending, setSending] = useState(false);
+  const [guideHidden, setGuideHidden] = useState(readGuideDismissed);
   const updatedAtRef = useRef<string>('');
   const timerRef = useRef<number | null>(null);
   const draftRef = useRef(draft);
@@ -128,6 +156,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
 
   const assignments = useMemo(() => detail?.snapshot.phases.flatMap((p) => p.assignments.map((a) => ({ phase: p, assignment: a }))) ?? [], [detail]);
   const readiness = detail ? reviewReadiness(draft, detail.snapshot) : null;
+  const checklist = useMemo(() => (detail ? reviewChecklist(draft, detail.snapshot) : []), [draft, detail]);
 
   if (error) return <p className="m-0 p-4 text-sm text-red-600">{error}</p>;
   if (!detail || !readiness || !selection) return <MentorWorkspaceSkeleton />;
@@ -151,6 +180,22 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
   }
 
   const current = selection.kind === 'assignment' ? assignments.find((x) => x.assignment.id === selection.id) : undefined;
+  const stage = reviewStage(checklist);
+  const nextTask = nextReviewTask(checklist);
+  const stageIndex = stage === 'ready' ? REVIEW_STAGES.length : REVIEW_STAGES.findIndex((s) => s.key === stage);
+  const notesItem = checklist.find((c) => c.key === 'notes');
+  const go = (sel: Selection) => { setSelection(sel); setComposer(null); };
+  const currentIndex = current ? assignments.findIndex((x) => x.assignment.id === current.assignment.id) : -1;
+  const prevItem = currentIndex > 0 ? assignments[currentIndex - 1] : null;
+  const nextItem = currentIndex >= 0 && currentIndex < assignments.length - 1 ? assignments[currentIndex + 1] : null;
+  const phaseAssessed = (phaseId: string) => {
+    const p = detail.snapshot.phases.find((x) => x.id === phaseId);
+    return p ? p.assignments.filter((a) => draft.rubric[a.id] !== undefined).length : 0;
+  };
+  const dismissGuide = () => {
+    setGuideHidden(true);
+    try { window.localStorage.setItem(GUIDE_KEY, '1'); } catch { /* private mode: hide for this visit only */ }
+  };
   const notesFor = (assignmentId: string) => draft.annotations.filter((n) => n.assignmentId === assignmentId);
 
   const openComposer = (itemIndex: number | null, existing?: ReviewAnnotation) => setComposer(existing
@@ -219,12 +264,32 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
 
       <div className="flex flex-wrap gap-3 items-start lg:flex-nowrap lg:items-stretch lg:flex-1 lg:min-h-0">
         <nav aria-label="Assignment" className="flex-[1_1_220px] lg:flex-[0_0_220px] rounded-xl border border-ld-frost bg-white p-2.5 flex flex-col gap-3 lg:overflow-y-auto">
+          <ol aria-label="Langkah review" className="m-0 p-2.5 list-none rounded-lg bg-ld-cloud/60 flex flex-col gap-2">
+            {REVIEW_STAGES.map((s, i) => {
+              const done = i < stageIndex;
+              const active = i === stageIndex;
+              const items = checklist.filter((c) => (s.items as readonly string[]).includes(c.key));
+              return (
+                <li key={s.key} className="flex items-start gap-2" aria-current={active ? 'step' : undefined}>
+                  <StepMark n={i + 1} done={done} active={active} />
+                  <span className="min-w-0">
+                    <span className={`block text-[12.5px] leading-5 ${active ? 'font-semibold text-ld-onyx' : done ? 'text-ld-graphite' : 'text-ld-slate'}`}>{s.label}</span>
+                    {active && <span className="block text-[11px] text-ld-slate">{items.map((c) => `${c.label} ${Math.min(c.current, c.target)}/${c.target}`).join(' · ')}</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
           {detail.menteeNote && <MenteeNote note={detail.menteeNote} />}
-          {detail.snapshot.phases.map((p) => (
+          {detail.snapshot.phases.map((p) => {
+            const allAssessed = p.assignments.every((a) => draft.rubric[a.id] !== undefined);
+            return (
             <div key={p.id}>
               <p className="m-0 mb-1 px-2 flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">
                 <span>{p.title}</span>
-                {draft.verdicts[p.id] && <span className="normal-case tracking-normal px-2 py-0.5 rounded-full bg-ld-cloud text-ld-graphite">{VERDICT_LABELS[draft.verdicts[p.id]]}</span>}
+                {draft.verdicts[p.id]
+                  ? <span className="normal-case tracking-normal px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800">{VERDICT_LABELS[draft.verdicts[p.id]]}</span>
+                  : allAssessed && <span className="normal-case tracking-normal px-2 py-0.5 rounded-full bg-[#fff4e0] text-[#9a5b00]">Butuh verdict</span>}
               </p>
               {p.assignments.map((a) => {
                 const active = selection.kind === 'assignment' && selection.id === a.id;
@@ -234,10 +299,10 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
                     key={a.id}
                     type="button"
                     aria-current={active ? 'page' : undefined}
-                    onClick={() => { setSelection({ kind: 'assignment', id: a.id }); setComposer(null); }}
+                    onClick={() => go({ kind: 'assignment', id: a.id })}
                     className={`w-full flex items-center gap-2 px-2 py-2 rounded-lg border-none text-left text-[13px] cursor-pointer ${active ? 'bg-ld-lilac text-[#1f6fbf] font-semibold' : 'bg-transparent text-ld-graphite hover:bg-ld-cloud'}`}
                   >
-                    <span aria-hidden="true" className={`w-4 h-4 rounded shrink-0 ${done ? 'bg-emerald-500' : 'border-[1.5px] border-ld-ash'}`} />
+                    <span aria-hidden="true" className={`w-4 h-4 rounded-full shrink-0 flex items-center justify-center ${done ? 'bg-emerald-500 text-white' : 'border-[1.5px] border-ld-ash'}`}>{done && <Check size={10} strokeWidth={3} />}</span>
                     <span className="flex-1 min-w-0 truncate">{a.title}</span>
                     {notesFor(a.id).length > 0 && <span className="text-[11px] text-ld-slate">{notesFor(a.id).length}</span>}
                     <span className="sr-only">{done ? '(rubric dinilai)' : '(belum dinilai)'}</span>
@@ -245,20 +310,32 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
                 );
               })}
             </div>
-          ))}
+            );
+          })}
           <button
             type="button"
             aria-current={selection.kind === 'summary' ? 'page' : undefined}
-            onClick={() => { setSelection({ kind: 'summary' }); setComposer(null); }}
-            className={`w-full px-2 pt-3 pb-2 border-0 border-t border-solid border-ld-frost text-left text-[13px] font-semibold cursor-pointer ${selection.kind === 'summary' ? 'bg-ld-lilac text-[#1f6fbf] rounded-lg' : 'bg-transparent text-ld-onyx'}`}
+            onClick={() => go({ kind: 'summary' })}
+            className={`w-full flex items-center gap-2 px-2 pt-3 pb-2 border-0 border-t border-solid border-ld-frost text-left text-[13px] font-semibold cursor-pointer ${selection.kind === 'summary' ? 'bg-ld-lilac text-[#1f6fbf] rounded-lg' : 'bg-transparent text-ld-onyx'}`}
           >
-            Ringkasan &amp; action item
+            <span className="flex-1">Ringkasan &amp; action item</span>
+            {stage === 'summary' && <span className="text-[11px] font-medium text-[#9a5b00]">Berikutnya</span>}
           </button>
         </nav>
 
         {current && (
           <>
             <section aria-label="Karya mentee" className="flex-[999_1_420px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5 lg:overflow-y-auto">
+              {!guideHidden && (
+                <div className="mb-4 relative rounded-lg border border-[#cfe6ff] bg-[#f3f9ff] pl-3 pr-9 py-2.5 flex gap-2.5 text-[12.5px] leading-relaxed text-ld-graphite">
+                  <Lightbulb size={16} aria-hidden="true" className="shrink-0 mt-0.5 text-ld-violet" />
+                  <div>
+                    <p className="m-0 font-semibold text-ld-onyx">Cara mengerjakan review</p>
+                    <p className="m-0">Buka assignment satu per satu: baca karya mentee di sini, lalu di panel kanan <strong>centang rubric</strong> (wajib), tambah <strong>catatan</strong> bila perlu, dan pilih <strong>verdict fase</strong>. Terakhir tulis <strong>ringkasan &amp; action item</strong>. Bar bawah selalu menunjukkan langkah berikutnya. Draft tersimpan otomatis.</p>
+                  </div>
+                  <button type="button" aria-label="Tutup panduan" onClick={dismissGuide} className="absolute top-1.5 right-1.5 w-7 h-7 flex items-center justify-center rounded-md border-none bg-transparent text-ld-slate cursor-pointer hover:bg-white"><X size={14} /></button>
+                </div>
+              )}
               <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">{current.phase.title}</p>
               <h2 className="m-0 mt-1 text-lg font-semibold text-ld-onyx">{current.assignment.title}</h2>
               <div className="mt-4">
@@ -278,17 +355,31 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
                   }}
                 />
               </div>
+              <div className="mt-6 pt-4 border-0 border-t border-solid border-ld-frost flex items-center justify-between gap-3">
+                {prevItem ? (
+                  <button type="button" onClick={() => go({ kind: 'assignment', id: prevItem.assignment.id })} className="inline-flex items-center gap-1 h-10 px-3 rounded-lg border border-ld-frost bg-white text-[13px] text-ld-graphite cursor-pointer hover:bg-ld-cloud">
+                    <ChevronLeft size={15} aria-hidden="true" />Sebelumnya
+                  </button>
+                ) : <span />}
+                <button
+                  type="button"
+                  onClick={() => go(nextItem ? { kind: 'assignment', id: nextItem.assignment.id } : { kind: 'summary' })}
+                  className="inline-flex items-center gap-1 h-10 px-4 rounded-lg border-none bg-ld-midnight text-[13px] font-medium text-white cursor-pointer"
+                >
+                  {nextItem ? 'Assignment berikutnya' : 'Lanjut ke ringkasan'}<ChevronRight size={15} aria-hidden="true" />
+                </button>
+              </div>
             </section>
 
             <aside aria-label="Penilaian mentor" className="flex-[1_1_320px] lg:flex-[0_0_360px] xl:flex-[0_0_400px] flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5">
               <div className="rounded-xl border border-ld-frost bg-white p-4">
-                <div className="flex justify-between items-baseline">
-                  <h3 className="m-0 text-sm font-semibold text-ld-onyx">Rubric</h3>
+                <SectionHead n={1} done={draft.rubric[current.assignment.id] !== undefined} title="Centang rubric" tag="Wajib">
                   {draft.rubric[current.assignment.id] !== undefined && (() => {
                     const s = assignmentScores(current.assignment, draft);
-                    return <p className="m-0 text-xs text-ld-slate">Mentee {s.self}% · <strong className="text-ld-onyx">Kamu {s.mentor}%</strong></p>;
+                    return <span className="text-xs text-ld-slate">Mentee {s.self}% · <strong className="text-ld-onyx">Kamu {s.mentor}%</strong></span>;
                   })()}
-                </div>
+                </SectionHead>
+                <p className="m-0 mt-1 text-xs text-ld-slate">Centang kriteria yang sudah terpenuhi. Bandingkan dengan penilaian mentee.</p>
                 <ul className="m-0 mt-3 p-0 list-none flex flex-col gap-2.5">
                   {current.assignment.rubric.map((r) => {
                     const ticked = (draft.rubric[current.assignment.id] ?? []).includes(r.id);
@@ -322,14 +413,17 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
               </div>
 
               <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-2.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="m-0 text-sm font-semibold text-ld-onyx">Catatan</h3>
-                  {!composer && (
-                    <button type="button" onClick={() => openComposer(null)} className="inline-flex items-center gap-1 text-xs font-medium text-ld-violet bg-transparent border-none cursor-pointer p-0">
-                      <Plus size={13} aria-hidden="true" />Untuk seluruh assignment
-                    </button>
-                  )}
-                </div>
+                <SectionHead n={2} done={notesFor(current.assignment.id).length > 0} title="Tulis catatan" tag="Opsional" />
+                {notesItem && (
+                  <p className="m-0 text-xs text-ld-slate">
+                    Minimal {notesItem.target} catatan di seluruh review, sekarang <strong className={notesItem.done ? 'text-emerald-700' : 'text-ld-onyx'}>{notesItem.current}</strong>.
+                  </p>
+                )}
+                {!composer && (
+                  <button type="button" onClick={() => openComposer(null)} className="self-start inline-flex items-center gap-1 text-xs font-medium text-ld-violet bg-transparent border-none cursor-pointer p-0">
+                    <Plus size={13} aria-hidden="true" />Catatan untuk seluruh assignment
+                  </button>
+                )}
                 {notesFor(current.assignment.id).length === 0 && !composer && <p className="m-0 text-xs text-ld-fog">Belum ada catatan. Klik "+ Catatan" di baris untuk catatan per baris.</p>}
                 {notesFor(current.assignment.id).filter((n) => n.id !== composer?.editingId).map((n) => (
                   <AnnotationNote
@@ -383,7 +477,16 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
 
               <fieldset className="m-0 rounded-xl border border-ld-frost bg-white p-4">
                 <legend className="sr-only">Verdict fase {current.phase.title}</legend>
-                <p className="m-0 mb-2 text-sm font-semibold text-ld-onyx">Verdict {current.phase.title}</p>
+                <SectionHead n={3} done={!!draft.verdicts[current.phase.id]} title={`Verdict ${current.phase.title}`} tag="Wajib" />
+                {(() => {
+                  const total = current.phase.assignments.length;
+                  const n = phaseAssessed(current.phase.id);
+                  return (
+                    <p className="m-0 mt-1 mb-2.5 text-xs text-ld-slate">
+                      {n < total ? `Paling pas setelah semua assignment di fase ini dinilai (${n}/${total}).` : 'Semua assignment di fase ini sudah dinilai. Pilih kesimpulan fase.'}
+                    </p>
+                  );
+                })()}
                 <div className="flex flex-wrap gap-1.5">
                   {PHASE_VERDICTS.map((v) => (
                     <label key={v} className={`inline-flex items-center h-9 px-3 rounded-full border text-[13px] cursor-pointer ${draft.verdicts[current.phase.id] === v ? 'border-ld-violet bg-ld-lilac text-[#1f6fbf] font-semibold' : 'border-ld-frost text-ld-graphite'}`}>
@@ -455,14 +558,30 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
       </div>
 
       <div className="shrink-0 sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-t-xl md:rounded-xl border border-ld-frost bg-white px-3.5 md:px-4 py-2.5 shadow-[0_-8px_24px_-12px_rgba(16,24,40,0.12)]">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
-          <span className="inline-flex items-center gap-2 font-medium text-ld-onyx">
-            <span className="w-28 h-1.5 rounded-full bg-ld-frost overflow-hidden" aria-hidden="true">
-              <span className="block h-1.5 bg-ld-violet" style={{ width: `${readiness.totalAssignments ? (readiness.assessed / readiness.totalAssignments) * 100 : 0}%` }} />
-            </span>
-            {readiness.assessed} dari {readiness.totalAssignments} assignment dinilai
-          </span>
-          {!readiness.ready && <span className="text-ld-slate">Belum: {readiness.missing.join(' · ')}</span>}
+        <div className="min-w-0 flex flex-col gap-1.5">
+          <ul aria-label="Syarat kirim review" className="m-0 p-0 list-none flex flex-wrap gap-1.5">
+            {checklist.map((c) => (
+              <li key={c.key}>
+                <button
+                  type="button"
+                  onClick={() => go(c.jump)}
+                  title={c.done ? undefined : c.hint}
+                  className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full border text-xs cursor-pointer ${
+                    c.done ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : nextTask?.key === c.key ? 'border-[#f5b971] bg-[#fff4e0] text-[#9a5b00] font-semibold' : 'border-ld-frost bg-white text-ld-graphite hover:bg-ld-cloud'
+                  }`}
+                >
+                  {c.done && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+                  {c.label} {Math.min(c.current, c.target)}/{c.target}
+                  <span className="sr-only">{c.done ? '(selesai)' : '(belum)'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="m-0 text-[12.5px] text-ld-slate">
+            {nextTask
+              ? <>Berikutnya: <button type="button" onClick={() => go(nextTask.jump)} className="p-0 border-none bg-transparent text-[12.5px] font-medium text-ld-violet underline cursor-pointer text-left">{nextTask.hint}</button></>
+              : <span className="text-emerald-700 font-medium">Semua syarat terpenuhi. Review siap dikirim.</span>}
+          </p>
         </div>
         <button
           type="button"

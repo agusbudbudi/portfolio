@@ -543,3 +543,100 @@ export function mentorFeeRecap(
   }
   return [...rows.values()].sort((a, b) => b.month.localeCompare(a.month) || a.mentorName.localeCompare(b.mentorName));
 }
+
+// ---- mentor workspace guidance ------------------------------------------------
+
+/** Where a checklist item sends the mentor. */
+export type ReviewJump = { kind: 'assignment'; id: string } | { kind: 'summary' };
+
+export type ReviewChecklistKey = 'rubric' | 'notes' | 'verdicts' | 'summary' | 'actions';
+
+export interface ReviewChecklistItem {
+  key: ReviewChecklistKey;
+  /** Short chip label, e.g. "Rubric". */
+  label: string;
+  current: number;
+  target: number;
+  done: boolean;
+  /** One plain sentence: what to do next for this item. */
+  hint: string;
+  jump: ReviewJump;
+}
+
+/** The three stages of a review, in the order a mentor works through them. */
+export const REVIEW_STAGES = [
+  { key: 'assess', label: 'Nilai setiap assignment', items: ['rubric', 'notes'] },
+  { key: 'verdict', label: 'Verdict tiap fase', items: ['verdicts'] },
+  { key: 'summary', label: 'Ringkasan & action item', items: ['summary', 'actions'] },
+] as const;
+
+export type ReviewStageKey = (typeof REVIEW_STAGES)[number]['key'];
+
+/** What is left before "Kirim review", each with a jump to where it gets done. */
+export function reviewChecklist(review: MentorReview, snapshot: ReviewSnapshot): ReviewChecklistItem[] {
+  const assignments = snapshotAssignments(snapshot);
+  const firstId = assignments[0]?.id ?? '';
+  const unassessed = assignments.find((a) => review.rubric[a.id] === undefined);
+  const assessed = assignments.length - assignments.filter((a) => review.rubric[a.id] === undefined).length;
+
+  // Verdict: prefer a phase whose assignments are all assessed (ready to judge).
+  const phasesWithout = snapshot.phases.filter((p) => !review.verdicts[p.id]);
+  const readyPhase = phasesWithout.find((p) => p.assignments.every((a) => review.rubric[a.id] !== undefined));
+  const verdictPhase = readyPhase ?? phasesWithout[0];
+
+  const noteless = assignments.find((a) => !review.annotations.some((n) => n.assignmentId === a.id));
+  const notes = review.annotations.length;
+  const summaryLength = review.summary.trim().length;
+  const actions = review.actions.filter((a) => a.text.trim()).length;
+
+  return [
+    {
+      key: 'rubric', label: 'Rubric', current: assessed, target: assignments.length, done: !unassessed,
+      hint: unassessed ? `Centang rubric di "${unassessed.title}".` : 'Semua assignment sudah dinilai.',
+      jump: { kind: 'assignment', id: unassessed?.id ?? firstId },
+    },
+    {
+      key: 'notes', label: 'Catatan', current: Math.min(notes, REVIEW_MIN.annotations), target: REVIEW_MIN.annotations,
+      done: notes >= REVIEW_MIN.annotations,
+      hint: notes >= REVIEW_MIN.annotations ? 'Catatan sudah cukup.' : `Tulis ${REVIEW_MIN.annotations - notes} catatan lagi (per baris atau seluruh assignment).`,
+      jump: { kind: 'assignment', id: (noteless ?? assignments[0])?.id ?? firstId },
+    },
+    {
+      key: 'verdicts', label: 'Verdict', current: snapshot.phases.length - phasesWithout.length, target: snapshot.phases.length,
+      done: phasesWithout.length === 0,
+      hint: verdictPhase ? `Beri verdict untuk fase "${verdictPhase.title}".` : 'Semua fase sudah diberi verdict.',
+      jump: { kind: 'assignment', id: verdictPhase?.assignments[0]?.id ?? firstId },
+    },
+    {
+      key: 'summary', label: 'Ringkasan', current: Math.min(summaryLength, REVIEW_MIN.summary), target: REVIEW_MIN.summary,
+      done: summaryLength >= REVIEW_MIN.summary,
+      hint: summaryLength >= REVIEW_MIN.summary ? 'Ringkasan sudah cukup.' : `Tulis ringkasan untuk mentee (${summaryLength}/${REVIEW_MIN.summary} karakter).`,
+      jump: { kind: 'summary' },
+    },
+    {
+      key: 'actions', label: 'Action item', current: Math.min(actions, REVIEW_MIN.actions), target: REVIEW_MIN.actions,
+      done: actions >= REVIEW_MIN.actions,
+      hint: actions >= REVIEW_MIN.actions ? 'Action item sudah cukup.' : `Tambah ${REVIEW_MIN.actions - actions} action item lagi.`,
+      jump: { kind: 'summary' },
+    },
+  ];
+}
+
+/** The stage the mentor is in: the first one with something left, or 'ready'. */
+export function reviewStage(items: ReviewChecklistItem[]): ReviewStageKey | 'ready' {
+  for (const stage of REVIEW_STAGES) {
+    if ((stage.items as readonly string[]).some((key) => !items.find((i) => i.key === key)?.done)) return stage.key;
+  }
+  return 'ready';
+}
+
+/** The single next thing to do, following the stage order (assess → verdict → summary). */
+export function nextReviewTask(items: ReviewChecklistItem[]): ReviewChecklistItem | null {
+  for (const stage of REVIEW_STAGES) {
+    for (const key of stage.items) {
+      const item = items.find((i) => i.key === key);
+      if (item && !item.done) return item;
+    }
+  }
+  return null;
+}
