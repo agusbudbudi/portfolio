@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import Checkbox from '../../../components/common/Checkbox';
+import Select from '../../../components/common/Select';
 import LoadingState from '../../../components/common/LoadingState';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import { confirmAction } from '../../../store/useConfirmStore';
@@ -399,12 +400,15 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
                       <span className="sr-only">Action item {i + 1}</span>
                       <input value={a.text} maxLength={REVIEW_LIMITS.actionText} placeholder={`Action item ${i + 1}`} onChange={(e) => update((d) => ({ ...d, actions: d.actions.map((x) => (x.id === a.id ? { ...x, text: e.target.value } : x)) }))} className={INPUT} />
                     </label>
-                    <label className="block">
-                      <span className="sr-only">Prioritas</span>
-                      <select value={a.priority} onChange={(e) => update((d) => ({ ...d, actions: d.actions.map((x) => (x.id === a.id ? { ...x, priority: e.target.value as typeof a.priority } : x)) }))} className={INPUT}>
-                        {ACTION_PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_LABELS[p]}</option>)}
-                      </select>
-                    </label>
+                    <div className="block">
+                      <Select
+                        aria-label={`Prioritas action item ${i + 1}`}
+                        value={a.priority}
+                        onChange={(v) => update((d) => ({ ...d, actions: d.actions.map((x) => (x.id === a.id ? { ...x, priority: v as typeof a.priority } : x)) }))}
+                        options={ACTION_PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))}
+                        className={INPUT}
+                      />
+                    </div>
                     <button type="button" aria-label={`Hapus action item ${i + 1}`} onClick={() => update((d) => ({ ...d, actions: d.actions.filter((x) => x.id !== a.id) }))} className="h-10 w-10 flex items-center justify-center rounded-lg border border-ld-frost bg-white text-ld-slate cursor-pointer hover:text-red-600"><Trash2 size={15} /></button>
                     <label className="block sm:col-span-3">
                       <span className="sr-only">Link materi (opsional)</span>

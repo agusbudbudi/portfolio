@@ -4,6 +4,7 @@ import { useAdminMentorStore } from '../../../../../store/useAdminMentorStore';
 import { useSnackbarStore } from '../../../../../store/useSnackbarStore';
 import { confirmAction } from '../../../../../store/useConfirmStore';
 import Checkbox from '../../../../../components/common/Checkbox';
+import Select from '../../../../../components/common/Select';
 import LoadingState from '../../../../../components/common/LoadingState';
 import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER } from '../../shared/adminCard';
 import { ConflictError, apiUploadImage } from '../../../../../lib/adminApi';
@@ -84,13 +85,19 @@ const PricesSection: React.FC<{ draft: PortfolioReviewSettings; setDraft: (d: Po
         <ul className="m-0 p-0 list-none flex flex-col gap-2.5">
           {rows.map(([id, price]) => (
             <li key={id} className="grid grid-cols-[minmax(0,1fr)_160px_40px] gap-2.5 items-end">
-              <label className="block min-w-0">
-                <span className={LABEL}>Project</span>
-                <select className={INPUT} value={id} onChange={(e) => changeProject(id, e.target.value)}>
-                  <option value={id}>{title(id)}</option>
-                  {unpriced.map((p) => <option key={p.id} value={p.id}>{p.title}{p.status === 'coming-soon' ? ' (segera)' : ''}</option>)}
-                </select>
-              </label>
+              <div className="block min-w-0">
+                <span className={LABEL} aria-hidden="true">Project</span>
+                <Select
+                  aria-label="Project"
+                  value={id}
+                  onChange={(v) => changeProject(id, v)}
+                  options={[
+                    { value: id, label: title(id) },
+                    ...unpriced.map((p) => ({ value: p.id, label: `${p.title}${p.status === 'coming-soon' ? ' (segera)' : ''}` })),
+                  ]}
+                  className={INPUT}
+                />
+              </div>
               <label className="block">
                 <span className={LABEL}>Harga (Rp)</span>
                 <input type="number" min={1000} step={1000} inputMode="numeric" className={INPUT} value={price || ''} onChange={(e) => setPrice(id, e.target.value)} />
@@ -331,7 +338,7 @@ const ReviewSettingsPage: React.FC<{ token: string }> = ({ token }) => {
 
   const open = reviewsOpen(draft);
   return (
-    <div className="flex flex-col gap-4 pb-20">
+    <div className="flex flex-col gap-4 pb-24">
       <p className={`m-0 rounded-xl px-4 py-3 text-sm ${open ? 'bg-emerald-50 text-emerald-800 border border-emerald-100' : 'bg-amber-50 text-amber-900 border border-amber-100'}`}>
         {open
           ? `Pengajuan review dibuka · ${Object.keys(draft.prices).length} project · ${draft.paymentMethods.length} metode pembayaran · ${draft.mentors.length} mentor.`
@@ -347,8 +354,10 @@ const ReviewSettingsPage: React.FC<{ token: string }> = ({ token }) => {
         </ul>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-2 md:mx-0 flex justify-end gap-2 rounded-t-xl md:rounded-xl border border-ld-frost bg-white/95 backdrop-blur px-4 py-3 shadow-[0_-8px_24px_-12px_rgba(16,24,40,0.12)]">
-        <button type="button" className={ADMIN_BTN_PRIMARY} disabled={saving} onClick={save}>{saving ? 'Menyimpan…' : 'Simpan pengaturan'}</button>
+      {/* Always on screen: fixed to the viewport bottom across the main column (the admin sidebar is w-64 from lg). */}
+      <div className="fixed bottom-0 right-0 left-0 lg:left-64 z-30 flex items-center justify-between gap-3 border-t border-ld-frost bg-white/95 backdrop-blur px-4 md:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(16,24,40,0.12)]">
+        <span className="text-xs text-ld-slate hidden sm:inline">Perubahan berlaku untuk pengajuan baru setelah disimpan.</span>
+        <button type="button" className={`${ADMIN_BTN_PRIMARY} w-full sm:w-auto`} disabled={saving} onClick={save}>{saving ? 'Menyimpan…' : 'Simpan pengaturan'}</button>
       </div>
     </div>
   );

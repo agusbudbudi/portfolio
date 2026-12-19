@@ -4,6 +4,7 @@ import { useAdminMentorStore } from '../../../../../store/useAdminMentorStore';
 import { useSnackbarStore } from '../../../../../store/useSnackbarStore';
 import { confirmAction } from '../../../../../store/useConfirmStore';
 import LoadingState from '../../../../../components/common/LoadingState';
+import Select from '../../../../../components/common/Select';
 import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER } from '../../shared/adminCard';
 import ReviewStatusChip from '../../../../portfolio-review/components/ReviewStatusChip';
 import {
@@ -157,13 +158,17 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
         {(review.status === 'submitted' || review.status === 'in_review') && (
           <div className="flex flex-col gap-2 pt-3 border-t border-ld-frost">
             <p className="m-0 text-xs text-ld-slate">Tenggat mentor: <span className="font-semibold text-ld-onyx">{formatDate(review.slaDueAt)}</span></p>
-            <label className="block">
-              <span className="block mb-1 text-xs text-ld-graphite">Alihkan ke mentor</span>
-              <select className={INPUT} value={newMentor} onChange={(e) => setNewMentor(e.target.value)}>
-                <option value="">Pilih mentor</option>
-                {mentors.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
-            </label>
+            <div className="block">
+              <span className="block mb-1 text-xs text-ld-graphite" aria-hidden="true">Alihkan ke mentor</span>
+              <Select
+                aria-label="Alihkan ke mentor"
+                value={newMentor}
+                onChange={setNewMentor}
+                placeholder="Pilih mentor"
+                options={mentors.map((m) => ({ value: m.id, label: m.name }))}
+                className={INPUT}
+              />
+            </div>
             <button
               type="button"
               disabled={busy || !newMentor}
