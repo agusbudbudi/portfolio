@@ -67,3 +67,14 @@ export function nextStep(review: Pick<PortfolioReview, 'status' | 'createdAt' | 
       return { tone: 'ended', title: 'Pengajuan dibatalkan', detail: 'Ajukan lagi kapan saja.' };
   }
 }
+
+/** Calendar days (WIB) from `nowMs` to the deadline: "Hari ini", "Besok", "3 hari lagi", "Lewat tenggat". */
+export function dueLabel(dueIso: string, nowMs: number): string {
+  const day = (ms: number) => Math.floor((ms + 7 * 3_600_000) / 86_400_000);
+  const due = Date.parse(dueIso);
+  if (due < nowMs) return 'Lewat tenggat';
+  const days = day(due) - day(nowMs);
+  if (days <= 0) return 'Hari ini';
+  if (days === 1) return 'Besok';
+  return `${days} hari lagi`;
+}

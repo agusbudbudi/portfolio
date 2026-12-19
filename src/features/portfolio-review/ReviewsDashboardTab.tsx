@@ -1,7 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarClock, Check, CheckCircle2, Copy, Download, FileText, Hourglass, Info, ListChecks, Send, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Download, Info, ListChecks, Send } from 'lucide-react';
 import Stepper from '../../components/common/Stepper';
+import {
+  GlassCalendarIcon, GlassChartIcon, GlassChecklistIcon, GlassClockIcon, GlassDocIcon, GlassFintechIcon, GlassTrophyIcon,
+  type DuoHue, type GlassIconProps,
+} from '../../components/illustration/GlassProgramIcons';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../store/useSnackbarStore';
 import { confirmAction } from '../../store/useConfirmStore';
@@ -29,7 +33,7 @@ import ReviewRow from './components/ReviewRow';
 import ProofDropzone from './components/ProofDropzone';
 import PersonAvatar from './components/PersonAvatar';
 import ProjectPhoneThumb from '../qa-simulator/components/ProjectPhoneThumb';
-import { formatReviewDate, nextStep, type NextStepTone } from './lib/reviewProgress';
+import { dueLabel, formatReviewDate, nextStep, type NextStepTone } from './lib/reviewProgress';
 
 // Dashboard menu "Review portfolio" (PRD tab "Portfolio Review", mockups
 // PR-Request / PR-Result). Routes inside /dashboard/reviews:
@@ -418,34 +422,72 @@ const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDo
   );
 };
 
-const WHAT_YOU_GET = [
-  { icon: FileText, title: 'Catatan per assignment', text: 'Bagian yang sudah bagus dan yang perlu diperbaiki, sampai per baris test case.' },
-  { icon: ListChecks, title: 'Skor rubric', text: 'Penilaian mentor dibandingkan penilaian kamu sendiri.' },
-  { icon: CheckCircle2, title: 'Action item + 1x revisi', text: 'Daftar perbaikan, lalu mentor mengecek hasil revisimu.' },
+const WHAT_YOU_GET: { icon: React.FC<GlassIconProps>; title: string; text: string }[] = [
+  { icon: GlassDocIcon, title: 'Catatan per assignment', text: 'Bagian yang sudah bagus dan yang perlu diperbaiki, sampai per baris test case.' },
+  { icon: GlassChartIcon, title: 'Skor rubric', text: 'Penilaian mentor dibandingkan penilaian kamu sendiri.' },
+  { icon: GlassChecklistIcon, title: 'Action item + 1x revisi', text: 'Daftar perbaikan, lalu mentor mengecek hasil revisimu.' },
 ];
 
-const PANEL_TONE: Record<NextStepTone, { tile: string; icon: React.ElementType }> = {
-  action: { tile: 'bg-ld-lilac text-ld-violet', icon: CalendarClock },
-  waiting: { tile: 'bg-ld-lilac text-ld-violet', icon: Hourglass },
-  done: { tile: 'bg-emerald-50 text-emerald-600', icon: CheckCircle2 },
-  ended: { tile: 'bg-ld-cloud text-ld-steel', icon: XCircle },
-  problem: { tile: 'bg-red-50 text-red-600', icon: XCircle },
+const RED_HUE: DuoHue = { from: '#fca5a5', to: '#dc2626', light: '#f87171' };
+const GREEN_HUE: DuoHue = { from: '#6ee7b7', to: '#059669', light: '#34d399' };
+const GREY_HUE: DuoHue = { from: '#dfe3e8', to: '#9aa1ad', light: '#cdd2d9' };
+
+/** Very pale blue tile with a hairline ring: light enough for the duotone icon's own blue to stand out. */
+const SOFT_TILE = 'bg-[#f6fbff] ring-1 ring-[#e4f0fd]';
+
+const PANEL_TONE: Record<NextStepTone, { tile: string; icon: React.FC<GlassIconProps>; hue?: DuoHue }> = {
+  action: { tile: SOFT_TILE, icon: GlassCalendarIcon },
+  waiting: { tile: SOFT_TILE, icon: GlassClockIcon },
+  done: { tile: 'bg-emerald-50/50 ring-1 ring-emerald-100', icon: GlassTrophyIcon, hue: GREEN_HUE },
+  ended: { tile: 'bg-ld-cloud/60 ring-1 ring-ld-frost', icon: GlassDocIcon, hue: GREY_HUE },
+  problem: { tile: 'bg-red-50/50 ring-1 ring-red-100', icon: GlassFintechIcon, hue: RED_HUE },
 };
 
-/** "What happens now" for a review without a result yet. */
+/** "What happens now" for a review without a result yet, with a countdown chip while a mentor deadline runs. */
 const StatusPanel: React.FC<{ review: PortfolioReview }> = ({ review }) => {
   const step = nextStep(review);
-  const { tile, icon: Icon } = PANEL_TONE[step.tone];
+  const { tile, icon: Icon, hue } = PANEL_TONE[step.tone];
+  // Read once per mount: a countdown in days doesn't need to tick.
+  const [now] = useState(() => Date.now());
+  const counting = !!review.slaDueAt && ['submitted', 'in_review', 'revision_submitted'].includes(review.status);
+  const due = counting ? dueLabel(review.slaDueAt!, now) : null;
   return (
-    <div className="flex items-start gap-3.5 rounded-xl border border-ld-frost p-4">
-      <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${tile}`}><Icon size={20} aria-hidden="true" /></span>
-      <div className="min-w-0">
-        <p className="m-0 text-[15px] font-semibold text-ld-onyx">{step.title}</p>
+    <div className="flex items-center gap-4 rounded-xl border border-ld-frost bg-white p-4 md:p-5">
+      <span className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${tile}`}><Icon size={36} hue={hue} /></span>
+      <div className="flex-1 min-w-0">
+        <p className="m-0 text-base font-semibold text-ld-onyx leading-snug">{step.title}</p>
         <p className="m-0 mt-1 text-sm text-ld-slate leading-relaxed">{step.detail}</p>
       </div>
+      {due && (
+        <span className={`hidden sm:inline-flex shrink-0 items-center px-3 py-1.5 rounded-full text-xs font-semibold ${due === 'Lewat tenggat' ? 'bg-red-50 text-red-700' : 'bg-ld-lilac text-[#1f6fbf]'}`}>
+          {due}
+        </span>
+      )}
     </div>
   );
 };
+
+/** While waiting for the mentor: the three things the review brings. */
+const WhatYouGet: React.FC<{ review: PortfolioReview }> = ({ review }) => (
+  <section aria-labelledby="what-you-get" className="rounded-xl bg-ld-cloud p-4 md:p-5">
+    <h2 id="what-you-get" className="m-0 text-sm font-semibold text-ld-onyx">Yang akan kamu terima</h2>
+    <ul className="m-0 mt-3 p-0 list-none grid gap-3 sm:grid-cols-3">
+      {WHAT_YOU_GET.map(({ icon: Icon, title, text }) => (
+        <li key={title} className="rounded-xl border border-ld-frost bg-white p-4 flex sm:flex-col gap-3">
+          <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${SOFT_TILE}`}><Icon size={28} /></span>
+          <span className="min-w-0">
+            <span className="block text-[13px] font-semibold text-ld-onyx">{title}</span>
+            <span className="block mt-1 text-xs text-ld-slate leading-relaxed">{text}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+    <p className="m-0 mt-4 flex items-start gap-2 text-xs text-ld-slate leading-relaxed">
+      <Info size={14} className="shrink-0 mt-px text-ld-violet" aria-hidden="true" />
+      <span>Kami kirim email saat hasilnya siap. Sambil menunggu, <Link to={`/qa-simulator/${review.projectId}/portfolio`} className="text-ld-violet">lihat lagi portfolio {review.product}</Link>.</span>
+    </p>
+  </section>
+);
 
 const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) => {
   const navigate = useNavigate();
@@ -498,25 +540,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
               {PAYMENT_UPLOAD_STATUSES.includes(review.status)
                 ? <PaymentForm review={review} token={token} onDone={() => load()} onCancel={cancel} />
                 : <StatusPanel review={review} />}
-              {['payment_submitted', 'submitted', 'in_review'].includes(review.status) && (
-                <div className="rounded-xl bg-ld-cloud p-4">
-                  <p className="m-0 text-sm font-semibold text-ld-onyx">Yang akan kamu terima</p>
-                  <ul className="m-0 mt-3 p-0 list-none grid gap-3 sm:grid-cols-3">
-                    {WHAT_YOU_GET.map(({ icon: Icon, title, text }) => (
-                      <li key={title} className="flex gap-2.5">
-                        <span className="w-8 h-8 rounded-lg bg-white text-ld-violet flex items-center justify-center shrink-0"><Icon size={16} aria-hidden="true" /></span>
-                        <span className="min-w-0">
-                          <span className="block text-[13px] font-semibold text-ld-onyx">{title}</span>
-                          <span className="block mt-0.5 text-xs text-ld-slate leading-relaxed">{text}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="m-0 mt-4 text-xs text-ld-slate">
-                    Kami kirim email saat hasilnya siap. Sambil menunggu, <Link to={`/qa-simulator/${review.projectId}/portfolio`} className="text-ld-violet">lihat lagi portfolio {review.product}</Link>.
-                  </p>
-                </div>
-              )}
+              {['payment_submitted', 'submitted', 'in_review'].includes(review.status) && <WhatYouGet review={review} />}
               {/* The payment form has its own cancel button, next to "Kirim bukti transfer". */}
               {((cancellable && !PAYMENT_UPLOAD_STATUSES.includes(review.status)) || review.status === 'expired' || review.status === 'cancelled') && (
                 <div className="flex flex-wrap gap-2">
