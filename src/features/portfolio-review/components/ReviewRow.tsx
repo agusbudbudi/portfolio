@@ -5,9 +5,13 @@ import type { PortfolioReview } from '../../../types/portfolioReview';
 import { nextStep, progressStep, PROGRESS_STEPS, type NextStepTone } from '../lib/reviewProgress';
 import ReviewStatusChip from './ReviewStatusChip';
 import ProjectPhoneThumb from '../../qa-simulator/components/ProjectPhoneThumb';
+import { GlassCalendarIcon } from '../../../components/illustration/GlassProgramIcons';
+import { formatReviewDate } from '../lib/reviewProgress';
+import PersonAvatar from './PersonAvatar';
 
-// One review in a list: project tile, who/when, what happens next and a slim
-// progress bar. `who` is the other party (mentor for the learner, learner for the mentor).
+// One review in a list: phone thumbnail, the other party (photo + name: the
+// mentor for the learner, the learner for the mentor), a date with its glass
+// calendar icon, what happens next and a slim progress bar.
 
 const TONE_TEXT: Record<NextStepTone, string> = {
   action: 'text-ld-violet font-semibold',
@@ -20,10 +24,11 @@ const TONE_TEXT: Record<NextStepTone, string> = {
 interface Props {
   review: PortfolioReview;
   to: string;
-  who: string;
+  person: { role: string; name: string; avatar?: string };
+  date: { label: string; iso: string | null; withTime?: boolean };
 }
 
-const ReviewRow: React.FC<Props> = ({ review, to, who }) => {
+const ReviewRow: React.FC<Props> = ({ review, to, person, date }) => {
   const step = nextStep(review);
   const current = progressStep(review.status);
   const percent = current === null ? 0 : Math.round((Math.min(current, PROGRESS_STEPS.length) / PROGRESS_STEPS.length) * 100);
@@ -35,13 +40,28 @@ const ReviewRow: React.FC<Props> = ({ review, to, who }) => {
           <span className="text-[15px] font-semibold text-ld-onyx">{review.product}</span>
           <ReviewStatusChip status={review.status} />
         </span>
-        <span className="block mt-0.5 text-xs text-ld-slate truncate">{who}</span>
-        <span className={`block mt-1.5 text-[13px] leading-snug ${TONE_TEXT[step.tone]}`}>{step.title}</span>
-        {current !== null && (
-          <span className="mt-2 block h-1.5 rounded-full bg-ld-frost overflow-hidden max-w-[320px]" aria-hidden="true">
-            <span className={`block h-full rounded-full ${review.status === 'closed' ? 'bg-emerald-500' : 'bg-ld-violet'}`} style={{ width: `${percent}%` }} />
+        <span className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px]">
+          <span className="inline-flex items-center gap-2 min-w-0">
+            <PersonAvatar name={person.name} src={person.avatar} size={24} />
+            <span className="text-ld-slate">{person.role}</span>
+            <span className="font-medium text-ld-onyx truncate">{person.name}</span>
           </span>
-        )}
+          <span className="inline-flex items-center gap-1.5 text-ld-slate">
+            <GlassCalendarIcon size={20} />
+            {date.label} <span className="text-ld-graphite">{formatReviewDate(date.iso, date.withTime)}</span>
+          </span>
+        </span>
+        <span className="mt-2.5 pt-2.5 border-t border-ld-frost/70 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <span className={`text-[13px] leading-snug ${TONE_TEXT[step.tone]}`}>{step.title}</span>
+          {current !== null && (
+            <span className="flex items-center gap-2 shrink-0">
+              <span className="block w-28 h-1.5 rounded-full bg-ld-frost overflow-hidden" aria-hidden="true">
+                <span className={`block h-full rounded-full ${review.status === 'closed' ? 'bg-emerald-500' : 'bg-ld-violet'}`} style={{ width: `${percent}%` }} />
+              </span>
+              <span className="text-[11px] font-semibold tabular-nums text-ld-slate">{Math.min(current, PROGRESS_STEPS.length)}/{PROGRESS_STEPS.length}</span>
+            </span>
+          )}
+        </span>
       </span>
       <ChevronRight size={18} className="shrink-0 self-center mr-3.5 text-ld-ash group-hover:text-ld-violet transition-colors" aria-hidden="true" />
     </Link>

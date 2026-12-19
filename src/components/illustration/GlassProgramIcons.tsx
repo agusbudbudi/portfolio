@@ -266,6 +266,23 @@ export const GlassClockIcon: React.FC<GlassIconProps> = (p) => (
   </Duo>
 );
 
+/** Calendar (a date: submitted, due). */
+export const GlassCalendarIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="5" y="10" width="38" height="33" rx="8" {...LIGHT} />
+        <rect x="10" y="15" width="28" height="23" rx="5" fill={g} />
+        <path d="M17 8v8M31 8v8" fill="none" style={ACCENT} strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M10 22h28" stroke="#fff" strokeOpacity="0.55" strokeWidth="2" />
+        <circle cx="18" cy="29" r="2.2" fill="#fff" />
+        <circle cx="24" cy="29" r="2.2" fill="#fff" fillOpacity="0.7" />
+        <circle cx="30" cy="29" r="2.2" fill="#fff" fillOpacity="0.7" />
+      </>
+    )}
+  </Duo>
+);
+
 /** Stacked layers (phases). */
 export const GlassLayersIcon: React.FC<GlassIconProps> = (p) => (
   <Duo {...p}>

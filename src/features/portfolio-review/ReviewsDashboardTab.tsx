@@ -26,6 +26,7 @@ import ReviewResultView from './components/ReviewResultView';
 import MentorReviewWorkspace from './components/MentorReviewWorkspace';
 import ReviewProgress from './components/ReviewProgress';
 import ReviewRow from './components/ReviewRow';
+import PersonAvatar from './components/PersonAvatar';
 import ProjectPhoneThumb from '../qa-simulator/components/ProjectPhoneThumb';
 import { formatReviewDate, nextStep, type NextStepTone } from './lib/reviewProgress';
 
@@ -51,16 +52,7 @@ function errorText(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
 }
 
-const Avatar: React.FC<{ name: string; src?: string; size?: number }> = ({ name, src, size = 40 }) => {
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
-  return src ? (
-    <img src={src} alt="" width={size} height={size} className="rounded-full object-cover shrink-0" style={{ width: size, height: size }} />
-  ) : (
-    <span aria-hidden="true" className="rounded-full bg-ld-lilac text-[#1f6fbf] font-semibold text-xs flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
-      {initials || 'M'}
-    </span>
-  );
-};
+const Avatar = PersonAvatar;
 
 // ---- list -------------------------------------------------------------------
 
@@ -108,7 +100,10 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
                   <ReviewRow
                     review={q}
                     to={`${BASE}/mentor/${q.id}`}
-                    who={`${q.menteeName} · ${(q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted') && q.slaDueAt ? `tenggat ${formatDate(q.slaDueAt, true)}` : `dikirim ${formatDate(q.reviewedAt)}`}`}
+                    person={{ role: 'Mentee', name: q.menteeName }}
+                    date={(q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted') && q.slaDueAt
+                      ? { label: 'Tenggat', iso: q.slaDueAt, withTime: true }
+                      : { label: 'Dikirim', iso: q.reviewedAt }}
                   />
                 </li>
               ))}
@@ -127,7 +122,7 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
           <ul className="m-0 p-0 list-none flex flex-col gap-3">
             {items.map((r) => (
               <li key={r.id}>
-                <ReviewRow review={r} to={`${BASE}/${r.id}`} who={`Mentor ${r.mentorName} · diajukan ${formatDate(r.createdAt)}`} />
+                <ReviewRow review={r} to={`${BASE}/${r.id}`} person={{ role: 'Mentor', name: r.mentorName, avatar: r.mentorAvatar }} date={{ label: 'Diajukan', iso: r.createdAt }} />
               </li>
             ))}
           </ul>
