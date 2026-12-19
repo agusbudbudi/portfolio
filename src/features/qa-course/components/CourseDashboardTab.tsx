@@ -332,6 +332,7 @@ const CourseDashboardTab: React.FC = () => {
 
   const banner = (
     <DashboardBanner
+      dismissKey="qa-course"
       title="Belajar QA terstruktur, lulus bawa portfolio"
       description="Baca materi singkat, praktik di QA Simulator, lalu kumpulkan hasil kerjamu jadi portfolio."
       illustration={<CourseBannerIllustration />}

@@ -83,6 +83,7 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
   const loading = !items && !error;
   const banner = (
     <DashboardBanner
+      dismissKey="review-mentor"
       title="Review hasil project dari mentor"
       description="Mentor membaca hasil QA Simulator kamu, memberi catatan per assignment dan daftar perbaikan. Tanpa jadwal sesi, termasuk 1x revisi."
     />
@@ -90,6 +91,8 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
 
   return (
     <div className="space-y-5">
+      {banner}
+
       {queue && (
         <DashboardCard
           eyebrow="Mentor"
@@ -116,8 +119,6 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
           )}
         </DashboardCard>
       )}
-
-      {banner}
 
       {loading && <LearningListSkeleton label="Memuat review" count={1} />}
       {error && <p className="m-0 text-sm text-red-600">{error}</p>}

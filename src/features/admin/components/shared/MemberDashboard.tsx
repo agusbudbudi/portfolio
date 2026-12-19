@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import NewBadge from '../../../../components/common/NewBadge';
 import { track } from '../../../../lib/analytics';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -308,10 +309,10 @@ const MemberDashboard: React.FC = () => {
 
   const NAV_ITEMS: NavItem[] = [
     { id: 'home', label: 'Dashboard', icon: DashboardIcon },
-    { id: 'courses', label: 'QA Course', icon: QaCourseIcon, badge: 'New' },
-    { id: 'simulator', label: 'QA Simulator', icon: QaSimulatorIcon, badge: 'New' },
+    { id: 'courses', label: 'QA Course', icon: QaCourseIcon },
+    { id: 'simulator', label: 'QA Simulator', icon: QaSimulatorIcon },
     { id: 'portfolios', label: 'Portfolio', icon: QaPortfolioIcon },
-    { id: 'reviews', label: 'Review Mentor', icon: ReviewMentorIcon },
+    { id: 'reviews', label: 'Review Mentor', icon: ReviewMentorIcon, badge: 'New' },
     { id: 'booking', label: 'Mentoring', icon: MentoringIcon },
     {
       id: 'mentor',
@@ -352,9 +353,7 @@ const MemberDashboard: React.FC = () => {
             >
               <Icon size={mobile ? 36 : 28} className={`shrink-0 ${mobile ? 'rounded-[9px]' : 'rounded-[7px]'} transition-shadow ${active ? 'ring-1 ring-ld-violet/50' : ''}`} />
               <span className={`flex-1 min-w-0 truncate ${mobile ? 'text-[15px]' : 'text-sm'} ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
-              {item.badge && (
-                <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-ld-violet text-white text-[10px] font-semibold uppercase tracking-wide leading-none">{item.badge}</span>
-              )}
+              {item.badge && <NewBadge>{item.badge}</NewBadge>}
             </button>
           );
         })}
@@ -365,6 +364,8 @@ const MemberDashboard: React.FC = () => {
   const mentorStatus = mentor?.verificationStatus;
   const mentorStatusCard = (
     <DashboardBanner
+      // Closable on Mentoring (a promo there); on Profil Mentor it heads the page and carries the edit actions.
+      dismissKey={activeNav === 'booking' ? `mentor-status-${mentor?.verificationStatus ?? 'none'}` : undefined}
       illustration={<MentoringBannerIllustration />}
       title={
         <span className="inline-flex flex-wrap items-center gap-2">
@@ -1051,7 +1052,7 @@ const MemberDashboard: React.FC = () => {
   return (
     <div className="min-h-screen flex bg-ld-cloud font-ld-sans">
       {/* Sidebar — desktop */}
-      <aside className="hidden lg:flex w-56 shrink-0 flex-col bg-white border-r border-ld-frost/70 sticky top-0 h-screen">
+      <aside className="hidden lg:flex w-60 shrink-0 flex-col bg-white border-r border-ld-frost/70 sticky top-0 h-screen">
         {renderSidebar(false)}
       </aside>
 
