@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ListChecks } from 'lucide-react';
 import { GlassAlertIcon, GlassCheckIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
 import { AMBER_HUE, GREEN_HUE, RED_HUE } from '../lib/reviewHues';
 import TabToggle from '../../../components/common/TabToggle';
@@ -178,12 +178,13 @@ const FILTER_ACTIVE: Record<NoteFilter, string> = {
 /** One assignment's notes: grouped by what they point at (whole assignment, then rows), or shown inside the work. */
 const AssignmentNotes: React.FC<{
   assignment: ReviewSnapshotAssignment;
-  phaseTitle: string;
   notes: ReviewAnnotation[];
   score: { self: number; mentor: number };
   labels: { self: string; mentor: string };
   workLabel: string;
-}> = ({ assignment, phaseTitle, notes, score, labels, workLabel }) => {
+  /** Note id → the action item made from it ("Jadikan action item"), numbered as in the list. */
+  actionFor: Map<string, { id: string; number: number }>;
+}> = ({ assignment, notes, score, labels, workLabel, actionFor }) => {
   const [inWork, setInWork] = useState(false);
   const sorted = [...notes].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
   const groups = new Map<number | null, ReviewAnnotation[]>();
@@ -197,21 +198,31 @@ const AssignmentNotes: React.FC<{
     return `Baris ${i + 1}${t ? ` · ${t}` : ''}`;
   };
   const hasRows = (assignment.content.items?.length ?? 0) > 0;
+  const note = (n: ReviewAnnotation) => {
+    const action = actionFor.get(n.id);
+    return (
+      <div key={n.id} className="flex flex-col gap-1">
+        <AnnotationNote annotation={n} assignment={assignment} hideAnchor />
+        {action && (
+          <a href={`#review-action-${action.id}`} className="self-start inline-flex items-center gap-1 pl-1 text-xs font-medium text-ld-violet no-underline hover:underline">
+            <ListChecks size={13} aria-hidden="true" />Jadi action item #{action.number}
+          </a>
+        )}
+      </div>
+    );
+  };
 
   return (
-    <article className="rounded-xl border border-ld-frost bg-white">
-      <header className="flex flex-wrap items-start justify-between gap-2 px-4 pt-4">
-        <div className="min-w-0">
-          <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">{phaseTitle}</p>
-          <h3 className="m-0 mt-0.5 text-[15px] font-semibold text-ld-onyx">{assignment.title}</h3>
-        </div>
+    <section aria-label={assignment.title} className="px-4 md:px-5 py-4 border-0 border-t border-solid border-ld-frost first:border-t-0">
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <h4 className="m-0 min-w-0 text-[15px] font-semibold text-ld-onyx">{assignment.title}</h4>
         <span className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-ld-frost bg-ld-cloud/60 text-xs text-ld-slate">
           {labels.mentor} <strong className="text-ld-onyx">{score.mentor}%</strong>
           <span aria-hidden="true">·</span> {labels.self} {score.self}%
         </span>
       </header>
 
-      <div className="px-4 pt-3">
+      <div className="pt-3">
         <TabToggle
           label={`Tampilan catatan ${assignment.title}`}
           animate={false}
@@ -221,13 +232,13 @@ const AssignmentNotes: React.FC<{
         />
       </div>
 
-      <div className="p-4 flex flex-col gap-3">
+      <div className="pt-3 flex flex-col gap-3">
         {inWork ? (
           <>
             {groups.get(null) && (
               <div className="flex flex-col gap-2">
                 <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">Untuk seluruh assignment</p>
-                {groups.get(null)!.map((n) => <AnnotationNote key={n.id} annotation={n} assignment={assignment} hideAnchor />)}
+                {groups.get(null)!.map(note)}
               </div>
             )}
             <SnapshotAssignment
@@ -235,7 +246,7 @@ const AssignmentNotes: React.FC<{
               rowClassName={(i) => (groups.get(i) ? 'border-[#f7dcb4]' : 'border-ld-frost')}
               renderRowFooter={(i) => groups.get(i) && (
                 <div className="mt-3 pt-3 border-0 border-t border-dashed border-ld-frost flex flex-col gap-2">
-                  {groups.get(i)!.map((n) => <AnnotationNote key={n.id} annotation={n} assignment={assignment} hideAnchor />)}
+                  {groups.get(i)!.map(note)}
                 </div>
               )}
             />
@@ -249,12 +260,12 @@ const AssignmentNotes: React.FC<{
                 {index === null ? 'Seluruh assignment' : rowTitle(index)}
                 {index !== null && hasRows && <span className="font-normal text-ld-slate"> ({list.length} catatan)</span>}
               </p>
-              {list.map((n) => <AnnotationNote key={n.id} annotation={n} assignment={assignment} hideAnchor />)}
+              {list.map(note)}
             </div>
           ))
         )}
       </div>
-    </article>
+    </section>
   );
 };
 
@@ -283,10 +294,16 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
   const gaps = rubricGaps(review.snapshot, result).slice(0, 2).map((g) => g.label);
   const counts = { all: result.annotations.length, issue: 0, suggestion: 0, praise: 0 } as Record<NoteFilter, number>;
   for (const n of result.annotations) counts[n.kind] += 1;
-  const annotated = review.snapshot.phases.flatMap((p) => p.assignments.map((a) => ({ phase: p, assignment: a })))
-    .map((x) => ({ ...x, notes: result.annotations.filter((n) => n.assignmentId === x.assignment.id && (filter === 'all' || n.kind === filter)) }))
-    .filter((x) => x.notes.length > 0);
+  // One card per phase, holding its assignments that have notes under the current filter.
+  const phaseGroups = review.snapshot.phases.map((phase, index) => ({
+    phase,
+    index,
+    items: phase.assignments
+      .map((assignment) => ({ assignment, notes: result.annotations.filter((n) => n.assignmentId === assignment.id && (filter === 'all' || n.kind === filter)) }))
+      .filter((x) => x.notes.length > 0),
+  })).filter((g) => g.items.length > 0);
   const sortedActions = [...result.actions].sort((a, b) => ACTION_PRIORITIES.indexOf(a.priority) - ACTION_PRIORITIES.indexOf(b.priority));
+  const actionFor = new Map(sortedActions.flatMap((a, i) => (a.fromNote ? [[a.fromNote, { id: a.id, number: i + 1 }] as const] : [])));
   const doneCount = result.actions.filter((a) => actionsDone[a.id]).length;
   const paragraphs = result.summary.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
 
@@ -371,17 +388,35 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
             </div>
           </div>
           {counts.all === 0 && <p className="m-0 text-sm text-ld-fog">Tidak ada catatan.</p>}
-          {annotated.map(({ phase, assignment, notes }) => (
-            <AssignmentNotes
-              key={assignment.id}
-              assignment={assignment}
-              phaseTitle={phase.title}
-              notes={notes}
-              score={assignmentScores(assignment, result)}
-              labels={labels}
-              workLabel={isOwner ? 'Lihat di karya kamu' : 'Lihat di karya mentee'}
-            />
-          ))}
+          {phaseGroups.map(({ phase, index, items }) => {
+            const verdict = result.verdicts[phase.id];
+            const noteCount = items.reduce((n, x) => n + x.notes.length, 0);
+            return (
+              <article key={phase.id} aria-labelledby={`phase-${phase.id}`} className="rounded-xl border border-ld-frost bg-white overflow-hidden">
+                <header className="flex flex-wrap items-center justify-between gap-2 px-4 md:px-5 py-3 border-0 border-b border-solid border-ld-frost bg-ld-cloud/40">
+                  <div className="min-w-0">
+                    <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">Fase {index + 1}</p>
+                    <h3 id={`phase-${phase.id}`} className="m-0 mt-0.5 text-[15px] font-semibold text-ld-onyx">{phase.title}</h3>
+                  </div>
+                  <span className="flex items-center gap-2 text-xs text-ld-slate">
+                    {noteCount} catatan
+                    {verdict && <span className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold ${VERDICT_TONE[verdict]}`}>{VERDICT_LABELS[verdict]}</span>}
+                  </span>
+                </header>
+                {items.map(({ assignment, notes }) => (
+                  <AssignmentNotes
+                    key={assignment.id}
+                    assignment={assignment}
+                    notes={notes}
+                    score={assignmentScores(assignment, result)}
+                    labels={labels}
+                    workLabel={isOwner ? 'Lihat di karya kamu' : 'Lihat di karya mentee'}
+                    actionFor={actionFor}
+                  />
+                ))}
+              </article>
+            );
+          })}
         </section>
 
         <aside aria-labelledby="review-actions" className="flex-[1_1_300px] flex flex-col gap-3 lg:sticky lg:top-20">
@@ -395,10 +430,10 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
             </span>
             {isOwner && <p className="m-0 mt-2 text-xs text-ld-slate">Kerjakan dari prioritas tinggi, lalu centang yang sudah selesai.</p>}
             <ul className="m-0 mt-2 p-0 list-none">
-              {sortedActions.map((a) => (
-                <li key={a.id} className="py-3 border-0 border-t border-solid border-ld-frost first:border-t-0">
+              {sortedActions.map((a, i) => (
+                <li key={a.id} id={`review-action-${a.id}`} className="py-3 border-0 border-t border-solid border-ld-frost first:border-t-0 scroll-mt-24 target:bg-ld-lilac/40 target:-mx-2 target:px-2 target:rounded-lg">
                   <Checkbox checked={!!actionsDone[a.id]} disabled={!isOwner} onChange={(on) => toggle(a.id, on, a.priority)}>
-                    <span className={`leading-snug ${actionsDone[a.id] ? 'text-ld-steel line-through' : 'text-ld-onyx'}`}>{a.text}</span>
+                    <span className={`leading-snug ${actionsDone[a.id] ? 'text-ld-steel line-through' : 'text-ld-onyx'}`}><span className="text-ld-slate tabular-nums">#{i + 1} </span>{a.text}</span>
                   </Checkbox>
                   <span className="flex flex-wrap items-center gap-2 mt-1.5 pl-7 text-xs">
                     <span className={`px-2 py-0.5 rounded-md border font-semibold ${PRIORITY_TONE[a.priority]}`}>{PRIORITY_LABELS[a.priority]}</span>
