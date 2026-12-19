@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ListChecks } from 'lucide-react';
-import { GlassAlertIcon, GlassCheckIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
+import { GlassAlertIcon, GlassChartIcon, GlassCheckIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
 import { AMBER_HUE, GREEN_HUE, RED_HUE } from '../lib/reviewHues';
 import TabToggle from '../../../components/common/TabToggle';
 import PersonAvatar from './PersonAvatar';
@@ -38,14 +38,59 @@ const PRIORITY_TONE: Record<ActionPriority, string> = {
   low: 'border-ld-frost bg-ld-cloud text-ld-slate',
 };
 
-const ScoreBar: React.FC<{ label: string; value: number; strong?: boolean }> = ({ label, value, strong }) => (
-  <div>
-    <p className="m-0 mb-1.5 flex justify-between text-[13px]"><span>{label}</span><span className={strong ? 'font-bold text-ld-onyx' : 'font-semibold'}>{value}%</span></p>
-    <span className="block h-2 rounded-full bg-[#e3e7ec] overflow-hidden" role="img" aria-label={`${label} ${value}%`}>
-      <span className={`block h-2 ${strong ? 'bg-ld-violet' : 'bg-ld-fog'}`} style={{ width: `${value}%` }} />
-    </span>
-  </div>
-);
+/**
+ * Overall rubric score: the mentor's score large, one bar with the
+ * self-assessment as a marker, the gap between them, and the criteria the
+ * learner ticked that the mentor didn't.
+ */
+const ScoreCard: React.FC<{
+  self: number;
+  mentor: number;
+  labels: { self: string; mentor: string };
+  gaps: string[];
+  viewerRole: PortfolioReviewDetail['viewerRole'];
+}> = ({ self, mentor, labels, gaps, viewerRole }) => {
+  const diff = mentor - self;
+  const tone = diff < 0 ? 'border-amber-200 bg-amber-50 text-amber-800' : diff > 0 ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-ld-frost bg-ld-cloud text-ld-slate';
+  const diffText = diff === 0 ? 'Sama dengan penilaian diri' : `${Math.abs(diff)} poin ${diff < 0 ? 'di bawah' : 'di atas'} penilaian diri`;
+  return (
+    <div className={`${CARD} p-4 md:p-5 flex flex-col gap-4`}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">Skor rubric</p>
+          <p className="m-0 mt-1.5 flex items-baseline gap-1.5">
+            <span className="text-[32px] leading-none font-bold tracking-tight text-ld-onyx tabular-nums">{mentor}%</span>
+            <span className="text-xs text-ld-slate">penilaian {labels.mentor.toLowerCase()}</span>
+          </p>
+        </div>
+        <GlassChartIcon size={36} />
+      </div>
+      <div>
+        <span className="relative block h-2.5 rounded-full bg-[#e3e7ec]" role="img" aria-label={`Penilaian ${labels.mentor.toLowerCase()} ${mentor}%, penilaian ${labels.self.toLowerCase()} ${self}%`}>
+          <span className="absolute inset-y-0 left-0 rounded-full bg-ld-violet" style={{ width: `${mentor}%` }} />
+          <span aria-hidden="true" className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-ld-graphite" style={{ left: `calc(${self}% - 1px)` }} />
+        </span>
+        <p className="m-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ld-slate">
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="w-2.5 h-2.5 rounded-sm bg-ld-violet" />{labels.mentor} {mentor}%</span>
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="w-0.5 h-3 rounded-full bg-ld-graphite" />{labels.self} {self}%</span>
+        </p>
+      </div>
+      <span className={`self-start px-2 py-1 rounded-md border text-xs font-medium ${tone}`}>{diffText}</span>
+      {gaps.length > 0 && (
+        <div className="pt-3 border-0 border-t border-solid border-ld-frost">
+          <p className="m-0 mb-1.5 text-xs font-medium text-ld-graphite">{viewerRole === 'mentee' ? 'Kamu centang, mentor belum' : 'Dicentang mentee, belum oleh mentor'}</p>
+          <ul className="m-0 p-0 list-none flex flex-col gap-1">
+            {gaps.map((g) => (
+              <li key={g} className="flex items-start gap-1.5 text-xs leading-relaxed text-ld-slate">
+                <span aria-hidden="true" className="mt-1.5 w-1 h-1 rounded-full bg-amber-500 shrink-0" />{g}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+};
 
 interface Props {
   review: PortfolioReviewDetail;
@@ -271,9 +316,9 @@ const AssignmentNotes: React.FC<{
 };
 
 const VERDICT_META: Record<PhaseVerdict, { icon: React.ReactNode; meaning: string }> = {
-  ready: { icon: <GlassCheckIcon size={36} hue={GREEN_HUE} />, meaning: 'Sudah sesuai standar kerja.' },
-  almost: { icon: <GlassAlertIcon size={36} hue={AMBER_HUE} />, meaning: 'Sedikit lagi, perbaiki action item.' },
-  redo: { icon: <GlassRedoIcon size={36} hue={RED_HUE} />, meaning: 'Perlu dikerjakan ulang.' },
+  ready: { icon: <GlassCheckIcon size={28} hue={GREEN_HUE} />, meaning: 'Sudah sesuai standar kerja.' },
+  almost: { icon: <GlassAlertIcon size={28} hue={AMBER_HUE} />, meaning: 'Sedikit lagi, perbaiki action item.' },
+  redo: { icon: <GlassRedoIcon size={28} hue={RED_HUE} />, meaning: 'Perlu dikerjakan ulang.' },
 };
 
 const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
@@ -302,7 +347,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
     items: phase.assignments
       .map((assignment) => ({ assignment, notes: result.annotations.filter((n) => n.assignmentId === assignment.id && (filter === 'all' || n.kind === filter)) }))
       .filter((x) => x.notes.length > 0),
-  })).filter((g) => g.items.length > 0);
+  }));
   const sortedActions = [...result.actions].sort((a, b) => ACTION_PRIORITIES.indexOf(a.priority) - ACTION_PRIORITIES.indexOf(b.priority));
   const actionFor = new Map(sortedActions.flatMap((a, i) => (a.fromNote ? [[a.fromNote, { id: a.id, number: i + 1 }] as const] : [])));
   const doneCount = result.actions.filter((a) => actionsDone[a.id]).length;
@@ -326,8 +371,8 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
 
   return (
     <div className="flex flex-col gap-3 md:gap-4">
-      <section aria-label="Ringkasan review" className="flex flex-wrap gap-3 md:gap-4">
-        <div className={`flex-[999_1_380px] min-w-0 ${CARD} p-4 md:p-5`}>
+      <section aria-label="Ringkasan review" className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className={`min-w-0 ${CARD} p-4 md:p-5`}>
           <div className="flex items-center gap-3">
             <PersonAvatar name={review.mentorName} src={review.mentorAvatar} size={40} />
             <div className="min-w-0">
@@ -341,35 +386,11 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
             ))}
           </div>
         </div>
-        <div className={`${CARD} flex-[1_1_240px] p-4 flex flex-col gap-3 self-stretch`}>
-          <p className="m-0 text-xs font-semibold text-ld-slate">Skor rubric keseluruhan</p>
-          <ScoreBar label={`Penilaian ${labels.self.toLowerCase()}`} value={scores.self} />
-          <ScoreBar label={`Penilaian ${labels.mentor.toLowerCase()}`} value={scores.mentor} strong />
-          {gaps.length > 0 && (
-            <p className="m-0 mt-auto text-xs text-ld-slate leading-relaxed">
-              {review.viewerRole === 'mentee' ? 'Kamu centang, mentor belum: ' : 'Dicentang mentee, belum oleh mentor: '}{gaps.join(', ')}.
-            </p>
-          )}
-        </div>
-        <ul aria-label="Verdict per fase" className="basis-full m-0 p-0 list-none grid gap-3 md:gap-4 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
-          {review.snapshot.phases.map((p) => {
-            const verdict = result.verdicts[p.id];
-            return (
-              <li key={p.id} className={`rounded-xl border px-3.5 py-3 flex items-center gap-3 ${verdict ? VERDICT_TONE[verdict] : 'border-ld-frost'}`}>
-                {verdict && <span className="shrink-0">{VERDICT_META[verdict].icon}</span>}
-                <span className="min-w-0">
-                  <span className="block text-xs text-ld-slate truncate">{p.title}</span>
-                  <span className="block text-sm font-semibold">{verdict ? VERDICT_LABELS[verdict] : '-'}</span>
-                  {verdict && <span className="block mt-0.5 text-xs text-ld-graphite/80">{VERDICT_META[verdict].meaning}</span>}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        <ScoreCard self={scores.self} mentor={scores.mentor} labels={labels} gaps={gaps} viewerRole={review.viewerRole} />
       </section>
 
-      <div className="flex flex-wrap gap-3 md:gap-4 items-start">
-        <section aria-labelledby="review-notes" className="flex-[999_1_440px] min-w-0 flex flex-col gap-3">
+      <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+        <section aria-labelledby="review-notes" className="min-w-0 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="review-notes" className="m-0 text-base font-semibold text-ld-onyx">Catatan per assignment</h2>
             <div role="radiogroup" aria-label="Filter catatan" className="flex flex-wrap gap-1.5">
@@ -388,7 +409,6 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
               ))}
             </div>
           </div>
-          {counts.all === 0 && <p className="m-0 text-sm text-ld-fog">Tidak ada catatan.</p>}
           {phaseGroups.map(({ phase, index, items }) => {
             const verdict = result.verdicts[phase.id];
             const noteCount = items.reduce((n, x) => n + x.notes.length, 0);
@@ -399,11 +419,21 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
                     <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">Fase {index + 1}</p>
                     <h3 id={`phase-${phase.id}`} className="m-0 mt-0.5 text-[15px] font-semibold text-ld-onyx">{phase.title}</h3>
                   </div>
-                  <span className="flex items-center gap-2 text-xs text-ld-slate">
-                    {noteCount} catatan
-                    {verdict && <span className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold ${VERDICT_TONE[verdict]}`}>{VERDICT_LABELS[verdict]}</span>}
-                  </span>
+                  <span className="text-xs text-ld-slate">{noteCount} catatan</span>
                 </header>
+                {verdict && (
+                  <div className={`flex items-center gap-3 px-4 md:px-5 py-2.5 border-0 border-b border-solid ${VERDICT_TONE[verdict]}`}>
+                    <span className="shrink-0">{VERDICT_META[verdict].icon}</span>
+                    <p className="m-0 min-w-0 text-[13px] leading-snug">
+                      <span className="text-ld-slate">Verdict mentor: </span>
+                      <span className="font-semibold">{VERDICT_LABELS[verdict]}</span>
+                      <span className="text-ld-graphite"> · {VERDICT_META[verdict].meaning}</span>
+                    </p>
+                  </div>
+                )}
+                {items.length === 0 && (
+                  <p className="m-0 px-4 md:px-5 py-4 text-sm text-ld-fog">{filter === 'all' ? 'Tidak ada catatan di fase ini.' : 'Tidak ada catatan dengan filter ini.'}</p>
+                )}
                 {items.map(({ assignment, notes }) => (
                   <AssignmentNotes
                     key={assignment.id}
@@ -420,7 +450,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
           })}
         </section>
 
-        <aside aria-labelledby="review-actions" className="flex-[1_1_300px] flex flex-col gap-3 lg:sticky lg:top-20">
+        <aside aria-labelledby="review-actions" className="min-w-0 flex flex-col gap-3 lg:sticky lg:top-20 self-start">
           <div className={`${CARD} p-4`}>
             <div className="flex justify-between items-baseline">
               <h2 id="review-actions" className="m-0 text-base font-semibold text-ld-onyx">Action item</h2>
