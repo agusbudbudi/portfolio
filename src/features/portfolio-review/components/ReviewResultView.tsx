@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronDown, ListChecks } from 'lucide-react';
 import { GlassAlertIcon, GlassChartIcon, GlassChecklistIcon, GlassCheckIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
@@ -403,12 +403,62 @@ const VERDICT_META: Record<PhaseVerdict, { icon: React.ReactNode; meaning: strin
   redo: { icon: <GlassRedoIcon size={28} hue={RED_HUE} />, meaning: 'Perlu dikerjakan ulang.' },
 };
 
+/**
+ * The mentor's summary, filling the height its grid row gives it (the score
+ * card beside it sets that height on desktop, 11rem minimum on phones). While
+ * collapsed the text is taken out of the flow, so a long summary never makes
+ * the row taller; "Lihat selengkapnya" shows only when it really overflows.
+ */
+const SummaryText: React.FC<{ paragraphs: string[] }> = ({ paragraphs }) => {
+  const [open, setOpen] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
+  const innerRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = innerRef.current;
+    if (!el || open) return;
+    const check = () => setOverflowing(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open, paragraphs]);
+
+  return (
+    <>
+      <div className={`relative mt-3.5 ${open ? '' : 'flex-1 min-h-44'}`}>
+        <div
+          id="review-summary-text"
+          ref={innerRef}
+          className={`pl-3.5 border-0 border-l-[3px] border-solid border-ld-lilac flex flex-col gap-2.5 ${open ? '' : 'absolute inset-0 overflow-hidden'}`}
+        >
+          {paragraphs.map((t, i) => (
+            <p key={i} className="m-0 text-[15px] leading-[1.7] text-ld-graphite whitespace-pre-wrap break-words">{t}</p>
+          ))}
+        </div>
+        {!open && overflowing && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white to-white/0" />}
+      </div>
+      {(open || overflowing) && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="review-summary-text"
+          onClick={() => setOpen(!open)}
+          className="mt-2 self-start inline-flex items-center gap-1 p-0 border-none bg-transparent text-[13px] font-medium text-ld-violet cursor-pointer hover:underline"
+        >
+          {open ? 'Sembunyikan' : 'Lihat selengkapnya'}
+          <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+      )}
+    </>
+  );
+};
+
 const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
   const result = review.review!;
   const [actionsDone, setActionsDone] = useState(review.actionsDone);
   const [filter, setFilter] = useState<NoteFilter>('all');
-  const [summaryOpen, setSummaryOpen] = useState(false);
   const isOwner = review.viewerRole === 'mentee';
   // Who "kamu" is depends on who is reading.
   const labels = review.viewerRole === 'mentee'
@@ -435,8 +485,6 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
   const actionFor = new Map(sortedActions.flatMap((a, i) => (a.fromNote ? [[a.fromNote, { id: a.id, number: i + 1 }] as const] : [])));
   const doneCount = result.actions.filter((a) => actionsDone[a.id]).length;
   const paragraphs = result.summary.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
-  // Long summaries open collapsed (about 6 lines) with a toggle.
-  const longSummary = result.summary.length > 420 || result.summary.split('\n').length > 6;
 
   const toggle = async (actionId: string, done: boolean, priority: ActionPriority) => {
     const previous = actionsDone;
@@ -458,7 +506,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
     <div className="flex flex-col gap-3 md:gap-4">
       {isOwner && review.status === 'reviewed' && <NextStepBanner review={review} token={token} onChanged={onChanged} doneCount={doneCount} />}
       <section aria-label="Ringkasan review" className={REVIEW_SPLIT}>
-        <div className={`min-w-0 ${CARD} p-4 md:p-5`}>
+        <div className={`min-w-0 ${CARD} p-4 md:p-5 flex flex-col`}>
           <div className="flex items-center gap-3">
             <PersonAvatar name={review.mentorName} src={review.mentorAvatar} size={40} />
             <div className="min-w-0">
@@ -466,29 +514,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
               <p className="m-0 text-xs text-ld-slate">Dikirim {formatDate(review.reviewedAt)}</p>
             </div>
           </div>
-          <div className="relative mt-3.5">
-            <div
-              id="review-summary-text"
-              className={`pl-3.5 border-0 border-l-[3px] border-solid border-ld-lilac flex flex-col gap-2.5 ${longSummary && !summaryOpen ? 'max-h-44 overflow-hidden' : ''}`}
-            >
-              {paragraphs.map((t, i) => (
-                <p key={i} className="m-0 text-[15px] leading-[1.7] text-ld-graphite whitespace-pre-wrap break-words">{t}</p>
-              ))}
-            </div>
-            {longSummary && !summaryOpen && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white to-white/0" />}
-          </div>
-          {longSummary && (
-            <button
-              type="button"
-              aria-expanded={summaryOpen}
-              aria-controls="review-summary-text"
-              onClick={() => setSummaryOpen(!summaryOpen)}
-              className="mt-2 inline-flex items-center gap-1 p-0 border-none bg-transparent text-[13px] font-medium text-ld-violet cursor-pointer hover:underline"
-            >
-              {summaryOpen ? 'Sembunyikan' : 'Lihat selengkapnya'}
-              <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${summaryOpen ? 'rotate-180' : ''}`} />
-            </button>
-          )}
+          <SummaryText paragraphs={paragraphs} />
         </div>
         <ScoreCard
           self={scores.self}
