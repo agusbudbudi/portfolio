@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, CheckCircle2, Download, Info, ListChecks, Send } from 'lucide-react';
+import { Check, Download, Info } from 'lucide-react';
 import Stepper from '../../components/common/Stepper';
 import {
   GlassCalendarIcon, GlassChartIcon, GlassChecklistIcon, GlassClockIcon, GlassDocIcon, GlassFintechIcon, GlassTrophyIcon,
@@ -30,6 +30,7 @@ import ReviewResultView from './components/ReviewResultView';
 import MentorReviewWorkspace from './components/MentorReviewWorkspace';
 import ReviewProgress from './components/ReviewProgress';
 import ReviewRow from './components/ReviewRow';
+import NotReadyCard from './components/NotReadyCard';
 import {
   detailKey, invalidateReviewData, mentorQueueCache, mentorQueueLoader, myReviewsCache, myReviewsLoader, reviewDetailCache, reviewDetailLoader,
 } from './lib/reviewCache';
@@ -50,12 +51,6 @@ import { dueLabel, formatReviewDate, nextStep, type NextStepTone } from './lib/r
 const BASE = '/dashboard/reviews';
 
 const formatDate = formatReviewDate;
-
-const HOW_IT_WORKS = [
-  { icon: Send, title: 'Ajukan project', text: 'Pilih mentor dan tulis apa yang ingin kamu fokuskan.' },
-  { icon: ListChecks, title: 'Mentor mereview', text: 'Catatan per assignment, skor rubric, dan daftar perbaikan dalam 3 hari kerja.' },
-  { icon: CheckCircle2, title: 'Revisi 1x', text: 'Kerjakan perbaikannya, mentor mengecek lagi. Badge "Direview mentor" tampil di portfolio.' },
-];
 
 function errorText(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
@@ -135,9 +130,13 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
         </DashboardCard>
       )}
 
-      {items && (
-        <DashboardCard title={requestable.length > 0 ? 'Siap direview' : 'Belum ada project yang siap direview'}>
-          {requestable.length > 0 ? (
+      {items && requestable.length === 0 && (
+        <NotReadyCard rows={(rows ?? []).filter((r) => !isPortfolioReady(r.project, r.progress))} showHowItWorks={items.length === 0} />
+      )}
+
+      {items && requestable.length > 0 && (
+        <DashboardCard title="Siap direview">
+          {requestable.length > 0 && (
             <ul className="m-0 p-0 list-none flex flex-col gap-3">
               {requestable.map(({ project }) => (
                 <li key={project.id} className="group flex items-stretch rounded-xl border border-ld-frost overflow-hidden">
@@ -161,25 +160,6 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
                 </li>
               ))}
             </ul>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="m-0 text-sm text-ld-slate max-w-xl">Selesaikan semua fase satu project QA Simulator, lalu minta mentor mereview hasilnya di sini.</p>
-              <Link to="/dashboard/simulator" className={CARD_ACTION_SECONDARY}>Buka QA Simulator</Link>
-            </div>
-          )}
-          {items.length === 0 && (
-            <ol className="m-0 mt-5 p-0 list-none grid gap-3 md:grid-cols-3">
-              {HOW_IT_WORKS.map(({ icon: Icon, title, text }, i) => (
-                <li key={title} className="rounded-xl bg-ld-cloud p-4">
-                  <span className="flex items-center gap-2">
-                    <span className="w-8 h-8 rounded-lg bg-white text-ld-violet flex items-center justify-center"><Icon size={16} aria-hidden="true" /></span>
-                    <span className="text-[11px] font-semibold uppercase tracking-widest text-ld-fog">Langkah {i + 1}</span>
-                  </span>
-                  <p className="m-0 mt-2.5 text-sm font-semibold text-ld-onyx">{title}</p>
-                  <p className="m-0 mt-1 text-[13px] text-ld-slate leading-relaxed">{text}</p>
-                </li>
-              ))}
-            </ol>
           )}
         </DashboardCard>
       )}
