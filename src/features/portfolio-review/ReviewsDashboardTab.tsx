@@ -445,7 +445,7 @@ const PANEL_TONE: Record<NextStepTone, { tile: string; icon: React.FC<GlassIconP
 };
 
 /** "What happens now" for a review without a result yet, with a countdown chip while a mentor deadline runs. */
-const StatusPanel: React.FC<{ review: PortfolioReview }> = ({ review }) => {
+const StatusPanel: React.FC<{ review: PortfolioReview; action?: React.ReactNode }> = ({ review, action }) => {
   const step = nextStep(review);
   const { tile, icon: Icon, hue } = PANEL_TONE[step.tone];
   // Read once per mount: a countdown in days doesn't need to tick.
@@ -453,7 +453,7 @@ const StatusPanel: React.FC<{ review: PortfolioReview }> = ({ review }) => {
   const counting = !!review.slaDueAt && ['submitted', 'in_review', 'revision_submitted'].includes(review.status);
   const due = counting ? dueLabel(review.slaDueAt!, now) : null;
   return (
-    <div className="flex items-center gap-4 rounded-xl border border-ld-frost bg-white p-4 md:p-5">
+    <div className="flex flex-wrap sm:flex-nowrap items-center gap-4 rounded-xl border border-ld-frost bg-white p-4 md:p-5">
       <span className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${tile}`}><Icon size={36} hue={hue} /></span>
       <div className="flex-1 min-w-0">
         <p className="m-0 text-base font-semibold text-ld-onyx leading-snug">{step.title}</p>
@@ -464,6 +464,7 @@ const StatusPanel: React.FC<{ review: PortfolioReview }> = ({ review }) => {
           {due}
         </span>
       )}
+      {action && <div className="w-full sm:w-auto shrink-0 flex sm:block justify-end">{action}</div>}
     </div>
   );
 };
@@ -540,15 +541,19 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
             <div className="flex-[999_1_420px] min-w-0 flex flex-col gap-4">
               {PAYMENT_UPLOAD_STATUSES.includes(review.status)
                 ? <PaymentForm review={review} token={token} onDone={() => load()} onCancel={cancel} />
-                : <StatusPanel review={review} />}
+                : (
+                  <StatusPanel
+                    review={review}
+                    action={(review.status === 'expired' || review.status === 'cancelled') && (
+                      <Link to={`${BASE}/new?project=${review.projectId}&source=simulator`} className={CARD_ACTION_PRIMARY}>Ajukan lagi</Link>
+                    )}
+                  />
+                )}
               {['payment_submitted', 'submitted', 'in_review'].includes(review.status) && <WhatYouGet review={review} />}
               {/* The payment form has its own cancel button, next to "Kirim bukti transfer". */}
-              {((cancellable && !PAYMENT_UPLOAD_STATUSES.includes(review.status)) || review.status === 'expired' || review.status === 'cancelled') && (
+              {cancellable && !PAYMENT_UPLOAD_STATUSES.includes(review.status) && (
                 <div className="flex flex-wrap gap-2">
-                  {(review.status === 'expired' || review.status === 'cancelled') && (
-                    <Link to={`${BASE}/new?project=${review.projectId}&source=simulator`} className={CARD_ACTION_PRIMARY}>Ajukan lagi</Link>
-                  )}
-                  {cancellable && !PAYMENT_UPLOAD_STATUSES.includes(review.status) && <button type="button" className={CARD_ACTION_DANGER} onClick={cancel}>Batalkan pengajuan</button>}
+                  <button type="button" className={CARD_ACTION_DANGER} onClick={cancel}>Batalkan pengajuan</button>
                 </div>
               )}
             </div>
