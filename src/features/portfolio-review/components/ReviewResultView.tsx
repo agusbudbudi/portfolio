@@ -208,7 +208,10 @@ const NextStepBanner: React.FC<{ review: PortfolioReviewDetail; token: string; o
           </div>
         )}
       </div>
-      <div className="flex-[1_1_220px] flex flex-col gap-2">
+      <div className="shrink-0 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setMode('close')} className="h-10 px-4 rounded-lg border border-ld-frost bg-white text-sm font-medium text-ld-graphite whitespace-nowrap cursor-pointer hover:bg-ld-cloud">
+          Tutup tanpa revisi
+        </button>
         {open && (
           <button
             type="button"
@@ -224,14 +227,11 @@ const NextStepBanner: React.FC<{ review: PortfolioReviewDetail; token: string; o
                 track('portfolio_review_revision_requested', { project_id: review.projectId, actions_done: doneCount, actions_total: total });
               }, 'Revisi diajukan. Mentor akan mengecek dalam 2 hari kerja.');
             }}
-            className="h-11 rounded-lg border-none bg-ld-midnight text-[15px] font-medium text-white cursor-pointer disabled:opacity-60"
+            className="h-10 px-4 rounded-lg border-none bg-ld-midnight text-sm font-medium text-white whitespace-nowrap cursor-pointer disabled:opacity-60"
           >
             Ajukan revisi
           </button>
         )}
-        <button type="button" onClick={() => setMode('close')} className="h-10 rounded-lg border border-ld-frost bg-white text-sm font-medium text-ld-graphite cursor-pointer hover:bg-ld-cloud">
-          Tutup tanpa revisi
-        </button>
       </div>
     </section>
   );
