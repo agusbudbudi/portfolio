@@ -78,7 +78,8 @@ async function verifiedMentorsById() {
   return new Map(mentors.map((m) => [m.id, m]));
 }
 
-async function buildOffer(settings: PortfolioReviewSettings, projectId: string): Promise<ReviewOffer> {
+/** `viewerUserId`: the learner asking; their own mentor profile is never offered (a mentor can't review themselves). */
+async function buildOffer(settings: PortfolioReviewSettings, projectId: string, viewerUserId?: string): Promise<ReviewOffer> {
   const [mentors, loads] = await Promise.all([verifiedMentorsById(), mentorLoads()]);
   const price = settings.prices[projectId] ?? null;
   const open = reviewsOpen(settings) && price !== null;
@@ -88,7 +89,7 @@ async function buildOffer(settings: PortfolioReviewSettings, projectId: string):
     bank: open ? settings.bank : null,
     mentors: settings.mentors.flatMap((slot) => {
       const m = mentors.get(slot.mentorId);
-      if (!m) return [];
+      if (!m || (viewerUserId && m.userId === viewerUserId)) return [];
       return [{
         id: m.id, name: m.name, avatar: m.avatar, bio: m.bio,
         available: mentorHasCapacity(loads[m.id] ?? 0, slot.quota),
@@ -111,7 +112,7 @@ async function handleOffer(req: VercelRequest, res: VercelResponse) {
   const active = mine.find((r) => r.projectId === projectId && !['closed', 'expired', 'cancelled'].includes(r.status));
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({
-    ...(await buildOffer(settings, projectId)),
+    ...(await buildOffer(settings, projectId, session.userId)),
     projectTitle: project.title,
     product: project.product,
     eligible: canRequestReview(project, record?.data),
@@ -144,7 +145,7 @@ async function handleCreate(req: VercelRequest, res: VercelResponse) {
   }
 
   const { settings } = await readReviewSettings();
-  const offer = await buildOffer(settings, projectId);
+  const offer = await buildOffer(settings, projectId, session.userId);
   if (!offer.open || offer.price === null) {
     return res.status(409).json({ error: 'not_open', message: 'Review portfolio untuk project ini belum dibuka.' });
   }

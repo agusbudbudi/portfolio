@@ -137,6 +137,11 @@ describe('portfolio review flow', () => {
     expect((await call('POST', '', { token: mentee, body: { projectId: 'ewallet', mentorId: 'agus' } })).json.error).toBe('active_exists');
   });
 
+  it('never offers a mentor their own profile', async () => {
+    const self = await call('GET', 'offer', { token: mentor, query: { project: 'ewallet' } });
+    expect(self.json.mentors).toEqual([]);
+  });
+
   it('hides an unpaid review from the mentor and other users', async () => {
     expect((await call('GET', reviewId, { token: mentor })).status).toBe(404);
     expect((await call('GET', reviewId, { token: other })).status).toBe(404);
