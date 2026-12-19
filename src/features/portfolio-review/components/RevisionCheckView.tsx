@@ -9,6 +9,7 @@ import type { ActionPriority, PortfolioReviewDetail, ReviewAnnotation, ReviewSna
 import { submitRevisionCheck } from '../lib/portfolioReviewApi';
 import AnnotationNote from './AnnotationNote';
 import SnapshotAssignment from './SnapshotAssignment';
+import { REVIEW_SPLIT } from '../lib/reviewLayout';
 
 // The revision round, mentor side: each action item with whether the learner
 // ticked it and a done / not yet mark, a closing note, and the resubmitted
@@ -144,8 +145,8 @@ const RevisionCheckView: React.FC<Props> = ({ review, token, onDone }) => {
         ))}
       </ul>
 
-      <div className="flex flex-wrap gap-5 items-start">
-        <section aria-label="Hasil revisi" className="flex-[999_1_440px] min-w-0 flex flex-col gap-3">
+      <div className={`${REVIEW_SPLIT} items-start`}>
+        <section aria-label="Hasil revisi" className="min-w-0 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="m-0 text-base font-semibold text-ld-onyx">Karya setelah revisi</h2>
             {changedCount > 0 && changedCount < totalAssignments && (
@@ -172,7 +173,7 @@ const RevisionCheckView: React.FC<Props> = ({ review, token, onDone }) => {
             ))}
         </section>
 
-        <aside aria-labelledby="revision-actions" className="flex-[1_1_340px] lg:max-w-[420px] rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-3 lg:sticky lg:top-20">
+        <aside aria-labelledby="revision-actions" className="min-w-0 rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-3 lg:sticky lg:top-20">
           <div className="flex items-baseline justify-between gap-2">
             <h2 id="revision-actions" className="m-0 text-base font-semibold text-ld-onyx">Cek action item</h2>
             <span className="text-[13px] text-ld-slate">{marked}/{result.actions.length} dicek</span>

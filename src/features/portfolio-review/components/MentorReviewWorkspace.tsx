@@ -24,6 +24,7 @@ import ReviewStatusChip from './ReviewStatusChip';
 import SnapshotAssignment from './SnapshotAssignment';
 import ReviewResultView from './ReviewResultView';
 import RevisionCheckView from './RevisionCheckView';
+import { REVIEW_ASIDE_FLEX } from '../lib/reviewLayout';
 
 // Mentor review screen (mockup PR-Mentor): assignments on the left, the
 // learner's frozen work in the middle with "+ Catatan" per row, rubric +
@@ -530,7 +531,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
               </div>
             </section>
 
-            <aside aria-label="Penilaian mentor" className="flex-[1_1_320px] lg:flex-[0_0_360px] xl:flex-[0_0_400px] flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5">
+            <aside aria-label="Penilaian mentor" className={`${REVIEW_ASIDE_FLEX} flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5`}>
               <div className="rounded-xl border border-ld-frost bg-white p-4">
                 <SectionHead n={1} done={draft.rubric[current.assignment.id] !== undefined} title="Centang rubric" tag="Wajib">
                   {draft.rubric[current.assignment.id] !== undefined && (() => {
@@ -687,7 +688,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
             </div>
           </section>
 
-          <aside aria-label="Rekap penilaian" className="flex-[1_1_320px] lg:flex-[0_0_360px] xl:flex-[0_0_400px] flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5">
+          <aside aria-label="Rekap penilaian" className={`${REVIEW_ASIDE_FLEX} flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5`}>
             <div className="rounded-xl border border-ld-frost bg-white p-4">
               <h3 className="m-0 text-sm font-semibold text-ld-onyx">Rekap penilaian</h3>
               <p className="m-0 mt-0.5 text-xs text-ld-slate">Skor rubric kamu dibanding penilaian mentee. Klik untuk membuka assignment.</p>

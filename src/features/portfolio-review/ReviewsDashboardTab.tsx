@@ -42,6 +42,7 @@ import PaymentMethodPicker from './components/PaymentMethodPicker';
 import PersonAvatar from './components/PersonAvatar';
 import ProjectPhoneThumb from '../qa-simulator/components/ProjectPhoneThumb';
 import { dueLabel, formatReviewDate, nextStep, type NextStepTone } from './lib/reviewProgress';
+import { REVIEW_SPLIT } from './lib/reviewLayout';
 
 // Dashboard menu "Review portfolio" (PRD tab "Portfolio Review", mockups
 // PR-Request / PR-Result). Routes inside /dashboard/reviews:
@@ -261,7 +262,7 @@ const RequestWizard: React.FC<{ token: string }> = ({ token }) => {
           ariaLabel="Langkah pengajuan review"
         />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
         <div className="min-w-0">
           {step === 1 && (
             <fieldset className="m-0 p-0 border-none">
@@ -525,7 +526,7 @@ const RequestDetailView: React.FC<{ review: PortfolioReviewDetail; onViewProof: 
     ...(review.closedAt ? [{ label: 'Ditutup', value: formatDateTime(review.closedAt) }] : []),
   ];
   return (
-    <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+    <div className={`${REVIEW_SPLIT} items-start`}>
       <div className="flex flex-col gap-3 md:gap-4 min-w-0">
         <section aria-labelledby="payment-detail" className={`${ADMIN_CARD} ${ADMIN_CARD_BODY} flex flex-col gap-4`}>
           <div className="flex items-center gap-3">
@@ -638,8 +639,8 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
         {review.review ? (tab === 'request'
           ? <RequestDetailView review={review} onViewProof={viewProof} />
           : <ReviewResultView review={review} token={token} onChanged={load} />) : (
-          <div className="flex flex-wrap gap-3 md:gap-4 items-start">
-            <div className={`${ADMIN_CARD} ${ADMIN_CARD_BODY} flex-[999_1_420px] min-w-0 flex flex-col gap-4`}>
+          <div className={`${REVIEW_SPLIT} items-start`}>
+            <div className={`${ADMIN_CARD} ${ADMIN_CARD_BODY} min-w-0 flex flex-col gap-4`}>
               {PAYMENT_UPLOAD_STATUSES.includes(review.status)
                 ? <PaymentForm review={review} token={token} onDone={() => load()} onCancel={cancel} />
                 : (
@@ -658,7 +659,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
                 </div>
               )}
             </div>
-            <RequestSummaryCard review={review} onViewProof={viewProof} className="flex-[1_1_320px] max-w-full lg:max-w-[360px]" />
+            <RequestSummaryCard review={review} onViewProof={viewProof} />
           </div>
         )}
     </div>

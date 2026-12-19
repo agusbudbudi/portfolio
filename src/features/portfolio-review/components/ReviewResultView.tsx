@@ -22,6 +22,7 @@ import RatingForm from './RatingForm';
 import AnnotationNote from './AnnotationNote';
 import AnnotationKindIcon from './AnnotationKindIcon';
 import SnapshotAssignment from './SnapshotAssignment';
+import { REVIEW_SPLIT } from '../lib/reviewLayout';
 
 // The learner's review result (mockups PR-Result / PR-Mobile): mentor summary,
 // self vs mentor score, verdict per phase, notes per assignment and the
@@ -371,7 +372,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
 
   return (
     <div className="flex flex-col gap-3 md:gap-4">
-      <section aria-label="Ringkasan review" className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <section aria-label="Ringkasan review" className={REVIEW_SPLIT}>
         <div className={`min-w-0 ${CARD} p-4 md:p-5`}>
           <div className="flex items-center gap-3">
             <PersonAvatar name={review.mentorName} src={review.mentorAvatar} size={40} />
@@ -389,7 +390,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
         <ScoreCard self={scores.self} mentor={scores.mentor} labels={labels} gaps={gaps} viewerRole={review.viewerRole} />
       </section>
 
-      <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+      <div className={`${REVIEW_SPLIT} items-start`}>
         <section aria-labelledby="review-notes" className="min-w-0 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="review-notes" className="m-0 text-base font-semibold text-ld-onyx">Catatan per assignment</h2>

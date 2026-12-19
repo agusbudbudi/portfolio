@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bone } from '../../admin/components/shared/DashboardSkeletons';
 import { ADMIN_CARD, ADMIN_CARD_BODY } from '../../admin/components/shared/adminCard';
+import { REVIEW_ASIDE_FLEX, REVIEW_SPLIT } from '../lib/reviewLayout';
 
 // Loading placeholders for the Review Mentor pages, each laid out like the
 // page it stands in for so nothing jumps when the data arrives.
@@ -87,8 +88,8 @@ export const ReviewDetailSkeleton: React.FC = () => (
         ))}
       </div>
     </section>
-    <div className="flex flex-wrap gap-3 md:gap-4 items-start">
-      <div className={`${ADMIN_CARD} ${ADMIN_CARD_BODY} flex-[999_1_420px] min-w-0 flex flex-col gap-4`}>
+    <div className={`${REVIEW_SPLIT} items-start`}>
+      <div className={`${ADMIN_CARD} ${ADMIN_CARD_BODY} min-w-0 flex flex-col gap-4`}>
         <div className="flex items-center gap-4 rounded-xl border border-ld-frost p-4 md:p-5">
           <Bone className="w-14 h-14 rounded-2xl shrink-0" />
           <div className="flex-1 flex flex-col gap-2"><Bone className="h-4 w-2/3" /><Bone className="h-3 w-1/2" /></div>
@@ -106,7 +107,7 @@ export const ReviewDetailSkeleton: React.FC = () => (
           </div>
         </div>
       </div>
-      <AsideSkeleton className={`${ADMIN_CARD} flex-[1_1_320px] max-w-full lg:max-w-[360px]`} />
+      <AsideSkeleton className={ADMIN_CARD} />
     </div>
   </Status>
 );
@@ -126,7 +127,7 @@ export const ReviewWizardSkeleton: React.FC = () => (
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
           <div className="flex flex-col gap-3">
             <Bone className="h-3.5 w-56" />
             {[0, 1].map((i) => (
@@ -190,7 +191,7 @@ export const MentorWorkspaceSkeleton: React.FC = () => (
         </div>
       </div>
 
-      <div className="flex-[1_1_320px] lg:flex-[0_0_360px] xl:flex-[0_0_400px] flex flex-col gap-3 lg:overflow-hidden">
+      <div className={`${REVIEW_ASIDE_FLEX} flex flex-col gap-3 lg:overflow-hidden`}>
         <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-3">
           <div className="flex items-center gap-2"><Bone className="w-5 h-5 rounded-full" /><Bone className="h-4 w-28" /><Bone className="h-3 w-10" /></div>
           <Bone className="h-3 w-4/5" />
