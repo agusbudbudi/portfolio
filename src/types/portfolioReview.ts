@@ -149,6 +149,8 @@ export interface ReviewActionItem {
   priority: ActionPriority;
   /** Optional link: a QA Library article or a simulator phase (site-relative or https). */
   link?: string;
+  /** Annotation this item was made from ("Jadikan action item"); mentor screen only. */
+  fromNote?: string;
 }
 
 /** The mentor's work on a review (portfolio_reviews.review). Only the assigned mentor writes it. */

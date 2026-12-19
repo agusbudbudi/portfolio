@@ -272,6 +272,17 @@ describe('mentor review', () => {
     expect(r.ok && r.review.actions[0]).toEqual({ id: 'act000009', text: 'x', priority: 'low' });
   });
 
+  it('keeps the source note of an action item only while that note exists', () => {
+    const input = full();
+    const noteId = input.annotations[0].id;
+    input.actions = [
+      { id: 'act000001', text: 'a', priority: 'high', fromNote: noteId },
+      { id: 'act000002', text: 'b', priority: 'low', fromNote: 'ann999999' },
+    ];
+    const r = validateMentorReview(input, snap);
+    expect(r.ok && r.review.actions.map((x) => x.fromNote)).toEqual([noteId, undefined]);
+  });
+
   it('lists what is missing before sending', () => {
     const empty = reviewReadiness(emptyMentorReview(), snap);
     expect(empty.ready).toBe(false);

@@ -401,7 +401,9 @@ export function validateMentorReview(input: unknown, snapshot: ReviewSnapshot): 
     // A link that isn't site-relative or https is dropped (never stored), not
     // an error: the mentor may be mid-typing when the draft autosaves.
     const link = safeLink(a.link);
-    actions.push({ id, text, priority: a.priority as ActionPriority, ...(link ? { link } : {}) });
+    // The source note may have been deleted since: drop the reference, keep the item.
+    const fromNote = typeof a.fromNote === 'string' && annotations.some((n) => n.id === a.fromNote) ? a.fromNote : undefined;
+    actions.push({ id, text, priority: a.priority as ActionPriority, ...(link ? { link } : {}), ...(fromNote ? { fromNote } : {}) });
   }
 
   return errors.length > 0

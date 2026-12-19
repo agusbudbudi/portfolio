@@ -73,6 +73,13 @@ const MenteeNote: React.FC<{ note: string }> = ({ note }) => {
 
 const GUIDE_KEY = 'mentor-review-guide-dismissed';
 
+/** The three parts of a good summary (PRD), shown above the textarea. */
+const SUMMARY_GUIDE = [
+  { title: 'Kekuatan utama', hint: 'Yang sudah bagus dan perlu dipertahankan.' },
+  { title: 'Yang paling menahan', hint: 'Satu-dua hal terbesar yang membuat hasilnya belum siap kerja.' },
+  { title: 'Langkah berikutnya', hint: 'Apa yang dikerjakan duluan, merujuk ke action item.' },
+] as const;
+
 function readGuideDismissed(): boolean {
   try { return window.localStorage.getItem(GUIDE_KEY) === '1'; } catch { return false; }
 }
@@ -607,12 +614,22 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
         )}
 
         {selection.kind === 'summary' && (
+          <>
           <section aria-label="Ringkasan dan action item" className="flex-[999_1_520px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5 flex flex-col gap-5 lg:overflow-y-auto">
             <label className="block">
               <span className="block text-sm font-semibold text-ld-onyx">Ringkasan untuk mentee</span>
-              <span className="block mb-2 text-xs text-ld-slate">Kekuatan utama, yang paling menahan, dan langkah berikutnya. Minimal {REVIEW_MIN.summary} karakter.</span>
+              <span className="block mb-2 text-xs text-ld-slate">Minimal {REVIEW_MIN.summary} karakter. Pakai rekap di samping supaya tidak ada yang terlewat.</span>
+              <ol className="m-0 mb-2.5 p-0 list-none grid gap-1.5 sm:grid-cols-3">
+                {SUMMARY_GUIDE.map((g, i) => (
+                  <li key={g.title} className="rounded-lg border border-ld-frost bg-ld-cloud/50 px-3 py-2">
+                    <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ld-onyx"><StepMark n={i + 1} done={false} />{g.title}</span>
+                    <span className="block mt-0.5 text-[11.5px] leading-snug text-ld-slate">{g.hint}</span>
+                  </li>
+                ))}
+              </ol>
               <textarea
-                rows={7}
+                rows={9}
+                placeholder={SUMMARY_GUIDE.map((g) => `${g.title}: …`).join('\n')}
                 maxLength={REVIEW_LIMITS.summary}
                 value={draft.summary}
                 onChange={(e) => update((d) => ({ ...d, summary: e.target.value }))}
@@ -660,6 +677,84 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
               )}
             </div>
           </section>
+
+          <aside aria-label="Rekap penilaian" className="flex-[1_1_320px] lg:flex-[0_0_360px] xl:flex-[0_0_400px] flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5">
+            <div className="rounded-xl border border-ld-frost bg-white p-4">
+              <h3 className="m-0 text-sm font-semibold text-ld-onyx">Rekap penilaian</h3>
+              <p className="m-0 mt-0.5 text-xs text-ld-slate">Skor rubric kamu dibanding penilaian mentee. Klik untuk membuka assignment.</p>
+              <div className="mt-3 flex flex-col gap-3">
+                {detail.snapshot.phases.map((p) => (
+                  <div key={p.id}>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">{p.title}</p>
+                      {draft.verdicts[p.id]
+                        ? <span className="px-2 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-[11px] font-medium text-emerald-800">{VERDICT_LABELS[draft.verdicts[p.id]]}</span>
+                        : <span className="px-2 py-0.5 rounded-full border border-[#f5b971] bg-[#fff4e0] text-[11px] font-medium text-[#9a5b00]">Belum ada verdict</span>}
+                    </div>
+                    <ul className="m-0 p-0 list-none">
+                      {p.assignments.map((a) => {
+                        const assessed = draft.rubric[a.id] !== undefined;
+                        const sc = assignmentScores(a, draft);
+                        const gap = assessed ? sc.mentor - sc.self : 0;
+                        return (
+                          <li key={a.id}>
+                            <button type="button" onClick={() => go({ kind: 'assignment', id: a.id })} className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg border-none bg-transparent text-left text-[12.5px] cursor-pointer hover:bg-ld-cloud">
+                              <span className="flex-1 min-w-0 truncate text-ld-graphite">{a.title}</span>
+                              {assessed ? (
+                                <span className="shrink-0 text-xs text-ld-slate">
+                                  <strong className="text-ld-onyx">{sc.mentor}%</strong> · mentee {sc.self}%
+                                  {Math.abs(gap) >= 20 && <span className={`ml-1 font-medium ${gap < 0 ? 'text-[#9a5b00]' : 'text-emerald-700'}`}>({gap > 0 ? '+' : ''}{gap})</span>}
+                                </span>
+                              ) : <span className="shrink-0 text-xs font-medium text-[#9a5b00]">Belum dinilai</span>}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {(() => {
+              const toFix = draft.annotations.filter((n) => n.kind !== 'praise');
+              const praise = draft.annotations.length - toFix.length;
+              const full = draft.actions.length >= REVIEW_LIMITS.actions;
+              return (
+                <div className="rounded-xl border border-ld-frost bg-white p-4">
+                  <h3 className="m-0 text-sm font-semibold text-ld-onyx">Bahan action item</h3>
+                  <p className="m-0 mt-0.5 text-xs text-ld-slate">
+                    Catatan "Perlu perbaikan" dan "Saran" kamu ({praise} catatan bagus tidak ditampilkan). Jadikan action item lalu rapikan kalimatnya.
+                  </p>
+                  {toFix.length === 0 && <p className="m-0 mt-3 text-xs text-ld-fog">Belum ada catatan perbaikan atau saran.</p>}
+                  <div className="mt-3 flex flex-col gap-2.5">
+                    {toFix.map((n) => {
+                      const a = assignments.find((x) => x.assignment.id === n.assignmentId)?.assignment;
+                      const used = draft.actions.some((x) => x.fromNote === n.id);
+                      return (
+                        <div key={n.id}>
+                          <p className="m-0 mb-1 text-[11px] font-medium text-ld-slate truncate">{a?.title}</p>
+                          <AnnotationNote annotation={n} assignment={a} />
+                          <button
+                            type="button"
+                            disabled={used || full}
+                            onClick={() => update((d) => ({
+                              ...d,
+                              actions: [...d.actions, { id: newItemId(), text: n.body.slice(0, REVIEW_LIMITS.actionText), priority: n.kind === 'issue' ? 'high' : 'medium', fromNote: n.id }],
+                            }))}
+                            className="mt-1.5 inline-flex items-center gap-1 p-0 border-none bg-transparent text-xs font-medium text-ld-violet cursor-pointer disabled:text-ld-fog disabled:cursor-default"
+                          >
+                            {used ? <><Check size={12} aria-hidden="true" />Sudah jadi action item</> : <><Plus size={12} aria-hidden="true" />Jadikan action item</>}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+          </aside>
+          </>
         )}
       </div>
 
