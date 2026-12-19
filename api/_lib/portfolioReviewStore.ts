@@ -375,13 +375,17 @@ export async function listMentorQueue(mentorId: string): Promise<MentorQueueItem
   }));
 }
 
-/** submitted → in_review (the mentor opened it). Idempotent for in_review. */
+/**
+ * submitted → in_review (the mentor opened it). Only the first open writes:
+ * reopening an in_review review must not bump updated_at, or a draft already
+ * on screen (another tab, a double-mounted effect) would fail its next save.
+ */
 export async function startReview(id: string, mentorId: string): Promise<boolean> {
   await migrate();
   const now = new Date().toISOString();
   const result = await getClient().execute({
     sql: `UPDATE portfolio_reviews SET status = 'in_review', updated_at = ?
-          WHERE id = ? AND mentor_id = ? AND status IN ('submitted','in_review')`,
+          WHERE id = ? AND mentor_id = ? AND status = 'submitted'`,
     args: [now, id, mentorId],
   });
   return result.rowsAffected > 0;

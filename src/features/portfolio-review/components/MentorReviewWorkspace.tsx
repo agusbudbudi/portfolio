@@ -217,6 +217,10 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
   const updatedAtRef = useRef<string>('');
   const timerRef = useRef<number | null>(null);
   const draftRef = useRef(draft);
+  // One save at a time: a second save sent before the first returns would
+  // carry a stale updated_at and come back as a conflict.
+  const inFlightRef = useRef(false);
+  const pendingRef = useRef(false);
 
   const adopt = useCallback((d: PortfolioReviewDetail) => {
     setDetail(d);
@@ -232,21 +236,29 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
     startMentorReview(id, token).then(adopt).catch((err) => setError(err instanceof Error ? err.message : 'Review tidak ditemukan.'));
   }, [id, token, adopt]);
 
-  const save = useCallback(async () => {
+  const save = useCallback(async function run(): Promise<void> {
     timerRef.current = null;
+    if (inFlightRef.current) { pendingRef.current = true; return; }
+    inFlightRef.current = true;
+    pendingRef.current = false;
     setSaveState('saving');
     try {
       const { updatedAt } = await saveMentorReviewDraft(id, draftRef.current, updatedAtRef.current, token);
       updatedAtRef.current = updatedAt;
       setSaveState((s) => (s === 'saving' ? 'saved' : s));
     } catch (err) {
+      pendingRef.current = false;
       if (err instanceof ConflictError && err.current) {
         adopt(err.current as PortfolioReviewDetail);
         showSnackbar('Draft ini diubah di tab lain. Versi terbaru dimuat.', 'error');
       } else {
         setSaveState('error');
       }
+    } finally {
+      inFlightRef.current = false;
     }
+    // Edits made while that save was in flight go out now, with the new updated_at.
+    if (pendingRef.current && !timerRef.current) await run();
   }, [id, token, adopt, showSnackbar]);
 
   useEffect(() => () => { if (timerRef.current) window.clearTimeout(timerRef.current); }, []);

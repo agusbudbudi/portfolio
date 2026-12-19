@@ -273,7 +273,7 @@ async function handleMentorAction(req: VercelRequest, res: VercelResponse, id: s
   res.setHeader('Cache-Control', 'no-store');
 
   if (action === 'start') {
-    if (current.status !== 'submitted' && current.status !== 'in_review') return res.status(200).json(current);
+    if (current.status !== 'submitted') return res.status(200).json(current);
     await startReview(id, mentorId);
     return res.status(200).json(await readReviewForViewer(id, { userId: session.userId, isAdmin: false, mentorId }));
   }

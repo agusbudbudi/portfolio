@@ -194,6 +194,9 @@ describe('portfolio review flow', () => {
     const started = await call('POST', `${reviewId}/start`, { token: mentor });
     expect(started.json).toMatchObject({ status: 'in_review', viewerRole: 'mentor', menteeName: 'Rani Putri' });
     expect((await call('GET', reviewId, { token: mentee })).json.review).toBeNull();
+    // Reopening (another tab, a double-mounted effect) must not change the version a screen already holds.
+    const reopened = await call('POST', `${reviewId}/start`, { token: mentor });
+    expect(reopened.json.updatedAt).toBe(started.json.updatedAt);
 
     const snapshot = started.json.snapshot;
     const assignments = snapshot.phases.flatMap((p: { assignments: unknown[] }) => p.assignments) as { id: string; rubric: { id: string }[]; content: { items?: unknown[] } }[];
