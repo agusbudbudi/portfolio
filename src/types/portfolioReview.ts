@@ -146,6 +146,26 @@ export interface PortfolioReviewDetail extends PortfolioReview {
   menteeName?: string;
   /** The caller's role on this review. */
   viewerRole: 'mentee' | 'mentor' | 'admin';
+  /** The learner's work as resubmitted for the revision round (stage 3). */
+  revisionSnapshot: ReviewSnapshot | null;
+  revisionSubmittedAt: string | null;
+  revisionResult: RevisionResult | null;
+  rating: number | null;
+  ratingComment: string | null;
+  badgeHidden: boolean;
+}
+
+/** The mentor's check of the revision: per action item, done or not, plus a closing note. */
+export interface RevisionResult {
+  actions: Record<string, boolean>;
+  note: string;
+}
+
+/** Public badge on a shared simulator portfolio. */
+export interface PublicReviewBadge {
+  mentorName: string;
+  mentorAvatar?: string;
+  closedAt: string;
 }
 
 /** A review in the mentor's queue. */
@@ -158,4 +178,6 @@ export interface AdminPortfolioReview extends PortfolioReview {
   menteeName: string;
   menteeEmail: string;
   paymentReviewedAt: string | null;
+  rating: number | null;
+  ratingComment: string | null;
 }

@@ -271,6 +271,9 @@ async function runMigrate(): Promise<void> {
         payment_reject_reason TEXT,
         review TEXT,
         actions_done TEXT NOT NULL DEFAULT '{}',
+        revision_snapshot TEXT,
+        revision_submitted_at TEXT,
+        revision_result TEXT,
         sla_due_at TEXT,
         submitted_at TEXT,
         reviewed_at TEXT,
@@ -317,6 +320,10 @@ async function runMigrate(): Promise<void> {
   // Portfolio Review stage 2: action items the learner ticked (learner-owned,
   // kept apart from the mentor-owned `review` JSON).
   await ensureColumn(db, 'portfolio_reviews', 'actions_done', "TEXT NOT NULL DEFAULT '{}'");
+  // Stage 3: the revision round (resubmitted work + the mentor's check).
+  await ensureColumn(db, 'portfolio_reviews', 'revision_snapshot', 'TEXT');
+  await ensureColumn(db, 'portfolio_reviews', 'revision_submitted_at', 'TEXT');
+  await ensureColumn(db, 'portfolio_reviews', 'revision_result', 'TEXT');
 
   await carryOverLegacyMentors(db);
 }

@@ -4,6 +4,7 @@ import {
   isReviewSource, mentorHasCapacity, newReviewId, REVIEW_ID_PATTERN, reviewsOpen, validateMenteeNote,
   validatePaymentSender, validateRejectReason, validateReviewSettings, DEFAULT_REVIEW_SETTINGS,
   assignmentScores, emptyMentorReview, newItemId, overallScores, reviewReadiness, rubricGaps, validateMentorReview,
+  canRequestRevision, revisionDeadline, validateRating, validateRevisionResult,
 } from './portfolioReview';
 import type { MentorReview } from '../types/portfolioReview';
 import type { ProjectProgress, SimulatorProject } from '../types/qaSimulator';
@@ -273,5 +274,35 @@ describe('mentor review', () => {
     // a1: self 2/2, mentor 2/2; a2: self 1/2, mentor 0/2 → 3/4 vs 2/4.
     expect(overallScores(snap, r)).toEqual({ self: 75, mentor: 50 });
     expect(rubricGaps(snap, r)).toEqual([{ assignmentId: 'a2', label: 'Boundary', weight: 1 }]);
+  });
+});
+
+describe('revision and rating', () => {
+  const review: MentorReview = {
+    ...emptyMentorReview(),
+    actions: [{ id: 'act000001', text: 'a', priority: 'high' }, { id: 'act000002', text: 'b', priority: 'low' }],
+  };
+
+  it('allows the revision round for 14 days after the review', () => {
+    const sent = '2026-12-20T03:00:00.000Z';
+    expect(canRequestRevision('reviewed', sent, '2027-01-03T03:00:00.000Z')).toBe(true);
+    expect(canRequestRevision('reviewed', sent, '2027-01-03T03:00:01.000Z')).toBe(false);
+    expect(canRequestRevision('closed', sent, '2026-12-21T00:00:00.000Z')).toBe(false);
+    expect(canRequestRevision('reviewed', null, '2026-12-21T00:00:00.000Z')).toBe(false);
+    expect(revisionDeadline(sent)).toBe('2027-01-03T03:00:00.000Z');
+  });
+
+  it('validates the rating', () => {
+    expect(validateRating(5, '  Jelas sekali ')).toEqual({ ok: true, rating: 5, comment: 'Jelas sekali' });
+    expect(validateRating(0, '').ok).toBe(false);
+    expect(validateRating(4.5, '').ok).toBe(false);
+    expect(validateRating(3, 'x'.repeat(501)).ok).toBe(false);
+  });
+
+  it('needs a mark on every action item', () => {
+    expect(validateRevisionResult({ actions: { act000001: true, act000002: false }, note: ' ok ' }, review))
+      .toEqual({ ok: true, result: { actions: { act000001: true, act000002: false }, note: 'ok' } });
+    expect(validateRevisionResult({ actions: { act000001: true } }, review).ok).toBe(false);
+    expect(validateRevisionResult({ actions: { act000001: true, act000002: true, ghost: true } }, review).ok).toBe(false);
   });
 });

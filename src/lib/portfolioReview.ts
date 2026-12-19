@@ -2,7 +2,7 @@
 // Runtime imports carry `.js` so the Vercel functions (Node ESM) can load them.
 import type {
   ActionPriority, AnnotationKind, MentorReview, PhaseVerdict, PortfolioReviewSettings, PortfolioReviewSource,
-  PortfolioReviewStatus, ReviewSnapshot, ReviewSnapshotAssignment,
+  PortfolioReviewStatus, ReviewSnapshot, ReviewSnapshotAssignment, RevisionResult,
 } from '../types/portfolioReview';
 import type { ProjectProgress, SimulatorProject } from '../types/qaSimulator';
 import { isPortfolioReady, portfolioPhases } from '../features/qa-simulator/lib/progress.js';
@@ -430,4 +430,46 @@ export function rubricGaps(snapshot: ReviewSnapshot, review: MentorReview): { as
       .filter((r) => a.selfRubric.includes(r.id) && !(review.rubric[a.id] ?? []).includes(r.id))
       .map((r) => ({ assignmentId: a.id, label: r.label, weight: r.weight })))
     .sort((x, y) => y.weight - x.weight);
+}
+
+// ---- stage 3: revision, rating, closing --------------------------------------
+
+/** Days after the review is sent during which the learner may ask for the revision round. */
+export const REVISION_WINDOW_DAYS = 14;
+export const RATING_COMMENT_MAX = 500;
+export const REVISION_NOTE_MAX = 1000;
+
+export function revisionDeadline(reviewedAtIso: string): string {
+  return new Date(Date.parse(reviewedAtIso) + REVISION_WINDOW_DAYS * DAY_MS).toISOString();
+}
+
+export function canRequestRevision(status: PortfolioReviewStatus, reviewedAtIso: string | null, nowIso: string): boolean {
+  return status === 'reviewed' && !!reviewedAtIso && Date.parse(nowIso) <= Date.parse(revisionDeadline(reviewedAtIso));
+}
+
+export type RatingCheck = { ok: true; rating: number; comment: string } | { ok: false; error: string };
+
+export function validateRating(rating: unknown, comment: unknown): RatingCheck {
+  if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) return { ok: false, error: 'Rating harus 1 sampai 5.' };
+  const text = typeof comment === 'string' ? comment.trim() : '';
+  if (text.length > RATING_COMMENT_MAX) return { ok: false, error: `Komentar maksimal ${RATING_COMMENT_MAX} karakter.` };
+  return { ok: true, rating, comment: text };
+}
+
+export type RevisionResultCheck = { ok: true; result: RevisionResult } | { ok: false; error: string };
+
+/** Every action item of the review must be marked done or not; nothing else. */
+export function validateRevisionResult(input: unknown, review: MentorReview): RevisionResultCheck {
+  const raw = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
+  const marks = (typeof raw.actions === 'object' && raw.actions !== null ? raw.actions : {}) as Record<string, unknown>;
+  const ids = review.actions.map((a) => a.id);
+  if (Object.keys(marks).some((k) => !ids.includes(k))) return { ok: false, error: 'Ada action item yang tidak dikenal.' };
+  const actions: Record<string, boolean> = {};
+  for (const id of ids) {
+    if (typeof marks[id] !== 'boolean') return { ok: false, error: 'Tandai setiap action item: sudah atau belum.' };
+    actions[id] = marks[id] as boolean;
+  }
+  const note = typeof raw.note === 'string' ? raw.note.trim() : '';
+  if (note.length > REVISION_NOTE_MAX) return { ok: false, error: `Catatan maksimal ${REVISION_NOTE_MAX} karakter.` };
+  return { ok: true, result: { actions, note } };
 }

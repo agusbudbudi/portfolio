@@ -19,6 +19,7 @@ import AnnotationNote from './AnnotationNote';
 import ReviewStatusChip from './ReviewStatusChip';
 import SnapshotAssignment from './SnapshotAssignment';
 import ReviewResultView from './ReviewResultView';
+import RevisionCheckView from './RevisionCheckView';
 
 // Mentor review screen (mockup PR-Mentor): assignments on the left, the
 // learner's frozen work in the middle with "+ Catatan" per row, rubric +
@@ -119,7 +120,11 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
           <h1 className="m-0 text-base font-semibold text-ld-onyx">Review {detail.product} · {detail.menteeName}</h1>
           <ReviewStatusChip status={detail.status} />
         </header>
-        <div className="p-4 md:p-6">{detail.review ? <ReviewResultView review={detail} token={token} /> : <p className="m-0 text-sm text-ld-slate">Review ini belum bisa dibuka.</p>}</div>
+        <div className="p-4 md:p-6">
+          {detail.status === 'revision_submitted' && detail.review
+            ? <RevisionCheckView review={detail} token={token} onDone={() => { startMentorReview(id, token).then(adopt).catch(() => {}); }} />
+            : detail.review ? <ReviewResultView review={detail} token={token} /> : <p className="m-0 text-sm text-ld-slate">Review ini belum bisa dibuka.</p>}
+        </div>
       </section>
     );
   }

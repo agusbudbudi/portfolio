@@ -2,7 +2,7 @@
 import { ApiError, ConflictError, UnauthorizedError } from '../../../lib/adminApi';
 import type {
   AdminPortfolioReview, MentorQueueItem, MentorReview, PortfolioReview, PortfolioReviewDetail, PortfolioReviewSettings,
-  PortfolioReviewSource, ReviewOffer,
+  PortfolioReviewSource, PublicReviewBadge, ReviewOffer, RevisionResult,
 } from '../../../types/portfolioReview';
 
 export interface ReviewOfferResponse extends ReviewOffer {
@@ -150,4 +150,41 @@ export async function setReviewActionDone(id: string, actionId: string, done: bo
     { method: 'PUT', body: JSON.stringify({ done }) }, 'Gagal menyimpan'
   );
   return body.actionsDone;
+}
+
+// ---- revision, rating, badge (stage 3) ---------------------------------------
+
+export function requestReviewRevision(id: string, token: string): Promise<{ ok: true }> {
+  return request(`${BASE}/${encodeURIComponent(id)}/revision`, token, { method: 'POST', body: '{}' }, 'Gagal mengajukan revisi');
+}
+
+export function submitRevisionCheck(id: string, result: RevisionResult, token: string): Promise<{ ok: true }> {
+  return request(`${BASE}/${encodeURIComponent(id)}/revision-result`, token, { method: 'POST', body: JSON.stringify(result) }, 'Gagal menyimpan hasil revisi');
+}
+
+/** Close without using the revision round (reviewed), or rate a closed review once. */
+export function rateReview(id: string, mode: 'close' | 'rating', rating: number, comment: string, token: string): Promise<{ ok: true }> {
+  return request(`${BASE}/${encodeURIComponent(id)}/${mode}`, token, { method: 'POST', body: JSON.stringify({ rating, comment }) }, 'Gagal menyimpan rating');
+}
+
+export function setReviewBadgeHidden(id: string, hidden: boolean, token: string): Promise<{ ok: true }> {
+  return request(`${BASE}/${encodeURIComponent(id)}/badge`, token, { method: 'PUT', body: JSON.stringify({ hidden }) }, 'Gagal menyimpan');
+}
+
+export type OwnReviewBadge = PublicReviewBadge & { reviewId: string; hidden: boolean };
+
+export async function fetchOwnReviewBadge(projectId: string, token: string): Promise<OwnReviewBadge | null> {
+  const body = await request<{ badge: OwnReviewBadge | null }>(`${BASE}/badge?project=${encodeURIComponent(projectId)}&t=${Date.now()}`, token, {}, 'Gagal memuat badge');
+  return body.badge;
+}
+
+/** Public: the badge behind a shared portfolio link. Never throws; null on any failure. */
+export async function fetchPublicReviewBadge(shareId: string): Promise<PublicReviewBadge | null> {
+  try {
+    const res = await fetch(`${BASE}/public/by-share/${encodeURIComponent(shareId)}`);
+    if (!res.ok) return null;
+    return ((await res.json()) as { badge: PublicReviewBadge | null }).badge;
+  } catch {
+    return null;
+  }
 }

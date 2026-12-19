@@ -5,10 +5,12 @@ import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import { track } from '../../../lib/analytics';
 import { bookingPrefillUrl } from '../../mentoring/lib/bookingPrefill';
 import {
-  assignmentScores, overallScores, PRIORITY_LABELS, rubricGaps, VERDICT_LABELS,
+  assignmentScores, canRequestRevision, overallScores, PRIORITY_LABELS, revisionDeadline, rubricGaps, VERDICT_LABELS,
 } from '../../../lib/portfolioReview';
 import type { ActionPriority, PhaseVerdict, PortfolioReviewDetail } from '../../../types/portfolioReview';
-import { setReviewActionDone } from '../lib/portfolioReviewApi';
+import { confirmAction } from '../../../store/useConfirmStore';
+import { rateReview, requestReviewRevision, setReviewActionDone, setReviewBadgeHidden } from '../lib/portfolioReviewApi';
+import RatingForm from './RatingForm';
 import AnnotationNote from './AnnotationNote';
 import SnapshotAssignment from './SnapshotAssignment';
 
@@ -36,9 +38,124 @@ const ScoreBar: React.FC<{ label: string; value: number; strong?: boolean }> = (
 interface Props {
   review: PortfolioReviewDetail;
   token: string;
+  /** Reload the review after a status change (revision, close, rating). */
+  onChanged?: () => void;
 }
 
-const ReviewResultView: React.FC<Props> = ({ review, token }) => {
+function formatDate(iso: string | null): string {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date(iso));
+}
+
+/** What the learner can do next: revision round, close with a rating, rate later, badge. */
+const ClosingPanel: React.FC<{ review: PortfolioReviewDetail; token: string; onChanged?: () => void }> = ({ review, token, onChanged }) => {
+  const showSnackbar = useSnackbarStore((s) => s.show);
+  const [mode, setMode] = useState<'idle' | 'close'>('idle');
+  const [busy, setBusy] = useState(false);
+  const [badgeHidden, setBadgeHidden] = useState(review.badgeHidden);
+  // Time-based: read once when the panel mounts (lint-pure render).
+  const [now] = useState(() => new Date().toISOString());
+  const result = review.review!;
+
+  const run = async (fn: () => Promise<unknown>, message: string) => {
+    setBusy(true);
+    try { await fn(); showSnackbar(message, 'success'); onChanged?.(); } catch (err) { showSnackbar(err instanceof Error ? err.message : 'Gagal.', 'error'); } finally { setBusy(false); }
+  };
+
+  if (review.status === 'reviewed') {
+    const open = canRequestRevision(review.status, review.reviewedAt, now);
+    if (mode === 'close') {
+      return (
+        <div className="rounded-xl border border-ld-frost bg-white p-4">
+          <RatingForm
+            submitLabel="Tutup review"
+            busy={busy}
+            onCancel={() => setMode('idle')}
+            onSubmit={(rating, comment) => run(async () => {
+              await rateReview(review.id, 'close', rating, comment, token);
+              track('portfolio_review_closed', { project_id: review.projectId, rating, revised: false });
+            }, 'Review ditutup. Terima kasih atas rating-nya.')}
+          />
+        </div>
+      );
+    }
+    return (
+      <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-2.5">
+        <p className="m-0 text-sm font-semibold text-ld-onyx">Revisi (1x, termasuk)</p>
+        <p className="m-0 text-[13px] text-ld-slate leading-relaxed">
+          {open
+            ? `Kerjakan action item di simulator, lalu ajukan revisi sebelum ${formatDate(revisionDeadline(review.reviewedAt!))}. Mentor mengecek dalam 2 hari kerja.`
+            : 'Masa revisi sudah lewat.'}
+        </p>
+        {open && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              const done = result.actions.filter((a) => review.actionsDone[a.id]).length;
+              if (!(await confirmAction({
+                title: 'Ajukan revisi?',
+                description: `Mentor akan membaca hasil project terbaru kamu di simulator. Revisi hanya 1x. ${done} dari ${result.actions.length} action item sudah kamu tandai selesai.`,
+                confirmLabel: 'Ajukan revisi',
+              }))) return;
+              await run(async () => {
+                await requestReviewRevision(review.id, token);
+                track('portfolio_review_revision_requested', { project_id: review.projectId, actions_done: done, actions_total: result.actions.length });
+              }, 'Revisi diajukan. Mentor akan mengecek dalam 2 hari kerja.');
+            }}
+            className="h-11 rounded-lg border-none bg-ld-midnight text-[15px] font-medium text-white cursor-pointer disabled:opacity-60"
+          >
+            Ajukan revisi
+          </button>
+        )}
+        <button type="button" onClick={() => setMode('close')} className="h-10 rounded-lg border border-ld-frost bg-white text-sm text-ld-graphite cursor-pointer hover:bg-ld-cloud">
+          Tutup tanpa revisi
+        </button>
+      </div>
+    );
+  }
+
+  if (review.status === 'revision_submitted') {
+    return (
+      <div className="rounded-xl border border-ld-frost bg-white p-4">
+        <p className="m-0 text-sm font-semibold text-ld-onyx">Revisi sedang dicek</p>
+        <p className="m-0 mt-1 text-[13px] text-ld-slate leading-relaxed">Mentor mengecek action item kamu paling lambat {formatDate(review.slaDueAt)}.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-3">
+      {review.rating === null ? (
+        <RatingForm
+          submitLabel="Kirim rating"
+          busy={busy}
+          onSubmit={(rating, comment) => run(async () => {
+            await rateReview(review.id, 'rating', rating, comment, token);
+            track('portfolio_review_closed', { project_id: review.projectId, rating, revised: !!review.revisionResult });
+          }, 'Terima kasih atas rating-nya.')}
+        />
+      ) : (
+        <p className="m-0 text-sm text-ld-graphite">Rating kamu: <span className="font-semibold text-ld-onyx">{review.rating}/5</span></p>
+      )}
+      <div className="pt-3 border-t border-ld-frost">
+        <Checkbox
+          checked={!badgeHidden}
+          disabled={busy}
+          onChange={(on) => {
+            setBadgeHidden(!on);
+            void run(() => setReviewBadgeHidden(review.id, !on, token), on ? 'Badge ditampilkan di portfolio.' : 'Badge disembunyikan.');
+          }}
+          description="Tampil di portfolio QA Simulator publik kamu. Isi review tetap privat."
+        >
+          Tampilkan badge "Direview mentor"
+        </Checkbox>
+      </div>
+    </div>
+  );
+};
+
+const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
   const result = review.review!;
   const [actionsDone, setActionsDone] = useState(review.actionsDone);
@@ -145,8 +262,13 @@ const ReviewResultView: React.FC<Props> = ({ review, token }) => {
                   <Checkbox checked={!!actionsDone[a.id]} disabled={!isOwner} onChange={(on) => toggle(a.id, on, a.priority)}>
                     <span className={actionsDone[a.id] ? 'text-ld-steel line-through' : 'text-ld-onyx'}>{a.text}</span>
                   </Checkbox>
-                  <span className="flex gap-3 mt-1 pl-7 text-xs">
+                  <span className="flex flex-wrap gap-3 mt-1 pl-7 text-xs">
                     <span className={`font-semibold ${PRIORITY_TONE[a.priority]}`}>{PRIORITY_LABELS[a.priority]}</span>
+                    {review.revisionResult && (
+                      <span className={`font-semibold ${review.revisionResult.actions[a.id] ? 'text-emerald-700' : 'text-ld-slate'}`}>
+                        Mentor: {review.revisionResult.actions[a.id] ? 'sudah' : 'belum'}
+                      </span>
+                    )}
                     {a.link && (a.link.startsWith('/')
                       ? <Link to={a.link} className="text-ld-violet">Buka materi</Link>
                       : <a href={a.link} target="_blank" rel="noopener noreferrer nofollow" className="text-ld-violet">Buka materi</a>)}
@@ -154,8 +276,13 @@ const ReviewResultView: React.FC<Props> = ({ review, token }) => {
                 </li>
               ))}
             </ul>
-            {isOwner && <p className="m-0 mt-2 text-xs text-ld-slate leading-relaxed">Kerjakan action item di simulator. Pengajuan revisi (1x, termasuk) segera tersedia.</p>}
+            {review.revisionResult?.note && (
+              <p className="m-0 mt-2 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-graphite leading-relaxed whitespace-pre-wrap">
+                <span className="block text-xs font-semibold text-ld-slate mb-0.5">Catatan revisi dari mentor</span>{review.revisionResult.note}
+              </p>
+            )}
           </div>
+          {isOwner && <ClosingPanel review={review} token={token} onChanged={onChanged} />}
           {isOwner && (
             <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-2.5">
               <p className="m-0 text-sm font-semibold text-ld-onyx">Mau bahas langsung?</p>

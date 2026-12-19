@@ -81,7 +81,7 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
   return (
     <div className="space-y-5">
       {queue && (
-        <DashboardCard eyebrow="Mentor" title="Antrian review kamu" actions={<span className="text-sm text-ld-slate">{queue.filter((q) => q.status === 'submitted' || q.status === 'in_review').length} perlu dikerjakan</span>}>
+        <DashboardCard eyebrow="Mentor" title="Antrian review kamu" actions={<span className="text-sm text-ld-slate">{queue.filter((q) => q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted').length} perlu dikerjakan</span>}>
           {queue.length === 0 ? (
             <p className="m-0 text-sm text-ld-fog">Belum ada review yang ditugaskan ke kamu.</p>
           ) : (
@@ -92,7 +92,7 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
                     <span className="flex-1 min-w-[200px]">
                       <span className="block text-sm font-semibold text-ld-onyx">{q.menteeName} · {q.product}</span>
                       <span className="block text-xs text-ld-slate">
-                        {(q.status === 'submitted' || q.status === 'in_review') && q.slaDueAt ? `Tenggat ${formatDate(q.slaDueAt, true)}` : `Dikirim ${formatDate(q.reviewedAt)}`}
+                        {(q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted') && q.slaDueAt ? `Tenggat ${formatDate(q.slaDueAt, true)}` : `Dikirim ${formatDate(q.reviewedAt)}`}
                       </span>
                     </span>
                     <ReviewStatusChip status={q.status} />
@@ -435,7 +435,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
       badge={<ReviewStatusChip status={review.status} />}
       onBack={() => navigate(BASE)}
     >
-      {review.review ? <ReviewResultView review={review} token={token} /> : (
+      {review.review ? <ReviewResultView review={review} token={token} onChanged={load} /> : (
       <div className="flex flex-wrap gap-6 items-start">
         <div className="flex-[999_1_420px] min-w-0 flex flex-col gap-4">
           {PAYMENT_UPLOAD_STATUSES.includes(review.status) ? (

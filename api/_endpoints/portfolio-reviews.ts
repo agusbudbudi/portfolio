@@ -9,11 +9,14 @@ import {
   cancelByAdmin, cancelByMentee, confirmPayment, createReview, listAdminReviews, listMenteeReviews, listMentorQueue, mentorLoads,
   readPaymentProof, readReviewDetail, readReviewForViewer, readReviewSettings, reassignReview, rejectPayment, saveMentorReview,
   setActionDone, startReview, submitMentorReview, submitPayment, writeReviewSettings,
+  closeWithRating, rateReview, readBadgeByShareId, readOwnBadge, requestRevision, setBadgeHidden, submitRevisionResult,
 } from '../_lib/portfolioReviewStore.js';
+import { notifyReview } from '../_lib/portfolioReviewEmail.js';
+import { SHARE_ID_PATTERN } from '../_lib/simulatorStore.js';
 import { SIMULATOR_ID_PATTERN } from '../../src/lib/qaSimulatorValidation.js';
 import {
   buildReviewSnapshot, canRequestReview, isReviewSource, mentorHasCapacity, newReviewId, PAYMENT_PROOF_MAX_BYTES,
-  finalizeMentorReview, PAYMENT_PROOF_TYPES, REVIEW_ID_PATTERN, reviewReadiness, reviewsOpen, validateMenteeNote, validateMentorReview,
+  canRequestReview as projectFinished, finalizeMentorReview, PAYMENT_PROOF_TYPES, validateRating, validateRevisionResult, REVIEW_ID_PATTERN, reviewReadiness, reviewsOpen, validateMenteeNote, validateMentorReview,
   validatePaymentSender, validateRejectReason, validateReviewSettings,
 } from '../../src/lib/portfolioReview.js';
 import type { PortfolioReviewSettings, ReviewOffer } from '../../src/types/portfolioReview.js';
@@ -38,6 +41,14 @@ import type { PortfolioReviewSettings, ReviewOffer } from '../../src/types/portf
 //   PUT  /api/portfolio-reviews/:id/review { review, expectedUpdatedAt } assigned mentor → { updatedAt } | 409 conflict
 //   POST /api/portfolio-reviews/:id/submit { review } assigned mentor → { ok } | 400 not_ready
 //   PUT  /api/portfolio-reviews/:id/actions/:actionId { done } owner → { actionsDone }
+// Stage 3 (revision, rating, badge):
+//   POST /api/portfolio-reviews/:id/revision          owner → { ok } (reviewed → revision_submitted, new snapshot)
+//   POST /api/portfolio-reviews/:id/revision-result { actions, note } assigned mentor → { ok } (→ closed)
+//   POST /api/portfolio-reviews/:id/close { rating, comment } owner → { ok } (reviewed → closed, no revision)
+//   POST /api/portfolio-reviews/:id/rating { rating, comment } owner → { ok } (closed, once)
+//   PUT  /api/portfolio-reviews/:id/badge { hidden }  owner → { ok }
+//   GET  /api/portfolio-reviews/badge?project=<id>    login → own badge | null
+//   GET  /api/portfolio-reviews/public/by-share/:shareId public → { badge: PublicReviewBadge | null }
 
 function body(req: VercelRequest): Record<string, unknown> {
   return typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {};
@@ -280,6 +291,55 @@ async function handleMentorAction(req: VercelRequest, res: VercelResponse, id: s
   }
   const ok = await submitMentorReview(id, mentorId, final);
   if (!ok) return res.status(409).json({ error: 'invalid_status', message: 'Review ini sudah dikirim atau dialihkan.' });
+  await notifyReview('review_sent', id);
+  return res.status(200).json({ ok: true });
+}
+
+async function handleRevisionResult(req: VercelRequest, res: VercelResponse, id: string) {
+  const session = await resolveSession(req, res);
+  if (!session) return;
+  const mentorId = await mentorIdOf(session.userId);
+  if (!mentorId) return res.status(403).json({ error: 'not_mentor' });
+  const current = await readReviewForViewer(id, { userId: session.userId, isAdmin: false, mentorId });
+  if (!current || current.viewerRole !== 'mentor' || !current.review) return res.status(404).json({ error: 'not_found' });
+  if (current.status !== 'revision_submitted') return res.status(409).json({ error: 'invalid_status', message: 'Tidak ada revisi yang menunggu dicek.' });
+  const check = validateRevisionResult(body(req), current.review);
+  if (!check.ok) return res.status(400).json({ error: 'invalid_result', message: check.error });
+  const ok = await submitRevisionResult(id, mentorId, check.result);
+  if (!ok) return res.status(409).json({ error: 'invalid_status', message: 'Revisi ini sudah dicek.' });
+  await notifyReview('revision_checked', id);
+  return res.status(200).json({ ok: true });
+}
+
+async function handleMenteeStage3(req: VercelRequest, res: VercelResponse, id: string, action: 'revision' | 'close' | 'rating' | 'badge') {
+  const session = await resolveSession(req, res);
+  if (!session) return;
+  const current = await readReviewDetail(id, session.userId);
+  if (!current) return res.status(404).json({ error: 'not_found' });
+  const b = body(req);
+
+  if (action === 'revision') {
+    const project = await loadSimulatorProject(current.projectId);
+    const record = await readProgress(session.userId, current.projectId);
+    if (!project || !record || !projectFinished(project, record.data)) {
+      return res.status(409).json({ error: 'not_complete', message: 'Semua phase project harus tetap selesai sebelum revisi diajukan.' });
+    }
+    const ok = await requestRevision(id, session.userId, buildReviewSnapshot(project, record.data, new Date().toISOString()));
+    if (!ok) return res.status(409).json({ error: 'invalid_status', message: 'Revisi tidak bisa diajukan: sudah dipakai atau lewat 14 hari.' });
+    await notifyReview('revision_submitted', id);
+    return res.status(200).json({ ok: true });
+  }
+  if (action === 'badge') {
+    const ok = await setBadgeHidden(id, session.userId, b.hidden === true);
+    if (!ok) return res.status(409).json({ error: 'invalid_status', message: 'Badge hanya untuk review yang sudah ditutup.' });
+    return res.status(200).json({ ok: true });
+  }
+  const rating = validateRating(b.rating, b.comment);
+  if (!rating.ok) return res.status(400).json({ error: 'invalid_rating', message: rating.error });
+  const ok = action === 'close'
+    ? await closeWithRating(id, session.userId, rating.rating, rating.comment)
+    : await rateReview(id, session.userId, rating.rating, rating.comment);
+  if (!ok) return res.status(409).json({ error: 'invalid_status', message: action === 'close' ? 'Review ini tidak bisa ditutup.' : 'Review ini sudah diberi rating.' });
   return res.status(200).json({ ok: true });
 }
 
@@ -310,10 +370,12 @@ async function handleAdminAction(req: VercelRequest, res: VercelResponse, id: st
   let ok = false;
   if (action === 'confirm') {
     ok = await confirmPayment(id, session.userId);
+    if (ok) await notifyReview('payment_confirmed', id);
   } else if (action === 'reject') {
     const reason = validateRejectReason(body(req).reason);
     if (!reason.ok) return res.status(400).json({ error: 'invalid_reason', message: reason.error });
     ok = await rejectPayment(id, session.userId, reason.value);
+    if (ok) await notifyReview('payment_rejected', id);
   } else if (action === 'reassign') {
     const mentorId = typeof body(req).mentorId === 'string' ? (body(req).mentorId as string) : '';
     const mentors = await verifiedMentorsById();
@@ -348,6 +410,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return await handleOffer(req, res);
     }
     if (first === 'settings' && path.length === 1) return await handleSettings(req, res);
+    if (first === 'badge' && path.length === 1) {
+      if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
+      const session = await resolveSession(req, res);
+      if (!session) return;
+      const projectId = typeof req.query.project === 'string' ? req.query.project : '';
+      if (!SIMULATOR_ID_PATTERN.test(projectId)) return res.status(400).json({ error: 'invalid_project' });
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json({ badge: await readOwnBadge(session.userId, projectId) });
+    }
+    if (first === 'public' && second === 'by-share' && third && path.length === 3) {
+      if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
+      const badge = SHARE_ID_PATTERN.test(third) ? await readBadgeByShareId(third) : null;
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      return res.status(200).json({ badge });
+    }
     if (first === 'queue' && path.length === 1) {
       if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
       return await handleQueue(req, res);
@@ -410,6 +487,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const actionsDone = await setActionDone(id, session.userId, third, body(req).done === true);
       if (!actionsDone) return res.status(404).json({ error: 'not_found' });
       return res.status(200).json({ actionsDone });
+    }
+    if ((second === 'revision' || second === 'close' || second === 'rating') && path.length === 2) {
+      if (req.method !== 'POST') return methodNotAllowed(res, 'POST');
+      return await handleMenteeStage3(req, res, id, second);
+    }
+    if (second === 'badge' && path.length === 2) {
+      if (req.method !== 'PUT') return methodNotAllowed(res, 'PUT');
+      return await handleMenteeStage3(req, res, id, 'badge');
+    }
+    if (second === 'revision-result' && path.length === 2) {
+      if (req.method !== 'POST') return methodNotAllowed(res, 'POST');
+      return await handleRevisionResult(req, res, id);
     }
     if (second === 'reassign' && path.length === 2) {
       if (req.method !== 'POST') return methodNotAllowed(res, 'POST');

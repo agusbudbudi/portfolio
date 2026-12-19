@@ -4,11 +4,11 @@
 import { getClient, migrate } from './turso.js';
 import type {
   AdminPortfolioReview, MentorQueueItem, MentorReview, PortfolioReview, PortfolioReviewDetail, PortfolioReviewSettings,
-  PortfolioReviewSource, PortfolioReviewStatus, ReviewSnapshot,
+  PortfolioReviewSource, PortfolioReviewStatus, PublicReviewBadge, ReviewSnapshot, RevisionResult,
 } from '../../src/types/portfolioReview.js';
 import {
   addWorkingDaysWib, DEFAULT_REVIEW_SETTINGS, MENTOR_LOAD_STATUSES, MENTOR_VISIBLE_STATUSES, PAYMENT_WINDOW_HOURS,
-  RESULT_VISIBLE_STATUSES, REVIEW_SLA_WORKING_DAYS,
+  RESULT_VISIBLE_STATUSES, REVIEW_SLA_WORKING_DAYS, REVISION_SLA_WORKING_DAYS, REVISION_WINDOW_DAYS,
 } from '../../src/lib/portfolioReview.js';
 
 type Row = Record<string, unknown>;
@@ -63,6 +63,8 @@ function toAdmin(row: Row): AdminPortfolioReview {
     menteeName: str(row.mentee_name) ?? 'Mentee',
     menteeEmail: str(row.mentee_email) ?? '',
     paymentReviewedAt: str(row.payment_reviewed_at),
+    rating: row.rating === null || row.rating === undefined ? null : Number(row.rating),
+    ratingComment: str(row.rating_comment),
   };
 }
 
@@ -94,16 +96,28 @@ export async function writeReviewSettings(
 
 // ---- housekeeping -----------------------------------------------------------
 
-/** Unpaid requests past the payment window become `expired`. Cheap; run before reads. */
+/**
+ * Time-based transitions, applied lazily before reads (no cron): unpaid
+ * requests past the payment window become `expired`; a sent review whose
+ * revision window passed unused becomes `closed`.
+ */
 export async function expireUnpaid(nowIso = new Date().toISOString()): Promise<void> {
   await migrate();
   const cutoff = new Date(Date.parse(nowIso) - PAYMENT_WINDOW_HOURS * 60 * 60 * 1000).toISOString();
-  await getClient().execute({
-    sql: `UPDATE portfolio_reviews SET status = 'expired', updated_at = ?
-          WHERE (status = 'awaiting_payment' AND created_at < ?)
-             OR (status = 'payment_rejected' AND payment_reviewed_at < ?)`,
-    args: [nowIso, cutoff, cutoff],
-  });
+  const revisionCutoff = new Date(Date.parse(nowIso) - REVISION_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await getClient().batch([
+    {
+      sql: `UPDATE portfolio_reviews SET status = 'expired', updated_at = ?
+            WHERE (status = 'awaiting_payment' AND created_at < ?)
+               OR (status = 'payment_rejected' AND payment_reviewed_at < ?)`,
+      args: [nowIso, cutoff, cutoff],
+    },
+    {
+      sql: `UPDATE portfolio_reviews SET status = 'closed', closed_at = ?, updated_at = ?
+            WHERE status = 'reviewed' AND reviewed_at < ?`,
+      args: [nowIso, nowIso, revisionCutoff],
+    },
+  ], 'write');
 }
 
 /** Active (paid, unfinished) reviews per mentor, for quotas. */
@@ -199,6 +213,12 @@ export async function readReviewForViewer(id: string, viewer: Viewer): Promise<P
     actionsDone: parseJson<Record<string, string>>(row.actions_done, {}),
     menteeName: viewerRole === 'mentee' ? undefined : str(row.mentee_name) ?? 'Mentee',
     viewerRole,
+    revisionSnapshot: parseJson<ReviewSnapshot | null>(row.revision_snapshot, null),
+    revisionSubmittedAt: str(row.revision_submitted_at),
+    revisionResult: parseJson<RevisionResult | null>(row.revision_result, null),
+    rating: row.rating === null || row.rating === undefined ? null : Number(row.rating),
+    ratingComment: str(row.rating_comment),
+    badgeHidden: Number(row.badge_hidden) === 1,
   };
 }
 
@@ -395,4 +415,137 @@ export async function setActionDone(id: string, userId: string, actionId: string
     args: [JSON.stringify(actionsDone), id, userId],
   });
   return actionsDone;
+}
+
+// ---- stage 3: revision, rating, badge ----------------------------------------
+
+/** reviewed → revision_submitted with the learner's current work; the mentor gets 2 working days. */
+export async function requestRevision(id: string, userId: string, snapshot: ReviewSnapshot, nowIso = new Date().toISOString()): Promise<boolean> {
+  await migrate();
+  const windowStart = new Date(Date.parse(nowIso) - REVISION_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const result = await getClient().execute({
+    sql: `UPDATE portfolio_reviews
+            SET status = 'revision_submitted', revision_snapshot = ?, revision_submitted_at = ?, snapshot_revision = 2,
+                sla_due_at = ?, updated_at = ?
+          WHERE id = ? AND mentee_user_id = ? AND status = 'reviewed' AND reviewed_at >= ?`,
+    args: [JSON.stringify(snapshot), nowIso, addWorkingDaysWib(nowIso, REVISION_SLA_WORKING_DAYS), nowIso, id, userId, windowStart],
+  });
+  return result.rowsAffected > 0;
+}
+
+/** revision_submitted → closed with the mentor's check. */
+export async function submitRevisionResult(id: string, mentorId: string, result: RevisionResult): Promise<boolean> {
+  await migrate();
+  const now = new Date().toISOString();
+  const r = await getClient().execute({
+    sql: `UPDATE portfolio_reviews SET revision_result = ?, status = 'closed', closed_at = ?, updated_at = ?
+          WHERE id = ? AND mentor_id = ? AND status = 'revision_submitted'`,
+    args: [JSON.stringify(result), now, now, id, mentorId],
+  });
+  return r.rowsAffected > 0;
+}
+
+/** The learner closes a sent review without using the revision round, rating it at the same time. */
+export async function closeWithRating(id: string, userId: string, rating: number, comment: string): Promise<boolean> {
+  await migrate();
+  const now = new Date().toISOString();
+  const r = await getClient().execute({
+    sql: `UPDATE portfolio_reviews SET status = 'closed', closed_at = ?, rating = ?, rating_comment = ?, updated_at = ?
+          WHERE id = ? AND mentee_user_id = ? AND status = 'reviewed'`,
+    args: [now, rating, comment || null, now, id, userId],
+  });
+  return r.rowsAffected > 0;
+}
+
+/** Rate a closed review once. */
+export async function rateReview(id: string, userId: string, rating: number, comment: string): Promise<boolean> {
+  await migrate();
+  const r = await getClient().execute({
+    sql: `UPDATE portfolio_reviews SET rating = ?, rating_comment = ?
+          WHERE id = ? AND mentee_user_id = ? AND status = 'closed' AND rating IS NULL`,
+    args: [rating, comment || null, id, userId],
+  });
+  return r.rowsAffected > 0;
+}
+
+export async function setBadgeHidden(id: string, userId: string, hidden: boolean): Promise<boolean> {
+  await migrate();
+  const r = await getClient().execute({
+    sql: `UPDATE portfolio_reviews SET badge_hidden = ? WHERE id = ? AND mentee_user_id = ? AND status = 'closed'`,
+    args: [hidden ? 1 : 0, id, userId],
+  });
+  return r.rowsAffected > 0;
+}
+
+/** Badge for a public simulator portfolio link: the owner's latest closed, visible review of that project. */
+export async function readBadgeByShareId(shareId: string): Promise<PublicReviewBadge | null> {
+  await expireUnpaid();
+  const result = await getClient().execute({
+    sql: `SELECT m.name AS mentor_name, m.avatar AS mentor_avatar, r.closed_at
+            FROM qa_simulator_progress p
+            JOIN portfolio_reviews r ON r.mentee_user_id = p.user_id AND r.project_id = p.project_id
+            LEFT JOIN mentors m ON m.id = r.mentor_id
+           WHERE p.share_id = ? AND r.status = 'closed' AND r.badge_hidden = 0 AND r.reviewed_at IS NOT NULL
+           ORDER BY r.closed_at DESC LIMIT 1`,
+    args: [shareId],
+  });
+  const row = result.rows[0];
+  if (!row) return null;
+  return { mentorName: str(row.mentor_name) ?? 'Mentor', mentorAvatar: str(row.mentor_avatar) ?? undefined, closedAt: row.closed_at as string };
+}
+
+/** Owner's own badge for a project (owner portfolio page), hidden or not. */
+export async function readOwnBadge(userId: string, projectId: string): Promise<(PublicReviewBadge & { reviewId: string; hidden: boolean }) | null> {
+  await expireUnpaid();
+  const result = await getClient().execute({
+    sql: `SELECT r.id, r.badge_hidden, r.closed_at, m.name AS mentor_name, m.avatar AS mentor_avatar
+            FROM portfolio_reviews r LEFT JOIN mentors m ON m.id = r.mentor_id
+           WHERE r.mentee_user_id = ? AND r.project_id = ? AND r.status = 'closed' AND r.reviewed_at IS NOT NULL
+           ORDER BY r.closed_at DESC LIMIT 1`,
+    args: [userId, projectId],
+  });
+  const row = result.rows[0];
+  if (!row) return null;
+  return {
+    reviewId: row.id as string,
+    hidden: Number(row.badge_hidden) === 1,
+    mentorName: str(row.mentor_name) ?? 'Mentor',
+    mentorAvatar: str(row.mentor_avatar) ?? undefined,
+    closedAt: row.closed_at as string,
+  };
+}
+
+export interface NotifyContext {
+  reviewId: string;
+  product: string;
+  mentee: { userId: string; email: string; name: string } | null;
+  mentor: { userId: string; email: string; name: string } | null;
+  paymentRejectReason: string | null;
+  slaDueAt: string | null;
+}
+
+/** Who to email about a review (mentor's account through mentors.user_id). */
+export async function readNotifyContext(id: string): Promise<NotifyContext | null> {
+  await migrate();
+  const result = await getClient().execute({
+    sql: `SELECT r.id, r.snapshot, r.payment_reject_reason, r.sla_due_at,
+                 mu.id AS mentee_id, mu.email AS mentee_email, mu.name AS mentee_name,
+                 tu.id AS mentor_user_id, tu.email AS mentor_email, m.name AS mentor_name
+            FROM portfolio_reviews r
+            LEFT JOIN users mu ON mu.id = r.mentee_user_id
+            LEFT JOIN mentors m ON m.id = r.mentor_id
+            LEFT JOIN users tu ON tu.id = m.user_id
+           WHERE r.id = ?`,
+    args: [id],
+  });
+  const row = result.rows[0] as Row | undefined;
+  if (!row) return null;
+  return {
+    reviewId: row.id as string,
+    product: snapshotOf(row).product,
+    mentee: row.mentee_email ? { userId: row.mentee_id as string, email: row.mentee_email as string, name: str(row.mentee_name) ?? '' } : null,
+    mentor: row.mentor_email ? { userId: row.mentor_user_id as string, email: row.mentor_email as string, name: str(row.mentor_name) ?? '' } : null,
+    paymentRejectReason: str(row.payment_reject_reason),
+    slaDueAt: str(row.sla_due_at),
+  };
 }
