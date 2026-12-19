@@ -4,8 +4,7 @@ import { Check, ChevronLeft, ChevronRight, Lightbulb, Pencil, Plus, Trash2, X } 
 import Checkbox from '../../../components/common/Checkbox';
 import Select from '../../../components/common/Select';
 import { MentorWorkspaceSkeleton } from './ReviewSkeletons';
-import { useFocusTrap } from '../../../hooks/useFocusTrap';
-import { useIsMobileSheet } from '../../../hooks/useMediaQuery';
+import SideDrawer from '../../../components/common/SideDrawer';
 import { invalidateReviewData } from '../lib/reviewCache';
 import PersonAvatar from './PersonAvatar';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
@@ -100,57 +99,51 @@ const SectionHead: React.FC<{ n: number; done: boolean; title: string; tag: stri
 );
 
 interface NoteDrawerProps {
-  composer: Composer;
-  assignment: ReviewSnapshotAssignment;
-  others: ReviewAnnotation[];
+  /** null = closed. The last composer stays on screen while the drawer slides out. */
+  composer: Composer | null;
+  assignment: ReviewSnapshotAssignment | undefined;
+  notes: ReviewAnnotation[];
   onChange: (c: Composer) => void;
   onCancel: () => void;
   onSave: () => void;
 }
 
 /**
- * Note composer as a drawer from the right (bottom sheet on phones): room to
- * write, plus the row being annotated so the context stays in view.
+ * Note composer in the shared SideDrawer: room to write, plus the row being
+ * annotated and its other notes, so the context stays in view.
  */
-const NoteDrawer: React.FC<NoteDrawerProps> = ({ composer, assignment, others, onChange, onCancel, onSave }) => {
-  const ref = useFocusTrap<HTMLDivElement>();
-  const sheet = useIsMobileSheet();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCancel]);
+const NoteDrawer: React.FC<NoteDrawerProps> = ({ composer, assignment, notes, onChange, onCancel, onSave }) => {
+  const [last, setLast] = useState(composer);
+  if (composer && composer !== last) setLast(composer);
+  const shown = composer ?? last;
+  const open = !!composer && !!assignment;
 
-  const row = composer.itemIndex !== null ? assignment.content.items?.[composer.itemIndex] : undefined;
-  const fields = assignment.fields ?? (row ? Object.keys(row).map((id) => ({ id, label: id })) : []);
-  const target = composer.itemIndex === null ? 'Seluruh assignment' : `Baris ${composer.itemIndex + 1}`;
+  const row = shown && assignment && shown.itemIndex !== null ? assignment.content.items?.[shown.itemIndex] : undefined;
+  const fields = assignment?.fields ?? (row ? Object.keys(row).map((id) => ({ id, label: id })) : []);
+  const target = !shown || shown.itemIndex === null ? 'Seluruh assignment' : `Baris ${shown.itemIndex + 1}`;
+  const others = shown ? notes.filter((n) => n.itemIndex === shown.itemIndex && n.id !== shown.editingId) : [];
 
   return (
-    <div className="fixed inset-0 z-[1000]">
-      <div className="absolute inset-0 bg-ld-onyx/25" aria-hidden="true" onClick={onCancel} />
-      <div
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="note-drawer-title"
-        className={`absolute bg-white flex flex-col shadow-[0_0_40px_-8px_rgba(16,24,40,0.25)] ${
-          sheet ? 'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-2xl' : 'top-0 right-0 h-full w-[min(560px,100vw)] border-l border-ld-frost'
-        }`}
-      >
-        <header className="shrink-0 flex items-start gap-3 px-5 py-4 border-0 border-b border-solid border-ld-frost">
-          <div className="min-w-0 flex-1">
-            <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">{target}</p>
-            <h2 id="note-drawer-title" className="m-0 mt-0.5 text-base font-semibold text-ld-onyx">
-              {composer.editingId ? 'Ubah catatan' : 'Tulis catatan'} · <span className="font-normal text-ld-graphite">{assignment.title}</span>
-            </h2>
-          </div>
-          <button type="button" aria-label="Tutup" onClick={onCancel} className="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg border-none bg-transparent text-ld-slate cursor-pointer hover:bg-ld-cloud"><X size={16} /></button>
-        </header>
-
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 flex flex-col gap-4">
+    <SideDrawer
+      open={open}
+      onClose={onCancel}
+      eyebrow={target}
+      title={<>{shown?.editingId ? 'Ubah catatan' : 'Tulis catatan'} · <span className="font-normal text-ld-graphite">{assignment?.title}</span></>}
+      widthClassName="max-w-[560px]"
+      panelClassName="bg-white"
+      bodyClassName="px-5 py-4 flex flex-col gap-4"
+      footer={(
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onCancel} className="h-10 px-4 rounded-lg border border-ld-frost bg-white text-sm text-ld-graphite cursor-pointer">Batal</button>
+          <button type="button" disabled={!shown?.body.trim()} onClick={onSave} className="h-10 px-4 rounded-lg border-none bg-ld-midnight text-sm font-medium text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Simpan catatan</button>
+        </div>
+      )}
+    >
+      {shown && assignment && (
+        <>
           {row && (
             <div className="rounded-lg border border-ld-frost bg-ld-cloud/50 p-3">
-              <p className="m-0 mb-2 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">Isi baris {(composer.itemIndex ?? 0) + 1}</p>
+              <p className="m-0 mb-2 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">Isi baris {(shown.itemIndex ?? 0) + 1}</p>
               <dl className="m-0 grid gap-x-3 gap-y-1.5 grid-cols-[minmax(90px,auto)_1fr] text-[12.5px] leading-relaxed max-h-56 overflow-y-auto">
                 {fields.filter((f) => row[f.id]?.trim()).map((f) => (
                   <React.Fragment key={f.id}>
@@ -168,9 +161,9 @@ const NoteDrawer: React.FC<NoteDrawerProps> = ({ composer, assignment, others, o
                 key={k}
                 type="button"
                 role="radio"
-                aria-checked={composer.kind === k}
-                onClick={() => onChange({ ...composer, kind: k })}
-                className={`h-9 px-3.5 rounded-full border text-[13px] cursor-pointer ${composer.kind === k ? KIND_ACTIVE[k] : 'border-ld-frost bg-white text-ld-graphite'}`}
+                aria-checked={shown.kind === k}
+                onClick={() => onChange({ ...shown, kind: k })}
+                className={`h-9 px-3.5 rounded-full border text-[13px] cursor-pointer transition-colors ${shown.kind === k ? KIND_ACTIVE[k] : 'border-ld-frost bg-white text-ld-graphite'}`}
               >
                 {ANNOTATION_LABELS[k]}
               </button>
@@ -183,15 +176,15 @@ const NoteDrawer: React.FC<NoteDrawerProps> = ({ composer, assignment, others, o
               autoFocus
               rows={9}
               maxLength={REVIEW_LIMITS.annotationBody}
-              value={composer.body}
-              onChange={(e) => onChange({ ...composer, body: e.target.value })}
+              value={shown.body}
+              onChange={(e) => onChange({ ...shown, body: e.target.value })}
               onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); onSave(); } }}
               className={`${INPUT} resize-y text-sm`}
               placeholder="Tulis apa yang perlu dipertahankan atau diperbaiki, dan caranya."
             />
             <span className="flex justify-between mt-1 text-[11px] text-ld-slate">
               <span>Ctrl/⌘ + Enter untuk simpan</span>
-              <span>{composer.body.length}/{REVIEW_LIMITS.annotationBody}</span>
+              <span>{shown.body.length}/{REVIEW_LIMITS.annotationBody}</span>
             </span>
           </label>
 
@@ -203,14 +196,9 @@ const NoteDrawer: React.FC<NoteDrawerProps> = ({ composer, assignment, others, o
               </div>
             </div>
           )}
-        </div>
-
-        <footer className="shrink-0 flex justify-end gap-2 px-5 py-3 border-0 border-t border-solid border-ld-frost">
-          <button type="button" onClick={onCancel} className="h-10 px-4 rounded-lg border border-ld-frost bg-white text-sm text-ld-graphite cursor-pointer">Batal</button>
-          <button type="button" disabled={!composer.body.trim()} onClick={onSave} className="h-10 px-4 rounded-lg border-none bg-ld-midnight text-sm font-medium text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Simpan catatan</button>
-        </footer>
-      </div>
-    </div>
+        </>
+      )}
+    </SideDrawer>
   );
 };
 
@@ -224,6 +212,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
   const [selection, setSelection] = useState<Selection | null>(null);
   const [composer, setComposer] = useState<Composer | null>(null);
   const [sending, setSending] = useState(false);
+  const closeComposer = useCallback(() => setComposer(null), []);
   const [guideHidden, setGuideHidden] = useState(readGuideDismissed);
   const updatedAtRef = useRef<string>('');
   const timerRef = useRef<number | null>(null);
@@ -302,7 +291,6 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
   const stageIndex = stage === 'ready' ? REVIEW_STAGES.length : REVIEW_STAGES.findIndex((s) => s.key === stage);
   const notesItem = checklist.find((c) => c.key === 'notes');
   const go = (sel: Selection) => { setSelection(sel); setComposer(null); };
-  const closeComposer = () => setComposer(null);
   const currentIndex = current ? assignments.findIndex((x) => x.assignment.id === current.assignment.id) : -1;
   const prevItem = currentIndex > 0 ? assignments[currentIndex - 1] : null;
   const nextItem = currentIndex >= 0 && currentIndex < assignments.length - 1 ? assignments[currentIndex + 1] : null;
@@ -639,16 +627,14 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
         )}
       </div>
 
-      {composer && current && (
-        <NoteDrawer
-          composer={composer}
-          assignment={current.assignment}
-          others={notesFor(current.assignment.id).filter((n) => n.itemIndex === composer.itemIndex && n.id !== composer.editingId)}
-          onChange={setComposer}
-          onCancel={closeComposer}
-          onSave={() => saveNote(current.assignment)}
-        />
-      )}
+      <NoteDrawer
+        composer={current ? composer : null}
+        assignment={current?.assignment}
+        notes={current ? notesFor(current.assignment.id) : []}
+        onChange={setComposer}
+        onCancel={closeComposer}
+        onSave={() => { if (current) saveNote(current.assignment); }}
+      />
 
       {/* Full-width bar glued to the bottom: fixed on phones, the last row of the workspace from lg (stretched over main's padding). */}
       <div className="shrink-0 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 z-20 lg:-mx-3 flex flex-wrap items-center justify-between gap-3 border-0 border-t border-solid border-ld-frost bg-white px-4 md:px-6 py-3 shadow-[0_-8px_24px_-12px_rgba(16,24,40,0.12)]">

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Clock, Layers, X } from 'lucide-react';
+import SideDrawer from '../../../components/common/SideDrawer';
+import { ArrowRight, Clock, Layers } from 'lucide-react';
 import { QaCourseIcon } from '../../../components/illustration/ProductIcons';
 import type { QaCourseSummary } from '../../../types/qaCourse';
 import { QA_COURSE_LEVEL_LABEL } from '../../../types/qaCourse';
@@ -79,52 +79,21 @@ const CoursesDrawer: React.FC<{ open: boolean; onClose: () => void; currentSlug:
     return () => { cancelled = true; };
   }, [open, state.status]);
 
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
-  }, [open, onClose]);
-
   const courses = state.status === 'ready' ? state.courses : [];
   const upcoming = COMING_SOON.filter((p) => !courses.some((c) => c.slug === p.slug));
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="fixed inset-0 z-[1050] bg-ld-onyx/40 font-ld-sans"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-        >
-          <motion.aside
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="courses-drawer-title"
-            className="absolute top-0 right-0 h-full w-full max-w-[440px] bg-ld-canvas shadow-2xl flex flex-col"
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 32, stiffness: 320 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-3 px-5 h-14 border-b border-ld-frost shrink-0">
-              <h2 id="courses-drawer-title" className="m-0 text-base font-semibold text-ld-onyx">Pilih course</h2>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Tutup"
-                className="w-9 h-9 flex items-center justify-center rounded-lg bg-transparent hover:bg-ld-cloud text-ld-slate hover:text-ld-onyx border-none cursor-pointer transition-colors"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3">
+    <SideDrawer
+      open={open}
+      onClose={onClose}
+      title="Pilih course"
+      widthClassName="max-w-[440px]"
+      footer={(
+              <Link to="/courses#course" onClick={onClose} className="inline-flex items-center gap-1.5 text-sm font-medium text-ld-violet no-underline hover:underline">
+                Lihat semua course <ArrowRight size={14} />
+              </Link>
+      )}
+    >
               {state.status === 'loading' && [0, 1, 2].map((i) => <div key={i} className="h-[96px] rounded-lg bg-ld-cloud animate-pulse" />)}
               {state.status === 'error' && (
                 <div className="text-center py-10">
@@ -138,17 +107,7 @@ const CoursesDrawer: React.FC<{ open: boolean; onClose: () => void; currentSlug:
                   {upcoming.map((p) => <ComingSoonRow key={p.slug} {...p} />)}
                 </>
               )}
-            </div>
-
-            <div className="px-5 py-3.5 border-t border-ld-frost shrink-0">
-              <Link to="/courses#course" onClick={onClose} className="inline-flex items-center gap-1.5 text-sm font-medium text-ld-violet no-underline hover:underline">
-                Lihat semua course <ArrowRight size={14} />
-              </Link>
-            </div>
-          </motion.aside>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    </SideDrawer>
   );
 };
 
