@@ -12,7 +12,7 @@ import { confirmAction } from '../../store/useConfirmStore';
 import DashboardCard from '../admin/components/shared/DashboardCard';
 import { CARD_ACTION_PRIMARY, CARD_ACTION_SECONDARY, CARD_ACTION_DANGER } from '../admin/components/shared/DashboardCardHeader';
 import DashboardBanner from '../admin/components/shared/DashboardBanner';
-import { LearningListSkeleton } from '../admin/components/shared/DashboardSkeletons';
+import { ReviewDetailSkeleton, ReviewListSkeleton, ReviewWizardSkeleton } from './components/ReviewSkeletons';
 import { useLearnerSimulator } from '../qa-simulator/hooks/useLearnerSimulator';
 import { isPortfolioReady } from '../qa-simulator/lib/progress';
 import { track } from '../../lib/analytics';
@@ -121,7 +121,7 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
         </DashboardCard>
       )}
 
-      {loading && <LearningListSkeleton label="Memuat review" count={1} />}
+      {loading && <ReviewListSkeleton />}
       {error && <p className="m-0 text-sm text-red-600">{error}</p>}
 
       {items && items.length > 0 && (
@@ -215,7 +215,7 @@ const RequestWizard: React.FC<{ token: string }> = ({ token }) => {
 
   const shownError = projectId ? error : 'Project tidak dipilih.';
   if (shownError) return <DashboardCard title="Minta review mentor" onBack={() => navigate(BASE)}><p className="m-0 text-sm text-red-600">{shownError}</p></DashboardCard>;
-  if (!offer) return <LearningListSkeleton label="Memuat penawaran review" count={1} />;
+  if (!offer) return <ReviewWizardSkeleton />;
 
   const back = () => (step === 2 ? setStep(1) : navigate(BASE));
   if (!offer.eligible || !offer.open || offer.price === null) {
@@ -484,7 +484,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
   useEffect(load, [load]);
 
   if (error) return <DashboardCard title="Review portfolio" onBack={() => navigate(BASE)}><p className="m-0 text-sm text-red-600">{error}</p></DashboardCard>;
-  if (!review) return <LearningListSkeleton label="Memuat review" count={1} />;
+  if (!review) return <ReviewDetailSkeleton />;
 
   const cancellable = MENTEE_CANCELLABLE_STATUSES.includes(review.status);
   const cancel = async () => {

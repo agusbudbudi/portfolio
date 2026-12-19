@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import Checkbox from '../../../components/common/Checkbox';
 import Select from '../../../components/common/Select';
-import LoadingState from '../../../components/common/LoadingState';
+import { MentorWorkspaceSkeleton } from './ReviewSkeletons';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import { confirmAction } from '../../../store/useConfirmStore';
 import { ConflictError } from '../../../lib/adminApi';
@@ -111,7 +111,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
   const readiness = detail ? reviewReadiness(draft, detail.snapshot) : null;
 
   if (error) return <p className="m-0 p-4 text-sm text-red-600">{error}</p>;
-  if (!detail || !readiness || !selection) return <LoadingState label="Membuka review" />;
+  if (!detail || !readiness || !selection) return <MentorWorkspaceSkeleton />;
 
   if (detail.status !== 'in_review') {
     return (

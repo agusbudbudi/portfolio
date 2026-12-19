@@ -4,7 +4,7 @@ import { ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER } from './adminCard';
 // Grey placeholder shapes shown while member-dashboard data loads, laid out
 // like the real cards so nothing jumps when the data arrives.
 
-const Bone: React.FC<{ className?: string }> = ({ className = '' }) => (
+export const Bone: React.FC<{ className?: string }> = ({ className = '' }) => (
   <span aria-hidden="true" className={`block rounded-md bg-ld-frost animate-pulse motion-reduce:animate-none ${className}`} />
 );
 
