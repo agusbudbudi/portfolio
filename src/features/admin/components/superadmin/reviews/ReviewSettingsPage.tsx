@@ -354,8 +354,8 @@ const ReviewSettingsPage: React.FC<{ token: string }> = ({ token }) => {
         </ul>
       )}
 
-      {/* Always on screen: fixed to the viewport bottom across the main column (the admin sidebar is w-64 from lg). */}
-      <div className="fixed bottom-0 right-0 left-0 lg:left-64 z-30 flex items-center justify-between gap-3 border-t border-ld-frost bg-white/95 backdrop-blur px-4 md:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(16,24,40,0.12)]">
+      {/* Always on screen: fixed to the viewport bottom across the main column (the admin sidebar is w-56 from lg). */}
+      <div className="fixed bottom-0 right-0 left-0 lg:left-56 z-30 flex items-center justify-between gap-3 border-t border-ld-frost bg-white/95 backdrop-blur px-4 md:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(16,24,40,0.12)]">
         <span className="text-xs text-ld-slate hidden sm:inline">Perubahan berlaku untuk pengajuan baru setelah disimpan.</span>
         <button type="button" className={`${ADMIN_BTN_PRIMARY} w-full sm:w-auto`} disabled={saving} onClick={save}>{saving ? 'Menyimpan…' : 'Simpan pengaturan'}</button>
       </div>

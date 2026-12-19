@@ -206,9 +206,9 @@ const AdminDashboard: React.FC = () => {
           />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="m-0 flex items-center gap-1.5 text-sm font-semibold text-white leading-tight">
+          <p className="m-0 flex items-center gap-1 text-sm font-semibold text-white leading-tight">
             <span className="truncate">Mentoring Ops</span>
-            <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-white/15 border border-white/25 text-[9px] font-semibold uppercase tracking-widest text-white">Admin</span>
+            <span className="shrink-0 px-1 py-0.5 rounded-md bg-white/15 border border-white/25 text-[9px] font-semibold uppercase tracking-wide text-white">Admin</span>
           </p>
           <p className="m-0 text-[11px] text-white/70 leading-tight truncate">Operational Dashboard</p>
         </div>
@@ -265,7 +265,7 @@ const AdminDashboard: React.FC = () => {
   return (
     <div className="min-h-screen flex bg-ld-cloud">
       {/* Sidebar — desktop */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-gradient-to-b from-ld-violet to-[#1f87e6] sticky top-0 h-screen">
+      <aside className="hidden lg:flex w-56 shrink-0 flex-col bg-gradient-to-b from-ld-violet to-[#1f87e6] sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
