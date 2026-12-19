@@ -193,6 +193,8 @@ describe('portfolio review flow', () => {
     expect((await call('POST', `${reviewId}/start`, { token: other })).status).toBe(404);
     const started = await call('POST', `${reviewId}/start`, { token: mentor });
     expect(started.json).toMatchObject({ status: 'in_review', viewerRole: 'mentor', menteeName: 'Rani Putri' });
+    // The mentor never gets the learner's payment details.
+    expect(started.json).toMatchObject({ paymentSender: null, paymentMethod: null, hasPaymentProof: false });
     expect((await call('GET', reviewId, { token: mentee })).json.review).toBeNull();
     // Reopening (another tab, a double-mounted effect) must not change the version a screen already holds.
     const reopened = await call('POST', `${reviewId}/start`, { token: mentor });

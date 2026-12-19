@@ -239,20 +239,6 @@ export const GlassChartIcon: React.FC<GlassIconProps> = (p) => (
   </Duo>
 );
 
-/** Eye (someone viewed it). */
-export const GlassEyeIcon: React.FC<GlassIconProps> = (p) => (
-  <Duo {...p}>
-    {(g) => (
-      <>
-        <path d="M3 24C8 14 15.5 9 24 9s16 5 21 15c-5 10-12.5 15-21 15S8 34 3 24z" {...LIGHT} />
-        <circle cx="24" cy="24" r="9" fill={g} />
-        <circle cx="24" cy="24" r="3.5" fill="#fff" fillOpacity="0.9" />
-        <circle cx="27.5" cy="20.5" r="1.6" fill="#fff" />
-      </>
-    )}
-  </Duo>
-);
-
 /** Upload: a tray with an arrow going up into it (send a file). */
 export const GlassUploadIcon: React.FC<GlassIconProps> = (p) => (
   <Duo {...p}>

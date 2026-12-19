@@ -2,20 +2,10 @@
 // Runtime imports carry `.js` so the Vercel functions (Node ESM) can load them.
 import type {
   ActionPriority, AnnotationKind, MentorReview, PaymentMethodKind, PhaseVerdict, PortfolioReviewSettings, PortfolioReviewSource,
-  PortfolioReviewStatus, ReviewPaymentMethod, ReviewSnapshot, ReviewSnapshotAssignment, RevisionResult,
+  PortfolioReviewStatus, ReviewBankAccount, ReviewPaymentMethod, ReviewSnapshot, ReviewSnapshotAssignment, RevisionResult,
 } from '../types/portfolioReview';
 import type { ProjectProgress, SimulatorProject } from '../types/qaSimulator';
 import { isPortfolioReady, portfolioPhases } from '../features/qa-simulator/lib/progress.js';
-
-export const REVIEW_STATUSES: readonly PortfolioReviewStatus[] = [
-  'awaiting_payment', 'payment_submitted', 'payment_rejected', 'submitted', 'in_review',
-  'reviewed', 'revision_submitted', 'closed', 'expired', 'cancelled',
-];
-
-/** Statuses that block a second request for the same project. */
-export const ACTIVE_REVIEW_STATUSES: readonly PortfolioReviewStatus[] = [
-  'awaiting_payment', 'payment_submitted', 'payment_rejected', 'submitted', 'in_review', 'reviewed', 'revision_submitted',
-];
 
 /** Paid work sitting with a mentor: counts toward the mentor's quota. */
 export const MENTOR_LOAD_STATUSES: readonly PortfolioReviewStatus[] = ['submitted', 'in_review', 'revision_submitted'];
@@ -56,10 +46,6 @@ export function canTransition(from: PortfolioReviewStatus, to: PortfolioReviewSt
   return TRANSITIONS[from].includes(to);
 }
 
-export function isReviewStatus(value: unknown): value is PortfolioReviewStatus {
-  return typeof value === 'string' && (REVIEW_STATUSES as readonly string[]).includes(value);
-}
-
 export const PAYMENT_WINDOW_HOURS = 48;
 export const REVIEW_SLA_WORKING_DAYS = 3;
 export const REVISION_SLA_WORKING_DAYS = 2;
@@ -87,7 +73,7 @@ export function normalizeReviewSettings(raw: unknown): PortfolioReviewSettings {
   const prices = (typeof r.prices === 'object' && r.prices !== null ? r.prices : {}) as Record<string, number>;
   const mentors = Array.isArray(r.mentors) ? (r.mentors as PortfolioReviewSettings['mentors']) : [];
   let paymentMethods = Array.isArray(r.paymentMethods) ? (r.paymentMethods as ReviewPaymentMethod[]) : [];
-  const bank = r.bank as { bankName?: string; accountNumber?: string; accountName?: string } | undefined;
+  const bank = r.bank as Partial<ReviewBankAccount> | undefined;
   if (!Array.isArray(r.paymentMethods) && bank?.bankName && bank.accountNumber && bank.accountName) {
     paymentMethods = [{ id: 'legacybank', kind: 'bank', name: bank.bankName, accountNumber: bank.accountNumber, accountName: bank.accountName }];
   }

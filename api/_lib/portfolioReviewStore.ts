@@ -29,6 +29,15 @@ function snapshotOf(row: Row): ReviewSnapshot {
   return JSON.parse(row.snapshot as string) as ReviewSnapshot;
 }
 
+/**
+ * A mentor never needs the learner's payment details (who sent the transfer,
+ * how, the proof, why it was rejected): blank them before a review reaches a
+ * mentor (personal data, minimum necessary).
+ */
+function withoutPayment<T extends PortfolioReview>(review: T): T {
+  return { ...review, paymentSender: null, paymentMethod: null, hasPaymentProof: false, paymentRejectReason: null };
+}
+
 function toReview(row: Row): PortfolioReview {
   const snap = snapshotOf(row);
   return {
@@ -219,8 +228,9 @@ export async function readReviewForViewer(id: string, viewer: Viewer): Promise<P
   else return null;
 
   const review = parseJson<MentorReview | null>(row.review, null);
+  const base = toReview(row);
   return {
-    ...toReview(row),
+    ...(viewerRole === 'mentor' ? withoutPayment(base) : base),
     snapshot: snapshotOf(row),
     review: viewerRole === 'mentee' && !RESULT_VISIBLE_STATUSES.includes(status) ? null : review,
     actionsDone: parseJson<Record<string, string>>(row.actions_done, {}),
@@ -369,7 +379,7 @@ export async function listMentorQueue(mentorId: string): Promise<MentorQueueItem
     args: [mentorId, ...MENTOR_VISIBLE_STATUSES],
   });
   return result.rows.map((r) => ({
-    ...toReview(r as Row),
+    ...withoutPayment(toReview(r as Row)),
     menteeName: str((r as Row).mentee_name) ?? 'Mentee',
     menteeAvatar: str((r as Row).mentee_avatar) ?? undefined,
   }));
