@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, Download, Info } from 'lucide-react';
+import { Check, ChevronDown, Download, Info } from 'lucide-react';
 import Stepper from '../../components/common/Stepper';
 import {
   GlassCalendarIcon, GlassChartIcon, GlassChecklistIcon, GlassClockIcon, GlassDocIcon, GlassFintechIcon, GlassTrophyIcon,
@@ -17,8 +17,8 @@ import { useLearnerSimulator } from '../qa-simulator/hooks/useLearnerSimulator';
 import { isPortfolioReady } from '../qa-simulator/lib/progress';
 import { track } from '../../lib/analytics';
 import {
-  formatRupiah, isReviewSource, MENTEE_CANCELLABLE_STATUSES, MENTEE_NOTE_MAX, PAYMENT_PROOF_MAX_BYTES, PAYMENT_PROOF_TYPES,
-  PAYMENT_UPLOAD_STATUSES, paymentDeadline, REVIEW_SLA_WORKING_DAYS,
+  formatRupiah, isEndedReview, isReviewSource, MENTEE_CANCELLABLE_STATUSES, MENTEE_NOTE_MAX, PAYMENT_PROOF_MAX_BYTES, PAYMENT_PROOF_TYPES,
+  PAYMENT_UPLOAD_STATUSES, paymentDeadline, REVIEW_SLA_WORKING_DAYS, sortLearnerReviews,
 } from '../../lib/portfolioReview';
 import type { PortfolioReview, PortfolioReviewDetail, ReviewPaymentMethod } from '../../types/portfolioReview';
 import {
@@ -77,6 +77,10 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
   // that was completed (closed); only cancelled or expired requests bring it back.
   const takenProjects = new Set((items ?? []).filter((r) => !['expired', 'cancelled'].includes(r.status)).map((r) => r.projectId));
   const requestable = finished.filter((r) => !takenProjects.has(r.project.id));
+  const sorted = useMemo(() => sortLearnerReviews(items ?? []), [items]);
+  const ongoing = sorted.filter((r) => !isEndedReview(r.status));
+  const ended = sorted.filter((r) => isEndedReview(r.status));
+  const [showEnded, setShowEnded] = useState(false);
 
   const loading = !items && !error;
   const banner = (
@@ -122,14 +126,26 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
       {error && <p className="m-0 text-sm text-red-600">{error}</p>}
 
       {items && items.length > 0 && (
-        <DashboardCard title="Pengajuan kamu" actions={<span className="text-sm text-ld-slate">{items.length} review</span>}>
+        <DashboardCard title="Pengajuan kamu" actions={<span className="text-sm text-ld-slate">{ongoing.length} review</span>}>
+          {ongoing.length === 0 && <p className="m-0 mb-3 text-sm text-ld-fog">Tidak ada pengajuan yang berjalan.</p>}
           <ul className="m-0 p-0 list-none flex flex-col gap-3">
-            {items.map((r) => (
+            {(showEnded ? [...ongoing, ...ended] : ongoing).map((r) => (
               <li key={r.id}>
                 <ReviewRow review={r} to={`${BASE}/${r.id}`} person={{ role: 'Mentor', name: r.mentorName, avatar: r.mentorAvatar }} date={{ label: 'Diajukan', iso: r.createdAt }} />
               </li>
             ))}
           </ul>
+          {ended.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={showEnded}
+              onClick={() => setShowEnded(!showEnded)}
+              className="mt-3 w-full h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-ld-ash bg-white text-[13px] font-medium text-ld-slate cursor-pointer hover:bg-ld-cloud hover:text-ld-graphite"
+            >
+              {showEnded ? 'Sembunyikan' : `Tampilkan ${ended.length} pengajuan dibatalkan / kedaluwarsa`}
+              <ChevronDown size={15} aria-hidden="true" className={`transition-transform ${showEnded ? 'rotate-180' : ''}`} />
+            </button>
+          )}
         </DashboardCard>
       )}
 

@@ -297,6 +297,30 @@ export function snapshotAssignments(snapshot: ReviewSnapshot): ReviewSnapshotAss
   return snapshot.phases.flatMap((p) => p.assignments);
 }
 
+/** Learner's list order: needs their action, result to read, waiting, done; ended requests last. */
+const LEARNER_RANK: Record<PortfolioReviewStatus, number> = {
+  payment_rejected: 0,
+  awaiting_payment: 0,
+  reviewed: 1,
+  payment_submitted: 2,
+  submitted: 2,
+  in_review: 2,
+  revision_submitted: 2,
+  closed: 3,
+  expired: 4,
+  cancelled: 4,
+};
+
+/** Requests that ended without a review (hidden by default in the learner's list). */
+export function isEndedReview(status: PortfolioReviewStatus): boolean {
+  return status === 'cancelled' || status === 'expired';
+}
+
+/** Sorts the learner's reviews by LEARNER_RANK, most recently updated first within a rank. */
+export function sortLearnerReviews<T extends { status: PortfolioReviewStatus; updatedAt: string }>(list: T[]): T[] {
+  return [...list].sort((a, b) => LEARNER_RANK[a.status] - LEARNER_RANK[b.status] || b.updatedAt.localeCompare(a.updatedAt));
+}
+
 export type RowChange = 'changed' | 'new';
 
 export interface AssignmentChange {

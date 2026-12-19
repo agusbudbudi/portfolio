@@ -3,7 +3,7 @@ import {
   addWorkingDaysWib, buildReviewSnapshot, canRequestReview, canTransition, formatRupiah, isPaymentExpired,
   isReviewSource, mentorHasCapacity, newReviewId, REVIEW_ID_PATTERN, reviewsOpen, validateMenteeNote,
   validatePaymentSender, validateRejectReason, validateReviewSettings, DEFAULT_REVIEW_SETTINGS, normalizeReviewSettings,
-  assignmentScores, emptyMentorReview, snapshotChanges, newItemId, overallScores, reviewReadiness, rubricGaps, validateMentorReview,
+  assignmentScores, emptyMentorReview, snapshotChanges, sortLearnerReviews, isEndedReview, newItemId, overallScores, reviewReadiness, rubricGaps, validateMentorReview,
   canRequestRevision, revisionDeadline, validateRating, validateRevisionResult, mentorFeeRecap,
   nextReviewTask, reviewChecklist, reviewStage,
 } from './portfolioReview';
@@ -408,5 +408,18 @@ describe('snapshotChanges', () => {
   it('says unchanged when nothing moved, ignoring surrounding spaces in text', () => {
     expect(snapshotChanges(snap([{ t: 'x' }], 'abc'), snap([{ t: 'x' }], ' abc ')).a1.changed).toBe(false);
     expect(snapshotChanges(snap([], 'abc'), snap([], 'abd')).a1).toMatchObject({ changed: true, textChanged: true });
+  });
+});
+
+describe('sortLearnerReviews', () => {
+  it('puts what needs the learner first, then results, waiting, done, ended', () => {
+    const r = (status: string, updatedAt: string) => ({ status, updatedAt }) as { status: never; updatedAt: string };
+    const sorted = sortLearnerReviews([
+      r('cancelled', '2026-12-05'), r('closed', '2026-12-04'), r('in_review', '2026-12-03'),
+      r('reviewed', '2026-12-02'), r('awaiting_payment', '2026-12-01'), r('submitted', '2026-12-06'),
+    ]);
+    expect(sorted.map((x) => x.status)).toEqual(['awaiting_payment', 'reviewed', 'submitted', 'in_review', 'closed', 'cancelled']);
+    expect(isEndedReview('expired')).toBe(true);
+    expect(isEndedReview('closed')).toBe(false);
   });
 });
