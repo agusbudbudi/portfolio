@@ -351,7 +351,7 @@ const MemberDashboard: React.FC = () => {
                 : 'bg-transparent text-ld-slate hover:bg-ld-cloud hover:text-ld-graphite'
                 }`}
             >
-              <Icon size={mobile ? 36 : 28} className={`shrink-0 ${mobile ? 'rounded-[9px]' : 'rounded-[7px]'} transition-shadow ${active ? 'ring-1 ring-ld-violet/50' : ''}`} />
+              <Icon size={mobile ? 36 : 28} tile={false} className="shrink-0" />
               <span className={`flex-1 min-w-0 truncate ${mobile ? 'text-[15px]' : 'text-sm'} ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
               {item.badge && <NewBadge>{item.badge}</NewBadge>}
             </button>
