@@ -420,7 +420,7 @@ const StatusPanel: React.FC<{ review: PortfolioReview; action?: React.ReactNode 
         <p className="m-0 mt-1 text-sm text-ld-slate leading-relaxed">{step.detail}</p>
       </div>
       {due && (
-        <span className={`hidden sm:inline-flex shrink-0 items-center px-3 py-1.5 rounded-full text-xs font-semibold ${due === 'Lewat tenggat' ? 'bg-red-50 text-red-700' : 'bg-ld-lilac text-[#1f6fbf]'}`}>
+        <span className={`hidden sm:inline-flex shrink-0 items-center px-3 py-1.5 rounded-md text-xs font-semibold ${due === 'Lewat tenggat' ? 'bg-red-50 text-red-700' : 'bg-ld-lilac text-[#1f6fbf]'}`}>
           {due}
         </span>
       )}

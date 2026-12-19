@@ -16,7 +16,7 @@ const TONE: Record<PortfolioReviewStatus, string> = {
 };
 
 const ReviewStatusChip: React.FC<{ status: PortfolioReviewStatus }> = ({ status }) => (
-  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${TONE[status]}`}>
+  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap ${TONE[status]}`}>
     {REVIEW_STATUS_LABELS[status]}
   </span>
 );

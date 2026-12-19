@@ -170,7 +170,7 @@ const NoteDrawer: React.FC<NoteDrawerProps> = ({ composer, assignment, notes, on
                 role="radio"
                 aria-checked={shown.kind === k}
                 onClick={() => onChange({ ...shown, kind: k })}
-                className={`h-9 px-3.5 rounded-full border text-[13px] cursor-pointer transition-colors ${shown.kind === k ? KIND_ACTIVE[k] : 'border-ld-frost bg-white text-ld-graphite'}`}
+                className={`h-9 px-3.5 rounded-lg border text-[13px] cursor-pointer transition-colors ${shown.kind === k ? KIND_ACTIVE[k] : 'border-ld-frost bg-white text-ld-graphite'}`}
               >
                 {ANNOTATION_LABELS[k]}
               </button>
@@ -421,8 +421,8 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
               <p className="m-0 mb-1 px-2 flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">
                 <span>{p.title}</span>
                 {draft.verdicts[p.id]
-                  ? <span className="normal-case tracking-normal px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800">{VERDICT_LABELS[draft.verdicts[p.id]]}</span>
-                  : allAssessed && <span className="normal-case tracking-normal px-2 py-0.5 rounded-full bg-[#fff4e0] text-[#9a5b00]">Butuh verdict</span>}
+                  ? <span className="normal-case tracking-normal px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800">{VERDICT_LABELS[draft.verdicts[p.id]]}</span>
+                  : allAssessed && <span className="normal-case tracking-normal px-2 py-0.5 rounded-md bg-[#fff4e0] text-[#9a5b00]">Butuh verdict</span>}
               </p>
               {p.assignments.map((a) => {
                 const active = selection.kind === 'assignment' && selection.id === a.id;
@@ -578,7 +578,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
                     <ul className="m-0 p-0 list-none flex flex-wrap gap-1.5" aria-label="Catatan di assignment ini">
                       {ANNOTATION_KINDS.map((k) => {
                         const n = mine.filter((x) => x.kind === k).length;
-                        return n > 0 && <li key={k} className={`h-7 px-2.5 inline-flex items-center rounded-full border text-xs ${KIND_ACTIVE[k]}`}>{n} {ANNOTATION_LABELS[k].toLowerCase()}</li>;
+                        return n > 0 && <li key={k} className={`h-7 px-2.5 inline-flex items-center rounded-md border text-xs ${KIND_ACTIVE[k]}`}>{n} {ANNOTATION_LABELS[k].toLowerCase()}</li>;
                       })}
                     </ul>
                   );
@@ -602,7 +602,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
                 })()}
                 <div className="flex flex-wrap gap-1.5">
                   {PHASE_VERDICTS.map((v) => (
-                    <label key={v} className={`inline-flex items-center h-9 px-3 rounded-full border text-[13px] cursor-pointer ${draft.verdicts[current.phase.id] === v ? 'border-ld-violet bg-ld-lilac text-[#1f6fbf] font-semibold' : 'border-ld-frost text-ld-graphite'}`}>
+                    <label key={v} className={`inline-flex items-center h-9 px-3 rounded-lg border text-[13px] cursor-pointer ${draft.verdicts[current.phase.id] === v ? 'border-ld-violet bg-ld-lilac text-[#1f6fbf] font-semibold' : 'border-ld-frost text-ld-graphite'}`}>
                       <input type="radio" className="sr-only" name={`verdict-${current.phase.id}`} checked={draft.verdicts[current.phase.id] === v} onChange={() => update((d) => ({ ...d, verdicts: { ...d.verdicts, [current.phase.id]: v } }))} />
                       {VERDICT_LABELS[v]}
                     </label>
@@ -688,8 +688,8 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">{p.title}</p>
                       {draft.verdicts[p.id]
-                        ? <span className="px-2 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-[11px] font-medium text-emerald-800">{VERDICT_LABELS[draft.verdicts[p.id]]}</span>
-                        : <span className="px-2 py-0.5 rounded-full border border-[#f5b971] bg-[#fff4e0] text-[11px] font-medium text-[#9a5b00]">Belum ada verdict</span>}
+                        ? <span className="px-2 py-0.5 rounded-md border border-emerald-200 bg-emerald-50 text-[11px] font-medium text-emerald-800">{VERDICT_LABELS[draft.verdicts[p.id]]}</span>
+                        : <span className="px-2 py-0.5 rounded-md border border-[#f5b971] bg-[#fff4e0] text-[11px] font-medium text-[#9a5b00]">Belum ada verdict</span>}
                     </div>
                     <ul className="m-0 p-0 list-none">
                       {p.assignments.map((a) => {
@@ -777,7 +777,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
                   type="button"
                   onClick={() => go(c.jump)}
                   title={c.done ? undefined : c.hint}
-                  className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full border text-xs cursor-pointer ${
+                  className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-md border text-xs cursor-pointer ${
                     c.done ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : nextTask?.key === c.key ? 'border-[#f5b971] bg-[#fff4e0] text-[#9a5b00] font-semibold' : 'border-ld-frost bg-white text-ld-graphite hover:bg-ld-cloud'
                   }`}
                 >

@@ -31,7 +31,7 @@ const AnnotationNote: React.FC<Props> = ({ annotation, assignment, actions, hide
   return (
     <div className={`rounded-[10px] border px-3.5 py-3 text-[13px] leading-relaxed text-ld-graphite ${tone.box}`}>
       <div className="flex items-center gap-2 flex-wrap mb-1">
-        <span className={`inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-full border text-[11px] font-semibold ${tone.chip}`}><AnnotationKindIcon kind={annotation.kind} />{ANNOTATION_LABELS[annotation.kind]}</span>
+        <span className={`inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-md border text-[11px] font-semibold ${tone.chip}`}><AnnotationKindIcon kind={annotation.kind} />{ANNOTATION_LABELS[annotation.kind]}</span>
         {!hideAnchor && <span className="text-xs text-ld-slate truncate max-w-[260px]">{annotationAnchor(annotation, assignment)}</span>}
         {actions && <span className="ml-auto flex gap-1">{actions}</span>}
       </div>

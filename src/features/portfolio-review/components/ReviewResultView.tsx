@@ -205,7 +205,7 @@ const AssignmentNotes: React.FC<{
           <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">{phaseTitle}</p>
           <h3 className="m-0 mt-0.5 text-[15px] font-semibold text-ld-onyx">{assignment.title}</h3>
         </div>
-        <span className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-ld-frost bg-ld-cloud/60 text-xs text-ld-slate">
+        <span className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-ld-frost bg-ld-cloud/60 text-xs text-ld-slate">
           {labels.mentor} <strong className="text-ld-onyx">{score.mentor}%</strong>
           <span aria-hidden="true">·</span> {labels.self} {score.self}%
         </span>
@@ -362,7 +362,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
                   role="radio"
                   aria-checked={filter === k}
                   onClick={() => setFilter(k)}
-                  className={`h-8 inline-flex items-center gap-1 ${k === 'all' ? 'px-3' : 'pl-1.5 pr-3'} rounded-full border text-xs font-medium cursor-pointer transition-colors ${filter === k ? FILTER_ACTIVE[k] : 'border-ld-frost bg-white text-ld-graphite hover:bg-ld-cloud'}`}
+                  className={`h-8 inline-flex items-center gap-1 ${k === 'all' ? 'px-3' : 'pl-1.5 pr-3'} rounded-lg border text-xs font-medium cursor-pointer transition-colors ${filter === k ? FILTER_ACTIVE[k] : 'border-ld-frost bg-white text-ld-graphite hover:bg-ld-cloud'}`}
                 >
                   {k !== 'all' && <AnnotationKindIcon kind={k} size={18} />}
                   {k === 'all' ? 'Semua' : ANNOTATION_LABELS[k]} {counts[k]}
@@ -401,7 +401,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
                     <span className={`leading-snug ${actionsDone[a.id] ? 'text-ld-steel line-through' : 'text-ld-onyx'}`}>{a.text}</span>
                   </Checkbox>
                   <span className="flex flex-wrap items-center gap-2 mt-1.5 pl-7 text-xs">
-                    <span className={`px-2 py-0.5 rounded-full border font-semibold ${PRIORITY_TONE[a.priority]}`}>{PRIORITY_LABELS[a.priority]}</span>
+                    <span className={`px-2 py-0.5 rounded-md border font-semibold ${PRIORITY_TONE[a.priority]}`}>{PRIORITY_LABELS[a.priority]}</span>
                     {review.revisionResult && (
                       <span className={`font-semibold ${review.revisionResult.actions[a.id] ? 'text-emerald-700' : 'text-ld-slate'}`}>
                         Mentor: {review.revisionResult.actions[a.id] ? 'sudah' : 'belum'}

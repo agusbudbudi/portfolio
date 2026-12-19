@@ -67,7 +67,7 @@ const ReviewProgress: React.FC<{ review: PortfolioReview }> = ({ review }) => {
                 <span className="sr-only">{done ? ' (selesai)' : active ? ' (sekarang)' : ''}</span>
               </span>
               {active ? (
-                <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${problem ? 'bg-red-100 text-red-700' : 'bg-ld-lilac text-[#1f6fbf]'}`} aria-hidden="true">
+                <span className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider ${problem ? 'bg-red-100 text-red-700' : 'bg-ld-lilac text-[#1f6fbf]'}`} aria-hidden="true">
                   Sekarang
                 </span>
               ) : date ? (

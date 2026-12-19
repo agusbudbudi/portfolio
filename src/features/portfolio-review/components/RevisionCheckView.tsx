@@ -53,7 +53,7 @@ const RevisionCheckView: React.FC<Props> = ({ review, token, onDone }) => {
               <fieldset className="m-0 mt-2 p-0 border-none flex gap-1.5">
                 <legend className="sr-only">Hasil untuk: {a.text}</legend>
                 {([true, false] as const).map((v) => (
-                  <label key={String(v)} className={`inline-flex items-center h-9 px-3 rounded-full border text-[13px] cursor-pointer ${marks[a.id] === v ? (v ? 'border-emerald-300 bg-emerald-50 text-emerald-800 font-semibold' : 'border-ld-ash bg-ld-cloud text-ld-onyx font-semibold') : 'border-ld-frost text-ld-graphite'}`}>
+                  <label key={String(v)} className={`inline-flex items-center h-9 px-3 rounded-lg border text-[13px] cursor-pointer ${marks[a.id] === v ? (v ? 'border-emerald-300 bg-emerald-50 text-emerald-800 font-semibold' : 'border-ld-ash bg-ld-cloud text-ld-onyx font-semibold') : 'border-ld-frost text-ld-graphite'}`}>
                     <input type="radio" className="sr-only" name={`mark-${a.id}`} checked={marks[a.id] === v} onChange={() => setMarks({ ...marks, [a.id]: v })} />
                     {v ? 'Sudah' : 'Belum'}
                   </label>
