@@ -148,14 +148,14 @@ export const ReviewWizardSkeleton: React.FC = () => (
 
 /** Mentor review screen: header bar, assignment nav, work column, rubric/notes panel, bottom bar. */
 export const MentorWorkspaceSkeleton: React.FC = () => (
-  <Status label="Membuka review" className="flex flex-col gap-4">
+  <Status label="Membuka review" className="flex flex-col gap-3">
     <div className="flex items-center justify-between gap-3 rounded-xl border border-ld-frost bg-white px-4 md:px-5 py-3">
       <div className="flex flex-col gap-2"><Bone className="h-4 w-56" /><Bone className="h-3 w-40" /></div>
       <Bone className="h-3.5 w-24" />
     </div>
     <Bone className="h-12 w-full rounded-xl" />
     <div className="flex flex-wrap gap-4 items-start">
-      <div className="flex-[1_1_220px] lg:max-w-[240px] rounded-xl border border-ld-frost bg-white p-3 flex flex-col gap-4">
+      <div className="flex-[1_1_220px] lg:flex-[0_0_220px] rounded-xl border border-ld-frost bg-white p-3 flex flex-col gap-4">
         {[3, 2, 2].map((n, g) => (
           <div key={g} className="flex flex-col gap-2">
             <Bone className="h-2.5 w-28 ml-2" />
@@ -173,7 +173,7 @@ export const MentorWorkspaceSkeleton: React.FC = () => (
           </div>
         ))}
       </div>
-      <div className="flex-[1_1_320px] lg:max-w-[380px] flex flex-col gap-3">
+      <div className="flex-[1_1_320px] lg:flex-[0_0_360px] xl:flex-[0_0_400px] flex flex-col gap-3">
         <div className="rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-3">
           <Bone className="h-4 w-20" />
           {[0, 1, 2].map((i) => <div key={i} className="flex items-center justify-between gap-3"><span className="flex items-center gap-2"><Bone className="w-4 h-4 rounded" /><Bone className="h-3.5 w-40" /></span><Bone className="h-3 w-16" /></div>)}

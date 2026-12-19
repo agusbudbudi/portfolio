@@ -4,7 +4,7 @@ import { track } from '../../../../lib/analytics';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, Building2, CalendarCheck, Check, Copy, ExternalLink, Eye, EyeOff,
-  Globe, Menu, Pencil, Plus, X,
+  Globe, Menu, PanelLeftClose, PanelLeftOpen, Pencil, Plus, X,
 } from 'lucide-react';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { useMentorProfileStore } from '../../../../store/useMentorProfileStore';
@@ -107,6 +107,8 @@ function formatMonth(value?: string): string {
 
 type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses' | 'reviews';
 
+const SIDEBAR_COLLAPSED_KEY = 'dashboard-sidebar-collapsed';
+
 interface NavItem {
   id: NavId;
   label: string;
@@ -159,6 +161,22 @@ const MemberDashboard: React.FC = () => {
     return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'reviews' ? seg : 'home';
   })();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Desktop sidebar: expanded (icons + labels) or collapsed (icons only),
+  // remembered on this browser. The mentor review screen collapses it by
+  // default for more room without touching the saved choice.
+  const isMentorWorkspace = location.pathname.startsWith('/dashboard/reviews/mentor/');
+  const [collapsedPref, setCollapsedPref] = useState(() => {
+    try { return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1'; } catch { return false; }
+  });
+  const [workspaceExpanded, setWorkspaceExpanded] = useState(false);
+  const collapsed = isMentorWorkspace ? !workspaceExpanded : collapsedPref;
+  const toggleCollapsed = () => {
+    if (isMentorWorkspace) { setWorkspaceExpanded(collapsed); return; }
+    const next = !collapsedPref;
+    setCollapsedPref(next);
+    try { localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0'); } catch { /* this visit only */ }
+  };
 
   // Warm Review Mentor's list and mentor queue (shared SWR cache) so opening
   // that tab renders at once, like QA Course / QA Simulator.
@@ -331,17 +349,19 @@ const MemberDashboard: React.FC = () => {
 
   // Desktop rail is compact; the mobile drawer gets larger icons, text and
   // ≥44px touch targets.
-  const renderSidebar = (mobile: boolean) => (
+  const renderSidebar = (mobile: boolean, mini = false) => (
     <>
-      <Link to="/" aria-label="Mentor.QA, ke halaman utama" className={`flex items-center gap-2.5 h-16 border-b border-ld-frost/60 no-underline transition-colors hover:bg-ld-cloud/60 focus-visible:outline-2 focus-visible:outline-ld-violet focus-visible:-outline-offset-2 ${mobile ? 'pl-5 pr-14' : 'px-4'}`}>
+      <Link to="/" aria-label="Mentor.QA, ke halaman utama" className={`flex items-center gap-2.5 h-16 border-b border-ld-frost/60 no-underline transition-colors hover:bg-ld-cloud/60 focus-visible:outline-2 focus-visible:outline-ld-violet focus-visible:-outline-offset-2 ${mobile ? 'pl-5 pr-14' : mini ? 'justify-center px-0' : 'px-4'}`}>
         <img src="/shared/img/mentor-logo-96.webp" alt="Mentor.QA" width={36} height={36} className={`${mobile ? 'w-9 h-9' : 'w-8 h-8'} rounded-lg object-contain shrink-0`} />
-        <div className="min-w-0">
-          <p className={`m-0 font-semibold text-ld-onyx leading-tight truncate ${mobile ? 'text-base' : 'text-sm'}`}>Mentor.QA</p>
-          <p className={`m-0 text-ld-fog leading-tight truncate ${mobile ? 'text-xs' : 'text-[11px]'}`}>Dashboard</p>
-        </div>
+        {!mini && (
+          <div className="min-w-0">
+            <p className={`m-0 font-semibold text-ld-onyx leading-tight truncate ${mobile ? 'text-base' : 'text-sm'}`}>Mentor.QA</p>
+            <p className={`m-0 text-ld-fog leading-tight truncate ${mobile ? 'text-xs' : 'text-[11px]'}`}>Dashboard</p>
+          </div>
+        )}
       </Link>
 
-      <nav className={`flex-1 overflow-y-auto ${mobile ? 'p-4 space-y-1.5' : 'p-3 space-y-1'}`} aria-label="Menu dashboard">
+      <nav className={`flex-1 overflow-y-auto overflow-x-hidden ${mobile ? 'p-4 space-y-1.5' : mini ? 'px-2 py-3 space-y-1' : 'p-3 space-y-1'}`} aria-label="Menu dashboard">
         {/* Non-applicants reach the mentor flow via the status card on the Mentoring tab. */}
         {NAV_ITEMS.filter((item) => item.id !== 'mentor' || !!mentor).map((item) => {
           const Icon = item.icon;
@@ -351,14 +371,17 @@ const MemberDashboard: React.FC = () => {
               key={item.id}
               onClick={() => { navigate(navPath(item.id)); setSidebarOpen(false); }}
               aria-current={active ? 'page' : undefined}
-              className={`w-full flex items-center rounded-lg text-left cursor-pointer border-none transition-colors ${mobile ? 'gap-3 px-3 py-2.5 min-h-[52px]' : 'gap-2.5 px-2.5 py-1.5'} ${active
+              title={mini ? item.label : undefined}
+              className={`relative w-full flex items-center rounded-lg text-left cursor-pointer border-none transition-colors ${mobile ? 'gap-3 px-3 py-2.5 min-h-[52px]' : mini ? 'justify-center h-11' : 'gap-2.5 px-2.5 py-1.5'} ${active
                 ? 'bg-ld-lilac/60 text-ld-violet'
                 : 'bg-transparent text-ld-slate hover:bg-ld-cloud hover:text-ld-graphite'
                 }`}
             >
               <Icon size={mobile ? 36 : 28} tile={false} className="shrink-0" />
-              <span className={`flex-1 min-w-0 truncate ${mobile ? 'text-[15px]' : 'text-sm'} ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
-              {item.badge && <NewBadge>{item.badge}</NewBadge>}
+              <span className={mini ? 'sr-only' : `flex-1 min-w-0 truncate ${mobile ? 'text-[15px]' : 'text-sm'} ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
+              {item.badge && (mini
+                ? <><span aria-hidden="true" className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-amber-400 ring-2 ring-white" /><span className="sr-only"> (baru)</span></>
+                : <NewBadge>{item.badge}</NewBadge>)}
             </button>
           );
         })}
@@ -1057,8 +1080,18 @@ const MemberDashboard: React.FC = () => {
   return (
     <div className="min-h-screen flex bg-ld-cloud font-ld-sans">
       {/* Sidebar — desktop */}
-      <aside className="hidden lg:flex w-60 shrink-0 flex-col bg-white border-r border-ld-frost/70 sticky top-0 h-screen">
-        {renderSidebar(false)}
+      <aside className={`hidden lg:flex ${collapsed ? 'w-[72px]' : 'w-60'} shrink-0 flex-col bg-white border-r border-ld-frost/70 sticky top-0 h-screen transition-[width] duration-200 motion-reduce:transition-none`}>
+        {renderSidebar(false, collapsed)}
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}
+          title={collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}
+          className={`m-2 mt-0 h-10 flex items-center gap-2.5 rounded-lg border-none bg-transparent text-ld-steel text-[13px] font-medium cursor-pointer hover:bg-ld-cloud hover:text-ld-graphite transition-colors ${collapsed ? 'justify-center' : 'px-3'}`}
+        >
+          {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <><PanelLeftClose size={18} aria-hidden="true" />Ciutkan menu</>}
+        </button>
       </aside>
 
       {/* Sidebar — mobile drawer */}
@@ -1110,7 +1143,7 @@ const MemberDashboard: React.FC = () => {
           )}
         </header>
 
-        <main className="flex-1 p-4 md:p-6 w-full">
+        <main className={`flex-1 w-full ${isMentorWorkspace ? 'p-2 md:p-3' : 'p-4 md:p-6'}`}>
           {activeNav === 'home' && (
             <div className="space-y-5">
               <HomeLearningCards

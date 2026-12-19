@@ -181,11 +181,14 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
   const saveLabel = { saved: 'Draft tersimpan', dirty: 'Belum tersimpan', saving: 'Menyimpan…', error: 'Gagal menyimpan, coba lagi' }[saveState];
   const saveDot = { saved: 'bg-emerald-500', dirty: 'bg-amber-500', saving: 'bg-ld-violet', error: 'bg-red-500' }[saveState];
 
+  // From lg the screen is a workspace: exactly the viewport height under the
+  // dashboard header (4rem) minus main's p-3 (2 × 0.75rem); header and bottom
+  // bar stay put and the three columns scroll on their own.
   return (
-    <div className="flex flex-col gap-4 max-md:pb-28">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ld-frost bg-white px-4 md:px-5 py-3">
+    <div className="flex flex-col gap-3 max-lg:pb-28 lg:h-[calc(100dvh-5.5rem)]">
+      <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ld-frost bg-white px-3.5 md:px-4 py-2.5">
         <div className="min-w-0 flex items-center gap-3">
-          <PersonAvatar name={detail.menteeName ?? 'Mentee'} src={detail.menteeAvatar} size={40} />
+          <PersonAvatar name={detail.menteeName ?? 'Mentee'} src={detail.menteeAvatar} size={36} />
           <div className="min-w-0">
           <h1 className="m-0 text-base font-semibold text-ld-onyx">Review {detail.product} · {detail.menteeName}</h1>
           <p className="m-0 text-xs text-ld-slate">Tenggat {formatDue(detail.slaDueAt)} · snapshot {new Date(detail.snapshot.takenAt).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' })}</p>
@@ -198,13 +201,13 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
       </header>
 
       {detail.menteeNote && (
-        <p className="m-0 rounded-xl border border-[#fde4a8] bg-[#fffaeb] px-4 py-3 text-[13px] leading-relaxed text-[#5c4400]">
+        <p className="shrink-0 m-0 rounded-xl border border-[#fde4a8] bg-[#fffaeb] px-3.5 md:px-4 py-2 text-[13px] leading-relaxed text-[#5c4400] line-clamp-2" title={detail.menteeNote}>
           <strong className="text-[#3d2d00]">Catatan mentee:</strong> "{detail.menteeNote}"
         </p>
       )}
 
-      <div className="flex flex-wrap gap-4 items-start">
-        <nav aria-label="Assignment" className="flex-[1_1_220px] lg:max-w-[240px] rounded-xl border border-ld-frost bg-white p-3 flex flex-col gap-3 lg:sticky lg:top-20">
+      <div className="flex flex-wrap gap-3 items-start lg:flex-nowrap lg:items-stretch lg:flex-1 lg:min-h-0">
+        <nav aria-label="Assignment" className="flex-[1_1_220px] lg:flex-[0_0_220px] rounded-xl border border-ld-frost bg-white p-2.5 flex flex-col gap-3 lg:overflow-y-auto">
           {detail.snapshot.phases.map((p) => (
             <div key={p.id}>
               <p className="m-0 mb-1 px-2 flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">
@@ -243,7 +246,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
 
         {current && (
           <>
-            <section aria-label="Karya mentee" className="flex-[999_1_420px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5">
+            <section aria-label="Karya mentee" className="flex-[999_1_420px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5 lg:overflow-y-auto">
               <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">{current.phase.title}</p>
               <h2 className="m-0 mt-1 text-lg font-semibold text-ld-onyx">{current.assignment.title}</h2>
               <div className="mt-4">
@@ -265,7 +268,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
               </div>
             </section>
 
-            <aside aria-label="Penilaian mentor" className="flex-[1_1_320px] lg:max-w-[380px] flex flex-col gap-3">
+            <aside aria-label="Penilaian mentor" className="flex-[1_1_320px] lg:flex-[0_0_360px] xl:flex-[0_0_400px] flex flex-col gap-3 lg:overflow-y-auto lg:pr-0.5">
               <div className="rounded-xl border border-ld-frost bg-white p-4">
                 <div className="flex justify-between items-baseline">
                   <h3 className="m-0 text-sm font-semibold text-ld-onyx">Rubric</h3>
@@ -383,7 +386,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
         )}
 
         {selection.kind === 'summary' && (
-          <section aria-label="Ringkasan dan action item" className="flex-[999_1_520px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5 flex flex-col gap-5">
+          <section aria-label="Ringkasan dan action item" className="flex-[999_1_520px] min-w-0 rounded-xl border border-ld-frost bg-white p-4 md:p-5 flex flex-col gap-5 lg:overflow-y-auto">
             <label className="block">
               <span className="block text-sm font-semibold text-ld-onyx">Ringkasan untuk mentee</span>
               <span className="block mb-2 text-xs text-ld-slate">Kekuatan utama, yang paling menahan, dan langkah berikutnya. Minimal {REVIEW_MIN.summary} karakter.</span>
@@ -439,7 +442,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
         )}
       </div>
 
-      <div className="sticky bottom-0 z-20 -mx-2 md:mx-0 flex flex-wrap items-center justify-between gap-3 rounded-t-xl md:rounded-xl border border-ld-frost bg-white px-4 md:px-5 py-3 shadow-[0_-8px_24px_-12px_rgba(16,24,40,0.12)]">
+      <div className="shrink-0 sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-t-xl md:rounded-xl border border-ld-frost bg-white px-3.5 md:px-4 py-2.5 shadow-[0_-8px_24px_-12px_rgba(16,24,40,0.12)]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
           <span className="inline-flex items-center gap-2 font-medium text-ld-onyx">
             <span className="w-28 h-1.5 rounded-full bg-ld-frost overflow-hidden" aria-hidden="true">
