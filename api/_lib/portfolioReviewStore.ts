@@ -3,11 +3,12 @@
 // admin and the learner) acting at once can't both win.
 import { getClient, migrate } from './turso.js';
 import type {
-  AdminPortfolioReview, PortfolioReview, PortfolioReviewDetail, PortfolioReviewSettings, PortfolioReviewSource,
-  PortfolioReviewStatus, ReviewSnapshot,
+  AdminPortfolioReview, MentorQueueItem, MentorReview, PortfolioReview, PortfolioReviewDetail, PortfolioReviewSettings,
+  PortfolioReviewSource, PortfolioReviewStatus, ReviewSnapshot,
 } from '../../src/types/portfolioReview.js';
 import {
-  addWorkingDaysWib, DEFAULT_REVIEW_SETTINGS, MENTOR_LOAD_STATUSES, PAYMENT_WINDOW_HOURS, REVIEW_SLA_WORKING_DAYS,
+  addWorkingDaysWib, DEFAULT_REVIEW_SETTINGS, MENTOR_LOAD_STATUSES, MENTOR_VISIBLE_STATUSES, PAYMENT_WINDOW_HOURS,
+  RESULT_VISIBLE_STATUSES, REVIEW_SLA_WORKING_DAYS,
 } from '../../src/lib/portfolioReview.js';
 
 type Row = Record<string, unknown>;
@@ -16,8 +17,13 @@ const SETTINGS_KEY = 'review-settings';
 
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
-const BASE_SELECT = `SELECT r.*, m.name AS mentor_name, m.avatar AS mentor_avatar
-  FROM portfolio_reviews r LEFT JOIN mentors m ON m.id = r.mentor_id`;
+const BASE_SELECT = `SELECT r.*, m.name AS mentor_name, m.avatar AS mentor_avatar, u.name AS mentee_name
+  FROM portfolio_reviews r LEFT JOIN mentors m ON m.id = r.mentor_id LEFT JOIN users u ON u.id = r.mentee_user_id`;
+
+function parseJson<T>(value: unknown, fallback: T): T {
+  if (typeof value !== 'string' || !value) return fallback;
+  try { return JSON.parse(value) as T; } catch { return fallback; }
+}
 
 function snapshotOf(row: Row): ReviewSnapshot {
   return JSON.parse(row.snapshot as string) as ReviewSnapshot;
@@ -162,13 +168,44 @@ export async function listMenteeReviews(userId: string): Promise<PortfolioReview
   return result.rows.map((r) => toReview(r as Row));
 }
 
-/** The review if `userId` owns it (or `asAdmin`), with its snapshot. */
-export async function readReviewDetail(id: string, userId: string, asAdmin: boolean): Promise<PortfolioReviewDetail | null> {
+export interface Viewer {
+  userId: string;
+  isAdmin: boolean;
+  /** The caller's mentor id, when they are a verified mentor. */
+  mentorId: string | null;
+}
+
+/**
+ * The review as `viewer` may see it, or null. The learner owns it; the
+ * assigned mentor sees it once paid; admins see everything. The mentor's
+ * review reaches the learner only after it is sent.
+ */
+export async function readReviewForViewer(id: string, viewer: Viewer): Promise<PortfolioReviewDetail | null> {
   await expireUnpaid();
   const row = await readReviewRow(id);
   if (!row) return null;
-  if (!asAdmin && row.mentee_user_id !== userId) return null;
-  return { ...toReview(row), snapshot: snapshotOf(row) };
+  const status = row.status as PortfolioReviewStatus;
+  let viewerRole: PortfolioReviewDetail['viewerRole'];
+  if (row.mentee_user_id === viewer.userId) viewerRole = 'mentee';
+  else if (viewer.mentorId && row.mentor_id === viewer.mentorId && MENTOR_VISIBLE_STATUSES.includes(status)) viewerRole = 'mentor';
+  else if (viewer.isAdmin) viewerRole = 'admin';
+  else return null;
+
+  const review = parseJson<MentorReview | null>(row.review, null);
+  return {
+    ...toReview(row),
+    snapshot: snapshotOf(row),
+    review: viewerRole === 'mentee' && !RESULT_VISIBLE_STATUSES.includes(status) ? null : review,
+    actionsDone: parseJson<Record<string, string>>(row.actions_done, {}),
+    menteeName: viewerRole === 'mentee' ? undefined : str(row.mentee_name) ?? 'Mentee',
+    viewerRole,
+  };
+}
+
+/** Learner-only read (payment flow). */
+export async function readReviewDetail(id: string, userId: string): Promise<PortfolioReviewDetail | null> {
+  const detail = await readReviewForViewer(id, { userId, isAdmin: false, mentorId: null });
+  return detail?.viewerRole === 'mentee' ? detail : null;
 }
 
 export interface PaymentProofRef {
@@ -284,4 +321,78 @@ export async function cancelByAdmin(id: string): Promise<boolean> {
     args: [now, now, id],
   });
   return result.rowsAffected > 0;
+}
+
+// ---- mentor (stage 2) -------------------------------------------------------
+
+export async function listMentorQueue(mentorId: string): Promise<MentorQueueItem[]> {
+  await migrate();
+  const placeholders = MENTOR_VISIBLE_STATUSES.map(() => '?').join(',');
+  const result = await getClient().execute({
+    sql: `${BASE_SELECT} WHERE r.mentor_id = ? AND r.status IN (${placeholders})
+          ORDER BY CASE r.status WHEN 'in_review' THEN 0 WHEN 'submitted' THEN 1 WHEN 'revision_submitted' THEN 2 ELSE 3 END,
+                   r.sla_due_at ASC, r.updated_at DESC`,
+    args: [mentorId, ...MENTOR_VISIBLE_STATUSES],
+  });
+  return result.rows.map((r) => ({ ...toReview(r as Row), menteeName: str((r as Row).mentee_name) ?? 'Mentee' }));
+}
+
+/** submitted → in_review (the mentor opened it). Idempotent for in_review. */
+export async function startReview(id: string, mentorId: string): Promise<boolean> {
+  await migrate();
+  const now = new Date().toISOString();
+  const result = await getClient().execute({
+    sql: `UPDATE portfolio_reviews SET status = 'in_review', updated_at = ?
+          WHERE id = ? AND mentor_id = ? AND status IN ('submitted','in_review')`,
+    args: [now, id, mentorId],
+  });
+  return result.rowsAffected > 0;
+}
+
+export type SaveDraftResult = { ok: true; updatedAt: string } | { ok: false; error: 'conflict' | 'invalid_status' };
+
+/** Autosave of the mentor's draft: compare-and-swap on updated_at (two tabs can't overwrite each other). */
+export async function saveMentorReview(
+  id: string, mentorId: string, review: MentorReview, expectedUpdatedAt: string
+): Promise<SaveDraftResult> {
+  await migrate();
+  const now = new Date().toISOString();
+  const result = await getClient().execute({
+    sql: `UPDATE portfolio_reviews SET review = ?, updated_at = ?
+          WHERE id = ? AND mentor_id = ? AND status = 'in_review' AND updated_at = ?`,
+    args: [JSON.stringify(review), now, id, mentorId, expectedUpdatedAt],
+  });
+  if (result.rowsAffected > 0) return { ok: true, updatedAt: now };
+  const row = await readReviewRow(id);
+  return { ok: false, error: row && row.status === 'in_review' && row.mentor_id === mentorId ? 'conflict' : 'invalid_status' };
+}
+
+/** in_review → reviewed with the final review. Readiness is checked by the caller. */
+export async function submitMentorReview(id: string, mentorId: string, review: MentorReview): Promise<boolean> {
+  await migrate();
+  const now = new Date().toISOString();
+  const result = await getClient().execute({
+    sql: `UPDATE portfolio_reviews SET review = ?, status = 'reviewed', reviewed_at = ?, updated_at = ?
+          WHERE id = ? AND mentor_id = ? AND status = 'in_review'`,
+    args: [JSON.stringify(review), now, now, id, mentorId],
+  });
+  return result.rowsAffected > 0;
+}
+
+/** The learner ticks (or unticks) an action item of a sent review. */
+export async function setActionDone(id: string, userId: string, actionId: string, done: boolean): Promise<Record<string, string> | null> {
+  await migrate();
+  const row = await readReviewRow(id);
+  if (!row || row.mentee_user_id !== userId) return null;
+  if (!RESULT_VISIBLE_STATUSES.includes(row.status as PortfolioReviewStatus)) return null;
+  const review = parseJson<MentorReview | null>(row.review, null);
+  if (!review?.actions.some((a) => a.id === actionId)) return null;
+  const actionsDone = parseJson<Record<string, string>>(row.actions_done, {});
+  if (done) actionsDone[actionId] = actionsDone[actionId] ?? new Date().toISOString();
+  else delete actionsDone[actionId];
+  await getClient().execute({
+    sql: 'UPDATE portfolio_reviews SET actions_done = ? WHERE id = ? AND mentee_user_id = ?',
+    args: [JSON.stringify(actionsDone), id, userId],
+  });
+  return actionsDone;
 }

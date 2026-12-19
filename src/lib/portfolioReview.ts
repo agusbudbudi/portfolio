@@ -1,7 +1,8 @@
 // Pure Portfolio Review rules shared by the API and the dashboard UI.
 // Runtime imports carry `.js` so the Vercel functions (Node ESM) can load them.
 import type {
-  PortfolioReviewSettings, PortfolioReviewSource, PortfolioReviewStatus, ReviewSnapshot,
+  ActionPriority, AnnotationKind, MentorReview, PhaseVerdict, PortfolioReviewSettings, PortfolioReviewSource,
+  PortfolioReviewStatus, ReviewSnapshot, ReviewSnapshotAssignment,
 } from '../types/portfolioReview';
 import type { ProjectProgress, SimulatorProject } from '../types/qaSimulator';
 import { isPortfolioReady, portfolioPhases } from '../features/qa-simulator/lib/progress.js';
@@ -230,4 +231,203 @@ export function reviewsOpen(settings: PortfolioReviewSettings): boolean {
 
 export function formatRupiah(amount: number): string {
   return `Rp${amount.toLocaleString('id-ID')}`;
+}
+
+// ---- stage 2: the mentor's review -------------------------------------------
+
+export const ANNOTATION_KINDS: readonly AnnotationKind[] = ['praise', 'issue', 'suggestion'];
+export const PHASE_VERDICTS: readonly PhaseVerdict[] = ['ready', 'almost', 'redo'];
+export const ACTION_PRIORITIES: readonly ActionPriority[] = ['high', 'medium', 'low'];
+
+export const ANNOTATION_LABELS: Record<AnnotationKind, string> = { praise: 'Bagus', issue: 'Perlu perbaikan', suggestion: 'Saran' };
+export const VERDICT_LABELS: Record<PhaseVerdict, string> = { ready: 'Siap kerja', almost: 'Hampir', redo: 'Perlu ulang' };
+export const PRIORITY_LABELS: Record<ActionPriority, string> = { high: 'Tinggi', medium: 'Sedang', low: 'Rendah' };
+
+/** Minimums before a mentor can send a review (PRD, Aturan bisnis). */
+export const REVIEW_MIN = { summary: 200, annotations: 3, actions: 2 } as const;
+export const REVIEW_LIMITS = { annotationBody: 1000, summary: 3000, actionText: 300, annotations: 200, actions: 20 } as const;
+
+/** The learner sees the mentor's review from these statuses on. */
+export const RESULT_VISIBLE_STATUSES: readonly PortfolioReviewStatus[] = ['reviewed', 'revision_submitted', 'closed'];
+/** The assigned mentor sees the review from these statuses on (paid). */
+export const MENTOR_VISIBLE_STATUSES: readonly PortfolioReviewStatus[] = ['submitted', 'in_review', 'reviewed', 'revision_submitted', 'closed'];
+
+export const emptyMentorReview = (): MentorReview => ({ annotations: [], rubric: {}, verdicts: {}, summary: '', actions: [] });
+
+export function snapshotAssignments(snapshot: ReviewSnapshot): ReviewSnapshotAssignment[] {
+  return snapshot.phases.flatMap((p) => p.assignments);
+}
+
+const ITEM_ID = /^[a-z0-9]{6,24}$/;
+
+export function newItemId(random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): string {
+  return Array.from(random(10), (b) => ID_ALPHABET[b % ID_ALPHABET.length]).join('');
+}
+
+function safeLink(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const link = value.trim();
+  if (!link) return undefined;
+  if (link.startsWith('/') && !link.startsWith('//')) return link.slice(0, 300);
+  if (/^https:\/\/[^\s]+$/i.test(link)) return link.slice(0, 300);
+  return undefined;
+}
+
+/** Link accepted on an action item: site-relative or https. */
+export function isSafeActionLink(value: string): boolean {
+  return safeLink(value) !== undefined;
+}
+
+/** The review as sent: action items without text are dropped. */
+export function finalizeMentorReview(review: MentorReview): MentorReview {
+  return { ...review, actions: review.actions.filter((a) => a.text.trim()) };
+}
+
+export type ReviewDraftCheck = { ok: true; review: MentorReview } | { ok: false; errors: string[] };
+
+/**
+ * Shape check of a mentor's draft against the snapshot: every annotation,
+ * rubric and verdict must point at something that exists in it. Drafts may be
+ * incomplete; completeness is `reviewReadiness`.
+ */
+export function validateMentorReview(input: unknown, snapshot: ReviewSnapshot): ReviewDraftCheck {
+  const errors: string[] = [];
+  const raw = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
+  const assignments = new Map(snapshotAssignments(snapshot).map((a) => [a.id, a]));
+  const phaseIds = new Set(snapshot.phases.map((p) => p.id));
+
+  const annotations: MentorReview['annotations'] = [];
+  const rawAnnotations = Array.isArray(raw.annotations) ? raw.annotations : [];
+  if (rawAnnotations.length > REVIEW_LIMITS.annotations) errors.push(`annotations: maksimal ${REVIEW_LIMITS.annotations}.`);
+  const seenIds = new Set<string>();
+  for (const item of rawAnnotations.slice(0, REVIEW_LIMITS.annotations)) {
+    const a = (typeof item === 'object' && item !== null ? item : {}) as Record<string, unknown>;
+    const id = typeof a.id === 'string' ? a.id : '';
+    const assignment = typeof a.assignmentId === 'string' ? assignments.get(a.assignmentId) : undefined;
+    const body = typeof a.body === 'string' ? a.body.trim() : '';
+    if (!ITEM_ID.test(id) || seenIds.has(id)) { errors.push('annotations: id tidak valid.'); continue; }
+    if (!assignment) { errors.push(`annotations.${id}: assignment tidak ada di snapshot.`); continue; }
+    if (!(ANNOTATION_KINDS as readonly unknown[]).includes(a.kind)) { errors.push(`annotations.${id}: jenis tidak valid.`); continue; }
+    if (!body) { errors.push(`annotations.${id}: isi catatan kosong.`); continue; }
+    if (body.length > REVIEW_LIMITS.annotationBody) { errors.push(`annotations.${id}: maksimal ${REVIEW_LIMITS.annotationBody} karakter.`); continue; }
+    let itemIndex: number | null = null;
+    if (a.itemIndex !== null && a.itemIndex !== undefined) {
+      const rows = assignment.content.items?.length ?? 0;
+      if (typeof a.itemIndex !== 'number' || !Number.isInteger(a.itemIndex) || a.itemIndex < 0 || a.itemIndex >= rows) {
+        errors.push(`annotations.${id}: baris tidak ada.`);
+        continue;
+      }
+      itemIndex = a.itemIndex;
+    }
+    seenIds.add(id);
+    annotations.push({ id, assignmentId: assignment.id, itemIndex, kind: a.kind as AnnotationKind, body });
+  }
+
+  const rubric: MentorReview['rubric'] = {};
+  const rawRubric = (typeof raw.rubric === 'object' && raw.rubric !== null ? raw.rubric : {}) as Record<string, unknown>;
+  for (const [assignmentId, ticked] of Object.entries(rawRubric)) {
+    const assignment = assignments.get(assignmentId);
+    if (!assignment) { errors.push(`rubric.${assignmentId}: assignment tidak ada di snapshot.`); continue; }
+    const valid = new Set(assignment.rubric.map((r) => r.id));
+    if (!Array.isArray(ticked) || !ticked.every((t) => typeof t === 'string' && valid.has(t))) {
+      errors.push(`rubric.${assignmentId}: kriteria tidak valid.`);
+      continue;
+    }
+    rubric[assignmentId] = [...new Set(ticked as string[])];
+  }
+
+  const verdicts: MentorReview['verdicts'] = {};
+  const rawVerdicts = (typeof raw.verdicts === 'object' && raw.verdicts !== null ? raw.verdicts : {}) as Record<string, unknown>;
+  for (const [phaseId, verdict] of Object.entries(rawVerdicts)) {
+    if (!phaseIds.has(phaseId)) { errors.push(`verdicts.${phaseId}: fase tidak ada di snapshot.`); continue; }
+    if (!(PHASE_VERDICTS as readonly unknown[]).includes(verdict)) { errors.push(`verdicts.${phaseId}: verdict tidak valid.`); continue; }
+    verdicts[phaseId] = verdict as PhaseVerdict;
+  }
+
+  const summary = typeof raw.summary === 'string' ? raw.summary.trim() : '';
+  if (summary.length > REVIEW_LIMITS.summary) errors.push(`summary: maksimal ${REVIEW_LIMITS.summary} karakter.`);
+
+  const actions: MentorReview['actions'] = [];
+  const rawActions = Array.isArray(raw.actions) ? raw.actions : [];
+  if (rawActions.length > REVIEW_LIMITS.actions) errors.push(`actions: maksimal ${REVIEW_LIMITS.actions}.`);
+  const seenActions = new Set<string>();
+  for (const item of rawActions.slice(0, REVIEW_LIMITS.actions)) {
+    const a = (typeof item === 'object' && item !== null ? item : {}) as Record<string, unknown>;
+    const id = typeof a.id === 'string' ? a.id : '';
+    const text = typeof a.text === 'string' ? a.text.trim() : '';
+    if (!ITEM_ID.test(id) || seenActions.has(id)) { errors.push('actions: id tidak valid.'); continue; }
+    if (!(ACTION_PRIORITIES as readonly unknown[]).includes(a.priority)) { errors.push(`actions.${id}: prioritas tidak valid.`); continue; }
+    if (text.length > REVIEW_LIMITS.actionText) { errors.push(`actions.${id}: maksimal ${REVIEW_LIMITS.actionText} karakter.`); continue; }
+    seenActions.add(id);
+    // A link that isn't site-relative or https is dropped (never stored), not
+    // an error: the mentor may be mid-typing when the draft autosaves.
+    const link = safeLink(a.link);
+    actions.push({ id, text, priority: a.priority as ActionPriority, ...(link ? { link } : {}) });
+  }
+
+  return errors.length > 0
+    ? { ok: false, errors }
+    : { ok: true, review: { annotations, rubric, verdicts, summary: summary.slice(0, REVIEW_LIMITS.summary), actions } };
+}
+
+export interface ReviewReadiness {
+  ready: boolean;
+  assessed: number;
+  totalAssignments: number;
+  /** Plain-language list of what's still missing, for the mentor's bottom bar. */
+  missing: string[];
+}
+
+export function reviewReadiness(review: MentorReview, snapshot: ReviewSnapshot): ReviewReadiness {
+  const assignments = snapshotAssignments(snapshot);
+  const assessed = assignments.filter((a) => review.rubric[a.id] !== undefined).length;
+  const phasesWithout = snapshot.phases.filter((p) => !review.verdicts[p.id]).length;
+  const actions = review.actions.filter((a) => a.text.trim()).length;
+  const missing: string[] = [];
+  if (assessed < assignments.length) missing.push(`rubric ${assignments.length - assessed} assignment`);
+  if (phasesWithout > 0) missing.push(`verdict ${phasesWithout} fase`);
+  if (review.summary.trim().length < REVIEW_MIN.summary) missing.push(`ringkasan minimal ${REVIEW_MIN.summary} karakter`);
+  if (review.annotations.length < REVIEW_MIN.annotations) missing.push(`minimal ${REVIEW_MIN.annotations} catatan`);
+  if (actions < REVIEW_MIN.actions) missing.push(`minimal ${REVIEW_MIN.actions} action item`);
+  return { ready: missing.length === 0, assessed, totalAssignments: assignments.length, missing };
+}
+
+export interface ScorePair {
+  self: number;
+  mentor: number;
+}
+
+function percent(assignment: ReviewSnapshotAssignment, ticked: string[]): { score: number; max: number } {
+  const max = assignment.rubric.reduce((sum, r) => sum + r.weight, 0);
+  const score = assignment.rubric.filter((r) => ticked.includes(r.id)).reduce((sum, r) => sum + r.weight, 0);
+  return { score, max };
+}
+
+const toPercent = (score: number, max: number) => (max === 0 ? 0 : Math.round((score / max) * 100));
+
+/** Self vs mentor rubric score for one assignment, in percent. */
+export function assignmentScores(assignment: ReviewSnapshotAssignment, review: MentorReview): ScorePair {
+  const self = percent(assignment, assignment.selfRubric);
+  const mentor = percent(assignment, review.rubric[assignment.id] ?? []);
+  return { self: toPercent(self.score, self.max), mentor: toPercent(mentor.score, mentor.max) };
+}
+
+/** Weighted self vs mentor score over every assignment in the snapshot. */
+export function overallScores(snapshot: ReviewSnapshot, review: MentorReview): ScorePair {
+  let selfScore = 0; let mentorScore = 0; let max = 0;
+  for (const a of snapshotAssignments(snapshot)) {
+    const s = percent(a, a.selfRubric);
+    const m = percent(a, review.rubric[a.id] ?? []);
+    selfScore += s.score; mentorScore += m.score; max += s.max;
+  }
+  return { self: toPercent(selfScore, max), mentor: toPercent(mentorScore, max) };
+}
+
+/** Rubric items the learner ticked but the mentor did not: the biggest learning gaps first by weight. */
+export function rubricGaps(snapshot: ReviewSnapshot, review: MentorReview): { assignmentId: string; label: string; weight: number }[] {
+  return snapshotAssignments(snapshot)
+    .flatMap((a) => a.rubric
+      .filter((r) => a.selfRubric.includes(r.id) && !(review.rubric[a.id] ?? []).includes(r.id))
+      .map((r) => ({ assignmentId: a.id, label: r.label, weight: r.weight })))
+    .sort((x, y) => y.weight - x.weight);
 }

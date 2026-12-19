@@ -2,18 +2,19 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { BlobError, get, put } from '@vercel/blob';
 import { resolveAdminSession, resolveSession } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
-import { listMentors } from '../_lib/mentorStore.js';
+import { listMentors, readMentorByUserId } from '../_lib/mentorStore.js';
 import { loadSimulatorProject } from '../_lib/simulatorProjects.js';
 import { readProgress } from '../_lib/simulatorStore.js';
 import {
-  cancelByAdmin, cancelByMentee, confirmPayment, createReview, listAdminReviews, listMenteeReviews, mentorLoads,
-  readPaymentProof, readReviewDetail, readReviewSettings, reassignReview, rejectPayment, submitPayment, writeReviewSettings,
+  cancelByAdmin, cancelByMentee, confirmPayment, createReview, listAdminReviews, listMenteeReviews, listMentorQueue, mentorLoads,
+  readPaymentProof, readReviewDetail, readReviewForViewer, readReviewSettings, reassignReview, rejectPayment, saveMentorReview,
+  setActionDone, startReview, submitMentorReview, submitPayment, writeReviewSettings,
 } from '../_lib/portfolioReviewStore.js';
 import { SIMULATOR_ID_PATTERN } from '../../src/lib/qaSimulatorValidation.js';
 import {
   buildReviewSnapshot, canRequestReview, isReviewSource, mentorHasCapacity, newReviewId, PAYMENT_PROOF_MAX_BYTES,
-  PAYMENT_PROOF_TYPES, REVIEW_ID_PATTERN, reviewsOpen, validateMenteeNote, validatePaymentSender, validateRejectReason,
-  validateReviewSettings,
+  finalizeMentorReview, PAYMENT_PROOF_TYPES, REVIEW_ID_PATTERN, reviewReadiness, reviewsOpen, validateMenteeNote, validateMentorReview,
+  validatePaymentSender, validateRejectReason, validateReviewSettings,
 } from '../../src/lib/portfolioReview.js';
 import type { PortfolioReviewSettings, ReviewOffer } from '../../src/types/portfolioReview.js';
 
@@ -31,6 +32,12 @@ import type { PortfolioReviewSettings, ReviewOffer } from '../../src/types/portf
 //   POST /api/portfolio-reviews/:id/payment/confirm  admin → { ok }
 //   POST /api/portfolio-reviews/:id/payment/reject { reason } admin → { ok }
 //   POST /api/portfolio-reviews/:id/reassign { mentorId } admin → { ok }
+// Stage 2 (mentor review + result):
+//   GET  /api/portfolio-reviews/queue                verified mentor → { items: MentorQueueItem[] }
+//   POST /api/portfolio-reviews/:id/start            assigned mentor → PortfolioReviewDetail (submitted → in_review)
+//   PUT  /api/portfolio-reviews/:id/review { review, expectedUpdatedAt } assigned mentor → { updatedAt } | 409 conflict
+//   POST /api/portfolio-reviews/:id/submit { review } assigned mentor → { ok } | 400 not_ready
+//   PUT  /api/portfolio-reviews/:id/actions/:actionId { done } owner → { actionsDone }
 
 function body(req: VercelRequest): Record<string, unknown> {
   return typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {};
@@ -177,7 +184,7 @@ async function handlePayment(req: VercelRequest, res: VercelResponse, id: string
     return res.status(400).json({ error: 'invalid_file', message: 'Isi file tidak sesuai dengan tipenya.' });
   }
 
-  const current = await readReviewDetail(id, session.userId, false);
+  const current = await readReviewDetail(id, session.userId);
   if (!current) return res.status(404).json({ error: 'not_found' });
   if (current.status !== 'awaiting_payment' && current.status !== 'payment_rejected') {
     return res.status(409).json({ error: 'invalid_status', message: 'Bukti transfer tidak bisa diunggah di status ini.' });
@@ -220,6 +227,60 @@ async function handleProof(req: VercelRequest, res: VercelResponse, id: string) 
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Disposition', 'inline');
   return res.status(200).send(bytes);
+}
+
+/** The caller's mentor id when they are a verified mentor, else null. */
+async function mentorIdOf(userId: string): Promise<string | null> {
+  const mentor = await readMentorByUserId(userId);
+  return mentor && mentor.verificationStatus === 'verified' ? mentor.id : null;
+}
+
+async function handleQueue(req: VercelRequest, res: VercelResponse) {
+  const session = await resolveSession(req, res);
+  if (!session) return;
+  const mentorId = await mentorIdOf(session.userId);
+  if (!mentorId) return res.status(403).json({ error: 'not_mentor' });
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({ items: await listMentorQueue(mentorId) });
+}
+
+async function handleMentorAction(req: VercelRequest, res: VercelResponse, id: string, action: 'start' | 'review' | 'submit') {
+  const session = await resolveSession(req, res);
+  if (!session) return;
+  const mentorId = await mentorIdOf(session.userId);
+  if (!mentorId) return res.status(403).json({ error: 'not_mentor' });
+  const current = await readReviewForViewer(id, { userId: session.userId, isAdmin: false, mentorId });
+  if (!current || current.viewerRole !== 'mentor') return res.status(404).json({ error: 'not_found' });
+  res.setHeader('Cache-Control', 'no-store');
+
+  if (action === 'start') {
+    if (current.status !== 'submitted' && current.status !== 'in_review') return res.status(200).json(current);
+    await startReview(id, mentorId);
+    return res.status(200).json(await readReviewForViewer(id, { userId: session.userId, isAdmin: false, mentorId }));
+  }
+
+  const b = body(req);
+  const check = validateMentorReview(b.review, current.snapshot);
+  if (!check.ok) return res.status(400).json({ error: 'invalid_review', errors: check.errors, message: check.errors[0] });
+
+  if (action === 'review') {
+    const expected = typeof b.expectedUpdatedAt === 'string' ? b.expectedUpdatedAt : '';
+    const saved = await saveMentorReview(id, mentorId, check.review, expected);
+    if (saved.ok) return res.status(200).json({ updatedAt: saved.updatedAt });
+    if (saved.error === 'conflict') {
+      return res.status(409).json({ error: 'conflict', current: await readReviewForViewer(id, { userId: session.userId, isAdmin: false, mentorId }) });
+    }
+    return res.status(409).json({ error: 'invalid_status', message: 'Review ini tidak bisa diubah lagi.' });
+  }
+
+  const final = finalizeMentorReview(check.review);
+  const readiness = reviewReadiness(final, current.snapshot);
+  if (!readiness.ready) {
+    return res.status(400).json({ error: 'not_ready', message: `Belum lengkap: ${readiness.missing.join(', ')}.`, errors: readiness.missing });
+  }
+  const ok = await submitMentorReview(id, mentorId, final);
+  if (!ok) return res.status(409).json({ error: 'invalid_status', message: 'Review ini sudah dikirim atau dialihkan.' });
+  return res.status(200).json({ ok: true });
 }
 
 async function handleSettings(req: VercelRequest, res: VercelResponse) {
@@ -287,6 +348,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return await handleOffer(req, res);
     }
     if (first === 'settings' && path.length === 1) return await handleSettings(req, res);
+    if (first === 'queue' && path.length === 1) {
+      if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
+      return await handleQueue(req, res);
+    }
     if (first === 'admin' && path.length === 1) {
       if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
       const session = await resolveAdminSession(req, res);
@@ -302,7 +367,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
       const session = await resolveSession(req, res);
       if (!session) return;
-      const detail = await readReviewDetail(id, session.userId, session.roles.includes('admin'));
+      const detail = await readReviewForViewer(id, {
+        userId: session.userId, isAdmin: session.roles.includes('admin'), mentorId: await mentorIdOf(session.userId),
+      });
       if (!detail) return res.status(404).json({ error: 'not_found' });
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json(detail);
@@ -327,6 +394,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (second === 'payment' && (third === 'confirm' || third === 'reject') && path.length === 3) {
       if (req.method !== 'POST') return methodNotAllowed(res, 'POST');
       return await handleAdminAction(req, res, id, third);
+    }
+    if ((second === 'start' || second === 'submit') && path.length === 2) {
+      if (req.method !== 'POST') return methodNotAllowed(res, 'POST');
+      return await handleMentorAction(req, res, id, second);
+    }
+    if (second === 'review' && path.length === 2) {
+      if (req.method !== 'PUT') return methodNotAllowed(res, 'PUT');
+      return await handleMentorAction(req, res, id, 'review');
+    }
+    if (second === 'actions' && third && path.length === 3) {
+      if (req.method !== 'PUT') return methodNotAllowed(res, 'PUT');
+      const session = await resolveSession(req, res);
+      if (!session) return;
+      const actionsDone = await setActionDone(id, session.userId, third, body(req).done === true);
+      if (!actionsDone) return res.status(404).json({ error: 'not_found' });
+      return res.status(200).json({ actionsDone });
     }
     if (second === 'reassign' && path.length === 2) {
       if (req.method !== 'POST') return methodNotAllowed(res, 'POST');

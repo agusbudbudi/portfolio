@@ -105,8 +105,52 @@ export interface PortfolioReview {
   updatedAt: string;
 }
 
+export type AnnotationKind = 'praise' | 'issue' | 'suggestion';
+export type PhaseVerdict = 'ready' | 'almost' | 'redo';
+export type ActionPriority = 'high' | 'medium' | 'low';
+
+export interface ReviewAnnotation {
+  id: string;
+  assignmentId: string;
+  /** Row of a list assignment (index in the snapshot), or null for the whole assignment. */
+  itemIndex: number | null;
+  kind: AnnotationKind;
+  body: string;
+}
+
+export interface ReviewActionItem {
+  id: string;
+  text: string;
+  priority: ActionPriority;
+  /** Optional link: a QA Library article or a simulator phase (site-relative or https). */
+  link?: string;
+}
+
+/** The mentor's work on a review (portfolio_reviews.review). Only the assigned mentor writes it. */
+export interface MentorReview {
+  annotations: ReviewAnnotation[];
+  /** Rubric ids the mentor ticked, per assignment. A key present (even []) = assignment assessed. */
+  rubric: Record<string, string[]>;
+  verdicts: Record<string, PhaseVerdict>;
+  summary: string;
+  actions: ReviewActionItem[];
+}
+
 export interface PortfolioReviewDetail extends PortfolioReview {
   snapshot: ReviewSnapshot;
+  /** Mentor's review: always for the mentor and admins, for the learner once submitted. */
+  review: MentorReview | null;
+  /** Action item id → when the learner ticked it. */
+  actionsDone: Record<string, string>;
+  /** Learner name, for the mentor's screen. */
+  menteeName?: string;
+  /** The caller's role on this review. */
+  viewerRole: 'mentee' | 'mentor' | 'admin';
+}
+
+/** A review in the mentor's queue. */
+export interface MentorQueueItem extends PortfolioReview {
+  menteeName: string;
 }
 
 export interface AdminPortfolioReview extends PortfolioReview {

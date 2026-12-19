@@ -3,7 +3,9 @@ import {
   addWorkingDaysWib, buildReviewSnapshot, canRequestReview, canTransition, formatRupiah, isPaymentExpired,
   isReviewSource, mentorHasCapacity, newReviewId, REVIEW_ID_PATTERN, reviewsOpen, validateMenteeNote,
   validatePaymentSender, validateRejectReason, validateReviewSettings, DEFAULT_REVIEW_SETTINGS,
+  assignmentScores, emptyMentorReview, newItemId, overallScores, reviewReadiness, rubricGaps, validateMentorReview,
 } from './portfolioReview';
+import type { MentorReview } from '../types/portfolioReview';
 import type { ProjectProgress, SimulatorProject } from '../types/qaSimulator';
 
 const project = {
@@ -193,5 +195,83 @@ describe('settings', () => {
     expect(mentorHasCapacity(4, 5)).toBe(true);
     expect(mentorHasCapacity(5, 5)).toBe(false);
     expect(formatRupiah(79000)).toBe('Rp79.000');
+  });
+});
+
+describe('mentor review', () => {
+  const snap = buildReviewSnapshot(project, progress(['a1', 'a2']), '2026-12-19T00:00:00.000Z');
+  const full = (): MentorReview => ({
+    annotations: [
+      { id: 'ann000001', assignmentId: 'a1', itemIndex: null, kind: 'praise', body: 'Pertanyaan tajam.' },
+      { id: 'ann000002', assignmentId: 'a2', itemIndex: 1, kind: 'issue', body: 'Tambah boundary.' },
+      { id: 'ann000003', assignmentId: 'a2', itemIndex: null, kind: 'suggestion', body: 'Urutkan per risiko.' },
+    ],
+    rubric: { a1: ['r1'], a2: [] },
+    verdicts: { p1: 'ready', p2: 'almost' },
+    summary: 'x'.repeat(200),
+    actions: [
+      { id: 'act000001', text: 'Tulis 3 test case boundary', priority: 'high', link: '/qa-library/boundary' },
+      { id: 'act000002', text: 'Tambah prioritas', priority: 'low' },
+    ],
+  });
+
+  it('mints item ids the validator accepts', () => {
+    const id = newItemId();
+    const r = validateMentorReview({ ...emptyMentorReview(), actions: [{ id, text: 'a', priority: 'low' }] }, snap);
+    expect(r.ok).toBe(true);
+  });
+
+  it('accepts a complete review and trims text', () => {
+    const input = full();
+    input.annotations[0].body = '  Pertanyaan tajam.  ';
+    const r = validateMentorReview(input, snap);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.review.annotations[0].body).toBe('Pertanyaan tajam.');
+  });
+
+  it('refuses anything that does not exist in the snapshot', () => {
+    const r = validateMentorReview({
+      annotations: [
+        { id: 'ann000009', assignmentId: 'nope', itemIndex: null, kind: 'praise', body: 'x' },
+        { id: 'ann000010', assignmentId: 'a2', itemIndex: 5, kind: 'issue', body: 'x' },
+        { id: 'ann000011', assignmentId: 'a1', itemIndex: null, kind: 'shout', body: 'x' },
+      ],
+      rubric: { a1: ['r9'], ghost: [] },
+      verdicts: { p9: 'ready', p1: 'great' },
+      summary: '',
+      actions: [{ id: 'act000009', text: 'x', priority: 'low', link: 'javascript:alert(1)' }],
+    }, snap);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors).toHaveLength(7);
+  });
+
+  it('drops unsafe links instead of storing them', () => {
+    const r = validateMentorReview({ ...emptyMentorReview(), actions: [{ id: 'act000009', text: 'x', priority: 'low', link: 'javascript:alert(1)' }] }, snap);
+    expect(r.ok && r.review.actions[0]).toEqual({ id: 'act000009', text: 'x', priority: 'low' });
+  });
+
+  it('lists what is missing before sending', () => {
+    const empty = reviewReadiness(emptyMentorReview(), snap);
+    expect(empty.ready).toBe(false);
+    expect(empty).toMatchObject({ assessed: 0, totalAssignments: 2 });
+    expect(empty.missing).toEqual([
+      'rubric 2 assignment', 'verdict 2 fase', 'ringkasan minimal 200 karakter', 'minimal 3 catatan', 'minimal 2 action item',
+    ]);
+    expect(reviewReadiness(full(), snap)).toMatchObject({ ready: true, assessed: 2, missing: [] });
+  });
+
+  it('counts an assessed assignment even with nothing ticked', () => {
+    const r = full();
+    delete r.rubric.a2;
+    expect(reviewReadiness(r, snap).missing).toEqual(['rubric 1 assignment']);
+  });
+
+  it('compares self and mentor scores and finds the gaps', () => {
+    const r = full();
+    const a2 = snap.phases[1].assignments[0];
+    expect(assignmentScores(a2, r)).toEqual({ self: 50, mentor: 0 });
+    // a1: self 2/2, mentor 2/2; a2: self 1/2, mentor 0/2 → 3/4 vs 2/4.
+    expect(overallScores(snap, r)).toEqual({ self: 75, mentor: 50 });
+    expect(rubricGaps(snap, r)).toEqual([{ assignmentId: 'a2', label: 'Boundary', weight: 1 }]);
   });
 });

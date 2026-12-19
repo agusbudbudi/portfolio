@@ -15,19 +15,22 @@ import {
   formatRupiah, isReviewSource, MENTEE_CANCELLABLE_STATUSES, MENTEE_NOTE_MAX, PAYMENT_PROOF_MAX_BYTES, PAYMENT_PROOF_TYPES,
   PAYMENT_UPLOAD_STATUSES, paymentDeadline, REVIEW_SLA_WORKING_DAYS,
 } from '../../lib/portfolioReview';
-import type { PortfolioReview, PortfolioReviewDetail, ReviewBankAccount } from '../../types/portfolioReview';
+import type { MentorQueueItem, PortfolioReview, PortfolioReviewDetail, ReviewBankAccount } from '../../types/portfolioReview';
 import {
-  cancelReview, createReview, fetchMyReviews, fetchPaymentProofUrl, fetchReview, fetchReviewOffer, uploadPaymentProof,
+  cancelReview, createReview, fetchMentorQueue, fetchMyReviews, fetchPaymentProofUrl, fetchReview, fetchReviewOffer, uploadPaymentProof,
   type ReviewOfferResponse,
 } from './lib/portfolioReviewApi';
 import ReviewStatusChip from './components/ReviewStatusChip';
+import ReviewResultView from './components/ReviewResultView';
+import MentorReviewWorkspace from './components/MentorReviewWorkspace';
 
 // Dashboard menu "Review portfolio" (PRD tab "Portfolio Review", mockups
 // PR-Request / PR-Result). Routes inside /dashboard/reviews:
 //   /dashboard/reviews                          list + finished projects to request for
 //   /dashboard/reviews/new?project=&source=     pick mentor, note → creates the request
-//   /dashboard/reviews/:id                      status, transfer proof upload, cancel
-// Stage 1 stops at "Antri mentor"; the mentor screen and the result come next.
+//   /dashboard/reviews/:id                      status, transfer proof upload, cancel, then the result
+//   /dashboard/reviews/mentor/:id               the assigned mentor's review screen
+// A verified mentor also sees their queue on the list page.
 
 const BASE = '/dashboard/reviews';
 
@@ -66,12 +69,41 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
     fetchMyReviews(token).then(setItems).catch((err) => setError(errorText(err, 'Gagal memuat review.')));
   }, [token]);
 
+  const [queue, setQueue] = useState<MentorQueueItem[] | null>(null);
+  useEffect(() => {
+    fetchMentorQueue(token).then(setQueue).catch(() => setQueue(null));
+  }, [token]);
+
   const finished = useMemo(() => (rows ?? []).filter((r) => isPortfolioReady(r.project, r.progress)), [rows]);
   const activeProjects = new Set((items ?? []).filter((r) => !['closed', 'expired', 'cancelled'].includes(r.status)).map((r) => r.projectId));
   const requestable = finished.filter((r) => !activeProjects.has(r.project.id));
 
   return (
     <div className="space-y-5">
+      {queue && (
+        <DashboardCard eyebrow="Mentor" title="Antrian review kamu" actions={<span className="text-sm text-ld-slate">{queue.filter((q) => q.status === 'submitted' || q.status === 'in_review').length} perlu dikerjakan</span>}>
+          {queue.length === 0 ? (
+            <p className="m-0 text-sm text-ld-fog">Belum ada review yang ditugaskan ke kamu.</p>
+          ) : (
+            <ul className="m-0 p-0 list-none flex flex-col gap-3">
+              {queue.map((q) => (
+                <li key={q.id}>
+                  <Link to={`${BASE}/mentor/${q.id}`} className="flex flex-wrap items-center gap-3 rounded-xl border border-ld-frost bg-white p-4 no-underline hover:border-ld-violet transition-colors">
+                    <span className="flex-1 min-w-[200px]">
+                      <span className="block text-sm font-semibold text-ld-onyx">{q.menteeName} · {q.product}</span>
+                      <span className="block text-xs text-ld-slate">
+                        {(q.status === 'submitted' || q.status === 'in_review') && q.slaDueAt ? `Tenggat ${formatDate(q.slaDueAt, true)}` : `Dikirim ${formatDate(q.reviewedAt)}`}
+                      </span>
+                    </span>
+                    <ReviewStatusChip status={q.status} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DashboardCard>
+      )}
+
       <DashboardCard icon={<QaPortfolioIcon size={44} />} eyebrow="Review portfolio" title="Review dari mentor">
         <p className="m-0 mb-4 text-sm text-ld-slate leading-relaxed">
           Mentor membaca hasil project QA Simulator kamu, memberi catatan per assignment dan daftar perbaikan. Tanpa jadwal sesi, termasuk 1x revisi.
@@ -403,6 +435,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
       badge={<ReviewStatusChip status={review.status} />}
       onBack={() => navigate(BASE)}
     >
+      {review.review ? <ReviewResultView review={review} token={token} /> : (
       <div className="flex flex-wrap gap-6 items-start">
         <div className="flex-[999_1_420px] min-w-0 flex flex-col gap-4">
           {PAYMENT_UPLOAD_STATUSES.includes(review.status) ? (
@@ -434,6 +467,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
           <div className="pt-3 border-t border-ld-frost flex justify-between font-semibold text-ld-onyx"><span>Total</span><span>{formatRupiah(review.price)}</span></div>
         </aside>
       </div>
+      )}
     </DashboardCard>
   );
 };
@@ -441,9 +475,10 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
 const ReviewsDashboardTab: React.FC = () => {
   const token = useAdminAuthStore((s) => s.token);
   const location = useLocation();
-  const sub = location.pathname.replace(/^\/dashboard\/reviews\/?/, '').split('/')[0];
+  const [sub, subId] = location.pathname.replace(/^\/dashboard\/reviews\/?/, '').split('/');
   if (!token) return null;
   if (sub === 'new') return <RequestWizard token={token} />;
+  if (sub === 'mentor' && subId) return <MentorReviewWorkspace key={subId} id={subId} token={token} />;
   if (sub) return <ReviewDetail key={sub} id={sub} token={token} />;
   return <ReviewList token={token} />;
 };

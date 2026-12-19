@@ -1,7 +1,8 @@
 // Fetch wrappers for /api/portfolio-reviews (see api/_endpoints/portfolio-reviews.ts).
 import { ApiError, ConflictError, UnauthorizedError } from '../../../lib/adminApi';
 import type {
-  AdminPortfolioReview, PortfolioReview, PortfolioReviewDetail, PortfolioReviewSettings, PortfolioReviewSource, ReviewOffer,
+  AdminPortfolioReview, MentorQueueItem, MentorReview, PortfolioReview, PortfolioReviewDetail, PortfolioReviewSettings,
+  PortfolioReviewSource, ReviewOffer,
 } from '../../../types/portfolioReview';
 
 export interface ReviewOfferResponse extends ReviewOffer {
@@ -115,4 +116,38 @@ export function rejectReviewPayment(id: string, reason: string, token: string): 
 
 export function reassignReview(id: string, mentorId: string, token: string): Promise<{ ok: true }> {
   return request(`${BASE}/${encodeURIComponent(id)}/reassign`, token, { method: 'POST', body: JSON.stringify({ mentorId }) }, 'Gagal mengalihkan');
+}
+
+// ---- mentor + result (stage 2) ---------------------------------------------
+
+/** The caller's review queue; null when they are not a verified mentor. */
+export async function fetchMentorQueue(token: string): Promise<MentorQueueItem[] | null> {
+  try {
+    const body = await request<{ items: MentorQueueItem[] }>(`${BASE}/queue?t=${Date.now()}`, token, {}, 'Gagal memuat antrian');
+    return body.items;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) return null;
+    throw err;
+  }
+}
+
+export function startMentorReview(id: string, token: string): Promise<PortfolioReviewDetail> {
+  return request(`${BASE}/${encodeURIComponent(id)}/start`, token, { method: 'POST', body: '{}' }, 'Gagal membuka review');
+}
+
+/** Autosave. Throws ConflictError (current = PortfolioReviewDetail) when another tab saved first. */
+export function saveMentorReviewDraft(id: string, review: MentorReview, expectedUpdatedAt: string, token: string): Promise<{ updatedAt: string }> {
+  return request(`${BASE}/${encodeURIComponent(id)}/review`, token, { method: 'PUT', body: JSON.stringify({ review, expectedUpdatedAt }) }, 'Gagal menyimpan draft');
+}
+
+export function submitMentorReview(id: string, review: MentorReview, token: string): Promise<{ ok: true }> {
+  return request(`${BASE}/${encodeURIComponent(id)}/submit`, token, { method: 'POST', body: JSON.stringify({ review }) }, 'Gagal mengirim review');
+}
+
+export async function setReviewActionDone(id: string, actionId: string, done: boolean, token: string): Promise<Record<string, string>> {
+  const body = await request<{ actionsDone: Record<string, string> }>(
+    `${BASE}/${encodeURIComponent(id)}/actions/${encodeURIComponent(actionId)}`, token,
+    { method: 'PUT', body: JSON.stringify({ done }) }, 'Gagal menyimpan'
+  );
+  return body.actionsDone;
 }

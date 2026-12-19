@@ -270,6 +270,7 @@ async function runMigrate(): Promise<void> {
         payment_reviewed_at TEXT,
         payment_reject_reason TEXT,
         review TEXT,
+        actions_done TEXT NOT NULL DEFAULT '{}',
         sla_due_at TEXT,
         submitted_at TEXT,
         reviewed_at TEXT,
@@ -312,6 +313,10 @@ async function runMigrate(): Promise<void> {
   await db.execute(
     'CREATE UNIQUE INDEX IF NOT EXISTS qa_simulator_progress_share_id ON qa_simulator_progress(share_id) WHERE share_id IS NOT NULL'
   );
+
+  // Portfolio Review stage 2: action items the learner ticked (learner-owned,
+  // kept apart from the mentor-owned `review` JSON).
+  await ensureColumn(db, 'portfolio_reviews', 'actions_done', "TEXT NOT NULL DEFAULT '{}'");
 
   await carryOverLegacyMentors(db);
 }

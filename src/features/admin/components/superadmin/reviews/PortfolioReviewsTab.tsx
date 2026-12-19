@@ -219,6 +219,9 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
       <div className={`${ADMIN_CARD_BODY} flex flex-col gap-4 text-sm`}>
         <div className="flex items-center gap-2 flex-wrap"><ReviewStatusChip status={review.status} /><span className="text-xs text-ld-slate">{formatRupiah(review.price)}</span></div>
         {review.menteeNote && <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-graphite">"{review.menteeNote}"</p>}
+        {['reviewed', 'revision_submitted', 'closed'].includes(review.status) && (
+          <a href={`/dashboard/reviews/${review.id}`} target="_blank" rel="noopener" className="text-[13px] text-ld-violet">Lihat hasil review</a>
+        )}
 
         {review.hasPaymentProof && (
           <div className="flex flex-col gap-2">
