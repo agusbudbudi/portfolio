@@ -13,6 +13,7 @@ import {
 } from '../../../../portfolio-review/lib/portfolioReviewApi';
 import { PAYMENT_METHOD_LABELS, formatRupiah, mentorFeeRecap } from '../../../../../lib/portfolioReview';
 import ReviewSettingsPage from './ReviewSettingsPage';
+import { REVIEW_SPLIT } from '../../../../portfolio-review/lib/reviewLayout';
 import PersonAvatar from '../../../../portfolio-review/components/PersonAvatar';
 import { track } from '../../../../../lib/analytics';
 import type { AdminPortfolioReview } from '../../../../../types/portfolioReview';
@@ -101,7 +102,7 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
   const SECTION_TITLE = 'm-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate';
 
   return (
-    <aside aria-label="Detail review" className={`${ADMIN_CARD} flex-[1_1_340px] max-w-[440px] self-start lg:sticky lg:top-20 overflow-hidden`}>
+    <aside aria-label="Detail review" className={`${ADMIN_CARD} min-w-0 self-start lg:sticky lg:top-20 overflow-hidden`}>
       <div className="flex items-center gap-3 px-4 py-3.5">
         <PersonAvatar name={review.menteeName} src={review.menteeAvatar} size={40} />
         <div className="min-w-0 flex-1">
@@ -340,8 +341,8 @@ const PortfolioReviewsTab: React.FC<{ view?: ReviewsAdminView }> = ({ view = 'qu
         <div className="rounded-xl border border-ld-frost bg-white px-4 py-3"><p className="m-0 text-xs text-ld-slate">Dikerjakan</p><p className="m-0 mt-1 text-2xl font-bold text-ld-onyx">{counts.working}</p></div>
       </div>
 
-      <div className="flex flex-wrap gap-4 items-start">
-        <section aria-label="Daftar review" className={`${ADMIN_CARD} flex-[999_1_560px] min-w-0`}>
+      <div className={selected ? `${REVIEW_SPLIT} items-start` : ''}>
+        <section aria-label="Daftar review" className={`${ADMIN_CARD} min-w-0`}>
           <div role="tablist" aria-label="Filter status" className="flex flex-wrap gap-1 px-3 py-2.5 border-b border-ld-frost/60">
             {FILTERS.map((f) => (
               <button
