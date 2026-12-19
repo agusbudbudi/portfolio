@@ -43,6 +43,20 @@ export const QaPortfolioIcon: React.FC<IconProps> = (p) => (
   </Frame>
 );
 
+/** Review Mentor — the learner's work sheet with ticked rows and the mentor's blue comment bubble. */
+export const ReviewMentorIcon: React.FC<IconProps> = (p) => (
+  <Frame {...p}>
+    <rect x="9.5" y="8.5" width="22" height="29" rx="3.5" fill={C.white} stroke={C.graphite} strokeWidth="2" />
+    <path d="M13.6 15.6l1.6 1.6 2.8-3" fill="none" stroke={C.graphite} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    <rect x="20" y="14.6" width="7.5" height="2.2" rx="1.1" fill={C.graphite} />
+    <path d="M13.6 22.6l1.6 1.6 2.8-3" fill="none" stroke={C.graphite} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    <rect x="20" y="21.6" width="6" height="2.2" rx="1.1" fill={C.ash} />
+    <rect x="13.5" y="28.6" width="10" height="2.2" rx="1.1" fill={C.ash} />
+    <path d="M27 25.5h11a3.5 3.5 0 0 1 3.5 3.5v5a3.5 3.5 0 0 1-3.5 3.5h-5.2l-3.6 3v-3H27a3.5 3.5 0 0 1-3.5-3.5v-5a3.5 3.5 0 0 1 3.5-3.5z" fill={C.blue} />
+    <path d="M28.6 31.6l2.1 2.1 4.4-4.6" fill="none" stroke={C.white} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </Frame>
+);
+
 /** QA Library — open book with a blue bookmark ribbon. */
 export const QaLibraryIcon: React.FC<IconProps> = (p) => (
   <Frame {...p}>

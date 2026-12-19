@@ -5,6 +5,7 @@ import { ArrowRight, ChevronRight, Clock, Layers, X } from 'lucide-react';
 import { useSimulatorIndex } from '../hooks/useSimulatorData';
 import type { SimulatorProjectSummary } from '../../../types/qaSimulator';
 import { PROJECT_MOCKUPS } from './landing/projectMockupMap';
+import ProjectPhoneThumb from './ProjectPhoneThumb';
 import ProductTag from './ProductTag';
 import { GlassClockIcon, GlassDomainIcon, GlassLayersIcon, GlassLevelIcon } from '../../../components/illustration/GlassProgramIcons';
 
@@ -14,18 +15,7 @@ import { GlassClockIcon, GlassDomainIcon, GlassLayersIcon, GlassLevelIcon } from
 
 const DIFFICULTY_LABEL = { beginner: 'Pemula', intermediate: 'Menengah', advanced: 'Lanjutan' } as const;
 
-const Thumb: React.FC<{ id: string; dim: boolean }> = ({ id, dim }) => {
-  const mock = PROJECT_MOCKUPS[id];
-  return (
-    <div className={`relative w-[108px] shrink-0 self-stretch min-h-[104px] overflow-hidden ${mock ? (dim ? 'bg-ld-cloud' : mock.bg) : 'bg-ld-cloud'}`}>
-      {mock && (
-        <div className={`absolute left-1/2 top-3 -translate-x-1/2 transition-transform duration-300 group-hover:-translate-y-1 ${dim ? 'opacity-60 grayscale' : ''}`}>
-          <div className="scale-[0.5] origin-top"><mock.Mockup /></div>
-        </div>
-      )}
-    </div>
-  );
-};
+const Thumb: React.FC<{ id: string; dim: boolean }> = ({ id, dim }) => <ProjectPhoneThumb projectId={id} dim={dim} />;
 
 const CompactCard: React.FC<{ project: SimulatorProjectSummary; current: boolean; onPick: () => void }> = ({ project, current, onPick }) => {
   const available = project.status === 'available';
@@ -68,13 +58,7 @@ const CurrentProject: React.FC<{ project: SimulatorProjectSummary }> = ({ projec
   const mock = PROJECT_MOCKUPS[project.id];
   return (
     <section aria-labelledby="drawer-current-title" className="rounded-lg border border-ld-frost bg-white overflow-hidden">
-      {mock && (
-        <div className={`relative h-36 overflow-hidden ${mock.bg}`}>
-          <div className="absolute left-1/2 top-4 -translate-x-1/2">
-            <div className="scale-[0.8] origin-top"><mock.Mockup /></div>
-          </div>
-        </div>
-      )}
+      {mock && <ProjectPhoneThumb projectId={project.id} className="h-36" scaleClassName="scale-[0.8]" topClassName="top-4" lift={false} />}
       <div className="p-4">
         <div className="flex items-center justify-between gap-2">
           <ProductTag id={project.id} product={project.product} />

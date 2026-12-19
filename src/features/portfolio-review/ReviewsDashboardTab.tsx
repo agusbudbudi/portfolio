@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarClock, Check, CheckCircle2, Copy, Download, FileText, Hourglass, ListChecks, Send, Upload, XCircle } from 'lucide-react';
+import { CalendarClock, Check, CheckCircle2, Copy, Download, FileText, Hourglass, Info, ListChecks, Send, Upload, XCircle } from 'lucide-react';
+import Stepper from '../../components/common/Stepper';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../store/useSnackbarStore';
 import { confirmAction } from '../../store/useConfirmStore';
@@ -25,7 +26,7 @@ import ReviewResultView from './components/ReviewResultView';
 import MentorReviewWorkspace from './components/MentorReviewWorkspace';
 import ReviewProgress from './components/ReviewProgress';
 import ReviewRow from './components/ReviewRow';
-import ProjectTile from './components/ProjectTile';
+import ProjectPhoneThumb from '../qa-simulator/components/ProjectPhoneThumb';
 import { formatReviewDate, nextStep, type NextStepTone } from './lib/reviewProgress';
 
 // Dashboard menu "Review portfolio" (PRD tab "Portfolio Review", mockups
@@ -138,9 +139,10 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
           {requestable.length > 0 ? (
             <ul className="m-0 p-0 list-none flex flex-col gap-3">
               {requestable.map(({ project }) => (
-                <li key={project.id} className="flex flex-wrap items-center gap-4 rounded-xl border border-ld-frost p-3.5 md:p-4">
-                  <ProjectTile projectId={project.id} product={project.product} />
-                  <span className="flex-1 min-w-[180px]">
+                <li key={project.id} className="group flex items-stretch rounded-xl border border-ld-frost overflow-hidden">
+                  <ProjectPhoneThumb projectId={project.id} className="w-[96px] sm:w-[108px] self-stretch min-h-[104px]" scaleClassName="scale-[0.45] sm:scale-[0.5]" />
+                  <span className="flex-1 min-w-0 flex flex-wrap items-center justify-between gap-3 p-3.5 md:p-4">
+                  <span className="min-w-[160px]">
                     <span className="block text-[15px] font-semibold text-ld-onyx">{project.product}</span>
                     <span className="block mt-0.5 text-xs text-ld-slate">{project.phases.length} fase selesai · siap direview mentor</span>
                   </span>
@@ -154,6 +156,7 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
                   >
                     Minta review
                   </button>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -243,28 +246,17 @@ const RequestWizard: React.FC<{ token: string }> = ({ token }) => {
       title={step === 1 ? 'Pilih mentor' : 'Catatan untuk mentor'}
       onBack={back}
     >
-      <ol aria-label="Langkah pengajuan" className="m-0 mb-6 p-0 list-none flex flex-wrap gap-2">
-        {['Pilih mentor', 'Catatan untuk mentor', 'Pembayaran'].map((label, i) => {
-          const n = i + 1;
-          const done = n < step;
-          const active = n === step;
-          return (
-            <li
-              key={label}
-              aria-current={active ? 'step' : undefined}
-              className={`flex items-center gap-2 h-9 pl-1.5 pr-3.5 rounded-full border text-[13px] ${active ? 'border-[#9fd0ff] bg-ld-lilac text-[#1f6fbf] font-semibold' : 'border-ld-frost bg-white text-ld-graphite'}`}
-            >
-              <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold ${done ? 'bg-emerald-500 text-white' : active ? 'bg-ld-violet text-white' : 'bg-ld-cloud text-ld-slate'}`}>
-                {done ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : n}
-              </span>
-              {label}
-              {done && <span className="sr-only">(selesai)</span>}
-            </li>
-          );
-        })}
-      </ol>
-      <div className="flex flex-wrap gap-6 items-start">
-        <div className="flex-[999_1_420px] min-w-0">
+      <div className="-mx-4 md:-mx-6 -mt-4 md:-mt-6 mb-6 px-4 md:px-6 h-12 flex items-center border-b border-ld-frost bg-ld-cloud/40">
+        <Stepper
+          steps={[{ label: 'Pilih mentor', short: 'Mentor' }, { label: 'Catatan untuk mentor', short: 'Catatan' }, { label: 'Pembayaran', short: 'Bayar' }]}
+          current={step}
+          reachable={(n) => n === 1 && step === 2}
+          onGo={() => setStep(1)}
+          ariaLabel="Langkah pengajuan review"
+        />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+        <div className="min-w-0">
           {step === 1 && (
             <fieldset className="m-0 p-0 border-none">
               <legend className="m-0 mb-3 text-sm text-ld-slate">Mentor yang menerima review {offer.product}.</legend>
@@ -309,20 +301,23 @@ const RequestWizard: React.FC<{ token: string }> = ({ token }) => {
             )}
           </div>
         </div>
-        <aside aria-label="Ringkasan" className="flex-[1_1_260px] rounded-xl border border-ld-frost p-4 text-sm flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <ProjectTile projectId={projectId} product={offer.product} />
-            <div className="min-w-0">
-              <p className="m-0 font-semibold text-ld-onyx">{offer.product}</p>
-              <p className="m-0 text-xs text-ld-slate line-clamp-2">{offer.projectTitle}</p>
-            </div>
+        <aside aria-label="Ringkasan" className="rounded-xl border border-ld-frost overflow-hidden text-sm lg:sticky lg:top-20">
+          <ProjectPhoneThumb projectId={projectId} className="h-36 border-b border-ld-frost" scaleClassName="scale-[0.62]" topClassName="top-4" lift={false} />
+          <div className="p-4 flex flex-col gap-3">
+          <div className="min-w-0">
+            <p className="m-0 text-[15px] font-semibold text-ld-onyx">{offer.product}</p>
+            <p className="m-0 mt-0.5 text-xs text-ld-slate">{offer.projectTitle}</p>
           </div>
           <p className="m-0 flex items-center gap-2 text-[13px] text-ld-slate">
             Mentor: {mentor ? <><Avatar name={mentor.name} src={mentor.avatar} size={22} /><span className="text-ld-onyx font-medium">{mentor.name}</span></> : <span className="text-ld-fog">belum dipilih</span>}
           </p>
           <div className="pt-3 border-t border-ld-frost flex justify-between font-semibold text-ld-onyx"><span>Total</span><span>{formatRupiah(offer.price)}</span></div>
           <p className="m-0 -mt-1.5 text-xs text-emerald-700">Termasuk 1x revisi</p>
-          <p className="m-0 text-xs text-ld-slate leading-relaxed">Mentor membaca hasil project versi saat kamu lanjut ke pembayaran. Perubahan setelahnya tidak ikut direview.</p>
+          <p className="m-0 flex gap-2 rounded-lg bg-ld-cloud px-3 py-2.5 text-xs text-ld-slate leading-relaxed">
+            <Info size={15} className="shrink-0 mt-px text-ld-violet" aria-hidden="true" />
+            <span>Mentor membaca hasil project versi saat kamu lanjut ke pembayaran. Perubahan setelahnya tidak ikut direview.</span>
+          </p>
+          </div>
         </aside>
       </div>
     </DashboardCard>
@@ -356,7 +351,7 @@ const BankBox: React.FC<{ bank: ReviewBankAccount; price: number }> = ({ bank, p
   );
 };
 
-const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDone: (r: PortfolioReview) => void }> = ({ review, token, onDone }) => {
+const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDone: (r: PortfolioReview) => void; onCancel: () => void }> = ({ review, token, onDone, onCancel }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
   const user = useAdminAuthStore((s) => s.user);
   const [bank, setBank] = useState<ReviewBankAccount | null>(null);
@@ -431,8 +426,9 @@ const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDo
           className="w-full box-border px-3.5 py-2.5 rounded-lg border border-ld-frost text-sm text-ld-onyx font-[inherit] focus:outline-2 focus:outline-ld-violet"
         />
       </label>
-      <div className="flex justify-end">
-        <button type="submit" className={CARD_ACTION_PRIMARY} disabled={busy || !bank}>{busy ? 'Mengirim…' : 'Kirim bukti transfer'}</button>
+      <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-4 border-t border-ld-frost">
+        <button type="button" className={`${CARD_ACTION_DANGER} justify-center`} onClick={onCancel}>Batalkan pengajuan</button>
+        <button type="submit" className={`${CARD_ACTION_PRIMARY} justify-center`} disabled={busy || !bank}>{busy ? 'Mengirim…' : 'Kirim bukti transfer'}</button>
       </div>
     </form>
   );
@@ -516,7 +512,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
           <div className="flex flex-wrap gap-6 items-start">
             <div className="flex-[999_1_420px] min-w-0 flex flex-col gap-4">
               {PAYMENT_UPLOAD_STATUSES.includes(review.status)
-                ? <PaymentForm review={review} token={token} onDone={() => load()} />
+                ? <PaymentForm review={review} token={token} onDone={() => load()} onCancel={cancel} />
                 : <StatusPanel review={review} />}
               {['payment_submitted', 'submitted', 'in_review'].includes(review.status) && (
                 <div className="rounded-xl bg-ld-cloud p-4">
@@ -537,22 +533,22 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
                   </p>
                 </div>
               )}
-              {(cancellable || review.status === 'expired' || review.status === 'cancelled') && (
+              {/* The payment form has its own cancel button, next to "Kirim bukti transfer". */}
+              {((cancellable && !PAYMENT_UPLOAD_STATUSES.includes(review.status)) || review.status === 'expired' || review.status === 'cancelled') && (
                 <div className="flex flex-wrap gap-2">
                   {(review.status === 'expired' || review.status === 'cancelled') && (
                     <Link to={`${BASE}/new?project=${review.projectId}&source=simulator`} className={CARD_ACTION_PRIMARY}>Ajukan lagi</Link>
                   )}
-                  {cancellable && <button type="button" className={CARD_ACTION_DANGER} onClick={cancel}>Batalkan pengajuan</button>}
+                  {cancellable && !PAYMENT_UPLOAD_STATUSES.includes(review.status) && <button type="button" className={CARD_ACTION_DANGER} onClick={cancel}>Batalkan pengajuan</button>}
                 </div>
               )}
             </div>
-            <aside aria-label="Ringkasan pengajuan" className="flex-[1_1_280px] rounded-xl border border-ld-frost p-4 text-sm flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <ProjectTile projectId={review.projectId} product={review.product} />
-                <div className="min-w-0">
-                  <p className="m-0 font-semibold text-ld-onyx">{review.product}</p>
-                  <p className="m-0 text-xs text-ld-slate">{review.snapshot.phases.length} fase · {assignments} assignment</p>
-                </div>
+            <aside aria-label="Ringkasan pengajuan" className="flex-[1_1_320px] max-w-full lg:max-w-[360px] rounded-xl border border-ld-frost overflow-hidden text-sm">
+              <ProjectPhoneThumb projectId={review.projectId} className="h-32 border-b border-ld-frost" scaleClassName="scale-[0.58]" topClassName="top-4" lift={false} />
+              <div className="p-4 flex flex-col gap-4">
+              <div className="min-w-0">
+                <p className="m-0 text-[15px] font-semibold text-ld-onyx">{review.product}</p>
+                <p className="m-0 text-xs text-ld-slate">{review.snapshot.phases.length} fase · {assignments} assignment</p>
               </div>
               <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
                 <dt className="text-ld-slate">Mentor</dt>
@@ -568,12 +564,16 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
                   <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-graphite leading-relaxed">{review.menteeNote}</p>
                 </div>
               )}
-              <p className="m-0 text-xs text-ld-slate leading-relaxed">Mentor membaca hasil project versi saat kamu mengajukan. Perubahan setelahnya di simulator tidak ikut direview.</p>
+              <p className="m-0 flex gap-2 rounded-lg bg-ld-cloud px-3 py-2.5 text-xs text-ld-slate leading-relaxed">
+                <Info size={15} className="shrink-0 mt-px text-ld-violet" aria-hidden="true" />
+                <span>Mentor membaca hasil project versi saat kamu mengajukan. Perubahan setelahnya di simulator tidak ikut direview.</span>
+              </p>
               {review.hasPaymentProof && (
                 <button type="button" onClick={viewProof} className="self-start inline-flex items-center gap-1.5 p-0 border-none bg-transparent text-[13px] text-ld-violet cursor-pointer hover:underline">
                   <Download size={14} aria-hidden="true" />Unduh bukti transfer
                 </button>
               )}
+              </div>
             </aside>
           </div>
         )}

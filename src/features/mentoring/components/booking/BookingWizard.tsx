@@ -6,6 +6,7 @@
 // walks back through the steps; a step can't be reached before the ones
 // before it are valid.
 import React, { useEffect, useRef, useState } from 'react';
+import Stepper from '../../../../components/common/Stepper';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Calendar, CalendarCheck, Check, Clock, Loader2, Pencil, User as UserIcon } from 'lucide-react';
 import { track } from '../../../../lib/analytics';
@@ -98,40 +99,6 @@ const INPUT = 'w-full min-h-11 px-3 rounded-lg border bg-white text-[15px] sm:te
 function parseStep(value: string | null): Step {
   return value === '2' ? 2 : value === '3' ? 3 : 1;
 }
-
-const Stepper: React.FC<{ current: Step; reachable: (s: Step) => boolean; onGo: (s: Step) => void }> = ({ current, reachable, onGo }) => (
-  <ol className="m-0 p-0 w-full list-none flex items-center gap-2 sm:gap-3" aria-label="Langkah booking">
-    {STEPS.map(({ step, label, short }, i) => {
-      const done = step < current;
-      const active = step === current;
-      const canGo = !active && reachable(step);
-      return (
-        <li key={step} className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 last:flex-none">
-          <button
-            type="button"
-            onClick={() => canGo && onGo(step)}
-            disabled={!canGo}
-            aria-current={active ? 'step' : undefined}
-            className={`flex items-center gap-2 min-w-0 p-0 border-none bg-transparent font-ld-sans ${canGo ? 'cursor-pointer' : 'cursor-default'}`}
-          >
-            <span
-              className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold transition-colors ${
-                active ? 'bg-ld-violet text-white' : done ? 'bg-[#e3f2ff] text-[#1a74d4]' : 'bg-white text-ld-steel border border-ld-frost'
-              }`}
-            >
-              {done ? <Check size={12} strokeWidth={3} /> : step}
-            </span>
-            <span className={`text-[13px] font-medium truncate ${active ? 'text-ld-onyx' : done ? 'text-ld-graphite' : 'text-ld-steel'}`}>
-              <span className="sm:hidden">{short}</span>
-              <span className="hidden sm:inline">{label}</span>
-            </span>
-          </button>
-          {i < STEPS.length - 1 && <span aria-hidden="true" className={`flex-1 h-px min-w-3 ${done ? 'bg-ld-violet/30' : 'bg-ld-frost'}`} />}
-        </li>
-      );
-    })}
-  </ol>
-);
 
 const DEFAULT_AVATAR = '/admin/img/default-avatar-mentor.webp';
 
@@ -576,7 +543,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
       {/* Compact stepper band, sticking right under the fixed site header (h-16). */}
       <div className="sticky top-16 z-30 bg-white/95 backdrop-blur-md border-b border-ld-frost">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-12 flex items-center">
-          <Stepper current={step} reachable={reachable} onGo={goTo} />
+          <Stepper steps={STEPS} current={step} reachable={(n) => reachable(n as Step)} onGo={(n) => goTo(n as Step)} ariaLabel="Langkah booking" />
         </div>
       </div>
 

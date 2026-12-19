@@ -26,7 +26,7 @@ import ReviewsDashboardTab from '../../../portfolio-review/ReviewsDashboardTab';
 import CourseDashboardTab from '../../../qa-course/components/CourseDashboardTab';
 import HomeLearningCards from './HomeLearningCards';
 import { ShortcutCardSkeleton } from './DashboardSkeletons';
-import { DashboardIcon, MentorIcon, MentoringIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
+import { DashboardIcon, MentorIcon, MentoringIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, ReviewMentorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
 import EmptyCalendarIllustration from '../../../../components/illustration/EmptyCalendarIllustration';
 import EmptyPortfolioIllustration from '../../../../components/illustration/EmptyPortfolioIllustration';
 import EmptyInboxIllustration from '../../../../components/illustration/EmptyInboxIllustration';
@@ -311,7 +311,7 @@ const MemberDashboard: React.FC = () => {
     { id: 'courses', label: 'QA Course', icon: QaCourseIcon, badge: 'New' },
     { id: 'simulator', label: 'QA Simulator', icon: QaSimulatorIcon, badge: 'New' },
     { id: 'portfolios', label: 'Portfolio', icon: QaPortfolioIcon },
-    { id: 'reviews', label: 'Review Mentor', icon: QaPortfolioIcon },
+    { id: 'reviews', label: 'Review Mentor', icon: ReviewMentorIcon },
     { id: 'booking', label: 'Mentoring', icon: MentoringIcon },
     {
       id: 'mentor',
