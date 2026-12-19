@@ -10,6 +10,7 @@ import { submitRevisionCheck } from '../lib/portfolioReviewApi';
 import AnnotationNote from './AnnotationNote';
 import SnapshotAssignment from './SnapshotAssignment';
 import { REVIEW_SPLIT } from '../lib/reviewLayout';
+import { ADMIN_CARD } from '../../admin/components/shared/adminCard';
 
 // The revision round, mentor side: each action item with whether the learner
 // ticked it and a done / not yet mark, a closing note, and the resubmitted
@@ -41,7 +42,7 @@ const RevisedAssignment: React.FC<{
   const changedRows = change ? Object.keys(change.rows).length : 0;
 
   return (
-    <article className="rounded-xl border border-ld-frost bg-white">
+    <article className={ADMIN_CARD}>
       <button
         type="button"
         aria-expanded={open}
@@ -138,7 +139,7 @@ const RevisionCheckView: React.FC<Props> = ({ review, token, onDone }) => {
           { label: 'Assignment diubah', value: `${changedCount}/${totalAssignments}` },
           { label: 'Sudah kamu cek', value: `${marked}/${result.actions.length}` },
         ].map((x) => (
-          <li key={x.label} className="rounded-xl border border-ld-frost bg-ld-cloud/50 px-4 py-3">
+          <li key={x.label} className={`${ADMIN_CARD} px-4 py-3`}>
             <span className="block text-xl font-semibold text-ld-onyx tabular-nums">{x.value}</span>
             <span className="block text-xs text-ld-slate">{x.label}</span>
           </li>
@@ -173,7 +174,7 @@ const RevisionCheckView: React.FC<Props> = ({ review, token, onDone }) => {
             ))}
         </section>
 
-        <aside aria-labelledby="revision-actions" className="min-w-0 rounded-xl border border-ld-frost bg-white p-4 flex flex-col gap-3 lg:sticky lg:top-20">
+        <aside aria-labelledby="revision-actions" className={`${ADMIN_CARD} min-w-0 p-4 flex flex-col gap-3 lg:sticky lg:top-20`}>
           <div className="flex items-baseline justify-between gap-2">
             <h2 id="revision-actions" className="m-0 text-base font-semibold text-ld-onyx">Cek action item</h2>
             <span className="text-[13px] text-ld-slate">{marked}/{result.actions.length} dicek</span>

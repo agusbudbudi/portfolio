@@ -25,6 +25,8 @@ import SnapshotAssignment from './SnapshotAssignment';
 import ReviewResultView from './ReviewResultView';
 import RevisionCheckView from './RevisionCheckView';
 import { REVIEW_ASIDE_FLEX } from '../lib/reviewLayout';
+import { ADMIN_CARD } from '../../admin/components/shared/adminCard';
+import ReviewProgress from './ReviewProgress';
 import { VERDICT_CHIP } from '../lib/verdictStyle';
 import { GlassBulbIcon, GlassChartIcon } from '../../../components/illustration/GlassProgramIcons';
 
@@ -291,7 +293,10 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
 
   if (detail.status !== 'in_review') {
     return (
-      <section className="rounded-xl border border-ld-frost bg-white">
+      // Same frame as the learner's page: a header card (title + steps), then
+      // the content's own cards on the dashboard background.
+      <div className="flex flex-col gap-3 md:gap-4">
+      <section className={ADMIN_CARD}>
         <header className="flex flex-wrap items-center gap-3 px-4 md:px-6 py-4 border-0 border-b border-solid border-ld-frost">
           <button type="button" aria-label="Kembali ke antrian" onClick={() => navigate('/dashboard/reviews')} className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg border-none bg-transparent text-ld-slate cursor-pointer hover:bg-ld-cloud hover:text-ld-onyx"><ArrowLeft size={18} /></button>
           <PersonAvatar name={detail.menteeName ?? 'Mentee'} src={detail.menteeAvatar} size={40} />
@@ -307,12 +312,14 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
             </p>
           </div>
         </header>
-        <div className="p-4 md:p-6">
-          {detail.status === 'revision_submitted' && detail.review
-            ? <RevisionCheckView review={detail} token={token} onDone={() => { invalidateReviewData(); startMentorReview(id, token).then(adopt).catch(() => {}); }} />
-            : detail.review ? <ReviewResultView review={detail} token={token} /> : <p className="m-0 text-sm text-ld-slate">Review ini belum bisa dibuka.</p>}
-        </div>
+        {!['expired', 'cancelled'].includes(detail.status) && (
+          <div className="px-4 md:px-6 py-3 bg-ld-cloud/40"><ReviewProgress review={detail} /></div>
+        )}
       </section>
+      {detail.status === 'revision_submitted' && detail.review
+        ? <RevisionCheckView review={detail} token={token} onDone={() => { invalidateReviewData(); startMentorReview(id, token).then(adopt).catch(() => {}); }} />
+        : detail.review ? <ReviewResultView review={detail} token={token} /> : <p className={`${ADMIN_CARD} m-0 p-4 text-sm text-ld-slate`}>Review ini belum bisa dibuka.</p>}
+      </div>
     );
   }
 
