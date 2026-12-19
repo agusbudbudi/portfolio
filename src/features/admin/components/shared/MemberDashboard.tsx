@@ -384,7 +384,13 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
           return (
             <button
               key={item.id}
-              onClick={() => { navigate(navPath(item.id)); setSidebarOpen(false); }}
+              onClick={() => {
+                // A menu click always lands on that menu's main page, not on a detail left open.
+                setBookingDetailId(null);
+                setAssignedBookingDetailId(null);
+                navigate(navPath(item.id));
+                setSidebarOpen(false);
+              }}
               aria-current={active ? 'page' : undefined}
               title={mini ? item.label : undefined}
               className={`relative w-full flex items-center rounded-lg text-left cursor-pointer border-none transition-colors ${mobile ? 'gap-3 px-3 py-2.5 min-h-[52px]' : mini ? 'justify-center h-11' : 'gap-2.5 px-2.5 py-1.5'} ${active
@@ -1050,7 +1056,11 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap sm:shrink-0 max-sm:[&>*]:flex-1">
                     <button
-                      onClick={() => setAssignedBookingDetailId(booking.id)}
+                      onClick={() => {
+                        setAssignedBookingDetailId(booking.id);
+                        // From the mentor home: the detail lives on the Sesi Mentoring tab.
+                        if (activeNav !== 'booking') navigate(navPath('booking'));
+                      }}
                       className={LIST_ACTION_NEUTRAL}
                     >
                       Lihat Detail
@@ -1162,13 +1172,10 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
 
         <main className={`flex-1 w-full ${isMentorWorkspace ? 'p-2 md:p-3' : 'p-3 md:p-4'}`}>
           {activeNav === 'home' && isMentorMode && (
-            // A session opened from the home cards shows its detail right here.
-            assignedBookingDetailCard ? assignedBookingDetailCard : (
-              <div className="space-y-5">
-                <ReviewsDashboardTab audience="mentor" />
-                {assignedBookingsCard}
-              </div>
-            )
+            <div className="space-y-5">
+              <ReviewsDashboardTab audience="mentor" />
+              {assignedBookingsCard}
+            </div>
           )}
 
           {activeNav === 'home' && !isMentorMode && (
