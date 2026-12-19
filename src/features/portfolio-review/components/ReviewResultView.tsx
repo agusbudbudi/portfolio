@@ -190,10 +190,8 @@ const NextStepBanner: React.FC<{ review: PortfolioReviewDetail; token: string; o
     ? 'Masa revisi sudah lewat'
     : left > 0 ? `Kerjakan ${left} action item lagi, lalu ajukan revisi` : 'Semua action item selesai. Ajukan revisi sekarang';
   return (
-    <section aria-label="Langkah berikutnya" className="rounded-xl border border-[#cfe6ff] bg-[#f3f9ff] p-4 md:p-5 flex flex-wrap items-center gap-4 md:gap-5">
-      <span className="shrink-0 w-12 h-12 rounded-xl bg-white border border-[#cfe6ff] flex items-center justify-center">
-        <GlassChecklistIcon size={30} />
-      </span>
+    <section aria-label="Langkah berikutnya" className={`${CARD} relative p-4 md:p-5 flex flex-wrap items-center gap-4 md:gap-5 bg-[linear-gradient(135deg,#f3f9ff_0%,#ffffff_70%)]`}>
+      <GlassChecklistIcon size={44} className="shrink-0" />
       <div className="flex-[999_1_360px] min-w-0 flex flex-col gap-1.5">
         <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-[#1f6fbf]">Langkah berikutnya</p>
         <h2 className="m-0 text-base md:text-lg font-semibold text-ld-onyx">{title}</h2>
