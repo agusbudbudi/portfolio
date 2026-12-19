@@ -153,7 +153,6 @@ export const MentorWorkspaceSkeleton: React.FC = () => (
       <div className="flex flex-col gap-2"><Bone className="h-4 w-56" /><Bone className="h-3 w-40" /></div>
       <Bone className="h-3.5 w-24" />
     </div>
-    <Bone className="h-12 w-full rounded-xl" />
     <div className="flex flex-wrap gap-4 items-start">
       <div className="flex-[1_1_220px] lg:flex-[0_0_220px] rounded-xl border border-ld-frost bg-white p-3 flex flex-col gap-4">
         {[3, 2, 2].map((n, g) => (

@@ -53,6 +53,23 @@ function formatDue(iso: string | null): string {
   return new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(iso)) + ' WIB';
 }
 
+/** The learner's note, kept in the side column (3 lines, expandable) so a long note never pushes the work down. */
+const MenteeNote: React.FC<{ note: string }> = ({ note }) => {
+  const [open, setOpen] = useState(false);
+  const long = note.length > 120;
+  return (
+    <div className="rounded-lg border border-[#fde4a8] bg-[#fffaeb] px-3 py-2.5 text-[12.5px] leading-relaxed text-[#5c4400]">
+      <p className="m-0 mb-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#8a6500]">Catatan mentee</p>
+      <p className={`m-0 whitespace-pre-wrap break-words ${open ? '' : 'line-clamp-3'}`}>{note}</p>
+      {long && (
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-1 p-0 border-none bg-transparent text-[12px] font-medium text-[#8a6500] underline cursor-pointer">
+          {open ? 'Ringkas' : 'Lihat semua'}
+        </button>
+      )}
+    </div>
+  );
+};
+
 const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, token }) => {
   const navigate = useNavigate();
   const showSnackbar = useSnackbarStore((s) => s.show);
@@ -200,14 +217,9 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
         </span>
       </header>
 
-      {detail.menteeNote && (
-        <p className="shrink-0 m-0 rounded-xl border border-[#fde4a8] bg-[#fffaeb] px-3.5 md:px-4 py-2 text-[13px] leading-relaxed text-[#5c4400] line-clamp-2" title={detail.menteeNote}>
-          <strong className="text-[#3d2d00]">Catatan mentee:</strong> "{detail.menteeNote}"
-        </p>
-      )}
-
       <div className="flex flex-wrap gap-3 items-start lg:flex-nowrap lg:items-stretch lg:flex-1 lg:min-h-0">
         <nav aria-label="Assignment" className="flex-[1_1_220px] lg:flex-[0_0_220px] rounded-xl border border-ld-frost bg-white p-2.5 flex flex-col gap-3 lg:overflow-y-auto">
+          {detail.menteeNote && <MenteeNote note={detail.menteeNote} />}
           {detail.snapshot.phases.map((p) => (
             <div key={p.id}>
               <p className="m-0 mb-1 px-2 flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">
