@@ -77,7 +77,7 @@ const NAV_GROUPS: NavGroup[] = [
         id: 'portfolio-reviews', label: 'Review Portfolio', description: 'Pengajuan review, konfirmasi pembayaran, tenggat mentor', icon: ClipboardCheck,
         subItems: [
           { slug: '', label: 'Antrian', description: 'Pengajuan review, konfirmasi pembayaran, tenggat mentor' },
-          { slug: 'pengaturan', label: 'Pengaturan', description: 'Harga per project, rekening tujuan, mentor yang menerima review' },
+          { slug: 'pengaturan', label: 'Pengaturan', description: 'Harga per project, metode pembayaran, mentor yang menerima review' },
           { slug: 'rekap-fee', label: 'Rekap fee mentor', description: 'Review terkirim per mentor per bulan, untuk pembayaran mentor' },
         ],
       },

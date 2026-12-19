@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, CheckCircle2, Copy, Download, Info, ListChecks, Send } from 'lucide-react';
+import { Check, CheckCircle2, Download, Info, ListChecks, Send } from 'lucide-react';
 import Stepper from '../../components/common/Stepper';
 import {
   GlassCalendarIcon, GlassChartIcon, GlassChecklistIcon, GlassClockIcon, GlassDocIcon, GlassFintechIcon, GlassTrophyIcon,
@@ -10,7 +10,7 @@ import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../store/useSnackbarStore';
 import { confirmAction } from '../../store/useConfirmStore';
 import DashboardCard from '../admin/components/shared/DashboardCard';
-import { CARD_ACTION_PRIMARY, CARD_ACTION_SECONDARY, CARD_ACTION_DANGER, LIST_ACTION_NEUTRAL } from '../admin/components/shared/DashboardCardHeader';
+import { CARD_ACTION_PRIMARY, CARD_ACTION_SECONDARY, CARD_ACTION_DANGER } from '../admin/components/shared/DashboardCardHeader';
 import DashboardBanner from '../admin/components/shared/DashboardBanner';
 import { LearningListSkeleton } from '../admin/components/shared/DashboardSkeletons';
 import { useLearnerSimulator } from '../qa-simulator/hooks/useLearnerSimulator';
@@ -20,7 +20,7 @@ import {
   formatRupiah, isReviewSource, MENTEE_CANCELLABLE_STATUSES, MENTEE_NOTE_MAX, PAYMENT_PROOF_MAX_BYTES, PAYMENT_PROOF_TYPES,
   PAYMENT_UPLOAD_STATUSES, paymentDeadline, REVIEW_SLA_WORKING_DAYS,
 } from '../../lib/portfolioReview';
-import type { MentorQueueItem, PortfolioReview, PortfolioReviewDetail, ReviewBankAccount } from '../../types/portfolioReview';
+import type { MentorQueueItem, PortfolioReview, PortfolioReviewDetail, ReviewPaymentMethod } from '../../types/portfolioReview';
 import {
   cancelReview, createReview, downloadPaymentProof, fetchMentorQueue, fetchMyReviews, fetchPaymentProof, fetchReview, fetchReviewOffer, uploadPaymentProof,
   type ReviewOfferResponse,
@@ -31,6 +31,7 @@ import MentorReviewWorkspace from './components/MentorReviewWorkspace';
 import ReviewProgress from './components/ReviewProgress';
 import ReviewRow from './components/ReviewRow';
 import ProofDropzone from './components/ProofDropzone';
+import PaymentMethodPicker from './components/PaymentMethodPicker';
 import PersonAvatar from './components/PersonAvatar';
 import ProjectPhoneThumb from '../qa-simulator/components/ProjectPhoneThumb';
 import { dueLabel, formatReviewDate, nextStep, type NextStepTone } from './lib/reviewProgress';
@@ -327,42 +328,20 @@ const RequestWizard: React.FC<{ token: string }> = ({ token }) => {
 
 // ---- detail ------------------------------------------------------------------
 
-const BankBox: React.FC<{ bank: ReviewBankAccount; price: number }> = ({ bank, price }) => {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <div className="rounded-xl bg-ld-cloud px-4 py-3">
-        <p className="m-0 text-xs text-ld-slate">Nominal transfer</p>
-        <p className="m-0 mt-1 text-xl font-bold text-ld-onyx">{formatRupiah(price)}</p>
-      </div>
-      <div className="rounded-xl bg-ld-cloud px-4 py-3 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="m-0 text-xs text-ld-slate">{bank.bankName} a.n. {bank.accountName}</p>
-          <p className="m-0 mt-1 text-base font-semibold text-ld-onyx tracking-wide">{bank.accountNumber}</p>
-        </div>
-        <button
-          type="button"
-          className={LIST_ACTION_NEUTRAL}
-          onClick={() => { navigator.clipboard?.writeText(bank.accountNumber.replace(/[\s-]/g, '')).then(() => setCopied(true)).catch(() => {}); }}
-        >
-          {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}{copied ? 'Tersalin' : 'Salin'}
-        </button>
-      </div>
-    </div>
-  );
-};
-
 const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDone: (r: PortfolioReview) => void; onCancel: () => void }> = ({ review, token, onDone, onCancel }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
   const user = useAdminAuthStore((s) => s.user);
-  const [bank, setBank] = useState<ReviewBankAccount | null>(null);
+  const [methods, setMethods] = useState<ReviewPaymentMethod[] | null>(null);
+  const [methodId, setMethodId] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [sender, setSender] = useState(user?.name ?? '');
   const [fileError, setFileError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetchReviewOffer(review.projectId, token).then((o) => setBank(o.bank)).catch(() => setBank(null));
+    fetchReviewOffer(review.projectId, token)
+      .then((o) => { setMethods(o.paymentMethods); setMethodId((cur) => cur || o.paymentMethods[0]?.id || ''); })
+      .catch(() => setMethods([]));
   }, [review.projectId, token]);
 
   const pick = (f: File | undefined) => {
@@ -378,7 +357,7 @@ const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDo
     if (!file) { setFileError('Pilih file bukti transfer.'); return; }
     setBusy(true);
     try {
-      const updated = await uploadPaymentProof(review.id, file, sender, token);
+      const updated = await uploadPaymentProof(review.id, methodId, file, sender, token);
       track('portfolio_review_payment_uploaded', { project_id: review.projectId, attempt: review.status === 'payment_rejected' ? 2 : 1 });
       showSnackbar('Bukti transfer terkirim. Admin akan mengecek dalam 12 jam.', 'success');
       onDone(updated);
@@ -400,7 +379,9 @@ const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDo
       <p className="m-0 text-sm text-ld-slate">
         Transfer lalu upload bukti sebelum {formatDate(paymentDeadline(deadlineFrom), true)}. Admin cek dalam 12 jam, lalu tenggat mentor ({REVIEW_SLA_WORKING_DAYS} hari kerja) mulai berjalan.
       </p>
-      {bank ? <BankBox bank={bank} price={review.price} /> : <p className="m-0 text-sm text-ld-fog">Memuat rekening tujuan…</p>}
+      {methods === null
+        ? <p className="m-0 text-sm text-ld-fog">Memuat metode pembayaran…</p>
+        : <PaymentMethodPicker methods={methods} selectedId={methodId} onSelect={setMethodId} price={review.price} />}
       <ProofDropzone file={file} error={fileError} onPick={pick} onClear={() => { setFile(null); setFileError(null); }} />
       <label className="block">
         <span className="block mb-1.5 text-sm font-medium text-ld-graphite">Nama pengirim <span className="text-red-600" aria-hidden="true">*</span></span>
@@ -417,7 +398,7 @@ const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDo
       </label>
       <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-4 border-t border-ld-frost">
         <button type="button" className={`${CARD_ACTION_DANGER} justify-center`} onClick={onCancel}>Batalkan pengajuan</button>
-        <button type="submit" className={`${CARD_ACTION_PRIMARY} justify-center`} disabled={busy || !bank}>{busy ? 'Mengirim…' : 'Kirim bukti transfer'}</button>
+        <button type="submit" className={`${CARD_ACTION_PRIMARY} justify-center`} disabled={busy || !methodId}>{busy ? 'Mengirim…' : 'Kirim bukti transfer'}</button>
       </div>
     </form>
   );

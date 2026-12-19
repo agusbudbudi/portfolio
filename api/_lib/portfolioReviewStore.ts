@@ -4,10 +4,10 @@
 import { getClient, migrate } from './turso.js';
 import type {
   AdminPortfolioReview, MentorQueueItem, MentorReview, PortfolioReview, PortfolioReviewDetail, PortfolioReviewSettings,
-  PortfolioReviewSource, PortfolioReviewStatus, PublicReviewBadge, ReviewSnapshot, RevisionResult,
+  PortfolioReviewSource, PortfolioReviewStatus, PublicReviewBadge, ReviewPaymentChoice, ReviewSnapshot, RevisionResult,
 } from '../../src/types/portfolioReview.js';
 import {
-  addWorkingDaysWib, DEFAULT_REVIEW_SETTINGS, MENTOR_LOAD_STATUSES, MENTOR_VISIBLE_STATUSES, PAYMENT_WINDOW_HOURS,
+  addWorkingDaysWib, DEFAULT_REVIEW_SETTINGS, MENTOR_LOAD_STATUSES, normalizeReviewSettings, MENTOR_VISIBLE_STATUSES, PAYMENT_WINDOW_HOURS,
   RESULT_VISIBLE_STATUSES, REVIEW_SLA_WORKING_DAYS, REVISION_SLA_WORKING_DAYS, REVISION_WINDOW_DAYS,
 } from '../../src/lib/portfolioReview.js';
 
@@ -45,6 +45,7 @@ function toReview(row: Row): PortfolioReview {
     price: Number(row.price),
     hasPaymentProof: !!row.payment_proof_path,
     paymentSender: str(row.payment_sender),
+    paymentMethod: parseJson<ReviewPaymentChoice | null>(row.payment_method, null),
     paymentSubmittedAt: str(row.payment_submitted_at),
     paymentRejectReason: str(row.payment_reject_reason),
     slaDueAt: str(row.sla_due_at),
@@ -75,7 +76,7 @@ export async function readReviewSettings(): Promise<{ settings: PortfolioReviewS
   const result = await getClient().execute({ sql: 'SELECT data, updated_at FROM config_documents WHERE key = ?', args: [SETTINGS_KEY] });
   const row = result.rows[0];
   if (!row) return { settings: DEFAULT_REVIEW_SETTINGS, updatedAt: null };
-  return { settings: JSON.parse(row.data as string) as PortfolioReviewSettings, updatedAt: (row.updated_at as string | null) ?? null };
+  return { settings: normalizeReviewSettings(JSON.parse(row.data as string)), updatedAt: (row.updated_at as string | null) ?? null };
 }
 
 /** Compare-and-swap on updated_at, like the other config documents. */
@@ -252,16 +253,16 @@ export async function readPaymentProof(id: string): Promise<PaymentProofRef | nu
 export async function submitPayment(
   id: string,
   userId: string,
-  proof: { path: string; contentType: string; sender: string }
+  proof: { path: string; contentType: string; sender: string; method: ReviewPaymentChoice }
 ): Promise<PortfolioReview | null> {
   await expireUnpaid();
   const now = new Date().toISOString();
   const result = await getClient().execute({
     sql: `UPDATE portfolio_reviews
-            SET status = 'payment_submitted', payment_proof_path = ?, payment_proof_type = ?, payment_sender = ?,
+            SET status = 'payment_submitted', payment_proof_path = ?, payment_proof_type = ?, payment_sender = ?, payment_method = ?,
                 payment_submitted_at = ?, payment_reject_reason = NULL, updated_at = ?
           WHERE id = ? AND mentee_user_id = ? AND status IN ('awaiting_payment','payment_rejected')`,
-    args: [proof.path, proof.contentType, proof.sender, now, now, id, userId],
+    args: [proof.path, proof.contentType, proof.sender, JSON.stringify(proof.method), now, now, id, userId],
   });
   if (result.rowsAffected === 0) return null;
   const row = await readReviewRow(id);

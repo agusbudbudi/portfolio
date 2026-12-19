@@ -265,6 +265,7 @@ async function runMigrate(): Promise<void> {
         payment_proof_path TEXT,
         payment_proof_type TEXT,
         payment_sender TEXT,
+        payment_method TEXT,
         payment_submitted_at TEXT,
         payment_reviewed_by TEXT,
         payment_reviewed_at TEXT,
@@ -324,6 +325,8 @@ async function runMigrate(): Promise<void> {
   await ensureColumn(db, 'portfolio_reviews', 'revision_snapshot', 'TEXT');
   await ensureColumn(db, 'portfolio_reviews', 'revision_submitted_at', 'TEXT');
   await ensureColumn(db, 'portfolio_reviews', 'revision_result', 'TEXT');
+  // Which payment method the proof was for (snapshot: id, kind, name).
+  await ensureColumn(db, 'portfolio_reviews', 'payment_method', 'TEXT');
 
   await carryOverLegacyMentors(db);
 }

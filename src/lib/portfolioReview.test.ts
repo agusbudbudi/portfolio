@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addWorkingDaysWib, buildReviewSnapshot, canRequestReview, canTransition, formatRupiah, isPaymentExpired,
   isReviewSource, mentorHasCapacity, newReviewId, REVIEW_ID_PATTERN, reviewsOpen, validateMenteeNote,
-  validatePaymentSender, validateRejectReason, validateReviewSettings, DEFAULT_REVIEW_SETTINGS,
+  validatePaymentSender, validateRejectReason, validateReviewSettings, DEFAULT_REVIEW_SETTINGS, normalizeReviewSettings,
   assignmentScores, emptyMentorReview, newItemId, overallScores, reviewReadiness, rubricGaps, validateMentorReview,
   canRequestRevision, revisionDeadline, validateRating, validateRevisionResult, mentorFeeRecap,
 } from './portfolioReview';
@@ -159,37 +159,57 @@ describe('input checks', () => {
 });
 
 describe('settings', () => {
-  it('accepts a full settings document', () => {
+  const bca = { id: 'bank00001', kind: 'bank', name: ' BCA ', accountNumber: '123 456', accountName: 'Agus' };
+  const gopay = { id: 'gopay0001', kind: 'ewallet', name: 'GoPay', accountNumber: '+62 812-3456', accountName: 'Agus' };
+  const qris = { id: 'qris00001', kind: 'qris', name: 'QRIS Mentor.QA', imageUrl: 'https://x.public.blob.vercel-storage.com/q.png' };
+
+  it('accepts bank, e-wallet and QRIS methods', () => {
     const result = validateReviewSettings({
       prices: { ewallet: 79000 },
-      bank: { bankName: ' BCA ', accountNumber: '123 456', accountName: 'Agus' },
+      paymentMethods: [bca, gopay, qris],
       mentors: [{ mentorId: 'agus', quota: 3 }, { mentorId: 'rina' }],
     });
     expect(result).toEqual({
       ok: true,
       settings: {
         prices: { ewallet: 79000 },
-        bank: { bankName: 'BCA', accountNumber: '123 456', accountName: 'Agus' },
+        paymentMethods: [
+          { id: 'bank00001', kind: 'bank', name: 'BCA', accountNumber: '123 456', accountName: 'Agus' },
+          { id: 'gopay0001', kind: 'ewallet', name: 'GoPay', accountNumber: '+62 812-3456', accountName: 'Agus' },
+          { id: 'qris00001', kind: 'qris', name: 'QRIS Mentor.QA', imageUrl: 'https://x.public.blob.vercel-storage.com/q.png' },
+        ],
         mentors: [{ mentorId: 'agus', quota: 3 }, { mentorId: 'rina', quota: 5 }],
       },
     });
   });
 
-  it('reports bad prices, account numbers, quotas and duplicates', () => {
+  it('reports bad prices, methods, quotas and duplicates', () => {
     const result = validateReviewSettings({
       prices: { ewallet: 500, 'Bad Id': 79000 },
-      bank: { accountNumber: 'abc' },
+      paymentMethods: [
+        { ...bca, accountNumber: 'abc' },
+        { ...qris, imageUrl: '' },
+        { ...gopay, kind: 'cash' },
+        { ...gopay, id: 'bank00001' },
+      ],
       mentors: [{ mentorId: 'agus', quota: 0 }, { mentorId: 'rina' }, { mentorId: 'rina' }],
     });
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors).toHaveLength(5);
+    if (!result.ok) expect(result.errors).toHaveLength(7);
   });
 
-  it('opens only with a bank account and a mentor', () => {
+  it('turns a legacy single bank account into one bank method', () => {
+    expect(normalizeReviewSettings({ prices: { splitbill: 49000 }, bank: { bankName: 'BCA', accountNumber: '1', accountName: 'A' }, mentors: [] }))
+      .toEqual({ prices: { splitbill: 49000 }, paymentMethods: [{ id: 'legacybank', kind: 'bank', name: 'BCA', accountNumber: '1', accountName: 'A' }], mentors: [] });
+    expect(normalizeReviewSettings({ bank: { bankName: '', accountNumber: '', accountName: '' } }).paymentMethods).toEqual([]);
+    expect(normalizeReviewSettings(null)).toEqual({ prices: {}, paymentMethods: [], mentors: [] });
+  });
+
+  it('opens only with a payment method and a mentor', () => {
     expect(reviewsOpen(DEFAULT_REVIEW_SETTINGS)).toBe(false);
-    const bank = { bankName: 'BCA', accountNumber: '1', accountName: 'A' };
-    expect(reviewsOpen({ ...DEFAULT_REVIEW_SETTINGS, bank })).toBe(false);
-    expect(reviewsOpen({ ...DEFAULT_REVIEW_SETTINGS, bank, mentors: [{ mentorId: 'agus', quota: 1 }] })).toBe(true);
+    const paymentMethods = [{ id: 'bank00001', kind: 'bank' as const, name: 'BCA', accountNumber: '1', accountName: 'A' }];
+    expect(reviewsOpen({ ...DEFAULT_REVIEW_SETTINGS, paymentMethods })).toBe(false);
+    expect(reviewsOpen({ ...DEFAULT_REVIEW_SETTINGS, paymentMethods, mentors: [{ mentorId: 'agus', quota: 1 }] })).toBe(true);
   });
 
   it('checks mentor capacity and formats rupiah', () => {

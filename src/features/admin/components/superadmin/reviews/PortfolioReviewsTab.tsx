@@ -4,18 +4,15 @@ import { useAdminMentorStore } from '../../../../../store/useAdminMentorStore';
 import { useSnackbarStore } from '../../../../../store/useSnackbarStore';
 import { confirmAction } from '../../../../../store/useConfirmStore';
 import LoadingState from '../../../../../components/common/LoadingState';
-import Checkbox from '../../../../../components/common/Checkbox';
 import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER } from '../../shared/adminCard';
-import { ConflictError } from '../../../../../lib/adminApi';
-import { fetchSimulatorIndex } from '../../../../qa-simulator/lib/simulatorApi';
 import ReviewStatusChip from '../../../../portfolio-review/components/ReviewStatusChip';
 import {
-  cancelReview, confirmReviewPayment, downloadPaymentProof, fetchAdminReviews, fetchPaymentProof, fetchReviewSettings, reassignReview,
-  rejectReviewPayment, saveReviewSettings,
+  cancelReview, confirmReviewPayment, downloadPaymentProof, fetchAdminReviews, fetchPaymentProof, reassignReview, rejectReviewPayment,
 } from '../../../../portfolio-review/lib/portfolioReviewApi';
-import { DEFAULT_MENTOR_QUOTA, formatRupiah, mentorFeeRecap } from '../../../../../lib/portfolioReview';
+import { PAYMENT_METHOD_LABELS, formatRupiah, mentorFeeRecap } from '../../../../../lib/portfolioReview';
+import ReviewSettingsPage from './ReviewSettingsPage';
 import { track } from '../../../../../lib/analytics';
-import type { AdminPortfolioReview, PortfolioReviewSettings } from '../../../../../types/portfolioReview';
+import type { AdminPortfolioReview } from '../../../../../types/portfolioReview';
 import type { PaymentProofFile } from '../../../../portfolio-review/lib/portfolioReviewApi';
 
 // Superadmin menu "Review Portfolio" (mockup PR-Admin): settings (price per
@@ -49,131 +46,6 @@ const formatDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '-';
 
 const INPUT = 'w-full box-border px-3 py-2 rounded-lg border border-ld-frost text-sm text-ld-onyx font-[inherit] focus:outline-2 focus:outline-ld-violet';
-
-// ---- settings ----------------------------------------------------------------
-
-const SettingsCard: React.FC<{ token: string }> = ({ token }) => {
-  const showSnackbar = useSnackbarStore((s) => s.show);
-  const mentors = useAdminMentorStore((s) => s.mentors).filter((m) => m.verificationStatus === 'verified');
-  const [draft, setDraft] = useState<PortfolioReviewSettings | null>(null);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
-  const [projects, setProjects] = useState<{ id: string; title: string }[]>([]);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    fetchReviewSettings(token).then((r) => { setDraft(r.settings); setUpdatedAt(r.updatedAt); }).catch(() => setDraft(null));
-    fetchSimulatorIndex().then((i) => setProjects(i.projects.filter((p) => p.status === 'available').map((p) => ({ id: p.id, title: p.title })))).catch(() => {});
-  }, [token]);
-
-  if (!draft) return null;
-  const slot = (id: string) => draft.mentors.find((m) => m.mentorId === id);
-  const setBank = (key: keyof PortfolioReviewSettings['bank'], value: string) => setDraft({ ...draft, bank: { ...draft.bank, [key]: value } });
-
-  const save = async () => {
-    setSaving(true);
-    try {
-      const r = await saveReviewSettings(draft, updatedAt, token);
-      setDraft(r.settings);
-      setUpdatedAt(r.updatedAt);
-      showSnackbar('Pengaturan review tersimpan.', 'success');
-    } catch (err) {
-      if (err instanceof ConflictError) {
-        showSnackbar('Pengaturan diubah admin lain. Data terbaru dimuat, ulangi perubahanmu.', 'error');
-        const current = err.current as { settings: PortfolioReviewSettings; updatedAt: string | null };
-        setDraft(current.settings);
-        setUpdatedAt(current.updatedAt);
-      } else {
-        showSnackbar(err instanceof Error ? err.message : 'Gagal menyimpan.', 'error');
-      }
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const openForRequests = draft.mentors.length > 0 && !!draft.bank.bankName && !!draft.bank.accountNumber && !!draft.bank.accountName;
-  return (
-    <section className={ADMIN_CARD}>
-      <div className={`${ADMIN_CARD_HEADER} justify-between flex-wrap`}>
-        <div>
-          <h2 className="m-0 text-sm font-semibold text-ld-onyx">Pengaturan</h2>
-          <p className="m-0 text-xs text-ld-slate">
-            {openForRequests ? `Dibuka · ${draft.mentors.length} mentor menerima review` : 'Belum dibuka: isi rekening dan pilih minimal 1 mentor.'}
-          </p>
-        </div>
-
-      </div>
-        <div className={`${ADMIN_CARD_BODY} grid gap-6 lg:grid-cols-3`}>
-          <fieldset className="m-0 p-0 border-none flex flex-col gap-3">
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-ld-slate">Harga per project</legend>
-            {projects.map((p) => (
-              <label key={p.id} className="block">
-                <span className="block mb-1 text-xs text-ld-graphite">{p.title}</span>
-                <input
-                  type="number"
-                  min={1000}
-                  step={1000}
-                  inputMode="numeric"
-                  className={INPUT}
-                  value={draft.prices[p.id] ?? ''}
-                  placeholder="Belum dijual"
-                  onChange={(e) => {
-                    const prices = { ...draft.prices };
-                    if (e.target.value === '') delete prices[p.id]; else prices[p.id] = Number(e.target.value);
-                    setDraft({ ...draft, prices });
-                  }}
-                />
-              </label>
-            ))}
-          </fieldset>
-          <fieldset className="m-0 p-0 border-none flex flex-col gap-3">
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-ld-slate">Rekening tujuan</legend>
-            <label className="block"><span className="block mb-1 text-xs text-ld-graphite">Nama bank</span><input className={INPUT} value={draft.bank.bankName} onChange={(e) => setBank('bankName', e.target.value)} /></label>
-            <label className="block"><span className="block mb-1 text-xs text-ld-graphite">Nomor rekening</span><input className={INPUT} inputMode="numeric" value={draft.bank.accountNumber} onChange={(e) => setBank('accountNumber', e.target.value)} /></label>
-            <label className="block"><span className="block mb-1 text-xs text-ld-graphite">Atas nama</span><input className={INPUT} value={draft.bank.accountName} onChange={(e) => setBank('accountName', e.target.value)} /></label>
-          </fieldset>
-          <fieldset className="m-0 p-0 border-none flex flex-col gap-2">
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-ld-slate">Mentor yang menerima review</legend>
-            {mentors.length === 0 && <p className="m-0 text-sm text-ld-fog">Belum ada mentor terverifikasi.</p>}
-            {mentors.map((m) => {
-              const s = slot(m.id);
-              return (
-                <div key={m.id} className="flex items-center gap-3">
-                  <Checkbox
-                    className="flex-1"
-                    disabled={!m.userId && !s}
-                    description={m.userId ? undefined : 'Belum terhubung ke akun login, tidak bisa membuka antrian.'}
-                    checked={!!s}
-                    onChange={(on) => setDraft({
-                      ...draft,
-                      mentors: on ? [...draft.mentors, { mentorId: m.id, quota: DEFAULT_MENTOR_QUOTA }] : draft.mentors.filter((x) => x.mentorId !== m.id),
-                    })}
-                  >
-                    {m.name}
-                  </Checkbox>
-                  {s && (
-                    <label className="flex items-center gap-1.5 text-xs text-ld-slate">
-                      Kuota
-                      <input
-                        type="number"
-                        min={1}
-                        max={50}
-                        className="w-16 px-2 py-1 rounded-md border border-ld-frost text-sm"
-                        value={s.quota}
-                        onChange={(e) => setDraft({ ...draft, mentors: draft.mentors.map((x) => (x.mentorId === m.id ? { ...x, quota: Number(e.target.value) } : x)) })}
-                      />
-                    </label>
-                  )}
-                </div>
-              );
-            })}
-          </fieldset>
-          <div className="lg:col-span-3 flex justify-end">
-            <button type="button" className={ADMIN_BTN_PRIMARY} disabled={saving} onClick={save}>{saving ? 'Menyimpan…' : 'Simpan pengaturan'}</button>
-          </div>
-        </div>
-    </section>
-  );
-};
 
 // ---- selected review panel -----------------------------------------------------
 
@@ -242,6 +114,7 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
             )}
             <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
               <dt className="text-ld-slate">Pengirim</dt><dd className="m-0 text-ld-onyx">{review.paymentSender}</dd>
+              {review.paymentMethod && <><dt className="text-ld-slate">Metode</dt><dd className="m-0 text-ld-onyx">{review.paymentMethod.name} <span className="text-ld-slate">({PAYMENT_METHOD_LABELS[review.paymentMethod.kind]})</span></dd></>}
               <dt className="text-ld-slate">Diunggah</dt><dd className="m-0 text-ld-onyx">{formatDate(review.paymentSubmittedAt)}{hours !== null && review.status === 'payment_submitted' ? ` (${hours} jam lalu)` : ''}</dd>
             </dl>
           </div>
@@ -395,7 +268,7 @@ const PortfolioReviewsTab: React.FC<{ view?: ReviewsAdminView }> = ({ view = 'qu
   }, [items, now]);
 
   if (!token) return null;
-  if (view === 'settings') return <SettingsCard token={token} />;
+  if (view === 'settings') return <ReviewSettingsPage token={token} />;
   if (view === 'fees') {
     if (error) return <p className="m-0 p-4 text-sm text-red-600">{error}</p>;
     if (!items) return <LoadingState label="Memuat rekap" />;

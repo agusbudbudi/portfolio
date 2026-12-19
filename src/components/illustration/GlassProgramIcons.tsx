@@ -266,6 +266,39 @@ export const GlassUploadIcon: React.FC<GlassIconProps> = (p) => (
   </Duo>
 );
 
+/** Bank: a building with columns under a roof (bank transfer). */
+export const GlassBankIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M24 5 5 15v4h38v-4z" fill={g} />
+        <rect x="8" y="22" width="32" height="16" rx="2" {...LIGHT} />
+        <path d="M13 23v14M21 23v14M27 23v14M35 23v14" style={ACCENT} strokeWidth="3.2" strokeLinecap="round" />
+        <rect x="5" y="39" width="38" height="5" rx="2.5" fill={g} />
+        <circle cx="24" cy="13" r="2" fill="#fff" fillOpacity="0.85" />
+      </>
+    )}
+  </Duo>
+);
+
+/** QRIS: a QR code with three finder squares. */
+export const GlassQrisIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="5" y="5" width="38" height="38" rx="8" {...LIGHT} />
+        <rect x="10" y="10" width="11" height="11" rx="2.5" fill={g} />
+        <rect x="27" y="10" width="11" height="11" rx="2.5" fill={g} />
+        <rect x="10" y="27" width="11" height="11" rx="2.5" fill={g} />
+        <rect x="13.5" y="13.5" width="4" height="4" rx="1" fill="#fff" />
+        <rect x="30.5" y="13.5" width="4" height="4" rx="1" fill="#fff" />
+        <rect x="13.5" y="30.5" width="4" height="4" rx="1" fill="#fff" />
+        <path d="M27 27h4v4h-4zM34 27h4v4h-4zM30.5 31h4v4h-4zM27 35h4v3h-4zM34 34.5h4v3.5h-4z" fill={g} />
+      </>
+    )}
+  </Duo>
+);
+
 /** Clock (duration). */
 export const GlassClockIcon: React.FC<GlassIconProps> = (p) => (
   <Duo {...p}>

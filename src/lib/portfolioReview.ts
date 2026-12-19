@@ -1,8 +1,8 @@
 // Pure Portfolio Review rules shared by the API and the dashboard UI.
 // Runtime imports carry `.js` so the Vercel functions (Node ESM) can load them.
 import type {
-  ActionPriority, AnnotationKind, MentorReview, PhaseVerdict, PortfolioReviewSettings, PortfolioReviewSource,
-  PortfolioReviewStatus, ReviewSnapshot, ReviewSnapshotAssignment, RevisionResult,
+  ActionPriority, AnnotationKind, MentorReview, PaymentMethodKind, PhaseVerdict, PortfolioReviewSettings, PortfolioReviewSource,
+  PortfolioReviewStatus, ReviewPaymentMethod, ReviewSnapshot, ReviewSnapshotAssignment, RevisionResult,
 } from '../types/portfolioReview';
 import type { ProjectProgress, SimulatorProject } from '../types/qaSimulator';
 import { isPortfolioReady, portfolioPhases } from '../features/qa-simulator/lib/progress.js';
@@ -70,9 +70,29 @@ export const DEFAULT_MENTOR_QUOTA = 5;
 
 export const DEFAULT_REVIEW_SETTINGS: PortfolioReviewSettings = {
   prices: { splitbill: 49000, ewallet: 79000, ecommerce: 79000 },
-  bank: { bankName: '', accountNumber: '', accountName: '' },
+  paymentMethods: [],
   mentors: [],
 };
+
+export const PAYMENT_METHOD_KINDS: readonly PaymentMethodKind[] = ['bank', 'ewallet', 'qris'];
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethodKind, string> = { bank: 'Transfer bank', ewallet: 'E-wallet', qris: 'QRIS' };
+export const PAYMENT_METHODS_MAX = 10;
+
+/**
+ * Settings as stored, in the current shape. Documents saved before payment
+ * methods existed carry one `bank` account: it becomes a single bank method.
+ */
+export function normalizeReviewSettings(raw: unknown): PortfolioReviewSettings {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const prices = (typeof r.prices === 'object' && r.prices !== null ? r.prices : {}) as Record<string, number>;
+  const mentors = Array.isArray(r.mentors) ? (r.mentors as PortfolioReviewSettings['mentors']) : [];
+  let paymentMethods = Array.isArray(r.paymentMethods) ? (r.paymentMethods as ReviewPaymentMethod[]) : [];
+  const bank = r.bank as { bankName?: string; accountNumber?: string; accountName?: string } | undefined;
+  if (!Array.isArray(r.paymentMethods) && bank?.bankName && bank.accountNumber && bank.accountName) {
+    paymentMethods = [{ id: 'legacybank', kind: 'bank', name: bank.bankName, accountNumber: bank.accountNumber, accountName: bank.accountName }];
+  }
+  return { prices, paymentMethods, mentors };
+}
 
 export const REVIEW_ID_PATTERN = /^rv_[a-z0-9]{12}$/;
 const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -195,14 +215,34 @@ export function validateReviewSettings(input: unknown): SettingsCheck {
     prices[projectId] = price;
   }
 
-  const rawBank = (typeof raw.bank === 'object' && raw.bank !== null ? raw.bank : {}) as Record<string, unknown>;
   const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-  const bank = {
-    bankName: text(rawBank.bankName, 60),
-    accountNumber: text(rawBank.accountNumber, 40),
-    accountName: text(rawBank.accountName, 80),
-  };
-  if (bank.accountNumber && !/^[0-9 -]+$/.test(bank.accountNumber)) errors.push('bank.accountNumber: hanya angka, spasi atau tanda hubung.');
+  const paymentMethods: ReviewPaymentMethod[] = [];
+  const rawMethods = Array.isArray(raw.paymentMethods) ? raw.paymentMethods : [];
+  if (rawMethods.length > PAYMENT_METHODS_MAX) errors.push(`paymentMethods: maksimal ${PAYMENT_METHODS_MAX}.`);
+  const methodIds = new Set<string>();
+  rawMethods.slice(0, PAYMENT_METHODS_MAX).forEach((item, i) => {
+    const m = (typeof item === 'object' && item !== null ? item : {}) as Record<string, unknown>;
+    const label = `Metode ${i + 1}`;
+    const id = typeof m.id === 'string' ? m.id : '';
+    const kind = m.kind as PaymentMethodKind;
+    const name = text(m.name, 40);
+    if (!/^[a-z0-9]{6,24}$/.test(id) || methodIds.has(id)) { errors.push(`${label}: id tidak valid.`); return; }
+    if (!PAYMENT_METHOD_KINDS.includes(kind)) { errors.push(`${label}: jenis tidak valid.`); return; }
+    if (name.length < 2) { errors.push(`${label}: nama wajib diisi.`); return; }
+    if (kind === 'qris') {
+      const imageUrl = text(m.imageUrl, 500);
+      if (!/^https:\/\/[^\s]+$/.test(imageUrl)) { errors.push(`${label} (${name}): gambar QRIS wajib diunggah.`); return; }
+      methodIds.add(id);
+      paymentMethods.push({ id, kind, name, imageUrl });
+      return;
+    }
+    const accountNumber = text(m.accountNumber, 40);
+    const accountName = text(m.accountName, 80);
+    if (!accountNumber || !/^[0-9 +-]+$/.test(accountNumber)) { errors.push(`${label} (${name}): nomor hanya angka, spasi, + atau -.`); return; }
+    if (accountName.length < 2) { errors.push(`${label} (${name}): atas nama wajib diisi.`); return; }
+    methodIds.add(id);
+    paymentMethods.push({ id, kind, name, accountNumber, accountName });
+  });
 
   const mentors: PortfolioReviewSettings['mentors'] = [];
   const seen = new Set<string>();
@@ -220,13 +260,12 @@ export function validateReviewSettings(input: unknown): SettingsCheck {
     mentors.push({ mentorId, quota });
   }
 
-  return errors.length > 0 ? { ok: false, errors } : { ok: true, settings: { prices, bank, mentors } };
+  return errors.length > 0 ? { ok: false, errors } : { ok: true, settings: { prices, paymentMethods, mentors } };
 }
 
-/** Requests can be opened: a bank account to pay into and at least one mentor. */
+/** Requests can be opened: at least one way to pay and at least one mentor. */
 export function reviewsOpen(settings: PortfolioReviewSettings): boolean {
-  const { bankName, accountNumber, accountName } = settings.bank;
-  return !!(bankName && accountNumber && accountName) && settings.mentors.length > 0;
+  return settings.paymentMethods.length > 0 && settings.mentors.length > 0;
 }
 
 export function formatRupiah(amount: number): string {

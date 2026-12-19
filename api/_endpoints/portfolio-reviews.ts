@@ -27,7 +27,7 @@ import type { PortfolioReviewSettings, ReviewOffer } from '../../src/types/portf
 //   GET  /api/portfolio-reviews                      login → { items: PortfolioReview[] }
 //   POST /api/portfolio-reviews { projectId, mentorId, note?, source? } login → 201 PortfolioReview
 //   GET  /api/portfolio-reviews/:id                  owner|admin → PortfolioReviewDetail
-//   PUT  /api/portfolio-reviews/:id/payment { filename, contentType, dataBase64, sender } owner → PortfolioReview
+//   PUT  /api/portfolio-reviews/:id/payment { methodId, filename, contentType, dataBase64, sender } owner → PortfolioReview
 //   GET  /api/portfolio-reviews/:id/payment-proof    owner|admin → the file (private Blob, never a public URL)
 //   POST /api/portfolio-reviews/:id/cancel           owner (before confirmation) | admin (any unfinished) → { ok }
 //   GET  /api/portfolio-reviews/admin                admin → { items: AdminPortfolioReview[] }
@@ -86,7 +86,7 @@ async function buildOffer(settings: PortfolioReviewSettings, projectId: string, 
   return {
     open,
     price,
-    bank: open ? settings.bank : null,
+    paymentMethods: open ? settings.paymentMethods : [],
     mentors: settings.mentors.flatMap((slot) => {
       const m = mentors.get(slot.mentorId);
       if (!m || (viewerUserId && m.userId === viewerUserId)) return [];
@@ -203,6 +203,9 @@ async function handlePayment(req: VercelRequest, res: VercelResponse, id: string
   if (current.status !== 'awaiting_payment' && current.status !== 'payment_rejected') {
     return res.status(409).json({ error: 'invalid_status', message: 'Bukti transfer tidak bisa diunggah di status ini.' });
   }
+  const { settings } = await readReviewSettings();
+  const method = settings.paymentMethods.find((m) => m.id === b.methodId);
+  if (!method) return res.status(400).json({ error: 'invalid_method', message: 'Pilih metode pembayaran yang tersedia.' });
 
   const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[contentType];
   let url: string;
@@ -216,7 +219,9 @@ async function handlePayment(req: VercelRequest, res: VercelResponse, id: string
     return res.status(500).json({ error: 'blob_upload_failed', message });
   }
 
-  const updated = await submitPayment(id, session.userId, { path: url, contentType, sender: sender.value });
+  const updated = await submitPayment(id, session.userId, {
+    path: url, contentType, sender: sender.value, method: { id: method.id, kind: method.kind, name: method.name },
+  });
   if (!updated) return res.status(409).json({ error: 'invalid_status', message: 'Status review berubah. Muat ulang halaman.' });
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json(updated);

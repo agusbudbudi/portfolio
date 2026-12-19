@@ -71,11 +71,11 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
-export async function uploadPaymentProof(id: string, file: File, sender: string, token: string): Promise<PortfolioReview> {
+export async function uploadPaymentProof(id: string, methodId: string, file: File, sender: string, token: string): Promise<PortfolioReview> {
   const dataBase64 = await fileToBase64(file);
   return request(`${BASE}/${encodeURIComponent(id)}/payment`, token, {
     method: 'PUT',
-    body: JSON.stringify({ filename: file.name, contentType: file.type, dataBase64, sender }),
+    body: JSON.stringify({ methodId, filename: file.name, contentType: file.type, dataBase64, sender }),
   }, 'Gagal mengunggah bukti');
 }
 

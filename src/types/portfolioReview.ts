@@ -44,10 +44,33 @@ export interface ReviewSnapshot {
   takenAt: string;
 }
 
+/** Legacy single account (settings saved before payment methods); read only, converted on load. */
 export interface ReviewBankAccount {
   bankName: string;
   accountNumber: string;
   accountName: string;
+}
+
+export type PaymentMethodKind = 'bank' | 'ewallet' | 'qris';
+
+/** One way to pay: a bank account, an e-wallet number, or a static QRIS image. */
+export interface ReviewPaymentMethod {
+  id: string;
+  kind: PaymentMethodKind;
+  /** "BCA", "GoPay", "QRIS Mentor.QA". */
+  name: string;
+  /** Bank / e-wallet only. */
+  accountNumber?: string;
+  accountName?: string;
+  /** QRIS only: the static QR image (public Blob URL; a QRIS is meant to be scanned). */
+  imageUrl?: string;
+}
+
+/** What a submitted proof says it paid with (snapshot of the chosen method). */
+export interface ReviewPaymentChoice {
+  id: string;
+  kind: PaymentMethodKind;
+  name: string;
 }
 
 export interface ReviewMentorSlot {
@@ -60,7 +83,7 @@ export interface ReviewMentorSlot {
 export interface PortfolioReviewSettings {
   /** Price in rupiah per simulator project id. A project without a price can't be reviewed. */
   prices: Record<string, number>;
-  bank: ReviewBankAccount;
+  paymentMethods: ReviewPaymentMethod[];
   mentors: ReviewMentorSlot[];
 }
 
@@ -73,11 +96,12 @@ export interface ReviewMentorOption {
   available: boolean;
 }
 
-/** What the request wizard needs: open mentors, price, bank. */
+/** What the request wizard needs: open mentors, price, ways to pay. */
 export interface ReviewOffer {
   open: boolean;
   price: number | null;
-  bank: ReviewBankAccount | null;
+  /** Empty unless the offer is open. */
+  paymentMethods: ReviewPaymentMethod[];
   mentors: ReviewMentorOption[];
 }
 
@@ -95,6 +119,7 @@ export interface PortfolioReview {
   price: number;
   hasPaymentProof: boolean;
   paymentSender: string | null;
+  paymentMethod: ReviewPaymentChoice | null;
   paymentSubmittedAt: string | null;
   paymentRejectReason: string | null;
   slaDueAt: string | null;

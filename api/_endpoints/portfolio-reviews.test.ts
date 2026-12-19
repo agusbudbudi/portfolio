@@ -114,7 +114,14 @@ describe('portfolio review flow', () => {
   });
 
   it('lets only admins save settings, and only with mentors who can log in', async () => {
-    const settings = { prices: { ewallet: 79000 }, bank: { bankName: 'BCA', accountNumber: '123', accountName: 'Mentor QA' }, mentors: [{ mentorId: 'agus', quota: 2 }] };
+    const settings = {
+      prices: { ewallet: 79000 },
+      paymentMethods: [
+        { id: 'bank00001', kind: 'bank', name: 'BCA', accountNumber: '123', accountName: 'Mentor QA' },
+        { id: 'qris00001', kind: 'qris', name: 'QRIS Mentor.QA', imageUrl: 'https://x.public.blob.vercel-storage.com/q.png' },
+      ],
+      mentors: [{ mentorId: 'agus', quota: 2 }],
+    };
     expect((await call('PUT', 'settings', { token: mentee, body: { settings } })).status).toBe(401);
     const offline = await call('PUT', 'settings', { token: admin, body: { settings: { ...settings, mentors: [{ mentorId: 'offline', quota: 1 }] }, expectedUpdatedAt: null } });
     expect(offline.status).toBe(400);
@@ -126,7 +133,8 @@ describe('portfolio review flow', () => {
 
   it('creates one active request with a frozen snapshot', async () => {
     const offer = await call('GET', 'offer', { token: mentee, query: { project: 'ewallet' } });
-    expect(offer.json).toMatchObject({ open: true, price: 79000, bank: { bankName: 'BCA' } });
+    expect(offer.json).toMatchObject({ open: true, price: 79000 });
+    expect(offer.json.paymentMethods.map((m: { kind: string }) => m.kind)).toEqual(['bank', 'qris']);
     expect(offer.json.mentors).toEqual([expect.objectContaining({ id: 'agus', available: true })]);
 
     expect((await call('POST', '', { token: mentee, body: { projectId: 'ewallet', mentorId: 'lain' } })).json.error).toBe('invalid_mentor');
@@ -150,11 +158,13 @@ describe('portfolio review flow', () => {
   });
 
   it('checks the transfer proof file and keeps it private', async () => {
-    const fake = await call('PUT', `${reviewId}/payment`, { token: mentee, body: { contentType: 'image/png', dataBase64: Buffer.from('not a png').toString('base64'), sender: 'Rani Putri' } });
+    const fake = await call('PUT', `${reviewId}/payment`, { token: mentee, body: { methodId: 'bank00001', contentType: 'image/png', dataBase64: Buffer.from('not a png').toString('base64'), sender: 'Rani Putri' } });
     expect(fake.json.error).toBe('invalid_file');
-    const ok = await call('PUT', `${reviewId}/payment`, { token: mentee, body: { filename: 'b.png', contentType: 'image/png', dataBase64: PNG.toString('base64'), sender: 'Rani Putri' } });
+    const noMethod = await call('PUT', `${reviewId}/payment`, { token: mentee, body: { methodId: 'ghost0001', contentType: 'image/png', dataBase64: PNG.toString('base64'), sender: 'Rani Putri' } });
+    expect(noMethod.json.error).toBe('invalid_method');
+    const ok = await call('PUT', `${reviewId}/payment`, { token: mentee, body: { methodId: 'qris00001', filename: 'b.png', contentType: 'image/png', dataBase64: PNG.toString('base64'), sender: 'Rani Putri' } });
     expect(ok.status).toBe(200);
-    expect(ok.json).toMatchObject({ status: 'payment_submitted', hasPaymentProof: true });
+    expect(ok.json).toMatchObject({ status: 'payment_submitted', hasPaymentProof: true, paymentMethod: { id: 'qris00001', kind: 'qris', name: 'QRIS Mentor.QA' } });
 
     expect((await call('GET', `${reviewId}/payment-proof`, { token: mentor })).status).toBe(404);
     const asAdmin = await call('GET', `${reviewId}/payment-proof`, { token: admin });
@@ -167,7 +177,7 @@ describe('portfolio review flow', () => {
     expect((await call('POST', `${reviewId}/payment/reject`, { token: admin, body: { reason: 'Nominal kurang' } })).status).toBe(200);
     const rejected = await call('GET', reviewId, { token: mentee });
     expect(rejected.json).toMatchObject({ status: 'payment_rejected', paymentRejectReason: 'Nominal kurang' });
-    await call('PUT', `${reviewId}/payment`, { token: mentee, body: { contentType: 'image/png', dataBase64: PNG.toString('base64'), sender: 'Rani Putri' } });
+    await call('PUT', `${reviewId}/payment`, { token: mentee, body: { methodId: 'bank00001', contentType: 'image/png', dataBase64: PNG.toString('base64'), sender: 'Rani Putri' } });
     expect((await call('POST', `${reviewId}/payment/confirm`, { token: admin })).status).toBe(200);
     // Confirming twice is refused (status moved on).
     expect((await call('POST', `${reviewId}/payment/confirm`, { token: admin })).status).toBe(409);
