@@ -17,7 +17,7 @@ const SETTINGS_KEY = 'review-settings';
 
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
-const BASE_SELECT = `SELECT r.*, m.name AS mentor_name, m.avatar AS mentor_avatar, u.name AS mentee_name
+const BASE_SELECT = `SELECT r.*, m.name AS mentor_name, m.avatar AS mentor_avatar, u.name AS mentee_name, u.avatar_url AS mentee_avatar
   FROM portfolio_reviews r LEFT JOIN mentors m ON m.id = r.mentor_id LEFT JOIN users u ON u.id = r.mentee_user_id`;
 
 function parseJson<T>(value: unknown, fallback: T): T {
@@ -62,6 +62,7 @@ function toAdmin(row: Row): AdminPortfolioReview {
     ...toReview(row),
     menteeUserId: row.mentee_user_id as string,
     menteeName: str(row.mentee_name) ?? 'Mentee',
+    menteeAvatar: str(row.mentee_avatar) ?? undefined,
     menteeEmail: str(row.mentee_email) ?? '',
     paymentReviewedAt: str(row.payment_reviewed_at),
     rating: row.rating === null || row.rating === undefined ? null : Number(row.rating),
@@ -224,6 +225,7 @@ export async function readReviewForViewer(id: string, viewer: Viewer): Promise<P
     review: viewerRole === 'mentee' && !RESULT_VISIBLE_STATUSES.includes(status) ? null : review,
     actionsDone: parseJson<Record<string, string>>(row.actions_done, {}),
     menteeName: viewerRole === 'mentee' ? undefined : str(row.mentee_name) ?? 'Mentee',
+    menteeAvatar: viewerRole === 'mentee' ? undefined : str(row.mentee_avatar) ?? undefined,
     viewerRole,
     revisionSnapshot: parseJson<ReviewSnapshot | null>(row.revision_snapshot, null),
     revisionSubmittedAt: str(row.revision_submitted_at),
@@ -296,7 +298,7 @@ export async function cancelByMentee(id: string, userId: string): Promise<boolea
 export async function listAdminReviews(): Promise<AdminPortfolioReview[]> {
   await expireUnpaid();
   const result = await getClient().execute(
-    `SELECT r.*, m.name AS mentor_name, m.avatar AS mentor_avatar, u.name AS mentee_name, u.email AS mentee_email
+    `SELECT r.*, m.name AS mentor_name, m.avatar AS mentor_avatar, u.name AS mentee_name, u.avatar_url AS mentee_avatar, u.email AS mentee_email
        FROM portfolio_reviews r
        LEFT JOIN mentors m ON m.id = r.mentor_id
        LEFT JOIN users u ON u.id = r.mentee_user_id
@@ -366,7 +368,11 @@ export async function listMentorQueue(mentorId: string): Promise<MentorQueueItem
                    r.sla_due_at ASC, r.updated_at DESC`,
     args: [mentorId, ...MENTOR_VISIBLE_STATUSES],
   });
-  return result.rows.map((r) => ({ ...toReview(r as Row), menteeName: str((r as Row).mentee_name) ?? 'Mentee' }));
+  return result.rows.map((r) => ({
+    ...toReview(r as Row),
+    menteeName: str((r as Row).mentee_name) ?? 'Mentee',
+    menteeAvatar: str((r as Row).mentee_avatar) ?? undefined,
+  }));
 }
 
 /** submitted → in_review (the mentor opened it). Idempotent for in_review. */

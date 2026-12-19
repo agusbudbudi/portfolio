@@ -12,6 +12,7 @@ import {
 } from '../../../../portfolio-review/lib/portfolioReviewApi';
 import { PAYMENT_METHOD_LABELS, formatRupiah, mentorFeeRecap } from '../../../../../lib/portfolioReview';
 import ReviewSettingsPage from './ReviewSettingsPage';
+import PersonAvatar from '../../../../portfolio-review/components/PersonAvatar';
 import { track } from '../../../../../lib/analytics';
 import type { AdminPortfolioReview } from '../../../../../types/portfolioReview';
 import type { PaymentProofFile } from '../../../../portfolio-review/lib/portfolioReviewApi';
@@ -85,6 +86,7 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
   return (
     <aside aria-label="Detail review" className={`${ADMIN_CARD} flex-[1_1_340px] max-w-[440px] self-start`}>
       <div className={ADMIN_CARD_HEADER}>
+        <PersonAvatar name={review.menteeName} src={review.menteeAvatar} size={36} />
         <div className="min-w-0">
           <h2 className="m-0 text-sm font-semibold text-ld-onyx truncate">{review.menteeName} · {review.product}</h2>
           <p className="m-0 text-xs text-ld-slate truncate">{review.menteeEmail} · mentor {review.mentorName}</p>
@@ -327,7 +329,8 @@ const PortfolioReviewsTab: React.FC<{ view?: ReviewsAdminView }> = ({ view = 'qu
                   {visible.map((r) => (
                     <tr key={r.id} className={`border-t border-ld-frost/60 ${selectedId === r.id ? 'bg-[#f5faff]' : ''}`}>
                       <td className="px-4 py-3">
-                        <button type="button" onClick={() => setSelectedId(r.id)} className="p-0 border-none bg-transparent text-left font-semibold text-ld-onyx cursor-pointer hover:text-ld-violet">
+                        <button type="button" onClick={() => setSelectedId(r.id)} className="inline-flex items-center gap-2 p-0 border-none bg-transparent text-left font-semibold text-ld-onyx cursor-pointer hover:text-ld-violet">
+                          <PersonAvatar name={r.menteeName} src={r.menteeAvatar} size={24} />
                           {r.menteeName}
                         </button>
                       </td>

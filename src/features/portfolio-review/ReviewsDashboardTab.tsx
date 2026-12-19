@@ -103,7 +103,7 @@ const ReviewList: React.FC<{ token: string }> = ({ token }) => {
                   <ReviewRow
                     review={q}
                     to={`${BASE}/mentor/${q.id}`}
-                    person={{ role: 'Mentee', name: q.menteeName }}
+                    person={{ role: 'Mentee', name: q.menteeName, avatar: q.menteeAvatar }}
                     date={(q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted') && q.slaDueAt
                       ? { label: 'Tenggat', iso: q.slaDueAt, withTime: true }
                       : { label: 'Dikirim', iso: q.reviewedAt }}

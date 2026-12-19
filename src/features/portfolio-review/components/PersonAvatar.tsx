@@ -14,6 +14,8 @@ const PersonAvatar: React.FC<{ name: string; src?: string; size?: number }> = ({
         width={size}
         height={size}
         onError={() => setBroken(true)}
+        // Google profile photos (users.avatar_url) can refuse requests that carry a referrer.
+        referrerPolicy="no-referrer"
         className="rounded-full object-cover shrink-0 bg-ld-cloud ring-1 ring-ld-frost"
         style={{ width: size, height: size }}
       />

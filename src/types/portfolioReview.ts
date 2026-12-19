@@ -167,8 +167,9 @@ export interface PortfolioReviewDetail extends PortfolioReview {
   review: MentorReview | null;
   /** Action item id → when the learner ticked it. */
   actionsDone: Record<string, string>;
-  /** Learner name, for the mentor's screen. */
+  /** Learner name and profile photo, for the mentor's screen and admins. */
   menteeName?: string;
+  menteeAvatar?: string;
   /** The caller's role on this review. */
   viewerRole: 'mentee' | 'mentor' | 'admin';
   /** The learner's work as resubmitted for the revision round (stage 3). */
@@ -196,11 +197,13 @@ export interface PublicReviewBadge {
 /** A review in the mentor's queue. */
 export interface MentorQueueItem extends PortfolioReview {
   menteeName: string;
+  menteeAvatar?: string;
 }
 
 export interface AdminPortfolioReview extends PortfolioReview {
   menteeUserId: string;
   menteeName: string;
+  menteeAvatar?: string;
   menteeEmail: string;
   paymentReviewedAt: string | null;
   rating: number | null;

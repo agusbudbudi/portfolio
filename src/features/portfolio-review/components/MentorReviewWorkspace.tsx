@@ -5,6 +5,7 @@ import Checkbox from '../../../components/common/Checkbox';
 import Select from '../../../components/common/Select';
 import { MentorWorkspaceSkeleton } from './ReviewSkeletons';
 import { invalidateReviewData } from '../lib/reviewCache';
+import PersonAvatar from './PersonAvatar';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import { confirmAction } from '../../../store/useConfirmStore';
 import { ConflictError } from '../../../lib/adminApi';
@@ -119,6 +120,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
       <section className="rounded-xl border border-ld-frost bg-white">
         <header className="flex flex-wrap items-center gap-3 px-4 md:px-6 py-4 border-b border-ld-frost">
           <button type="button" onClick={() => navigate('/dashboard/reviews')} className="text-sm text-ld-violet bg-transparent border-none cursor-pointer p-0">Antrian</button>
+          <PersonAvatar name={detail.menteeName ?? 'Mentee'} src={detail.menteeAvatar} size={32} />
           <h1 className="m-0 text-base font-semibold text-ld-onyx">Review {detail.product} · {detail.menteeName}</h1>
           <ReviewStatusChip status={detail.status} />
         </header>
@@ -182,9 +184,12 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
   return (
     <div className="flex flex-col gap-4 max-md:pb-28">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ld-frost bg-white px-4 md:px-5 py-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex items-center gap-3">
+          <PersonAvatar name={detail.menteeName ?? 'Mentee'} src={detail.menteeAvatar} size={40} />
+          <div className="min-w-0">
           <h1 className="m-0 text-base font-semibold text-ld-onyx">Review {detail.product} · {detail.menteeName}</h1>
           <p className="m-0 text-xs text-ld-slate">Tenggat {formatDue(detail.slaDueAt)} · snapshot {new Date(detail.snapshot.takenAt).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' })}</p>
+          </div>
         </div>
         <span className="inline-flex items-center gap-2 text-xs text-ld-graphite" role="status">
           <span className={`w-2 h-2 rounded-full ${saveDot}`} aria-hidden="true" />{saveLabel}
