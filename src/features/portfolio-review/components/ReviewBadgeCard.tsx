@@ -1,11 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck } from 'lucide-react';
+import { ArrowUpRight, EyeOff } from 'lucide-react';
 import type { PublicReviewBadge } from '../../../types/portfolioReview';
+import { GlassReviewedSealIcon } from '../../../components/illustration/GlassProgramIcons';
+import PersonAvatar from './PersonAvatar';
 
 // "Direview mentor" on a QA Simulator portfolio (PRD Portfolio Review, badge):
-// the mentor's name and when the review closed. The review itself stays
-// private; the owner sees a link to it and whether the badge is public.
+// a rosette seal, the reviewing mentor's photo and name and
+// the month the review closed. The review itself stays private; the
+// owner sees a link to it and whether the badge is public.
 
 interface Props {
   badge: PublicReviewBadge;
@@ -13,24 +16,30 @@ interface Props {
   owner?: { reviewId: string; hidden: boolean };
 }
 
-const ReviewBadgeCard: React.FC<Props> = ({ badge, owner }) => (
-  <div className="rounded-xl border border-ld-frost bg-white p-4 flex items-start gap-3 print:hidden">
-    <span className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-      <BadgeCheck size={20} aria-hidden="true" />
-    </span>
-    <div className="min-w-0">
-      <p className="m-0 text-sm font-semibold text-ld-onyx">Direview mentor</p>
-      <p className="m-0 mt-0.5 text-[13px] text-ld-slate leading-relaxed">
-        Hasil project ini sudah direview oleh {badge.mentorName} ({new Date(badge.closedAt).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })}).
-      </p>
-      {owner && (
-        <p className="m-0 mt-1.5 text-xs text-ld-slate">
-          {owner.hidden ? 'Disembunyikan dari portfolio publik. ' : ''}
-          <Link to={`/dashboard/reviews/${owner.reviewId}`} className="text-ld-violet">Lihat review</Link>
+const ReviewBadgeCard: React.FC<Props> = ({ badge, owner }) => {
+  const month = new Date(badge.closedAt).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+  return (
+    <div className="relative overflow-hidden rounded-xl border border-ld-frost bg-white p-4 flex items-center gap-3.5 print:hidden">
+      <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 w-36 h-36 rounded-full bg-ld-lilac/50 blur-2xl" />
+      <span className="relative shrink-0">
+        <GlassReviewedSealIcon size={56} />
+      </span>
+      <div className="relative min-w-0">
+        <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-violet">Direview mentor</p>
+        <p className="m-0 mt-0.5 flex items-center gap-1.5 min-w-0">
+          <PersonAvatar name={badge.mentorName} src={badge.mentorAvatar} size={20} />
+          <span className="text-sm font-semibold text-ld-onyx truncate">{badge.mentorName}</span>
         </p>
-      )}
+        <p className="m-0 text-xs text-ld-slate">Mereview hasil project ini · {month}</p>
+        {owner && (
+          <p className="m-0 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+            {owner.hidden && <span className="inline-flex items-center gap-1 text-ld-slate"><EyeOff size={12} aria-hidden="true" />Disembunyikan dari portfolio publik</span>}
+            <Link to={`/dashboard/reviews/${owner.reviewId}`} className="inline-flex items-center gap-0.5 font-medium text-ld-violet no-underline hover:underline">Lihat review<ArrowUpRight size={12} aria-hidden="true" /></Link>
+          </p>
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default ReviewBadgeCard;

@@ -620,3 +620,23 @@ export const GlassRedoIcon: React.FC<GlassIconProps> = (p) => (
     )}
   </Duo>
 );
+
+/** Reviewed by a mentor: rosette seal with ribbon tails and a check. */
+export const GlassReviewedSealIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M16 30l-4.5 15 5.5-2.6 3.4 5L25 33z" style={{ fill: 'var(--duo-accent, #2f8ff0)' }} fillOpacity="0.55" />
+        <path d="M32 30l4.5 15-5.5-2.6-3.4 5L23 33z" style={{ fill: 'var(--duo-accent, #2f8ff0)' }} fillOpacity="0.8" />
+        <polygon
+          points="24.0,1.0 27.2,3.9 31.3,2.4 33.1,6.4 37.4,6.6 37.6,10.9 41.6,12.7 40.1,16.8 43.0,20.0 40.1,23.2 41.6,27.3 37.6,29.1 37.4,33.4 33.1,33.6 31.3,37.6 27.2,36.1 24.0,39.0 20.8,36.1 16.7,37.6 14.9,33.6 10.6,33.4 10.4,29.1 6.4,27.3 7.9,23.2 5.0,20.0 7.9,16.8 6.4,12.7 10.4,10.9 10.6,6.6 14.9,6.4 16.7,2.4 20.8,3.9"
+          {...LIGHT}
+          fillOpacity={0.4}
+        />
+        <circle cx="24" cy="20" r="12.5" fill={g} />
+        <circle cx="24" cy="20" r="9.6" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.2" />
+        <path d="M18.8 20.4l3.6 3.6 6.8-7.2" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);
