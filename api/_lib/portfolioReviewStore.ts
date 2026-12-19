@@ -102,8 +102,19 @@ export async function writeReviewSettings(
  * requests past the payment window become `expired`; a sent review whose
  * revision window passed unused becomes `closed`.
  */
-export async function expireUnpaid(nowIso = new Date().toISOString()): Promise<void> {
+// The sweep is two UPDATEs on a remote database: running it on every read made
+// each page open wait on a write. Once a minute per warm instance is enough
+// (a status may lag by up to a minute); tests pass an explicit time to force it.
+const SWEEP_INTERVAL_MS = 60_000;
+let lastSweepAt = 0;
+
+export async function expireUnpaid(nowIso?: string): Promise<void> {
   await migrate();
+  if (nowIso === undefined) {
+    if (Date.now() - lastSweepAt < SWEEP_INTERVAL_MS) return;
+    lastSweepAt = Date.now();
+    nowIso = new Date().toISOString();
+  }
   const cutoff = new Date(Date.parse(nowIso) - PAYMENT_WINDOW_HOURS * 60 * 60 * 1000).toISOString();
   const revisionCutoff = new Date(Date.parse(nowIso) - REVISION_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
   await getClient().batch([

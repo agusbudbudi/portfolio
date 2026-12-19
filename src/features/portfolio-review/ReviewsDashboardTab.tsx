@@ -20,9 +20,9 @@ import {
   formatRupiah, isReviewSource, MENTEE_CANCELLABLE_STATUSES, MENTEE_NOTE_MAX, PAYMENT_PROOF_MAX_BYTES, PAYMENT_PROOF_TYPES,
   PAYMENT_UPLOAD_STATUSES, paymentDeadline, REVIEW_SLA_WORKING_DAYS,
 } from '../../lib/portfolioReview';
-import type { MentorQueueItem, PortfolioReview, PortfolioReviewDetail, ReviewPaymentMethod } from '../../types/portfolioReview';
+import type { PortfolioReview, PortfolioReviewDetail, ReviewPaymentMethod } from '../../types/portfolioReview';
 import {
-  cancelReview, createReview, downloadPaymentProof, fetchMentorQueue, fetchMyReviews, fetchPaymentProof, fetchReview, fetchReviewOffer, uploadPaymentProof,
+  cancelReview, createReview, downloadPaymentProof, fetchPaymentProof, fetchReviewOffer, uploadPaymentProof,
   type ReviewOfferResponse,
 } from './lib/portfolioReviewApi';
 import ReviewStatusChip from './components/ReviewStatusChip';
@@ -30,6 +30,9 @@ import ReviewResultView from './components/ReviewResultView';
 import MentorReviewWorkspace from './components/MentorReviewWorkspace';
 import ReviewProgress from './components/ReviewProgress';
 import ReviewRow from './components/ReviewRow';
+import {
+  detailKey, invalidateReviewData, mentorQueueCache, mentorQueueLoader, myReviewsCache, myReviewsLoader, reviewDetailCache, reviewDetailLoader,
+} from './lib/reviewCache';
 import ProofDropzone from './components/ProofDropzone';
 import PaymentMethodPicker from './components/PaymentMethodPicker';
 import PersonAvatar from './components/PersonAvatar';
@@ -64,18 +67,14 @@ const Avatar = PersonAvatar;
 
 const ReviewList: React.FC<{ token: string }> = ({ token }) => {
   const navigate = useNavigate();
-  const [items, setItems] = useState<PortfolioReview[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const { rows } = useLearnerSimulator(token);
-
-  useEffect(() => {
-    fetchMyReviews(token).then(setItems).catch((err) => setError(errorText(err, 'Gagal memuat review.')));
-  }, [token]);
-
-  const [queue, setQueue] = useState<MentorQueueItem[] | null>(null);
-  useEffect(() => {
-    fetchMentorQueue(token).then(setQueue).catch(() => setQueue(null));
-  }, [token]);
+  // Shared SWR caches (same pattern as the QA Course / QA Simulator tabs): a
+  // revisit renders at once and refreshes in the background.
+  const reviewsEntry = myReviewsCache.useEntry(token, myReviewsLoader(token), 'Gagal memuat review.');
+  const queueEntry = mentorQueueCache.useEntry(token, mentorQueueLoader(token), 'Gagal memuat antrian.');
+  const items = reviewsEntry.value ?? null;
+  const error = items ? null : reviewsEntry.error ?? null;
+  const queue = queueEntry.value ?? null;
 
   const finished = useMemo(() => (rows ?? []).filter((r) => isPortfolioReady(r.project, r.progress)), [rows]);
   const activeProjects = new Set((items ?? []).filter((r) => !['closed', 'expired', 'cancelled'].includes(r.status)).map((r) => r.projectId));
@@ -234,6 +233,7 @@ const RequestWizard: React.FC<{ token: string }> = ({ token }) => {
     setBusy(true);
     try {
       const review = await createReview({ projectId, mentorId, note, source }, token);
+      invalidateReviewData();
       track('portfolio_review_requested', { project_id: projectId, mentor_id: mentorId, price: review.price, source });
       navigate(`${BASE}/${review.id}`);
     } catch (err) {
@@ -475,13 +475,15 @@ const WhatYouGet: React.FC<{ review: PortfolioReview }> = ({ review }) => (
 const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) => {
   const navigate = useNavigate();
   const showSnackbar = useSnackbarStore((s) => s.show);
-  const [review, setReview] = useState<PortfolioReviewDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
+  const key = detailKey(token, id);
+  const entry = reviewDetailCache.useEntry(key, reviewDetailLoader(token, id), 'Review tidak ditemukan.');
+  const review = entry.value ?? null;
+  const error = review ? null : entry.error ?? null;
+  // After a write: everything review-related goes stale, this screen reloads at once.
   const load = useCallback(() => {
-    fetchReview(id, token).then(setReview).catch((err) => setError(errorText(err, 'Review tidak ditemukan.')));
-  }, [id, token]);
-  useEffect(load, [load]);
+    invalidateReviewData();
+    void reviewDetailCache.refresh(key, reviewDetailLoader(token, id), 'Review tidak ditemukan.');
+  }, [key, token, id]);
 
   if (error) return <DashboardCard title="Review portfolio" onBack={() => navigate(BASE)}><p className="m-0 text-sm text-red-600">{error}</p></DashboardCard>;
   if (!review) return <ReviewDetailSkeleton />;

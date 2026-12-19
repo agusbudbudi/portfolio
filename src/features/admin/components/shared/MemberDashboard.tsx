@@ -24,6 +24,7 @@ import { clearPortfolioClaim, readPortfolioClaim } from '../../../../lib/portfol
 import ProfileMenu from './ProfileMenu';
 import SimulatorDashboardTab from '../../../qa-simulator/components/SimulatorDashboardTab';
 import ReviewsDashboardTab from '../../../portfolio-review/ReviewsDashboardTab';
+import { prefetchReviewData } from '../../../portfolio-review/lib/reviewCache';
 import CourseDashboardTab from '../../../qa-course/components/CourseDashboardTab';
 import HomeLearningCards from './HomeLearningCards';
 import { ShortcutCardSkeleton } from './DashboardSkeletons';
@@ -158,6 +159,10 @@ const MemberDashboard: React.FC = () => {
     return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'reviews' ? seg : 'home';
   })();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Warm Review Mentor's list and mentor queue (shared SWR cache) so opening
+  // that tab renders at once, like QA Course / QA Simulator.
+  useEffect(() => { if (token) prefetchReviewData(token); }, [token]);
 
   // Mobile drawer: close on Escape and lock page scroll while open.
   useEffect(() => {

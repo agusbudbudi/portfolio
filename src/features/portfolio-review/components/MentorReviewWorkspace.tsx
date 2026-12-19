@@ -4,6 +4,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import Checkbox from '../../../components/common/Checkbox';
 import Select from '../../../components/common/Select';
 import { MentorWorkspaceSkeleton } from './ReviewSkeletons';
+import { invalidateReviewData } from '../lib/reviewCache';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import { confirmAction } from '../../../store/useConfirmStore';
 import { ConflictError } from '../../../lib/adminApi';
@@ -123,7 +124,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
         </header>
         <div className="p-4 md:p-6">
           {detail.status === 'revision_submitted' && detail.review
-            ? <RevisionCheckView review={detail} token={token} onDone={() => { startMentorReview(id, token).then(adopt).catch(() => {}); }} />
+            ? <RevisionCheckView review={detail} token={token} onDone={() => { invalidateReviewData(); startMentorReview(id, token).then(adopt).catch(() => {}); }} />
             : detail.review ? <ReviewResultView review={detail} token={token} /> : <p className="m-0 text-sm text-ld-slate">Review ini belum bisa dibuka.</p>}
         </div>
       </section>
@@ -165,6 +166,7 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
         within_sla: detail.slaDueAt ? Date.now() <= Date.parse(detail.slaDueAt) : null,
         annotations: draftRef.current.annotations.length, actions: draftRef.current.actions.length,
       });
+      invalidateReviewData();
       showSnackbar('Review terkirim ke mentee.', 'success');
       adopt(await startMentorReview(id, token));
     } catch (err) {
