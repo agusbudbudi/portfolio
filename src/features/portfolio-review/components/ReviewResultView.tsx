@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CalendarDays, ChevronDown, ListChecks } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChevronDown, ListChecks, Star } from 'lucide-react';
 import { GlassAlertIcon, GlassChartIcon, GlassChecklistIcon, GlassCheckIcon, GlassMentoringIcon, GlassRedoIcon } from '../../../components/illustration/GlassProgramIcons';
 import { AMBER_HUE, GREEN_HUE, RED_HUE } from '../lib/reviewHues';
 import TabToggle from '../../../components/common/TabToggle';
@@ -234,6 +234,62 @@ const NextStepBanner: React.FC<{ review: PortfolioReviewDetail; token: string; o
         )}
       </div>
     </section>
+  );
+};
+
+/** Mentor / admin side panel: the learner, how far they are with the action items, the revision window, their rating. */
+const MenteeProgressCard: React.FC<{ review: PortfolioReviewDetail; doneCount: number }> = ({ review, doneCount }) => {
+  // Time-based: read once on mount (lint-pure render).
+  const [now] = useState(() => Date.now());
+  const total = review.review!.actions.length;
+  const pct = total ? Math.round((doneCount / total) * 100) : 0;
+  const deadline = review.reviewedAt ? revisionDeadline(review.reviewedAt) : null;
+  const daysLeft = deadline ? Math.ceil((Date.parse(deadline) - now) / 86_400_000) : null;
+  const revisionWindow = review.status === 'reviewed' && deadline
+    ? daysLeft !== null && daysLeft >= 0
+      ? { tone: daysLeft <= 3 ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-ld-frost bg-ld-cloud text-ld-graphite', text: daysLeft === 0 ? 'Masa revisi berakhir hari ini' : `Sisa ${daysLeft} hari masa revisi` }
+      : { tone: 'border-ld-frost bg-ld-cloud text-ld-slate', text: 'Masa revisi sudah lewat' }
+    : review.status === 'revision_submitted'
+      ? { tone: 'border-[#9fd0ff] bg-[#eef7ff] text-[#1f6fbf]', text: 'Revisi diajukan, menunggu dicek' }
+      : review.status === 'closed'
+        ? { tone: 'border-emerald-200 bg-emerald-50 text-emerald-800', text: review.revisionResult ? 'Selesai setelah revisi' : 'Ditutup tanpa revisi' }
+        : null;
+  return (
+    <div className={`${CARD} p-4 flex flex-col gap-3.5`}>
+      <div className="flex items-center gap-3">
+        <PersonAvatar name={review.menteeName ?? 'Mentee'} src={review.menteeAvatar} size={40} />
+        <div className="min-w-0">
+          <p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-ld-slate">Progres mentee</p>
+          <p className="m-0 text-sm font-semibold text-ld-onyx truncate">{review.menteeName ?? 'Mentee'}</p>
+        </div>
+      </div>
+      <div>
+        <p className="m-0 mb-1.5 flex items-baseline justify-between text-[13px]">
+          <span className="text-ld-graphite">Action item ditandai selesai</span>
+          <span className="font-semibold text-ld-onyx tabular-nums">{doneCount}/{total}</span>
+        </p>
+        <span className="block h-2 rounded-full bg-ld-frost overflow-hidden" role="img" aria-label={`${doneCount} dari ${total} action item selesai`}>
+          <span className="block h-2 rounded-full bg-emerald-500 transition-[width]" style={{ width: `${pct}%` }} />
+        </span>
+      </div>
+      {revisionWindow && (
+        <p className={`m-0 self-start inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-medium ${revisionWindow.tone}`}>
+          <CalendarDays size={13} aria-hidden="true" />{revisionWindow.text}
+          {review.status === 'reviewed' && deadline && daysLeft !== null && daysLeft >= 0 && <span className="font-normal opacity-80">· sampai {formatDate(deadline)}</span>}
+        </p>
+      )}
+      {review.rating !== null && (
+        <div className="pt-3 border-0 border-t border-solid border-ld-frost">
+          <p className="m-0 flex items-center gap-1.5 text-[13px] text-ld-graphite">
+            <span className="inline-flex" aria-label={`Rating ${review.rating} dari 5`}>
+              {[1, 2, 3, 4, 5].map((i) => <Star key={i} size={14} aria-hidden="true" className={i <= review.rating! ? 'text-ld-honey' : 'text-ld-frost'} fill="currentColor" />)}
+            </span>
+            <span className="font-semibold text-ld-onyx">{review.rating}/5</span>
+          </p>
+          {review.ratingComment && <p className="m-0 mt-1.5 text-[13px] leading-relaxed text-ld-slate break-words">"{review.ratingComment}"</p>}
+        </div>
+      )}
+    </div>
   );
 };
 
@@ -622,14 +678,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
               </p>
             )}
           </div>
-          {!isOwner && (
-            <div className={`${CARD} p-4 flex flex-col gap-1.5 text-[13px] text-ld-graphite`}>
-              <p className="m-0 text-sm font-semibold text-ld-onyx">Progres mentee</p>
-              <p className="m-0">{doneCount} dari {result.actions.length} action item ditandai selesai.</p>
-              {review.status === 'reviewed' && review.reviewedAt && <p className="m-0 text-ld-slate">Masa revisi sampai {formatDate(revisionDeadline(review.reviewedAt))}.</p>}
-              {review.rating !== null && <p className="m-0">Rating: <span className="font-semibold text-ld-onyx">{review.rating}/5</span>{review.ratingComment ? ` · "${review.ratingComment}"` : ''}</p>}
-            </div>
-          )}
+          {!isOwner && <MenteeProgressCard review={review} doneCount={doneCount} />}
           {isOwner && <ClosingPanel review={review} token={token} onChanged={onChanged} />}
           {isOwner && (
             <div className={`${CARD} overflow-hidden`}>
