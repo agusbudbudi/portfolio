@@ -4,9 +4,9 @@ import { ANNOTATION_LABELS } from '../../../lib/portfolioReview';
 import AnnotationKindIcon from './AnnotationKindIcon';
 
 const ANNOTATION_TONE: Record<AnnotationKind, { box: string; chip: string }> = {
-  praise: { box: 'bg-[#f6faf8] border-[#d5efe2]', chip: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
-  issue: { box: 'bg-[#fffaf2] border-[#f7dcb4]', chip: 'border-amber-200 bg-amber-50 text-amber-800' },
-  suggestion: { box: 'bg-[#f7f8ff] border-[#dfe3fb]', chip: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
+  praise: { box: 'bg-[#f6faf8] border-emerald-400', chip: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
+  issue: { box: 'bg-[#fffaf2] border-amber-400', chip: 'border-amber-200 bg-amber-50 text-amber-800' },
+  suggestion: { box: 'bg-[#f7f8ff] border-indigo-400', chip: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
 };
 
 /** "Baris 3 · <first field>" or "Seluruh assignment". */
@@ -29,7 +29,7 @@ interface Props {
 const AnnotationNote: React.FC<Props> = ({ annotation, assignment, actions, hideAnchor }) => {
   const tone = ANNOTATION_TONE[annotation.kind];
   return (
-    <div className={`rounded-[10px] border px-3.5 py-3 text-[13px] leading-relaxed text-ld-graphite ${tone.box}`}>
+    <div className={`rounded-r border-0 border-l-[3px] border-solid px-3.5 py-3 text-[13px] leading-relaxed text-ld-graphite ${tone.box}`}>
       <div className="flex items-center gap-2 flex-wrap mb-1">
         <span className={`inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-md border text-[11px] font-semibold ${tone.chip}`}><AnnotationKindIcon kind={annotation.kind} />{ANNOTATION_LABELS[annotation.kind]}</span>
         {!hideAnchor && <span className="text-xs text-ld-slate truncate max-w-[260px]">{annotationAnchor(annotation, assignment)}</span>}
