@@ -423,7 +423,7 @@ const ReviewResultView: React.FC<Props> = ({ review, token, onChanged }) => {
                   <span className="text-xs text-ld-slate">{noteCount} catatan</span>
                 </header>
                 {verdict && (
-                  <div className={`flex items-center gap-3 px-4 md:px-5 py-2.5 border-0 border-b border-solid ${VERDICT_TONE[verdict]}`}>
+                  <div className={`flex items-center gap-3 px-4 md:px-5 py-2.5 ${VERDICT_TONE[verdict]}`}>
                     <span className="shrink-0">{VERDICT_META[verdict].icon}</span>
                     <p className="m-0 min-w-0 text-[13px] leading-snug">
                       <span className="text-ld-slate">Verdict mentor: </span>
