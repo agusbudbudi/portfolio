@@ -626,3 +626,32 @@ export const GlassReviewedSealIcon: React.FC<GlassIconProps> = (p) => (
     )}
   </Duo>
 );
+
+/** Email: gradient envelope with a white flap, a second envelope behind. */
+export const GlassMailIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="12" y="7" width="32" height="24" rx="5" {...LIGHT} />
+        <rect x="4" y="15" width="34" height="25" rx="5" fill={g} />
+        <path d="M8.5 20.5 21 29.5l12.5-9" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Apply as mentor: a person in front of an ID card, with a plus badge. */
+export const GlassMentorApplyIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="17" y="5" width="27" height="33" rx="5" {...LIGHT} />
+        <path d="M30 13h8M30 18h6" fill="none" style={ACCENT} strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="17" cy="18" r="7.5" fill={g} />
+        <path d="M3.5 42a13.5 13.5 0 0 1 27 0z" fill={g} />
+        <circle cx="36" cy="35" r="8" fill={g} stroke="#fff" strokeWidth="2.5" />
+        <path d="M36 31v8M32 35h8" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);

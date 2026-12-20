@@ -36,6 +36,7 @@ const ProgramsPage: React.FC = () => {
 
 const CareerPathPage = lazy(() => import('./features/home/pages/CareerPathPage'));
 const MentoringPage = lazy(() => import('./features/mentoring/pages/MentoringPage'));
+const PartnershipPage = lazy(() => import('./features/partnership/pages/PartnershipPage'));
 const PortfolioHome = lazy(() => import('./features/personal-portfolio/pages/Home'));
 const PortfolioAbout = lazy(() => import('./features/personal-portfolio/pages/About'));
 const PortfolioProjects = lazy(() => import('./features/personal-portfolio/pages/Projects'));
@@ -353,6 +354,15 @@ function App() {
             <LightdashLayout>
               {/* Seo + FAQPage JSON-LD rendered inside the page */}
               <FaqPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/kerjasama"
+          element={
+            <LightdashLayout>
+              {/* Seo rendered inside the page */}
+              <PartnershipPage />
             </LightdashLayout>
           }
         />
