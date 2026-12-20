@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { GLASS_FRAME } from '../../../../components/common/glass';
 import {
   GlassCertificateIcon,
   GlassChartIcon,
@@ -26,12 +25,8 @@ import CtaLink, { PRIMARY_CTA } from './CtaLink';
 //
 // Colour: every tile is one hue family (pastel tile, icon in the deeper tones
 // of the same hue), so tile and icon read as one object
-// instead of a blue icon on a random pastel.
-//
-// tileStyle flat (default): soft solid tiles as above, no shadow.
-// tileStyle glass: liquid glass frame over the translucent pastel (/?tiles=glass).
-
-export type TileStyle = 'flat' | 'glass';
+// instead of a blue icon on a random pastel. Soft solid tiles, lit from the
+// top, no border or shadow.
 
 interface Tile {
   label: string;
@@ -61,28 +56,19 @@ const TILES: Tile[] = [
 // Tiles differ in size (scale) but share one proportion: radius 22%, icon 64%.
 const tileWidth = (scale: number) => `calc(clamp(104px, 8.5vw, 144px) * ${scale})`;
 
-const surface = (style: TileStyle, t: Tile): { className: string; style: React.CSSProperties } =>
-  style === 'glass'
-    ? { className: GLASS_FRAME, style: { background: `linear-gradient(135deg, ${t.bg}f2, ${t.bg}b3)` } }
-    : {
-        className: '',
-        // lit from the top; no border or shadow
-        style: { background: `linear-gradient(160deg, #ffffff 0%, ${t.bg} 55%)` },
-      };
+const tileBackground = (t: Tile): React.CSSProperties => ({ background: `linear-gradient(160deg, #ffffff 0%, ${t.bg} 55%)` });
 
-
-const SkillTiles: React.FC<{ tileStyle?: TileStyle }> = ({ tileStyle = 'flat' }) => (
+const SkillTiles: React.FC = () => (
   // plain white, so the coloured tiles carry the section
   <section id="latihan" className="relative overflow-hidden scroll-mt-16 font-ld-sans bg-white">
     {TILES.map((t) => {
-      const s = surface(tileStyle, t);
       return (
         <div key={t.label} className={`hidden lg:block absolute z-10 ${t.pos}`} style={{ width: tileWidth(t.scale) }}>
             <Link
               to={t.to}
               aria-label={t.label}
-              style={s.style}
-              className={`${s.className} group relative flex w-full aspect-square rounded-[22%] items-center justify-center no-underline transition-transform duration-300 hover:-translate-y-1.5 hover:scale-[1.03] focus-visible:-translate-y-1.5`}
+              style={tileBackground(t)}
+              className={`group relative flex w-full aspect-square rounded-[22%] items-center justify-center no-underline transition-transform duration-300 hover:-translate-y-1.5 hover:scale-[1.03] focus-visible:-translate-y-1.5`}
             >
               <t.Icon size={96} hue={t.hue} className="w-[64%] h-auto" />
               {/* label on hover/focus, under the tile */}
@@ -105,13 +91,12 @@ const SkillTiles: React.FC<{ tileStyle?: TileStyle }> = ({ tileStyle = 'flat' })
       </p>
       <ul className="lg:hidden m-0 p-0 list-none flex flex-wrap justify-center gap-2">
         {TILES.map((t) => {
-          const s = surface(tileStyle, t);
           return (
             <li key={t.label}>
               <Link
                 to={t.to}
-                style={s.style}
-                className={`${s.className} relative inline-flex items-center gap-2 rounded-full pl-1.5 pr-3.5 py-1.5 text-xs font-semibold text-ld-graphite no-underline`}
+                style={tileBackground(t)}
+                className={`relative inline-flex items-center gap-2 rounded-full pl-1.5 pr-3.5 py-1.5 text-xs font-semibold text-ld-graphite no-underline`}
               >
                 <t.Icon size={26} hue={t.hue} />
                 {t.label}

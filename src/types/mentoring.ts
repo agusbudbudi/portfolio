@@ -82,11 +82,6 @@ export interface TopicsDocument {
   updatedAt?: string;
 }
 
-export interface MentorsDocument {
-  mentors: MentorConfig[];
-  updatedAt?: string;
-}
-
 export interface BookingRulesDocument {
   metadata: MentoringConfig['metadata'];
   availableDays: string[];

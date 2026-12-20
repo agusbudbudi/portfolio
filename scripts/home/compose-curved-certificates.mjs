@@ -1,18 +1,14 @@
 // Bakes the two sample certificates of the /home portfolio band into curved
-// sheets, with perspective and a soft shade on the bend. Two styles:
-// - book (default): flat at the outer edge, curling AWAY from the viewer
-//   towards the middle, like the pages of an open book
-// - concave: flat in the middle, the outer edges curling TOWARDS the viewer,
-//   like a curved monitor
+// sheets, with perspective and a soft shade on the bend ("concave": flat in
+// the middle, the outer edges curling TOWARDS the viewer, like a curved monitor).
 //
-//   node scripts/home/compose-curved-certificates.mjs [book|concave]
+//   node scripts/home/compose-curved-certificates.mjs
 //
-// Inputs (scripts/home/assets/, 2246 × 1588): cert-simulator.png (book, left)
-// and cert-course.png (right sheet in both styles), rendered by
-// scripts/home/render-sample-certificates.ts; cert-casestudy.png (concave, left),
+// Inputs (scripts/home/assets/, 2246 × 1588): cert-course.png (right sheet),
+// rendered by scripts/home/render-sample-certificates.ts; cert-casestudy.png (left),
 // a crop of page 1 of a QA Course case study PDF ("Portfolio QA - … - SplitBill"),
 // rasterised with sips, learner name replaced with the sample name.
-// Output: public/shared/img/home/certificate-{name}-{curved|concave}-{800,1600}.webp
+// Output: public/shared/img/home/certificate-{name}-concave-{800,1600}.webp
 // Rendering runs in Chrome (Playwright, channel "chrome"); needs `cwebp`.
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
@@ -24,23 +20,12 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const outDir = join(root, 'public/shared/img/home');
-const STYLE = process.argv[2] === 'concave' ? 'concave' : 'book';
 // curl = the edge that bends; toward = it bends towards the viewer
-const STYLES = {
-  book: {
-    suffix: 'curved',
-    pages: [{ name: 'simulator', curl: 'right' }, { name: 'course', curl: 'left' }],
-    opts: { maxAngle: 58, curlStart: 0.35, camera: 2.6, shade: 0.28, toward: false },
-  },
-  concave: {
-    suffix: 'concave',
-    // left sheet: a QA Course case study page; right sheet: the QA Course certificate
-    pages: [{ name: 'casestudy', curl: 'left' }, { name: 'course', curl: 'right' }],
-    // flat for the inner 10%, then a long, shallow bend over the remaining 90%
-    opts: { maxAngle: 24, curlStart: 0.1, camera: 2.6, shade: 0.1, toward: true },
-  },
-};
-const { suffix, pages: PAGES, opts: OPTS } = STYLES[STYLE];
+const suffix = 'concave';
+// left sheet: a QA Course case study page; right sheet: the QA Course certificate
+const PAGES = [{ name: 'casestudy', curl: 'left' }, { name: 'course', curl: 'right' }];
+// flat for the inner 10%, then a long, shallow bend over the remaining 90%
+const OPTS = { maxAngle: 24, curlStart: 0.1, camera: 2.6, shade: 0.1, toward: true };
 
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage();

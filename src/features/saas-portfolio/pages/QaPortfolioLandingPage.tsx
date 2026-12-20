@@ -39,8 +39,7 @@ import { finalizeSlug, parkPortfolioClaim, sanitizeSlugInput, SLUG_MAX_LENGTH, s
 import { track } from '../../../lib/analytics';
 
 // /portfolio: landing for the portfolio builder (design: Design canvas page
-// "Portfolio Landing Revamp"). The previous landing (PortfolioLandingPage) is
-// kept at /portfolio-lama, noindex.
+// "Portfolio Landing Revamp").
 //
 // The device mockups show full-page screenshots of the real demo portfolio
 // (/portfolio/agus-budiman). The stage pins while the page scroll drives the

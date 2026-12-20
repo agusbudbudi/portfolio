@@ -23,13 +23,11 @@ interface Segment {
   after: string[];
   planName: string;
   /** Transparent cut-out (public/mentoring/img/for-whom/). */
-  image?: string;
+  image: string;
   /** Height class for the cut-out: each file has a different empty margin
    *  above the head, so each is sized for the same gap under the panel top. */
   imageHeight?: string;
 }
-
-const FALLBACK_IMAGE = '/mentoring/img/image-benefit.webp';
 
 const SEGMENTS: Segment[] = [
   {
@@ -108,7 +106,7 @@ const ForWhomSection: React.FC = () => {
             <AnimatePresence initial={false}>
               <motion.img
                 key={seg.id}
-                src={seg.image ?? FALLBACK_IMAGE}
+                src={seg.image}
                 alt=""
                 loading="lazy"
                 decoding="async"

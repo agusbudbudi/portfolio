@@ -43,7 +43,6 @@ const PortfolioProjects = lazy(() => import('./features/personal-portfolio/pages
 const PortfolioCertifications = lazy(() => import('./features/personal-portfolio/pages/Certifications'));
 const PortfolioBookingPage = lazy(() => import('./features/mentoring/pages/BookingPage'));
 const MentorDetailPage = lazy(() => import('./features/mentoring/pages/MentorDetailPage'));
-const PortfolioLandingPage = lazy(() => import('./features/saas-portfolio/pages/PortfolioLandingPage'));
 const QaPortfolioLandingPage = lazy(() => import('./features/saas-portfolio/pages/QaPortfolioLandingPage'));
 const PublicPortfolioPage = lazy(() => import('./features/saas-portfolio/pages/PublicPortfolioPage'));
 const QaLibraryIndexPage = lazy(() => import('./features/qa-library/pages/QaLibraryIndexPage'));
@@ -507,22 +506,6 @@ function App() {
                 jsonLd={portfolioPlatformJsonLd}
               />
               <QaPortfolioLandingPage />
-            </LightdashLayout>
-          }
-        />
-        {/* Previous portfolio landing, kept (unlinked, noindex) until the revamp
-            has proven itself; delete with PortfolioLandingPage + landing/*. */}
-        <Route
-          path="/portfolio-lama"
-          element={
-            <LightdashLayout>
-              <Seo
-                path="/portfolio-lama"
-                title="Portfolio QA (versi lama) | Mentor.QA"
-                description="Versi lama halaman Portfolio QA Mentor.QA."
-                noindex
-              />
-              <PortfolioLandingPage />
             </LightdashLayout>
           }
         />
