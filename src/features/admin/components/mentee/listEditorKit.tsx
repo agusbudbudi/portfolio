@@ -165,11 +165,6 @@ export const TextHint: React.FC<{ tip?: string; length: number; recommended?: nu
   </span>
 );
 
-/** Small heading inside an entry, separating groups of fields. */
-export const FieldGroupLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="m-0 text-[11px] font-semibold uppercase tracking-widest text-ld-steel">{children}</p>
-);
-
 
 /** Text input with a leading icon or fixed prefix (e.g. "github.com/"). */
 export const AffixInput: React.FC<React.InputHTMLAttributes<HTMLInputElement> & { icon?: React.ReactNode; prefix?: string; invalid?: boolean }> = ({ icon, prefix, invalid, className = '', ...input }) => (

@@ -65,15 +65,6 @@ export function formatDateLabel(date: Date): string {
   return `${dayName}, ${day} ${month} ${year}`;
 }
 
-/** Formats a Date to Indonesian display for WhatsApp message */
-export function formatDateForWhatsApp(date: Date): string {
-  const dayName = INDONESIAN_DAYS[getDayName(date)];
-  const day = date.getDate();
-  const month = INDONESIAN_MONTHS[date.getMonth()];
-  const year = date.getFullYear();
-  return `${dayName}, ${day} ${month} ${year}`;
-}
-
 interface MentorSchedule {
   [day: string]: string[];
 }

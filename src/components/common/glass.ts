@@ -27,8 +27,6 @@ export const GLASS_TINT = {
   orange: 'bg-gradient-to-br from-orange-50/95 to-amber-100/80',
 } as const;
 
-export type GlassTint = keyof typeof GLASS_TINT;
-
 /**
  * Dark glass for dark chips/bars on top of a light glass surface: almost opaque
  * graphite (a see-through dark over white only turns grey and dull), a soft

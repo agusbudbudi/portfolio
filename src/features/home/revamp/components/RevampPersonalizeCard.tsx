@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import PixelMosaic from '../../../../components/illustration/PixelMosaic';
 import { PIXEL_PATTERN_SMALL } from '../../../../components/illustration/pixelPattern';
 import { track } from '../../../../lib/analytics';
-import { usePersonalizeInvite } from '../../components/HomePersonalizeCard';
+import { usePersonalizeInvite } from '../../usePersonalizeInvite';
 import CtaLink from './CtaLink';
 
 // The onboarding invite (4 questions → recommended program) in the /
@@ -11,7 +11,7 @@ import CtaLink from './CtaLink';
 // the revamp CTA button. Kept to one short
 // row on desktop (copy, button, photo); the cut-out photo stands on the
 // card's bottom edge and pops out above its top, so the card stays low.
-// Same visibility rule as the old home card (usePersonalizeInvite).
+// Visibility rule: usePersonalizeInvite.
 
 const RevampPersonalizeCard: React.FC<{ className?: string }> = ({ className = '' }) => {
   const { pathname } = useLocation();

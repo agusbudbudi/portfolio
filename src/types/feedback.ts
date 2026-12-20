@@ -120,18 +120,6 @@ export interface FeedbackCheckpointState {
   updatedAt: string;
 }
 
-/** POST /api/feedback/responses */
-export interface FeedbackResponseInput {
-  contextType: FeedbackContextType;
-  /** Course slug for contextType 'course'. */
-  contextId: string;
-  checkpointId: string;
-  status: FeedbackResponseStatus;
-  answers?: FeedbackAnswers;
-  /** submitted only: visible time from the first question to Kirim, in ms. */
-  durationMs?: number;
-}
-
 /** One stored response, for the admin results view. Name, no email. */
 export interface FeedbackResponseRow {
   checkpointId: string;

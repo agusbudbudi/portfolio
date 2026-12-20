@@ -63,13 +63,3 @@ export function validateForm(data: FormData, maxTopics: number = 2): ValidationE
 
   return errors;
 }
-
-/** Returns true if a ValidationErrors object has no errors */
-export function isFormValid(errors: ValidationErrors): boolean {
-  return Object.values(errors).every((v) => v === null);
-}
-
-/** Returns a flat list of error messages for display in an error banner */
-export function getErrorMessages(errors: ValidationErrors): string[] {
-  return Object.values(errors).filter((v): v is string => v !== null);
-}

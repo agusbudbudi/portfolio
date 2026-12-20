@@ -70,8 +70,5 @@ export const apiListEmailRecipients = (id: string, token: string) =>
 
 const unsubscribeUrl = (userId: string, token: string) => `/api/email/unsubscribe?u=${enc(userId)}&t=${enc(token)}`;
 
-export const apiUnsubscribeStatus = (userId: string, token: string) =>
-  request<{ subscribed: boolean }>('GET', unsubscribeUrl(userId, token), null);
-
 export const apiSetSubscription = (userId: string, token: string, subscribed: boolean) =>
   request<{ subscribed: boolean }>('POST', unsubscribeUrl(userId, token), null, subscribed ? { action: 'resubscribe' } : {});

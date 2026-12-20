@@ -35,8 +35,6 @@ export const PROGRAMS: HomeProgram[] = [
   },
 ];
 
-export const PROGRAM_BY_ID = Object.fromEntries(PROGRAMS.map((p) => [p.id, p])) as Record<ProgramId, HomeProgram>;
-
 export interface JourneyCardData {
   id: string;
   title: string;

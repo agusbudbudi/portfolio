@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import type { MentoringConfig } from '../types/mentoring';
 
-export type { TopicConfig, MentorConfig, BookingRules, MentoringConfig } from '../types/mentoring';
+export type { TopicConfig, MentorConfig, MentoringConfig } from '../types/mentoring';
 
 interface UseConfigReturn {
   config: MentoringConfig | null;

@@ -77,8 +77,7 @@ const CourseDetailPage: React.FC = () => {
   const firstMission = course.modules.flatMap((m) => m.items).find((i) => i.kind === 'mission');
   const simulatorHref = firstMission?.kind === 'mission' ? `/qa-simulator/${firstMission.projectId}` : '/qa-simulator';
 
-  // Hero copy (left column). Kept as a variable so the archived hero
-  // (components/archive/CourseDetailHeroLegacy) can be restored around it.
+  // Hero copy (left column).
   const heroCopy = (
     <>
       <nav aria-label="Breadcrumb" className="mb-4">

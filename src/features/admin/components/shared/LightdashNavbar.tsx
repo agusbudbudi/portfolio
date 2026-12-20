@@ -71,7 +71,7 @@ const LightdashNavbar: React.FC = () => {
   const trayOpen = tray !== null;
   const trayRef = useRef<HTMLDivElement>(null);
   const trayBtnRefs = useRef<Record<TrayKey, HTMLButtonElement | null>>({ program: null, courses: null });
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
 
   const closeMenu = () => setIsMenuOpen(false);
   const closeTray = () => setTray(null);
@@ -117,10 +117,8 @@ const LightdashNavbar: React.FC = () => {
   // At the very top of a page the header has no bottom border; it appears once
   // the page scrolls (or a menu/tray opens, since those panels are white).
   // Pages whose hero starts with a full-colour band (/mentoring, /kerjasama:
-  // midnight) also get a transparent, white-text header while at the top. "/"
-  // too, unless ?bg=light (saved white hero, see HomeRevampPage).
-  const hasBlueHero = pathname === '/mentoring' || pathname === '/kerjasama'
-    || (pathname === '/' && new URLSearchParams(search).get('bg') !== 'light');
+  // midnight; "/": blue) also get a transparent, white-text header while at the top.
+  const hasBlueHero = pathname === '/mentoring' || pathname === '/kerjasama' || pathname === '/';
   const [atTop, setAtTop] = useState(() => typeof window === 'undefined' || window.scrollY < 8);
   useEffect(() => {
     const onScroll = () => setAtTop(window.scrollY < 8);
