@@ -9,6 +9,8 @@ import { readParkedClaim } from '../claimStore';
 
 const DISMISS_KEY = 'onboarding-banner-dismissed';
 
+const BANNER_HIDDEN_PATHS = new Set(['/', '/career-path', '/kerjasama']);
+
 function readDismissed(): boolean {
   try { return localStorage.getItem(DISMISS_KEY) === '1'; } catch { return false; }
 }
@@ -32,9 +34,10 @@ function useBannerEligible(): boolean {
   // guest coming back from the onboarding result must see it gone.
   const answered = readParkedClaim() !== null;
   // /career-path embeds the same questionnaire and the home page has its own
-  // invite card (RevampPersonalizeCard), so no strip there.
+  // invite card (RevampPersonalizeCard), so no strip there. /kerjasama talks to
+  // partners, not learners.
   const path = pathname.replace(/\/+$/, '') || '/';
-  return !signedIn && !dismissed && !answered && path !== '/career-path' && path !== '/';
+  return !signedIn && !dismissed && !answered && !BANNER_HIDDEN_PATHS.has(path);
 }
 
 /**

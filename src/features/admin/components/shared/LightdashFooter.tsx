@@ -2,11 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Linkedin, Mail } from 'lucide-react';
 import WhatsAppIcon from '../../../../components/illustration/WhatsAppIcon';
-import { adminWhatsAppUrl } from '../../../../lib/contact';
+import { adminEmailUrl, adminWhatsAppUrl } from '../../../../lib/contact';
 
 const SOCIAL_LINKS = [
   { name: 'LinkedIn', icon: Linkedin, url: 'https://linkedin.com/in/agus-budiman' },
-  { name: 'Email', icon: Mail, url: 'mailto:agus.buddiman@gmail.com' },
+  { name: 'Email', icon: Mail, url: adminEmailUrl() },
   { name: 'WhatsApp', icon: WhatsAppIcon, url: adminWhatsAppUrl() },
 ];
 
@@ -33,6 +33,16 @@ const LINK_GROUPS: { title: string; links: { label: string; to: string; external
     ],
   },
   {
+    title: 'Kerjasama',
+    links: [
+      { label: 'Semua kerjasama', to: '/kerjasama' },
+      { label: 'Jadi mentor', to: '/kerjasama#mentor' },
+      { label: 'Training perusahaan', to: '/kerjasama#training-perusahaan' },
+      { label: 'Hiring partner', to: '/kerjasama#hiring-partner' },
+      { label: 'Kampus & komunitas', to: '/kerjasama#institusi' },
+    ],
+  },
+  {
     title: 'Akun',
     links: [
       { label: 'Masuk / Daftar', to: '/login' },
@@ -50,7 +60,7 @@ const LightdashFooter: React.FC = () => {
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-8">
         <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10">
           {/* brand */}
-          <div className="col-span-2 md:col-span-5 flex flex-col gap-4 max-w-sm">
+          <div className="col-span-2 md:col-span-4 flex flex-col gap-4 max-w-sm">
             <Link to="/" className="flex items-center gap-2 text-lg font-medium text-ld-graphite tracking-tight no-underline">
               <img
                 src="/shared/img/mentor-logo-96.webp"

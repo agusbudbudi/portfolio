@@ -43,6 +43,8 @@ const AGUS = dataUri('public/personal-portfolio/img/profile/hero-agus.webp', 'im
 
 // The /career-path hero photo (mirrored on the page, so mirrored here too).
 const HERO = dataUri('public/shared/img/journey/hero.webp', 'image/webp');
+// The /kerjasama hero team photo.
+const KERJASAMA_HERO = dataUri('public/kerjasama/img/hero.webp', 'image/webp');
 
 // docs/DESIGN.md tokens
 const T = {
@@ -632,6 +634,33 @@ const FaqVisual = () => {
   );
 };
 
+const KerjasamaVisual = () => {
+  const offers = ['Training perusahaan', 'Hiring partner', 'Jadi mentor', 'Kampus & bootcamp'];
+  return (
+    <div style={{ width: 470, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={card({ height: 262, padding: 0, overflow: 'hidden', position: 'relative', backgroundColor: T.onyx, backgroundImage: `url(${KERJASAMA_HERO})`, backgroundSize: 'cover', backgroundPosition: '50% 30%' })}>
+        <span style={{ position: 'absolute', left: 14, bottom: 14 }}>
+          <Pill bg={T.white} fg={T.onyx} style={{ fontSize: 14, boxShadow: SHADOW }}>3 jalur · 7 bentuk kerjasama</Pill>
+        </span>
+      </div>
+      <div style={card({ padding: '16px 18px' })}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px 16px' }}>
+          {offers.map((o) => (
+            <div key={o} style={row({ gap: 10 })}>
+              <Check size={22} bg={T.violet} />
+              <span style={{ fontSize: 16, fontWeight: 600, color: T.graphite }}>{o}</span>
+            </div>
+          ))}
+        </div>
+        <div style={row({ gap: 10, marginTop: 14, padding: '10px 14px', background: T.cloud, borderRadius: 10, justifyContent: 'space-between' })}>
+          <span style={{ fontSize: 15, color: T.slate }}>+ brand & komunitas</span>
+          <Pill bg={T.violet} fg={T.white}>Diskusi via WhatsApp</Pill>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // ── Specs ───────────────────────────────────────────────────────────────────
 
 const SPECS: Spec[] = [
@@ -644,6 +673,7 @@ const SPECS: Spec[] = [
   { name: 'programs', icon: DashboardIcon, label: 'Program', tone: 'blue', titleSize: 68, badge: { text: 'Mulai gratis', bg: T.white, fg: DEEP_BLUE }, headline: ['Mau jadi ', ['QA Engineer'], '? Pilih jalurmu.'], sub: 'Course, simulasi kerja, portfolio, dan mentoring. Mulai dari satu klik.', path: '/programs', visual: <ProgramsVisual /> },
   { name: 'career-path', icon: DashboardIcon, label: 'Find Your QA Journey', badge: FREE, headline: ['Level Up Karier QA\u2011mu, ', ['Mulai\u00a0dari\u00a0Sini.']], sub: '4 pertanyaan singkat. Dapatkan program yang cocok dengan tujuanmu.', path: '/career-path', visual: <CareerPathVisual /> },
   { name: 'faq', icon: QaLibraryIcon, label: 'FAQ', headline: ['Pertanyaan seputar belajar ', ['QA Engineer']], sub: 'Biaya, login, sertifikat, sampai cara booking mentoring.', path: '/faq', visual: <FaqVisual /> },
+  { name: 'kerjasama', icon: DashboardIcon, label: 'Kerjasama', headline: ['Kolaborasi untuk talenta QA yang ', ['siap kerja']], sub: 'Training tim QA, hiring partner, jadi mentor, kampus, dan komunitas.', path: '/kerjasama', visual: <KerjasamaVisual /> },
   { name: 'mentoring-booking', icon: MentoringIcon, label: 'Booking mentoring', badge: PAID, headline: ['Pilih mentor, topik, dan ', ['jadwalmu']], sub: 'Sesi 60 menit, termasuk akhir pekan. Konfirmasi lewat WhatsApp.', path: '/mentoring/booking', visual: <BookingVisual /> },
   { name: 'personal-portfolio', icon: QaPortfolioIcon, label: 'Portfolio pribadi', headline: ['Agus Budiman, ', ['QA Engineer']], sub: '6+ tahun di automation, manual, dan API testing.', path: '/personal-portfolio', visual: <PersonalVisual v="base" /> },
   { name: 'personal-about', icon: QaPortfolioIcon, label: 'Tentang', headline: ['Perjalanan karier sebagai ', ['QA Engineer']], sub: 'Pengalaman kerja, pendidikan, dan cerita di baliknya.', path: '/personal-portfolio/about', visual: <PersonalVisual v="about" /> },

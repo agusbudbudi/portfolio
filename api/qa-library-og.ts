@@ -12,6 +12,7 @@ import { readPortfolioBySlug } from './_lib/portfolioStore.js';
 import { readPublicCertificate } from './_lib/certificateStore.js';
 import { certificateFileUrl, credentialId, normalizeCertificateCode } from '../src/lib/certificate.js';
 import { DEFAULT_OG_IMAGE, SITE_URL, findPageSeo, ogImageUrl } from '../src/lib/pageSeo.js';
+import { partnershipBotHtml, partnershipJsonLd } from '../src/features/partnership/data/partnershipSeo.js';
 
 // Bot-only HTML shell for /qa-library/:slug — vercel.json rewrites requests
 // whose User-Agent matches a known crawler (social preview bots + search
@@ -47,7 +48,7 @@ interface OgPage {
   image: string;
   type: 'article' | 'website' | 'profile';
   noindex?: boolean;
-  jsonLd?: object;
+  jsonLd?: object | object[];
   bodyHtml: string;
 }
 
@@ -171,7 +172,10 @@ function handlePage(res: VercelResponse, path: string) {
     image: seo.image,
     noindex: seo.noindex,
     type: seo.path.startsWith('/personal-portfolio') ? 'profile' : 'website',
-    bodyHtml: `<main><h1>${escapeHtml(seo.title)}</h1><p>${escapeHtml(seo.description)}</p></main>`,
+    // /kerjasama: full offer list + FAQ and its structured data (Googlebot reads this HTML).
+    ...(seo.path === '/kerjasama'
+      ? { jsonLd: partnershipJsonLd(seo.title, seo.description), bodyHtml: partnershipBotHtml(seo.title, seo.description) }
+      : { bodyHtml: `<main><h1>${escapeHtml(seo.title)}</h1><p>${escapeHtml(seo.description)}</p></main>` }),
   }), CACHE_PUBLIC);
 }
 
