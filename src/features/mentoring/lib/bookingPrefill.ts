@@ -52,8 +52,10 @@ export function bookingMentorUrl(mentorId: string): string {
   return `/mentoring/booking?${new URLSearchParams({ mentor: mentorId }).toString()}`;
 }
 
-export function bookingPrefillUrl(source: PrefillSource, name: string, topicId: string = REVIEW_TOPIC_ID): string {
+/** Topic + description prefill, optionally with a mentor already picked (e.g. the reviewing mentor). */
+export function bookingPrefillUrl(source: PrefillSource, name: string, topicId: string = REVIEW_TOPIC_ID, mentorId?: string): string {
   const q = new URLSearchParams({ topik: topicId, dari: source, nama: cleanName(name) });
+  if (mentorId) q.set('mentor', mentorId);
   return `/mentoring/booking?${q.toString()}`;
 }
 

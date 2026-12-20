@@ -45,6 +45,7 @@ const FOLDER_BY_FEATURE = {
   qaLibrary: 'QaLibrary',
   topics: 'Topics',
   email: 'Email',
+  payment: 'PaymentMethods',
 } as const;
 type UploadFeature = keyof typeof FOLDER_BY_FEATURE;
 
@@ -77,6 +78,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: 'invalid_feature', message: `feature harus salah satu dari: ${Object.keys(FOLDER_BY_FEATURE).join(', ')}.` });
   }
   // Campaign images are admin content in a shared folder with no owner prefix.
+  // Static QRIS images for Portfolio Review payment methods: admin content, public by design (scanned by payers).
+  if (feature === 'payment' && !session.roles.includes('admin')) {
+    return res.status(403).json({ error: 'forbidden', message: 'Upload QRIS hanya untuk admin.' });
+  }
   if (feature === 'email' && !session.roles.includes('admin')) {
     return res.status(403).json({ error: 'forbidden', message: 'Upload gambar email hanya untuk admin.' });
   }
@@ -112,7 +117,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const folder = FOLDER_BY_FEATURE[feature as UploadFeature];
   const key =
-    folder === 'Tools' || folder === 'Topics' || folder === 'Email'
+    folder === 'Tools' || folder === 'Topics' || folder === 'Email' || folder === 'PaymentMethods'
       ? `${folder}/${Date.now()}-${filename}`
       : `${folder}/${session.email ?? session.userId}/${Date.now()}-${filename}`;
 

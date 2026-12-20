@@ -13,6 +13,9 @@ import CoursePortfolioView from '../../qa-course/components/CoursePortfolioView'
 import type { PublicCertificate } from '../../../types/certificate';
 import { fetchCertificatesByShare } from '../../certificate/lib/certificateApi';
 import PortfolioCertificateCard from '../../certificate/PortfolioCertificateCard';
+import ReviewBadgeCard from '../../portfolio-review/components/ReviewBadgeCard';
+import { fetchPublicReviewBadge } from '../../portfolio-review/lib/portfolioReviewApi';
+import type { PublicReviewBadge } from '../../../types/portfolioReview';
 
 type FetchState =
   | { status: 'loading' }
@@ -41,6 +44,13 @@ const QaSimulatorSharedPortfolioPage: React.FC = () => {
   // The owner's certificates (simulator + related courses), shown beside the
   // case study. Optional: the page renders the same without them.
   const [certificates, setCertificates] = useState<{ shareId: string; items: PublicCertificate[] } | null>(null);
+
+  const [reviewBadge, setReviewBadge] = useState<{ shareId: string; badge: PublicReviewBadge | null } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetchPublicReviewBadge(shareId).then((badge) => { if (!cancelled) setReviewBadge({ shareId, badge }); });
+    return () => { cancelled = true; };
+  }, [shareId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,6 +98,7 @@ const QaSimulatorSharedPortfolioPage: React.FC = () => {
     return tab === 'course' ? (simulatorCertificate ? [simulatorCertificate] : []) : courseCertificates;
   };
   const hasCertificate = simulatorCertificate !== null || courseCertificates.length > 0;
+  const badge = reviewBadge?.shareId === shareId ? reviewBadge.badge : null;
 
   return (
     <PortfolioDocument
@@ -100,8 +111,9 @@ const QaSimulatorSharedPortfolioPage: React.FC = () => {
       courseView={finished.length > 0 ? (showSimulator) => (
         <CoursePortfolioView courses={finished} project={project} author={author} avatarUrl={portfolio.owner.avatarUrl} onShowSimulator={showSimulator} />
       ) : undefined}
-      aside={hasCertificate ? (tab) => (
+      aside={hasCertificate || badge ? (tab) => (
         <div className="flex flex-col gap-4">
+          {badge && <ReviewBadgeCard badge={badge} />}
           {certificatesFor(tab).map((c) => <PortfolioCertificateCard key={c.code} certificate={c} />)}
         </div>
       ) : undefined}

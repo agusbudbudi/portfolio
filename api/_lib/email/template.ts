@@ -29,6 +29,13 @@ export interface RenderEmailInput {
   /** Goes into utm_campaign. */
   campaignSlug: string;
   recipient: EmailRecipientVars;
+  /**
+   * Prebuilt body (service emails with cards, steps, lists): used instead of
+   * bodyMd (pass an empty string); bodyText is its plain-text part.
+   * The caller escapes every dynamic value.
+   */
+  bodyHtml?: string;
+  bodyText?: string;
   /** Absolute https URLs. */
   unsubscribeUrl: string;
   siteUrl: string;
@@ -40,7 +47,7 @@ export interface RenderedEmail {
   text: string;
 }
 
-const COLORS = {
+export const COLORS = {
   brand: '#3b9eff',
   /** Gradient end, as on the site's blue CTA bands (from-ld-violet to-[#1f87e6]). */
   brandDeep: '#1f87e6',
@@ -51,7 +58,7 @@ const COLORS = {
   canvas: '#f6f8fa',
 };
 
-const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+export const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 const UTM_HOSTS = new Set(['mentorqa.com', 'www.mentorqa.com']);
 
@@ -354,7 +361,9 @@ export function renderEmail(input: RenderEmailInput): RenderedEmail {
       </td></tr>
       <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:0">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-        ${bodyRows(bodyMd, input.campaignSlug, cta, input.recipient.course)}
+        ${input.bodyHtml !== undefined
+          ? `<tr><td style="padding:32px ${SIDE_PADDING}px 16px">${input.bodyHtml}${cta}</td></tr>`
+          : bodyRows(bodyMd, input.campaignSlug, cta, input.recipient.course)}
         </table>
       </td></tr>
       <tr><td align="center" style="padding:24px 24px 32px;font-size:12px;line-height:1.6;color:${COLORS.muted};text-align:center">
@@ -369,7 +378,7 @@ export function renderEmail(input: RenderEmailInput): RenderedEmail {
 </html>`;
 
   const text = [
-    markdownToText(bodyText, input.campaignSlug),
+    input.bodyHtml !== undefined ? (input.bodyText ?? '') : markdownToText(bodyText, input.campaignSlug),
     input.ctaLabel && ctaUrl ? `${input.ctaLabel}: ${ctaUrl}` : '',
     '---',
     `Kamu menerima email ini karena terdaftar di Mentor.QA. Ada pertanyaan? Cek FAQ: ${faqUrl}`,

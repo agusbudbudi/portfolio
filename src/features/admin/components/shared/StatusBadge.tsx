@@ -22,7 +22,7 @@ interface StatusBadgeProps {
 
 const StatusBadge: React.FC<StatusBadgeProps> = ({ tone, children, className = '' }) => (
   <span
-    className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-widest border ${TONE_CLASSES[tone]} ${className}`}
+    className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide border ${TONE_CLASSES[tone]} ${className}`}
   >
     {children}
   </span>

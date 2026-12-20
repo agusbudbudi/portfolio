@@ -71,5 +71,21 @@ export function createSwrCache<T>(ttlMs: number) {
     for (const [k, e] of entries) entries.set(k, { ...e, at: 0 });
   }
 
-  return { useEntry, get, invalidate };
+  /** Load `key` now (e.g. after a write on the screen showing it); screens reading it update.
+   *  A request already in flight may have started before the write, so it is
+   *  not reused: a new one starts once it settles. */
+  function refresh(key: string, fetcher: () => Promise<T>, errorLabel: string): Promise<void> {
+    const pending = inFlight.get(key);
+    if (pending) return pending.then(() => load(key, fetcher, errorLabel));
+    return load(key, fetcher, errorLabel);
+  }
+
+  /** Warm `key` ahead of the screen that needs it, unless it is fresh already. */
+  function prefetch(key: string, fetcher: () => Promise<T>, errorLabel: string): void {
+    const current = get(key);
+    if (current.value !== undefined && Date.now() - current.at < ttlMs) return;
+    void load(key, fetcher, errorLabel);
+  }
+
+  return { useEntry, get, invalidate, refresh, prefetch };
 }

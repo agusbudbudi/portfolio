@@ -247,6 +247,48 @@ async function runMigrate(): Promise<void> {
         updated_at TEXT NOT NULL
       )`,
       `CREATE INDEX IF NOT EXISTS faqs_category_order ON faqs(category, sort_order)`,
+      // Portfolio Review: a mentor reviews one finished QA Simulator project
+      // (see src/lib/portfolioReview.ts). `snapshot` freezes the learner's
+      // work at request time; `review` is the mentor-owned JSON (stage 2).
+      // The transfer proof lives in a private Blob store, read through the API.
+      `CREATE TABLE IF NOT EXISTS portfolio_reviews (
+        id TEXT PRIMARY KEY,
+        mentee_user_id TEXT NOT NULL,
+        mentor_id TEXT NOT NULL,
+        project_id TEXT NOT NULL,
+        status TEXT NOT NULL,
+        source TEXT NOT NULL,
+        snapshot TEXT NOT NULL,
+        snapshot_revision INTEGER NOT NULL DEFAULT 1,
+        mentee_note TEXT NOT NULL DEFAULT '',
+        price INTEGER NOT NULL,
+        payment_proof_path TEXT,
+        payment_proof_type TEXT,
+        payment_sender TEXT,
+        payment_method TEXT,
+        payment_submitted_at TEXT,
+        payment_reviewed_by TEXT,
+        payment_reviewed_at TEXT,
+        payment_reject_reason TEXT,
+        review TEXT,
+        actions_done TEXT NOT NULL DEFAULT '{}',
+        revision_snapshot TEXT,
+        revision_submitted_at TEXT,
+        revision_result TEXT,
+        sla_due_at TEXT,
+        submitted_at TEXT,
+        reviewed_at TEXT,
+        closed_at TEXT,
+        rating INTEGER,
+        rating_comment TEXT,
+        badge_hidden INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS portfolio_reviews_mentor_status ON portfolio_reviews(mentor_id, status)`,
+      `CREATE INDEX IF NOT EXISTS portfolio_reviews_mentee ON portfolio_reviews(mentee_user_id, created_at)`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS portfolio_reviews_active_unique ON portfolio_reviews(mentee_user_id, project_id)
+        WHERE status IN ('awaiting_payment','payment_submitted','payment_rejected','submitted','in_review','reviewed','revision_submitted')`,
     ],
     'write'
   );
@@ -275,6 +317,16 @@ async function runMigrate(): Promise<void> {
   await db.execute(
     'CREATE UNIQUE INDEX IF NOT EXISTS qa_simulator_progress_share_id ON qa_simulator_progress(share_id) WHERE share_id IS NOT NULL'
   );
+
+  // Portfolio Review stage 2: action items the learner ticked (learner-owned,
+  // kept apart from the mentor-owned `review` JSON).
+  await ensureColumn(db, 'portfolio_reviews', 'actions_done', "TEXT NOT NULL DEFAULT '{}'");
+  // Stage 3: the revision round (resubmitted work + the mentor's check).
+  await ensureColumn(db, 'portfolio_reviews', 'revision_snapshot', 'TEXT');
+  await ensureColumn(db, 'portfolio_reviews', 'revision_submitted_at', 'TEXT');
+  await ensureColumn(db, 'portfolio_reviews', 'revision_result', 'TEXT');
+  // Which payment method the proof was for (snapshot: id, kind, name).
+  await ensureColumn(db, 'portfolio_reviews', 'payment_method', 'TEXT');
 
   await carryOverLegacyMentors(db);
 }

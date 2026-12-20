@@ -12,6 +12,8 @@ import { certificateTitle } from '../lib/share';
 import { SITE_URL } from '../../../lib/pageSeo';
 import { useFileDownload } from '../lib/useFileDownload';
 import VerifiedBadge from '../VerifiedBadge';
+import { fetchCertificateReviewBadge } from '../../portfolio-review/lib/portfolioReviewApi';
+import type { PublicReviewBadge } from '../../../types/portfolioReview';
 import CertificateLightbox from '../CertificateLightbox';
 
 // Public verification page for a Certificate of Completion: /c/:code (the
@@ -61,6 +63,15 @@ const CertificateVerifyPage: React.FC = () => {
   const closePreview = useCallback(() => setPreviewOpen(false), []);
   const { busy, error: downloadError, download } = useFileDownload();
   const viewedCode = useRef<string | null>(null);
+  // "Direview mentor" row (Portfolio Review), simulator certificates only.
+  const [reviewBadge, setReviewBadge] = useState<{ code: string; badge: PublicReviewBadge | null } | null>(null);
+  const readyKind = state.status === 'ready' && !state.certificate.revoked ? state.certificate.kind : null;
+  useEffect(() => {
+    if (readyKind !== 'simulator' || !code) return;
+    let cancelled = false;
+    fetchCertificateReviewBadge(code).then((badge) => { if (!cancelled) setReviewBadge({ code, badge }); });
+    return () => { cancelled = true; };
+  }, [readyKind, code]);
 
   // One view event per certificate shown. source: search = came from /c,
   // direct = QR code, LinkedIn, a shared link or a typed URL.
@@ -158,6 +169,9 @@ const CertificateVerifyPage: React.FC = () => {
               </a>
             </Row>
             <Row label="Tanggal terbit">{formatDate(cert.issuedAt)}</Row>
+            {reviewBadge?.code === cert.code && reviewBadge.badge && (
+              <Row label="Review mentor">Direview oleh {reviewBadge.badge.mentorName} ({new Date(reviewBadge.badge.closedAt).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })})</Row>
+            )}
             <Row label="ID kredensial" mono>{credentialId(cert.kind, cert.code)}</Row>
           </dl>
 

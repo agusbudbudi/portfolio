@@ -1,10 +1,11 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, ChevronRight, Clock, Layers, X } from 'lucide-react';
+import SideDrawer from '../../../components/common/SideDrawer';
+import { ArrowRight, ChevronRight, Clock, Layers } from 'lucide-react';
 import { useSimulatorIndex } from '../hooks/useSimulatorData';
 import type { SimulatorProjectSummary } from '../../../types/qaSimulator';
 import { PROJECT_MOCKUPS } from './landing/projectMockupMap';
+import ProjectPhoneThumb from './ProjectPhoneThumb';
 import ProductTag from './ProductTag';
 import { GlassClockIcon, GlassDomainIcon, GlassLayersIcon, GlassLevelIcon } from '../../../components/illustration/GlassProgramIcons';
 
@@ -14,18 +15,7 @@ import { GlassClockIcon, GlassDomainIcon, GlassLayersIcon, GlassLevelIcon } from
 
 const DIFFICULTY_LABEL = { beginner: 'Pemula', intermediate: 'Menengah', advanced: 'Lanjutan' } as const;
 
-const Thumb: React.FC<{ id: string; dim: boolean }> = ({ id, dim }) => {
-  const mock = PROJECT_MOCKUPS[id];
-  return (
-    <div className={`relative w-[108px] shrink-0 self-stretch min-h-[104px] overflow-hidden ${mock ? (dim ? 'bg-ld-cloud' : mock.bg) : 'bg-ld-cloud'}`}>
-      {mock && (
-        <div className={`absolute left-1/2 top-3 -translate-x-1/2 transition-transform duration-300 group-hover:-translate-y-1 ${dim ? 'opacity-60 grayscale' : ''}`}>
-          <div className="scale-[0.5] origin-top"><mock.Mockup /></div>
-        </div>
-      )}
-    </div>
-  );
-};
+const Thumb: React.FC<{ id: string; dim: boolean }> = ({ id, dim }) => <ProjectPhoneThumb projectId={id} dim={dim} />;
 
 const CompactCard: React.FC<{ project: SimulatorProjectSummary; current: boolean; onPick: () => void }> = ({ project, current, onPick }) => {
   const available = project.status === 'available';
@@ -68,13 +58,7 @@ const CurrentProject: React.FC<{ project: SimulatorProjectSummary }> = ({ projec
   const mock = PROJECT_MOCKUPS[project.id];
   return (
     <section aria-labelledby="drawer-current-title" className="rounded-lg border border-ld-frost bg-white overflow-hidden">
-      {mock && (
-        <div className={`relative h-36 overflow-hidden ${mock.bg}`}>
-          <div className="absolute left-1/2 top-4 -translate-x-1/2">
-            <div className="scale-[0.8] origin-top"><mock.Mockup /></div>
-          </div>
-        </div>
-      )}
+      {mock && <ProjectPhoneThumb projectId={project.id} className="h-36" scaleClassName="scale-[0.8]" topClassName="top-4" lift={false} />}
       <div className="p-4">
         <div className="flex items-center justify-between gap-2">
           <ProductTag id={project.id} product={project.product} />
@@ -106,49 +90,19 @@ const ProjectsDrawer: React.FC<{ open: boolean; onClose: () => void }> = ({ open
   const { pathname } = useLocation();
   const currentId = pathname.match(/^\/qa-simulator\/([^/]+)/)?.[1];
 
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
-  }, [open, onClose]);
-
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="print:hidden fixed inset-x-0 top-14 bottom-0 z-[995] bg-ld-onyx/40 font-ld-sans"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-        >
-          <motion.aside
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="projects-drawer-title"
-            className="absolute top-0 right-0 h-full w-full max-w-[500px] bg-ld-canvas shadow-[-1px_0_2px_rgba(39,40,53,0.03),-6px_0_20px_rgba(39,40,53,0.035),-24px_0_64px_rgba(39,40,53,0.05)] flex flex-col"
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 32, stiffness: 320 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-3 px-5 h-14 border-b border-ld-frost shrink-0">
-              <h2 id="projects-drawer-title" className="m-0 text-base font-semibold text-ld-onyx">Pilih project</h2>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Tutup"
-                className="w-9 h-9 flex items-center justify-center rounded-lg bg-transparent hover:bg-ld-cloud text-ld-slate hover:text-ld-onyx border-none cursor-pointer transition-colors"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3">
+    <SideDrawer
+      open={open}
+      onClose={onClose}
+      title="Pilih project"
+      overlayClassName="fixed inset-x-0 top-14 bottom-0 z-[995]"
+      widthClassName="max-w-[500px]"
+      footer={(
+              <Link to="/qa-simulator#project" onClick={onClose} className="inline-flex items-center gap-1.5 text-sm font-medium text-ld-violet no-underline hover:underline">
+                Lihat detail semua project <ArrowRight size={14} />
+              </Link>
+      )}
+    >
               {loading ? (
                 [0, 1, 2].map((i) => <div key={i} className="h-[104px] rounded-lg bg-ld-cloud animate-pulse" />)
               ) : error || !index ? (
@@ -173,17 +127,7 @@ const ProjectsDrawer: React.FC<{ open: boolean; onClose: () => void }> = ({ open
                   </>
                 );
               })()}
-            </div>
-
-            <div className="px-5 py-3.5 border-t border-ld-frost shrink-0">
-              <Link to="/qa-simulator#project" onClick={onClose} className="inline-flex items-center gap-1.5 text-sm font-medium text-ld-violet no-underline hover:underline">
-                Lihat detail semua project <ArrowRight size={14} />
-              </Link>
-            </div>
-          </motion.aside>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    </SideDrawer>
   );
 };
 

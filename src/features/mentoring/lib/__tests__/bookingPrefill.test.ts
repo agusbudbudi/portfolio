@@ -62,4 +62,11 @@ describe('mergePrefillTopic', () => {
     expect(mergePrefillTopic(['a', 'b', 'c'], 't', 3)).toEqual(['t', 'a', 'b']);
     expect(mergePrefillTopic(['a', 't'], 't', 3)).toEqual(['a', 't']);
   });
+
+  it('adds the mentor to a prefill link when given', () => {
+    const url = bookingPrefillUrl('simulator', 'TokoKita', undefined, 'agus');
+    const params = new URLSearchParams(url.split('?')[1]);
+    expect(params.get('mentor')).toBe('agus');
+    expect(readBookingPrefill(params, ['review-portfolio'], ['agus'])).toMatchObject({ topicId: 'review-portfolio', mentorId: 'agus' });
+  });
 });

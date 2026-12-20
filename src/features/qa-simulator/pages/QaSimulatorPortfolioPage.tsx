@@ -18,6 +18,8 @@ import CoursePortfolioView from '../../qa-course/components/CoursePortfolioView'
 import type { Certificate } from '../../../types/certificate';
 import { fetchMyCertificates } from '../../certificate/lib/certificateApi';
 import PortfolioCertificateCard, { ClaimCertificateCard } from '../../certificate/PortfolioCertificateCard';
+import ReviewBadgeCard from '../../portfolio-review/components/ReviewBadgeCard';
+import { fetchOwnReviewBadge, type OwnReviewBadge } from '../../portfolio-review/lib/portfolioReviewApi';
 
 // Owner view of the QA case study: built from the learner's own progress,
 // with the share toggle. The public, read-only copy lives at
@@ -45,6 +47,17 @@ const Portfolio: React.FC<{ project: SimulatorProject }> = ({ project }) => {
     return () => { cancelled = true; };
   }, [project.id, token]);
   // The learner's certificates, for the right column (same layout as the public copy).
+  const [ownBadge, setOwnBadge] = useState<{ key: string; badge: OwnReviewBadge | null } | null>(null);
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    const key = `${token}:${project.id}`;
+    fetchOwnReviewBadge(project.id, token)
+      .then((badge) => { if (!cancelled) setOwnBadge({ key, badge }); })
+      .catch(() => { if (!cancelled) setOwnBadge({ key, badge: null }); });
+    return () => { cancelled = true; };
+  }, [project.id, token]);
+
   const [myCertificates, setMyCertificates] = useState<{ token: string; items: Certificate[] } | null>(null);
   useEffect(() => {
     if (!token) return;
@@ -77,7 +90,14 @@ const Portfolio: React.FC<{ project: SimulatorProject }> = ({ project }) => {
   // the results page, where it is issued on open.
   const certificates = myCertificates && myCertificates.token === token ? myCertificates.items.filter((c) => !c.revoked) : null;
   const simulatorResults = `/qa-simulator/${project.id}/selesai`;
+  const badge = ownBadge && ownBadge.key === `${token}:${project.id}` ? ownBadge.badge : null;
+  const badgeCard = badge ? <ReviewBadgeCard badge={badge} owner={{ reviewId: badge.reviewId, hidden: badge.hidden }} /> : null;
   const renderAside = (tab: 'course' | 'simulator') => {
+    const content = renderCertificates(tab);
+    if (!badgeCard) return content;
+    return <div className="flex flex-col gap-4">{badgeCard}{content}</div>;
+  };
+  const renderCertificates = (tab: 'course' | 'simulator') => {
     if (!certificates) return null;
     if (tab === 'course' && finished.length > 0) {
       return (

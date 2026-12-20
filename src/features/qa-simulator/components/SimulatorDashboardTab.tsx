@@ -30,6 +30,7 @@ const SimulatorDashboardTab: React.FC = () => {
 
   const banner = (
     <DashboardBanner
+      dismissKey="qa-simulator"
       title="Simulasi kerja QA, satu sprint utuh"
       description="Kerjakan tugas QA nyata dari PRD sampai rilis, lalu dapatkan feedback dari mentor."
       illustration={<SimulatorBannerIllustration />}

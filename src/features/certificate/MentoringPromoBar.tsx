@@ -7,16 +7,23 @@ import { LOWEST_MENTORING_PRICE } from '../../lib/pageSeo';
 import { track } from '../../lib/analytics';
 import { bookingPrefillUrl } from '../mentoring/lib/bookingPrefill';
 import type { CertificateKind } from '../../types/certificate';
+import type { PortfolioReviewSource } from '../../types/portfolioReview';
+import ReviewChoiceModal from './ReviewChoiceModal';
 
 // Mentoring promo on the results page: a bar that slides up from the bottom a
 // moment after the page opens (the certificate gets the first look), offering
-// a 1-on-1 review of the work the learner just finished. The CTA opens the
-// booking wizard with the review topic picked and the description started
-// (bookingPrefillUrl). Dismissing hides it for a week on this browser.
+// a mentor review of the work the learner just finished. The CTA opens
+// ReviewChoiceModal: a 1-on-1 session (booking wizard with the review topic
+// picked and the description started, bookingPrefillUrl) or an async
+// Portfolio Review of the simulator project. Without a project (no portfolio)
+// it goes straight to the booking wizard. Dismissing hides it for a week on
+// this browser.
 
 const DISMISS_KEY = 'completion-mentoring-promo:dismissed-at';
 const DISMISS_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 const SHOW_AFTER_MS = 1500;
+
+const CTA = 'w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium no-underline whitespace-nowrap transition-colors border-none cursor-pointer font-[inherit]';
 
 function dismissedRecently(): boolean {
   try {
@@ -31,11 +38,16 @@ interface Props {
   kind: CertificateKind;
   /** e.g. "SplitBill" or "Junior QA Ready". */
   programName: string;
+  /** Simulator project for the async review option; none = 1-on-1 only. */
+  projectId?: string;
+  reviewSource: PortfolioReviewSource;
 }
 
-const MentoringPromoBar: React.FC<Props> = ({ kind, programName }) => {
+const MentoringPromoBar: React.FC<Props> = ({ kind, programName, projectId, reviewSource }) => {
   const reduce = useReducedMotion();
   const [visible, setVisible] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const bookingUrl = bookingPrefillUrl(kind, programName);
 
   useEffect(() => {
     if (dismissedRecently()) return;
@@ -72,8 +84,12 @@ const MentoringPromoBar: React.FC<Props> = ({ kind, programName }) => {
             <div className="flex-1 min-w-0 basis-[calc(100%-48px)] sm:basis-auto">
               <p className="m-0 text-sm sm:text-[15px] font-semibold leading-snug text-ld-onyx sm:truncate">{title}</p>
               <p className="m-0 mt-0.5 text-xs sm:text-[13px] text-ld-slate leading-relaxed sm:truncate">
-                <span className="sm:hidden">Masukan 1-on-1 dari mentor praktisi. Mulai {LOWEST_MENTORING_PRICE}.</span>
-                <span className="hidden sm:inline">Mentor praktisi membedah test case dan bug report kamu secara 1-on-1. Mulai {LOWEST_MENTORING_PRICE}.</span>
+                <span className="sm:hidden">{projectId ? 'Sesi 1-on-1 atau review async dari mentor praktisi.' : `Masukan 1-on-1 dari mentor praktisi. Mulai ${LOWEST_MENTORING_PRICE}.`}</span>
+                <span className="hidden sm:inline">
+                  {projectId
+                    ? 'Mentor praktisi membedah test case dan bug report kamu, lewat sesi 1-on-1 atau catatan tertulis (async).'
+                    : `Mentor praktisi membedah test case dan bug report kamu secara 1-on-1. Mulai ${LOWEST_MENTORING_PRICE}.`}
+                </span>
               </p>
             </div>
             <button
@@ -84,15 +100,29 @@ const MentoringPromoBar: React.FC<Props> = ({ kind, programName }) => {
             >
               <X size={17} />
             </button>
-            <Link
-              to={bookingPrefillUrl(kind, programName)}
-              onClick={() => track('mentoring_promo_clicked', { placement: 'completion', kind })}
-              className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium no-underline whitespace-nowrap transition-colors"
-            >
-              Booking review <ArrowRight size={15} />
-            </Link>
+            {projectId ? (
+              <button
+                type="button"
+                onClick={() => { setChoosing(true); track('mentoring_promo_clicked', { placement: 'completion', kind, option: 'choose' }); }}
+                aria-haspopup="dialog"
+                className={CTA}
+              >
+                Booking review <ArrowRight size={15} />
+              </button>
+            ) : (
+              <Link
+                to={bookingUrl}
+                onClick={() => track('mentoring_promo_clicked', { placement: 'completion', kind })}
+                className={CTA}
+              >
+                Booking review <ArrowRight size={15} />
+              </Link>
+            )}
           </div>
         </motion.aside>
+      )}
+      {choosing && projectId && (
+        <ReviewChoiceModal key="review-choice" bookingUrl={bookingUrl} projectId={projectId} reviewSource={reviewSource} onClose={() => setChoosing(false)} />
       )}
     </AnimatePresence>
   );

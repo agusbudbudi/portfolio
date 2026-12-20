@@ -170,7 +170,7 @@ export const GlassChecklistIcon: React.FC<GlassIconProps> = (p) => (
       <>
         <rect x="8" y="8" width="32" height="36" rx="5" {...LIGHT} />
         <rect x="17" y="4" width="14" height="8" rx="3" fill={g} />
-        <path d="M14 22l3 3 5-5.5M14 33l3 3 5-5.5" fill="none" stroke="#2f8ff0" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M14 22l3 3 5-5.5M14 33l3 3 5-5.5" fill="none" style={ACCENT} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         <rect x="26" y="21" width="9" height="3" rx="1.5" fill={g} />
         <rect x="26" y="32" width="9" height="3" rx="1.5" fill={g} fillOpacity="0.55" />
       </>
@@ -199,7 +199,7 @@ export const GlassTrophyIcon: React.FC<GlassIconProps> = (p) => (
   <Duo {...p}>
     {(g) => (
       <>
-        <path d="M14 9H7v5a8 8 0 0 0 8 8M34 9h7v5a8 8 0 0 1-8 8" fill="none" stroke="#3b9eff" strokeOpacity="0.45" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M14 9H7v5a8 8 0 0 0 8 8M34 9h7v5a8 8 0 0 1-8 8" fill="none" style={{ stroke: 'var(--duo-light, #3b9eff)' }} strokeOpacity="0.45" strokeWidth="3.2" strokeLinecap="round" />
         <path d="M13 6h22v11a11 11 0 0 1-22 0z" fill={g} />
         <rect x="21" y="27" width="6" height="8" fill={g} fillOpacity="0.7" />
         <rect x="14" y="35" width="20" height="7" rx="2.5" {...LIGHT} />
@@ -217,7 +217,7 @@ export const GlassSearchIcon: React.FC<GlassIconProps> = (p) => (
       <>
         <circle cx="21" cy="21" r="14" {...LIGHT} />
         <circle cx="21" cy="21" r="10" fill="none" stroke={g} strokeWidth="4" />
-        <path d="M29 29l11 11" stroke="#2f8ff0" strokeWidth="5" strokeLinecap="round" />
+        <path d="M29 29l11 11" style={ACCENT} strokeWidth="5" strokeLinecap="round" />
         <path d="M16 18a6 6 0 0 1 5-4" fill="none" stroke="#fff" strokeOpacity="0.85" strokeWidth="2" strokeLinecap="round" />
       </>
     )}
@@ -239,15 +239,47 @@ export const GlassChartIcon: React.FC<GlassIconProps> = (p) => (
   </Duo>
 );
 
-/** Eye (someone viewed it). */
-export const GlassEyeIcon: React.FC<GlassIconProps> = (p) => (
+/** Upload: a tray with an arrow going up into it (send a file). */
+export const GlassUploadIcon: React.FC<GlassIconProps> = (p) => (
   <Duo {...p}>
     {(g) => (
       <>
-        <path d="M3 24C8 14 15.5 9 24 9s16 5 21 15c-5 10-12.5 15-21 15S8 34 3 24z" {...LIGHT} />
-        <circle cx="24" cy="24" r="9" fill={g} />
-        <circle cx="24" cy="24" r="3.5" fill="#fff" fillOpacity="0.9" />
-        <circle cx="27.5" cy="20.5" r="1.6" fill="#fff" />
+        <path d="M6 26h9l3 5h12l3-5h9v10a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6z" {...LIGHT} />
+        <path d="M24 6 14.5 16H20v11h8V16h5.5z" fill={g} />
+        <path d="M24 10.5 18.6 16" stroke="#fff" strokeOpacity="0.6" strokeWidth="2" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Bank: a building with columns under a roof (bank transfer). */
+export const GlassBankIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M24 5 5 15v4h38v-4z" fill={g} />
+        <rect x="8" y="22" width="32" height="16" rx="2" {...LIGHT} />
+        <path d="M13 23v14M21 23v14M27 23v14M35 23v14" style={ACCENT} strokeWidth="3.2" strokeLinecap="round" />
+        <rect x="5" y="39" width="38" height="5" rx="2.5" fill={g} />
+        <circle cx="24" cy="13" r="2" fill="#fff" fillOpacity="0.85" />
+      </>
+    )}
+  </Duo>
+);
+
+/** QRIS: a QR code with three finder squares. */
+export const GlassQrisIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="5" y="5" width="38" height="38" rx="8" {...LIGHT} />
+        <rect x="10" y="10" width="11" height="11" rx="2.5" fill={g} />
+        <rect x="27" y="10" width="11" height="11" rx="2.5" fill={g} />
+        <rect x="10" y="27" width="11" height="11" rx="2.5" fill={g} />
+        <rect x="13.5" y="13.5" width="4" height="4" rx="1" fill="#fff" />
+        <rect x="30.5" y="13.5" width="4" height="4" rx="1" fill="#fff" />
+        <rect x="13.5" y="30.5" width="4" height="4" rx="1" fill="#fff" />
+        <path d="M27 27h4v4h-4zM34 27h4v4h-4zM30.5 31h4v4h-4zM27 35h4v3h-4zM34 34.5h4v3.5h-4z" fill={g} />
       </>
     )}
   </Duo>
@@ -261,6 +293,23 @@ export const GlassClockIcon: React.FC<GlassIconProps> = (p) => (
         <circle cx="24" cy="24" r="19" {...LIGHT} />
         <circle cx="24" cy="24" r="13" fill={g} />
         <path d="M24 17v7.5l5 3" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Calendar (a date: submitted, due). */
+export const GlassCalendarIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="5" y="10" width="38" height="33" rx="8" {...LIGHT} />
+        <rect x="10" y="15" width="28" height="23" rx="5" fill={g} />
+        <path d="M17 8v8M31 8v8" fill="none" style={ACCENT} strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M10 22h28" stroke="#fff" strokeOpacity="0.55" strokeWidth="2" />
+        <circle cx="18" cy="29" r="2.2" fill="#fff" />
+        <circle cx="24" cy="29" r="2.2" fill="#fff" fillOpacity="0.7" />
+        <circle cx="30" cy="29" r="2.2" fill="#fff" fillOpacity="0.7" />
       </>
     )}
   </Duo>
@@ -502,3 +551,78 @@ export const GlassAlertIcon: React.FC<GlassIconProps> = (p) => (
   </Duo>
 );
 
+
+/** Praise: star badge. */
+export const GlassStarIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="24" cy="24" r="21" {...LIGHT} />
+        <path d="M24 9.5l4.4 8.9 9.8 1.4-7.1 6.9 1.7 9.8L24 31.9l-8.8 4.6 1.7-9.8-7.1-6.9 9.8-1.4z" fill={g} strokeLinejoin="round" />
+        <path d="M24 15.5l-2 4.2" stroke="#fff" strokeOpacity="0.7" strokeWidth="2.2" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Needs fixing: warning triangle. */
+export const GlassWarningIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="24" cy="24" r="21" {...LIGHT} />
+        <path d="M21.4 10.6a3 3 0 0 1 5.2 0l12.5 21.9a3 3 0 0 1-2.6 4.5H11.5a3 3 0 0 1-2.6-4.5z" fill={g} />
+        <path d="M24 18.5v8" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
+        <circle cx="24" cy="31.6" r="2" fill="#fff" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Suggestion: light bulb. */
+export const GlassBulbIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="24" cy="20" r="19" {...LIGHT} />
+        <path d="M24 7a12 12 0 0 0-7 21.8c1.2.9 2 2.3 2 3.8V34h10v-1.4c0-1.5.8-2.9 2-3.8A12 12 0 0 0 24 7z" fill={g} />
+        <path d="M19.5 18a5 5 0 0 1 4.5-4.5" fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M19.5 38.5h9M21 42.5h6" style={ACCENT} strokeWidth="2.6" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Redo: circular arrow badge. */
+export const GlassRedoIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <circle cx="24" cy="24" r="21" {...LIGHT} />
+        <circle cx="24" cy="24" r="15" fill={g} />
+        <path d="M30.5 24a6.5 6.5 0 1 1-2-4.7" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        <path d="M29.6 14.8v5.4h-5.4" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);
+
+/** Reviewed by a mentor: rosette seal with ribbon tails and a check. */
+export const GlassReviewedSealIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M16 30l-4.5 15 5.5-2.6 3.4 5L25 33z" style={{ fill: 'var(--duo-accent, #2f8ff0)' }} fillOpacity="0.55" />
+        <path d="M32 30l4.5 15-5.5-2.6-3.4 5L23 33z" style={{ fill: 'var(--duo-accent, #2f8ff0)' }} fillOpacity="0.8" />
+        <polygon
+          points="24.0,1.0 27.2,3.9 31.3,2.4 33.1,6.4 37.4,6.6 37.6,10.9 41.6,12.7 40.1,16.8 43.0,20.0 40.1,23.2 41.6,27.3 37.6,29.1 37.4,33.4 33.1,33.6 31.3,37.6 27.2,36.1 24.0,39.0 20.8,36.1 16.7,37.6 14.9,33.6 10.6,33.4 10.4,29.1 6.4,27.3 7.9,23.2 5.0,20.0 7.9,16.8 6.4,12.7 10.4,10.9 10.6,6.6 14.9,6.4 16.7,2.4 20.8,3.9"
+          {...LIGHT}
+          fillOpacity={0.4}
+        />
+        <circle cx="24" cy="20" r="12.5" fill={g} />
+        <circle cx="24" cy="20" r="9.6" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.2" />
+        <path d="M18.8 20.4l3.6 3.6 6.8-7.2" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    )}
+  </Duo>
+);

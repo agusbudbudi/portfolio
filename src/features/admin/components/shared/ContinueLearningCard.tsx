@@ -5,6 +5,7 @@ import { QaCourseIcon, QaSimulatorIcon } from '../../../../components/illustrati
 import type { LearnerCourse } from '../../../qa-course/lib/heroCourse';
 import type { LearnerSimulatorRow } from '../../../qa-simulator/hooks/useLearnerSimulator';
 import { PROJECT_MOCKUPS } from '../../../qa-simulator/components/landing/projectMockupMap';
+import ProjectPhoneThumb from '../../../qa-simulator/components/ProjectPhoneThumb';
 import DashboardCard from './DashboardCard';
 import { ongoingItems, type OngoingItem } from '../../lib/learningSummary';
 import { track } from '../../../../lib/analytics';
@@ -20,15 +21,8 @@ const Thumb: React.FC<{ item: OngoingItem; fallback: React.ReactNode }> = ({ ite
       </div>
     );
   }
-  const mock = item.kind === 'simulator' && item.thumb ? PROJECT_MOCKUPS[item.thumb] : undefined;
-  if (mock) {
-    return (
-      <div className={`${THUMB_BOX} ${mock.bg}`}>
-        <div className="absolute top-[14%] left-1/2 -translate-x-1/2 transition-transform duration-300 ease-out group-hover:-translate-y-1.5">
-          <div className="scale-[0.42] sm:scale-50 origin-top"><mock.Mockup /></div>
-        </div>
-      </div>
-    );
+  if (item.kind === 'simulator' && item.thumb && PROJECT_MOCKUPS[item.thumb]) {
+    return <ProjectPhoneThumb projectId={item.thumb} className="w-28 sm:w-36 aspect-video rounded-lg border border-ld-frost" scaleClassName="scale-[0.42] sm:scale-50" topClassName="top-[14%]" />;
   }
   return <div className="shrink-0">{fallback}</div>;
 };

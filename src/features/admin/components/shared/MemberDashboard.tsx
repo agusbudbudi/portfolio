@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import NewBadge from '../../../../components/common/NewBadge';
 import { track } from '../../../../lib/analytics';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, Building2, CalendarCheck, Check, Copy, ExternalLink, Eye, EyeOff,
-  Globe, Menu, Pencil, Plus, X,
+  Globe, Menu, PanelLeftClose, PanelLeftOpen, Pencil, Plus, X,
 } from 'lucide-react';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { useMentorProfileStore } from '../../../../store/useMentorProfileStore';
@@ -22,10 +23,12 @@ import MentorForm from '../mentor/MentorForm';
 import { clearPortfolioClaim, readPortfolioClaim } from '../../../../lib/portfolioClaim';
 import ProfileMenu from './ProfileMenu';
 import SimulatorDashboardTab from '../../../qa-simulator/components/SimulatorDashboardTab';
+import ReviewsDashboardTab from '../../../portfolio-review/ReviewsDashboardTab';
+import { prefetchReviewData } from '../../../portfolio-review/lib/reviewCache';
 import CourseDashboardTab from '../../../qa-course/components/CourseDashboardTab';
 import HomeLearningCards from './HomeLearningCards';
 import { ShortcutCardSkeleton } from './DashboardSkeletons';
-import { DashboardIcon, MentorIcon, MentoringIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
+import { DashboardIcon, MentorIcon, MentoringIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, ReviewMentorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
 import EmptyCalendarIllustration from '../../../../components/illustration/EmptyCalendarIllustration';
 import EmptyPortfolioIllustration from '../../../../components/illustration/EmptyPortfolioIllustration';
 import EmptyInboxIllustration from '../../../../components/illustration/EmptyInboxIllustration';
@@ -102,7 +105,9 @@ function formatMonth(value?: string): string {
   return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
 }
 
-type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses';
+type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses' | 'reviews';
+
+const SIDEBAR_COLLAPSED_KEY = 'dashboard-sidebar-collapsed';
 
 interface NavItem {
   id: NavId;
@@ -120,7 +125,14 @@ interface NavItem {
 // a mentor" is derived from the mentor record's verification status, not
 // `user.roles` — role grants are a manual admin step and don't track
 // application state.
-const MemberDashboard: React.FC = () => {
+/**
+ * `mode`: 'user' = the learner's dashboard (learning, portfolio, own reviews
+ * and bookings); 'mentor' = a verified mentor's dashboard (review queue,
+ * assigned sessions, mentor profile). AdminPage picks it from the view the
+ * account chose; an account that turns out not to be a verified mentor falls
+ * back to the user mode.
+ */
+const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: requestedMode = 'user' }) => {
   const { user, token, logout } = useAdminAuthStore();
   const showSnackbar = useSnackbarStore((s) => s.show);
   const openConfirm = useConfirmStore((s) => s.open);
@@ -153,9 +165,29 @@ const MemberDashboard: React.FC = () => {
   const navigate = useNavigate();
   const activeNav: NavId = (() => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
-    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' ? seg : 'home';
+    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'reviews' ? seg : 'home';
   })();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Desktop sidebar: expanded (icons + labels) or collapsed (icons only),
+  // remembered on this browser. The mentor review screen collapses it by
+  // default for more room without touching the saved choice.
+  const isMentorWorkspace = location.pathname.startsWith('/dashboard/reviews/mentor/');
+  const [collapsedPref, setCollapsedPref] = useState(() => {
+    try { return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1'; } catch { return false; }
+  });
+  const [workspaceExpanded, setWorkspaceExpanded] = useState(false);
+  const collapsed = isMentorWorkspace ? !workspaceExpanded : collapsedPref;
+  const toggleCollapsed = () => {
+    if (isMentorWorkspace) { setWorkspaceExpanded(collapsed); return; }
+    const next = !collapsedPref;
+    setCollapsedPref(next);
+    try { localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0'); } catch { /* this visit only */ }
+  };
+
+  // Warm Review Mentor's list and mentor queue (shared SWR cache) so opening
+  // that tab renders at once, like QA Course / QA Simulator.
+  useEffect(() => { if (token) prefetchReviewData(token, requestedMode); }, [token, requestedMode]);
 
   // Mobile drawer: close on Escape and lock page scroll while open.
   useEffect(() => {
@@ -280,16 +312,19 @@ const MemberDashboard: React.FC = () => {
 
   const isEdit = mentor !== null;
   const isVerifiedMentor = mentor?.verificationStatus === 'verified';
+  // Mentor mode while the profile loads (no flicker), user mode if it isn't a verified mentor.
+  const mode: 'user' | 'mentor' = requestedMode === 'mentor' && (loading || isVerifiedMentor) ? 'mentor' : 'user';
+  const isMentorMode = mode === 'mentor';
   // In the user view an admin sees the same role badge a member would.
   const isAdminAccount = !!user?.roles.includes('admin');
-  const userRole: UserRole = isVerifiedMentor ? 'Mentor' : 'Mentee';
+  const userRole: UserRole = isMentorMode ? 'Mentor' : 'Mentee';
 
   // Load what only one screen needs when that screen opens, not on every
   // dashboard visit: mentors' assigned sessions (Mentoring tab) and the
   // tool/skill catalogs (portfolio form pickers).
   useEffect(() => {
-    if (activeNav === 'booking' && isVerifiedMentor) loadAssigned();
-  }, [activeNav, isVerifiedMentor, loadAssigned]);
+    if (isMentorMode && isVerifiedMentor && (activeNav === 'booking' || activeNav === 'home')) loadAssigned();
+  }, [activeNav, isMentorMode, isVerifiedMentor, loadAssigned]);
   useEffect(() => {
     if (showPortfolioForm) { loadTools(); loadSkills(); }
   }, [showPortfolioForm, loadTools, loadSkills]);
@@ -305,17 +340,23 @@ const MemberDashboard: React.FC = () => {
   const bookingDetail = myBookings.find((b) => b.id === bookingDetailId) ?? null;
   const assignedBookingDetail = assignedBookings.find((b) => b.id === assignedBookingDetailId) ?? null;
 
-  const NAV_ITEMS: NavItem[] = [
+  // Mentor mode: the mentor's work only. User mode: learning, portfolio and
+  // the learner's own reviews / bookings; "Aplikasi Mentor" only while an
+  // application is pending or rejected (a verified mentor manages the
+  // profile from the mentor view).
+  const NAV_ITEMS: NavItem[] = isMentorMode ? [
+    { id: 'home', label: 'Beranda Mentor', icon: DashboardIcon },
+    { id: 'reviews', label: 'Antrian Review', icon: ReviewMentorIcon },
+    { id: 'booking', label: 'Sesi Mentoring', icon: MentoringIcon },
+    { id: 'mentor', label: 'Profil Mentor', icon: MentorIcon },
+  ] : [
     { id: 'home', label: 'Dashboard', icon: DashboardIcon },
-    { id: 'courses', label: 'QA Course', icon: QaCourseIcon, badge: 'New' },
-    { id: 'simulator', label: 'QA Simulator', icon: QaSimulatorIcon, badge: 'New' },
+    { id: 'courses', label: 'QA Course', icon: QaCourseIcon },
+    { id: 'simulator', label: 'QA Simulator', icon: QaSimulatorIcon },
     { id: 'portfolios', label: 'Portfolio', icon: QaPortfolioIcon },
+    { id: 'reviews', label: 'Review Mentor', icon: ReviewMentorIcon, badge: 'New' },
     { id: 'booking', label: 'Mentoring', icon: MentoringIcon },
-    {
-      id: 'mentor',
-      label: isVerifiedMentor ? 'Profil Mentor' : 'Aplikasi Mentor',
-      icon: MentorIcon,
-    },
+    ...(mentor && !isVerifiedMentor ? [{ id: 'mentor' as const, label: 'Aplikasi Mentor', icon: MentorIcon }] : []),
   ];
 
   const activeItem = NAV_ITEMS.find((item) => item.id === activeNav) ?? NAV_ITEMS[0];
@@ -323,36 +364,45 @@ const MemberDashboard: React.FC = () => {
 
   // Desktop rail is compact; the mobile drawer gets larger icons, text and
   // ≥44px touch targets.
-  const renderSidebar = (mobile: boolean) => (
+  const renderSidebar = (mobile: boolean, mini = false) => (
     <>
-      <Link to="/" aria-label="Mentor.QA, ke halaman utama" className={`flex items-center gap-2.5 h-16 border-b border-ld-frost/60 no-underline transition-colors hover:bg-ld-cloud/60 focus-visible:outline-2 focus-visible:outline-ld-violet focus-visible:-outline-offset-2 ${mobile ? 'pl-5 pr-14' : 'px-4'}`}>
+      <Link to="/" aria-label="Mentor.QA, ke halaman utama" className={`flex items-center gap-2.5 h-16 border-b border-ld-frost/60 no-underline transition-colors hover:bg-ld-cloud/60 focus-visible:outline-2 focus-visible:outline-ld-violet focus-visible:-outline-offset-2 ${mobile ? 'pl-5 pr-14' : mini ? 'justify-center px-0' : 'px-4'}`}>
         <img src="/shared/img/mentor-logo-96.webp" alt="Mentor.QA" width={36} height={36} className={`${mobile ? 'w-9 h-9' : 'w-8 h-8'} rounded-lg object-contain shrink-0`} />
-        <div className="min-w-0">
-          <p className={`m-0 font-semibold text-ld-onyx leading-tight truncate ${mobile ? 'text-base' : 'text-sm'}`}>Mentor.QA</p>
-          <p className={`m-0 text-ld-fog leading-tight truncate ${mobile ? 'text-xs' : 'text-[11px]'}`}>Dashboard</p>
-        </div>
+        {!mini && (
+          <div className="min-w-0">
+            <p className={`m-0 font-semibold text-ld-onyx leading-tight truncate ${mobile ? 'text-base' : 'text-sm'}`}>Mentor.QA</p>
+            <p className={`m-0 text-ld-fog leading-tight truncate ${mobile ? 'text-xs' : 'text-[11px]'}`}>Dashboard</p>
+          </div>
+        )}
       </Link>
 
-      <nav className={`flex-1 overflow-y-auto ${mobile ? 'p-4 space-y-1.5' : 'p-3 space-y-1'}`} aria-label="Menu dashboard">
+      <nav className={`flex-1 overflow-y-auto overflow-x-hidden ${mobile ? 'p-4 space-y-1.5' : mini ? 'px-2 py-3 space-y-1' : 'p-3 space-y-1'}`} aria-label="Menu dashboard">
         {/* Non-applicants reach the mentor flow via the status card on the Mentoring tab. */}
-        {NAV_ITEMS.filter((item) => item.id !== 'mentor' || !!mentor).map((item) => {
+        {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeNav === item.id;
           return (
             <button
               key={item.id}
-              onClick={() => { navigate(navPath(item.id)); setSidebarOpen(false); }}
+              onClick={() => {
+                // A menu click always lands on that menu's main page, not on a detail left open.
+                setBookingDetailId(null);
+                setAssignedBookingDetailId(null);
+                navigate(navPath(item.id));
+                setSidebarOpen(false);
+              }}
               aria-current={active ? 'page' : undefined}
-              className={`w-full flex items-center rounded-lg text-left cursor-pointer border-none transition-colors ${mobile ? 'gap-3 px-3 py-2.5 min-h-[52px]' : 'gap-2.5 px-2.5 py-1.5'} ${active
+              title={mini ? item.label : undefined}
+              className={`relative w-full flex items-center rounded-lg text-left cursor-pointer border-none transition-colors ${mobile ? 'gap-3 px-3 py-2.5 min-h-[52px]' : mini ? 'justify-center h-11' : 'gap-2.5 px-2.5 py-1.5'} ${active
                 ? 'bg-ld-lilac/60 text-ld-violet'
                 : 'bg-transparent text-ld-slate hover:bg-ld-cloud hover:text-ld-graphite'
                 }`}
             >
-              <Icon size={mobile ? 36 : 28} className={`shrink-0 ${mobile ? 'rounded-[9px]' : 'rounded-[7px]'} transition-shadow ${active ? 'ring-1 ring-ld-violet/50' : ''}`} />
-              <span className={`flex-1 min-w-0 truncate ${mobile ? 'text-[15px]' : 'text-sm'} ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
-              {item.badge && (
-                <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-ld-violet text-white text-[10px] font-semibold uppercase tracking-wide leading-none">{item.badge}</span>
-              )}
+              <Icon size={mobile ? 36 : 28} tile={false} className="shrink-0" />
+              <span className={mini ? 'sr-only' : `flex-1 min-w-0 truncate ${mobile ? 'text-[15px]' : 'text-sm'} ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
+              {item.badge && (mini
+                ? <><span aria-hidden="true" className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-amber-400 ring-2 ring-white" /><span className="sr-only"> (baru)</span></>
+                : <NewBadge>{item.badge}</NewBadge>)}
             </button>
           );
         })}
@@ -363,6 +413,8 @@ const MemberDashboard: React.FC = () => {
   const mentorStatus = mentor?.verificationStatus;
   const mentorStatusCard = (
     <DashboardBanner
+      // Closable on Mentoring (a promo there); on Profil Mentor it heads the page and carries the edit actions.
+      dismissKey={activeNav === 'booking' ? `mentor-status-${mentor?.verificationStatus ?? 'none'}` : undefined}
       illustration={<MentoringBannerIllustration />}
       title={
         <span className="inline-flex flex-wrap items-center gap-2">
@@ -1004,7 +1056,11 @@ const MemberDashboard: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap sm:shrink-0 max-sm:[&>*]:flex-1">
                     <button
-                      onClick={() => setAssignedBookingDetailId(booking.id)}
+                      onClick={() => {
+                        setAssignedBookingDetailId(booking.id);
+                        // From the mentor home: the detail lives on the Sesi Mentoring tab.
+                        if (activeNav !== 'booking') navigate(navPath('booking'));
+                      }}
                       className={LIST_ACTION_NEUTRAL}
                     >
                       Lihat Detail
@@ -1049,8 +1105,18 @@ const MemberDashboard: React.FC = () => {
   return (
     <div className="min-h-screen flex bg-ld-cloud font-ld-sans">
       {/* Sidebar — desktop */}
-      <aside className="hidden lg:flex w-56 shrink-0 flex-col bg-white border-r border-ld-frost/70 sticky top-0 h-screen">
-        {renderSidebar(false)}
+      <aside className={`hidden lg:flex ${collapsed ? 'w-[72px]' : 'w-60'} shrink-0 flex-col bg-white border-r border-ld-frost/70 sticky top-0 h-screen transition-[width] duration-200 motion-reduce:transition-none`}>
+        {renderSidebar(false, collapsed)}
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}
+          title={collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}
+          className={`m-2 mt-0 h-10 flex items-center gap-2.5 rounded-lg border-none bg-transparent text-ld-steel text-[13px] font-medium cursor-pointer hover:bg-ld-cloud hover:text-ld-graphite transition-colors ${collapsed ? 'justify-center' : 'px-3'}`}
+        >
+          {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <><PanelLeftClose size={18} aria-hidden="true" />Ciutkan menu</>}
+        </button>
       </aside>
 
       {/* Sidebar — mobile drawer */}
@@ -1096,14 +1162,23 @@ const MemberDashboard: React.FC = () => {
             <ProfileMenu
               user={user}
               roleLabel={userRole === 'Mentee' ? null : userRole}
-              showViewSwitch={isAdminAccount}
+              showViewSwitch={isAdminAccount || isVerifiedMentor}
+              views={[...(isAdminAccount ? ['admin' as const] : []), ...(isVerifiedMentor ? ['mentor' as const] : []), 'user' as const]}
+              currentView={mode}
               onLogout={() => { logout(); showSnackbar('Kamu telah berhasil keluar.', 'info'); }}
             />
           )}
         </header>
 
-        <main className="flex-1 p-4 md:p-6 w-full">
-          {activeNav === 'home' && (
+        <main className={`flex-1 w-full ${isMentorWorkspace ? 'p-2 md:p-3' : 'p-3 md:p-4'}`}>
+          {activeNav === 'home' && isMentorMode && (
+            <div className="space-y-5">
+              <ReviewsDashboardTab audience="mentor" />
+              {assignedBookingsCard}
+            </div>
+          )}
+
+          {activeNav === 'home' && !isMentorMode && (
             <div className="space-y-5">
               <HomeLearningCards
                 onCreatePortfolio={openPortfolioEditor}
@@ -1192,11 +1267,16 @@ const MemberDashboard: React.FC = () => {
             </div>
           )}
 
-          {activeNav === 'booking' && (
-            bookingDetailCard ? bookingDetailCard : assignedBookingDetailCard ? assignedBookingDetailCard : (
+          {activeNav === 'booking' && isMentorMode && (
+            assignedBookingDetailCard ? assignedBookingDetailCard : (
+              <div className="space-y-5">{assignedBookingsCard}</div>
+            )
+          )}
+
+          {activeNav === 'booking' && !isMentorMode && (
+            bookingDetailCard ? bookingDetailCard : (
               <div className="space-y-5">
-                {mentorStatusCard}
-                {isVerifiedMentor && assignedBookingsCard}
+                {!isVerifiedMentor && mentorStatusCard}
                 {bookingStatusCard}
               </div>
             )
@@ -1230,6 +1310,7 @@ const MemberDashboard: React.FC = () => {
 
           {activeNav === 'courses' && <CourseDashboardTab />}
           {activeNav === 'simulator' && <SimulatorDashboardTab />}
+          {activeNav === 'reviews' && <ReviewsDashboardTab audience={isMentorMode ? 'mentor' : 'user'} />}
 
           {activeNav === 'portfolios' && (
             // A failed load shows the status card (with the error), never the create step.

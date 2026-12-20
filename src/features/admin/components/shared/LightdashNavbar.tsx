@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import NewBadge from '../../../../components/common/NewBadge';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, ChevronDown, LayoutDashboard, Menu, X } from 'lucide-react';
@@ -7,14 +8,6 @@ import { ProductsMobileList, ProductsTrayPanel } from './ProductsTray';
 import CoursesTrayPanel from '../../../qa-course/components/CoursesTrayPanel';
 import { prefetchTrayCourses } from '../../../qa-course/lib/trayCourses';
 import OnboardingBanner, { OnboardingBannerSpacer } from '../../../onboarding/components/OnboardingBanner';
-
-// "New" label in the header: same gold, 3D look as PremiumBadge (amber
-// gradient, darker bottom edge, lit top), square-ish to fit the nav text.
-// Gold reads on both the white header and the blue hero header.
-const NEW_BADGE =
-  'inline-flex items-center px-1.5 py-1 rounded-sm border border-amber-500/60 bg-gradient-to-b from-amber-200 via-amber-300 to-amber-400 ' +
-  'text-[10px] font-semibold leading-none tracking-wide text-amber-950 ' +
-  'shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_0_#d97706]';
 
 const navLinks = [
   { label: 'Mentoring', to: '/mentoring' },
@@ -195,9 +188,7 @@ const LightdashNavbar: React.FC = () => {
               }`}
             >
               {qaCourseLink.label}
-              <span className={NEW_BADGE}>
-                New
-              </span>
+              <NewBadge />
               <ChevronDown size={15} className={`-ml-0.5 transition-transform ${tray === 'courses' ? 'rotate-180' : ''}`} />
               <span aria-hidden="true" className={`absolute left-0 right-0 -bottom-px h-0.5 rounded-full transition-opacity ${onBlue ? 'bg-white' : 'bg-ld-violet'} ${coursesActive ? 'opacity-100' : 'opacity-0'}`} />
             </button>
@@ -217,9 +208,7 @@ const LightdashNavbar: React.FC = () => {
                   <>
                     {link.label}
                     {link.badge && (
-                      <span className={NEW_BADGE}>
-                        {link.badge}
-                      </span>
+                      <NewBadge>{link.badge}</NewBadge>
                     )}
                     {/* active underline, flush with the header's bottom border */}
                     <span
@@ -340,9 +329,7 @@ const LightdashNavbar: React.FC = () => {
                     className={({ isActive }) => `flex items-center gap-2 px-6 py-4 text-[15px] font-medium transition-colors duration-150 no-underline ${isActive ? 'text-ld-violet bg-ld-lilac/50 shadow-[inset_3px_0_0_#3b9eff]' : 'text-ld-graphite hover:text-ld-violet hover:bg-ld-cloud'}`}
                   >
                     {qaSimulatorLink.label}
-                    <span className={NEW_BADGE}>
-                      New
-                    </span>
+                    <NewBadge />
                   </NavLink>
                 </motion.li>
                 <motion.li initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.045, duration: 0.18 }}>

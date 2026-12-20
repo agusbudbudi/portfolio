@@ -15,7 +15,9 @@ export type ActionResult = { ok: boolean; reason?: string };
 // caller, so there's no separate "edit" action here.
 interface AssignedBookingsState {
   bookings: BookingConfig[];
+  /** True only until the first load finishes; later loads refresh in the background. */
   loading: boolean;
+  loaded: boolean;
   loadError: string | null;
 
   load: () => Promise<void>;
@@ -31,15 +33,18 @@ function requireToken(): string | null {
 export const useAssignedBookingsStore = create<AssignedBookingsState>((set, get) => ({
   bookings: [],
   loading: true,
+  loaded: false,
   loadError: null,
 
   load: async () => {
     const token = requireToken();
     if (!token) return;
-    set({ loading: true, loadError: null });
+    // Stale-while-revalidate (like the other dashboard tabs): once loaded, a
+    // revisit keeps showing the list while it refreshes in the background.
+    set({ loading: !get().loaded, loadError: null });
     try {
       const { bookings } = await apiGetAssignedBookings(token);
-      set({ bookings });
+      set({ bookings, loaded: true });
     } catch (err) {
       if (err instanceof UnauthorizedError) return;
       set({ loadError: err instanceof Error ? err.message : 'Gagal memuat booking.' });

@@ -6,6 +6,7 @@ import TrophyIllustration from '../qa-simulator/components/TrophyIllustration';
 import Seo from '../../components/common/Seo';
 import CertificatePanel, { type CertificateProgram } from './CertificatePanel';
 import MentoringPromoBar from './MentoringPromoBar';
+import type { PortfolioReviewSource } from '../../types/portfolioReview';
 
 // The one "hasil" (results) page every finished program lands on, so learners
 // meet the same steps whether they finished a QA Course or a QA Simulator
@@ -31,11 +32,13 @@ interface CompletionViewProps {
   portfolios: CompletionPortfolio[];
   /** Secondary links under the page (next course, mentoring, …). */
   links: { to: string; label: string }[];
+  /** Where an async review request from the promo's choice modal came from (Portfolio Review). */
+  reviewSource: PortfolioReviewSource;
   /** Rendered last, e.g. the course's feedback checkpoint popup. */
   children?: React.ReactNode;
 }
 
-const CompletionView: React.FC<CompletionViewProps> = ({ seo, eyebrow, title, description, certificate, programName, portfolios, links, children }) => (
+const CompletionView: React.FC<CompletionViewProps> = ({ seo, eyebrow, title, description, certificate, programName, portfolios, links, reviewSource, children }) => (
   // Bottom padding leaves room for the mentoring promo bar.
   <div className="font-ld-sans max-w-[1080px] mx-auto px-4 sm:px-6 pt-8 md:pt-10 pb-48 sm:pb-36 flex flex-col gap-7">
     <Seo path={seo.path} title={seo.title} description={seo.description} noindex />
@@ -93,7 +96,7 @@ const CompletionView: React.FC<CompletionViewProps> = ({ seo, eyebrow, title, de
     )}
 
     {children}
-    <MentoringPromoBar kind={certificate.kind} programName={programName} />
+    <MentoringPromoBar kind={certificate.kind} programName={programName} projectId={portfolios[0]?.projectId} reviewSource={reviewSource} />
   </div>
 );
 

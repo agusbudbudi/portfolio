@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   RefreshCw,
   Users, BookOpen, SlidersHorizontal, CalendarCheck, Menu, X,
-  UserSquare2, Wrench, LayoutDashboard, UserCog, Sparkles, Newspaper, Tag, GraduationCap, MessageSquareText, Mail, Award, HelpCircle,
+  UserSquare2, Wrench, ClipboardCheck, LayoutDashboard, UserCog, Sparkles, Newspaper, Tag, GraduationCap, MessageSquareText, Mail, Award, HelpCircle,
   type LucideIcon,
 } from 'lucide-react';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
@@ -30,17 +30,27 @@ import FeedbackTab from '../superadmin/feedback/FeedbackTab';
 import CertificatesTab from '../superadmin/CertificatesTab';
 import EmailCampaignsTab from '../superadmin/email/EmailCampaignsTab';
 import FaqTab from '../superadmin/faq/FaqTab';
+import PortfolioReviewsTab from '../superadmin/reviews/PortfolioReviewsTab';
 import ProfileMenu from './ProfileMenu';
 
 type NavId =
   | 'home' | 'bookings' | 'mentors' | 'users' | 'topics' | 'rules' | 'portfolios' | 'tools' | 'skills'
-  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'certificates' | 'email-campaigns' | 'faq';
+  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'certificates' | 'email-campaigns' | 'faq' | 'portfolio-reviews';
+
+interface NavSubItem {
+  /** Path segment after the item's own path ('' = the item's main page). */
+  slug: string;
+  label: string;
+  description: string;
+}
 
 interface NavItem {
   id: NavId;
   label: string;
   description: string;
   icon: LucideIcon;
+  /** Pages under this menu, listed below it in the sidebar while it is open. */
+  subItems?: NavSubItem[];
 }
 
 interface NavGroup {
@@ -63,6 +73,14 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'bookings', label: 'Bookings', description: 'Booking sesi mentoring', icon: CalendarCheck },
       { id: 'mentors', label: 'Mentors', description: 'Kelola mentor & jadwal', icon: Users },
+      {
+        id: 'portfolio-reviews', label: 'Review Portfolio', description: 'Pengajuan review, konfirmasi pembayaran, tenggat mentor', icon: ClipboardCheck,
+        subItems: [
+          { slug: '', label: 'Antrian', description: 'Pengajuan review, konfirmasi pembayaran, tenggat mentor' },
+          { slug: 'pengaturan', label: 'Pengaturan', description: 'Harga per project, metode pembayaran, mentor yang menerima review' },
+          { slug: 'rekap-fee', label: 'Rekap fee mentor', description: 'Review terkirim per mentor per bulan, untuk pembayaran mentor' },
+        ],
+      },
     ],
   },
   {
@@ -130,11 +148,12 @@ const AdminDashboard: React.FC = () => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
     const validIds: NavId[] = [
       'bookings', 'mentors', 'users', 'topics', 'rules', 'portfolios', 'tools', 'skills',
-      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'certificates', 'email-campaigns', 'faq',
+      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'certificates', 'email-campaigns', 'faq', 'portfolio-reviews',
     ];
     return (validIds as string[]).includes(seg) ? (seg as NavId) : 'home';
   })();
   const navPath = (id: NavId) => (id === 'home' ? '/dashboard' : `/dashboard/${id}`);
+  const subSlug = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[1] ?? '';
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Prefetch so tabs that don't fetch mentors themselves (BookingRulesTab,
@@ -170,6 +189,7 @@ const AdminDashboard: React.FC = () => {
   }
 
   const activeItem = NAV_ITEMS.find((item) => item.id === activeNav) ?? NAV_ITEMS[0];
+  const activeSub = activeItem.subItems?.find((sub) => sub.slug === subSlug) ?? activeItem.subItems?.[0];
 
   // Admin-only shell: the sidebar is brand blue (members get the white one in
   // MemberDashboard) so it's obvious at a glance you're in the admin view.
@@ -186,9 +206,9 @@ const AdminDashboard: React.FC = () => {
           />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="m-0 flex items-center gap-1.5 text-sm font-semibold text-white leading-tight">
+          <p className="m-0 flex items-center gap-1 text-sm font-semibold text-white leading-tight">
             <span className="truncate">Mentoring Ops</span>
-            <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-white/15 border border-white/25 text-[9px] font-semibold uppercase tracking-widest text-white">Admin</span>
+            <span className="shrink-0 px-1 py-0.5 rounded-md bg-white/15 border border-white/25 text-[9px] font-semibold uppercase tracking-wide text-white">Admin</span>
           </p>
           <p className="m-0 text-[11px] text-white/70 leading-tight truncate">Operational Dashboard</p>
         </div>
@@ -202,9 +222,9 @@ const AdminDashboard: React.FC = () => {
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const active = activeNav === item.id;
-                return (
+                const button = (
                   <button
-                    key={item.id}
+                    aria-current={active && !item.subItems ? 'page' : undefined}
                     onClick={() => { navigate(navPath(item.id)); setSidebarOpen(false); }}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left cursor-pointer border-none transition-colors ${active
                       ? 'bg-white text-ld-violet shadow-[0_4px_12px_-4px_rgba(16,60,120,0.35)]'
@@ -215,6 +235,25 @@ const AdminDashboard: React.FC = () => {
                     <span className={`text-sm ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
                   </button>
                 );
+                const subs = item.subItems && active ? (
+                  <div className="mt-1 ml-[22px] pl-3 border-l border-white/25 space-y-0.5">
+                    {item.subItems.map((sub) => {
+                      const subActive = activeSub?.slug === sub.slug;
+                      return (
+                        <button
+                          key={sub.slug || 'main'}
+                          type="button"
+                          aria-current={subActive ? 'page' : undefined}
+                          onClick={() => { navigate(sub.slug ? `${navPath(item.id)}/${sub.slug}` : navPath(item.id)); setSidebarOpen(false); }}
+                          className={`w-full px-3 py-1.5 rounded-md text-left text-[13px] cursor-pointer border-none transition-colors ${subActive ? 'bg-white/20 text-white font-semibold' : 'bg-transparent text-white/75 hover:bg-white/10 hover:text-white'}`}
+                        >
+                          {sub.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null;
+                return <React.Fragment key={item.id}>{button}{subs}</React.Fragment>;
               })}
             </div>
           </div>
@@ -226,7 +265,7 @@ const AdminDashboard: React.FC = () => {
   return (
     <div className="min-h-screen flex bg-ld-cloud">
       {/* Sidebar — desktop */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-gradient-to-b from-ld-violet to-[#1f87e6] sticky top-0 h-screen">
+      <aside className="hidden lg:flex w-56 shrink-0 flex-col bg-gradient-to-b from-ld-violet to-[#1f87e6] sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
@@ -257,8 +296,10 @@ const AdminDashboard: React.FC = () => {
               <Menu size={18} />
             </button>
             <div className="min-w-0">
-              <h1 className="m-0 text-base font-semibold text-ld-onyx leading-tight truncate">{activeItem.label}</h1>
-              <p className="m-0 text-[11px] text-ld-fog leading-tight truncate">{activeItem.description}</p>
+              <h1 className="m-0 text-base font-semibold text-ld-onyx leading-tight truncate">
+                {activeItem.label}{activeSub && activeSub.slug ? <span className="font-normal text-ld-slate"> / {activeSub.label}</span> : null}
+              </h1>
+              <p className="m-0 text-[11px] text-ld-fog leading-tight truncate">{activeSub?.description ?? activeItem.description}</p>
             </div>
           </div>
 
@@ -267,6 +308,7 @@ const AdminDashboard: React.FC = () => {
               user={user}
               roleLabel="Admin"
               showViewSwitch
+              views={['admin', ...(user.roles.includes('mentor') ? ['mentor' as const] : []), 'user']}
               currentView="admin"
               onLogout={() => { logout(); showSnackbar('Kamu telah berhasil keluar.', 'info'); }}
             />
@@ -290,6 +332,9 @@ const AdminDashboard: React.FC = () => {
           {activeNav === 'certificates' && <CertificatesTab />}
           {activeNav === 'email-campaigns' && <EmailCampaignsTab />}
           {activeNav === 'faq' && <FaqTab />}
+          {activeNav === 'portfolio-reviews' && (
+            <PortfolioReviewsTab key={subSlug} view={subSlug === 'pengaturan' ? 'settings' : subSlug === 'rekap-fee' ? 'fees' : 'queue'} />
+          )}
         </main>
       </div>
     </div>
