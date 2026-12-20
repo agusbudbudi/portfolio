@@ -6,7 +6,6 @@ import TrophyIllustration from '../qa-simulator/components/TrophyIllustration';
 import Seo from '../../components/common/Seo';
 import CertificatePanel, { type CertificateProgram } from './CertificatePanel';
 import MentoringPromoBar from './MentoringPromoBar';
-import { track } from '../../lib/analytics';
 import type { PortfolioReviewSource } from '../../types/portfolioReview';
 
 // The one "hasil" (results) page every finished program lands on, so learners
@@ -33,7 +32,7 @@ interface CompletionViewProps {
   portfolios: CompletionPortfolio[];
   /** Secondary links under the page (next course, mentoring, …). */
   links: { to: string; label: string }[];
-  /** Where a "Minta review mentor" click came from (Portfolio Review). */
+  /** Where an async review request from the promo's choice modal came from (Portfolio Review). */
   reviewSource: PortfolioReviewSource;
   /** Rendered last, e.g. the course's feedback checkpoint popup. */
   children?: React.ReactNode;
@@ -82,23 +81,6 @@ const CompletionView: React.FC<CompletionViewProps> = ({ seo, eyebrow, title, de
             </li>
           ))}
         </ul>
-        <ul className="m-0 mt-3 p-0 list-none flex flex-col gap-3">
-          {portfolios.map(({ projectId, product }) => (
-            <li key={projectId} className="flex flex-wrap items-center gap-3 rounded-xl border border-ld-frost bg-ld-cloud p-4">
-              <span className="flex-1 min-w-[220px]">
-                <span className="block text-sm font-semibold text-ld-onyx">Minta review mentor untuk {product}</span>
-                <span className="block text-xs text-ld-slate">Catatan per assignment dan daftar perbaikan dari mentor, tanpa jadwal sesi. Termasuk 1x revisi.</span>
-              </span>
-              <Link
-                to={`/dashboard/reviews/new?project=${projectId}&source=${encodeURIComponent(reviewSource)}`}
-                onClick={() => track('portfolio_review_cta_clicked', { placement: reviewSource === 'simulator' ? 'completion' : 'course_graduation', project_id: projectId })}
-                className="inline-flex items-center h-10 px-4 rounded-lg bg-ld-midnight text-white text-sm font-medium no-underline hover:bg-ld-onyx"
-              >
-                Minta review
-              </Link>
-            </li>
-          ))}
-        </ul>
         <p className="m-0 mt-6 text-center text-sm text-ld-slate">
           Punya portfolio di Mentor.QA? Tampilkan hasil simulasi ini lewat section <strong>QA Simulator</strong> di form portfolio.
         </p>
@@ -114,7 +96,7 @@ const CompletionView: React.FC<CompletionViewProps> = ({ seo, eyebrow, title, de
     )}
 
     {children}
-    <MentoringPromoBar kind={certificate.kind} programName={programName} />
+    <MentoringPromoBar kind={certificate.kind} programName={programName} projectId={portfolios[0]?.projectId} reviewSource={reviewSource} />
   </div>
 );
 
