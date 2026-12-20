@@ -17,7 +17,7 @@ import { normalizeCertificateCode } from '../../src/lib/certificate.js';
 import { SIMULATOR_ID_PATTERN } from '../../src/lib/qaSimulatorValidation.js';
 import {
   buildReviewSnapshot, canRequestReview, isReviewSource, mentorHasCapacity, newReviewId, PAYMENT_PROOF_MAX_BYTES,
-  canRequestReview as projectFinished, finalizeMentorReview, PAYMENT_PROOF_TYPES, validateRating, validateRevisionResult, REVIEW_ID_PATTERN, reviewReadiness, reviewsOpen, validateMenteeNote, validateMentorReview,
+  canRequestReview as projectFinished, finalizeMentorReview, PAYMENT_PROOF_TYPES, validateRating, validateRevisionResult, REVIEW_ID_PATTERN, reviewReadiness, reviewsOpen, lowestReviewPrice, validateMenteeNote, validateMentorReview,
   validatePaymentSender, validateRejectReason, validateReviewSettings,
 } from '../../src/lib/portfolioReview.js';
 import type { PortfolioReviewSettings, ReviewOffer } from '../../src/types/portfolioReview.js';
@@ -51,6 +51,7 @@ import type { PortfolioReviewSettings, ReviewOffer } from '../../src/types/portf
 //   GET  /api/portfolio-reviews/badge?project=<id>    login → own badge | null
 //   GET  /api/portfolio-reviews/public/by-share/:shareId public → { badge: PublicReviewBadge | null }
 //   GET  /api/portfolio-reviews/public/by-certificate/:code public → { badge: PublicReviewBadge | null }
+//   GET  /api/portfolio-reviews/public/pricing       public → { from: number | null } (cheapest project price; null = not open)
 
 function body(req: VercelRequest): Record<string, unknown> {
   return typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {};
@@ -444,6 +445,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const badge = SHARE_ID_PATTERN.test(third) ? await readBadgeByShareId(third) : null;
       res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
       return res.status(200).json({ badge });
+    }
+    if (first === 'public' && second === 'pricing' && path.length === 2) {
+      if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
+      const { settings } = await readReviewSettings();
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      return res.status(200).json({ from: lowestReviewPrice(settings) });
     }
     if (first === 'public' && second === 'by-certificate' && third && path.length === 3) {
       if (req.method !== 'GET') return methodNotAllowed(res, 'GET');

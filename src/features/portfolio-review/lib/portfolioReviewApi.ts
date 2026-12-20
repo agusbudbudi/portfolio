@@ -221,6 +221,18 @@ export async function fetchPublicReviewBadge(shareId: string): Promise<PublicRev
   }
 }
 
+/** Public: cheapest async review price ("mulai dari"), null when not open or on any error. Never throws. */
+export async function fetchReviewPricing(): Promise<number | null> {
+  try {
+    const res = await fetch(`${BASE}/public/pricing`);
+    if (!res.ok) return null;
+    const { from } = (await res.json()) as { from: number | null };
+    return typeof from === 'number' && from > 0 ? from : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Public: the badge on a simulator certificate's verification page. Never throws. */
 export async function fetchCertificateReviewBadge(code: string): Promise<PublicReviewBadge | null> {
   try {

@@ -254,6 +254,17 @@ export function reviewsOpen(settings: PortfolioReviewSettings): boolean {
   return settings.paymentMethods.length > 0 && settings.mentors.length > 0;
 }
 
+/**
+ * Public "mulai dari" price for the async review: the cheapest project price,
+ * or null when requests aren't open (no payment method / mentor) or no project
+ * has a price yet.
+ */
+export function lowestReviewPrice(settings: PortfolioReviewSettings): number | null {
+  if (!reviewsOpen(settings)) return null;
+  const prices = Object.values(settings.prices).filter((n) => Number.isFinite(n) && n > 0);
+  return prices.length > 0 ? Math.min(...prices) : null;
+}
+
 export function formatRupiah(amount: number): string {
   return `Rp${amount.toLocaleString('id-ID')}`;
 }

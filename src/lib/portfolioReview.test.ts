@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addWorkingDaysWib, buildReviewSnapshot, canRequestReview, canTransition, formatRupiah, isPaymentExpired,
-  isReviewSource, mentorHasCapacity, newReviewId, REVIEW_ID_PATTERN, reviewsOpen, validateMenteeNote,
+  isReviewSource, mentorHasCapacity, newReviewId, REVIEW_ID_PATTERN, reviewsOpen, lowestReviewPrice, validateMenteeNote,
   validatePaymentSender, validateRejectReason, validateReviewSettings, DEFAULT_REVIEW_SETTINGS, normalizeReviewSettings,
   assignmentScores, emptyMentorReview, snapshotChanges, phaseScores, rubricUnderrated, selfCalibration, sortLearnerReviews, isEndedReview, newItemId, overallScores, reviewReadiness, rubricGaps, validateMentorReview,
   canRequestRevision, revisionDeadline, validateRating, validateRevisionResult, mentorFeeRecap,
@@ -182,6 +182,13 @@ describe('settings', () => {
         mentors: [{ mentorId: 'agus', quota: 3 }, { mentorId: 'rina', quota: 5 }],
       },
     });
+  });
+
+  it('lowest public price: cheapest project, only while requests are open', () => {
+    const open = { prices: { splitbill: 149000, ewallet: 99000, kosong: 0 }, paymentMethods: [qris], mentors: [{ mentorId: 'agus', quota: 3 }] } as never;
+    expect(lowestReviewPrice(open)).toBe(99000);
+    expect(lowestReviewPrice({ ...(open as object), mentors: [] } as never)).toBeNull();
+    expect(lowestReviewPrice({ ...(open as object), prices: {} } as never)).toBeNull();
   });
 
   it('reports bad prices, methods, quotas and duplicates', () => {
