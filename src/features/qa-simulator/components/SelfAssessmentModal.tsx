@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion';
-import { ArrowLeft, Check, ClipboardCheck, KeyRound, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ClipboardCheck, KeyRound, Pencil, Sparkles, X } from 'lucide-react';
 import type { SimulatorAssignment } from '../../../types/qaSimulator';
 import { rubricScore } from '../lib/progress';
+import { answerKeyTotal } from '../../../lib/answerKey';
+import AnswerKeyView, { type PhaseProgress } from './AnswerKeyView';
 import SubmittedIllustration from './SubmittedIllustration';
 import { DIALOG_BODY, DIALOG_FOOTER, DIALOG_HEADER } from '../../../lib/dialogLayout';
 import { useSheetMotion } from '../../../hooks/useSheetMotion';
@@ -10,6 +12,9 @@ import { useSheetMotion } from '../../../hooks/useSheetMotion';
 export type AssessmentStep = { kind: 'intro' } | { kind: 'rubric'; i: number } | { kind: 'result' } | { kind: 'key' };
 
 interface SelfAssessmentModalProps {
+  projectId: string;
+  /** Phases finished in this project (the review, and so the full key, needs all of them). */
+  phases: PhaseProgress;
   assignment: SimulatorAssignment;
   checkedRubric: string[];
   /** Previous assessment exists — seed "Belum" answers for unchecked items. */
@@ -22,7 +27,7 @@ interface SelfAssessmentModalProps {
 
 const stepKey = (s: AssessmentStep) => (s.kind === 'rubric' ? `rubric-${s.i}` : s.kind);
 
-const ScoreRing: React.FC<{ percent: number }> = ({ percent }) => {
+const ScoreRing: React.FC<{ percent: number; color: string }> = ({ percent, color }) => {
   const mv = useMotionValue(0);
   const rounded = useTransform(mv, (v) => `${Math.round(v)}`);
   const dash = useTransform(mv, (v) => `${(v / 100) * 289} 289`);
@@ -30,11 +35,10 @@ const ScoreRing: React.FC<{ percent: number }> = ({ percent }) => {
     const controls = animate(mv, percent, { duration: 1.1, ease: 'easeOut', delay: 0.15 });
     return () => controls.stop();
   }, [mv, percent]);
-  const color = percent >= 80 ? '#10b981' : percent >= 50 ? '#f59e0b' : '#ef4444';
   return (
-    <div className="relative w-32 h-32 shrink-0">
+    <div className="relative w-28 h-28 shrink-0">
       <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-        <circle cx="50" cy="50" r="46" fill="none" stroke="#eceff3" strokeWidth="8" />
+        <circle cx="50" cy="50" r="46" fill="none" stroke="#ffffff" strokeWidth="8" />
         <motion.circle cx="50" cy="50" r="46" fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" style={{ strokeDasharray: dash }} />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center">
@@ -47,18 +51,29 @@ const ScoreRing: React.FC<{ percent: number }> = ({ percent }) => {
   );
 };
 
-const verdict = (pct: number) =>
+type Tone = { ring: string; band: string; pill: string; label: string; title: string; body: string };
+
+const verdict = (pct: number): Tone =>
   pct >= 80
-    ? { title: 'Mantap! 🔥', body: 'Hasilmu sudah setara standar QA di tim. Cek kunci jawaban untuk insight tambahan.' }
+    ? {
+        ring: '#10b981', band: 'from-emerald-50', pill: 'bg-emerald-100 text-emerald-700', label: 'Siap dipakai di tim',
+        title: 'Mantap, hasilmu sudah rapi', body: 'Setara standar QA di tim. Cek kunci jawaban untuk insight tambahan.',
+      }
     : pct >= 50
-      ? { title: 'Lumayan, tinggal dipoles 💪', body: 'Fondasinya sudah ada. Fokus ke kriteria yang belum terpenuhi di bawah.' }
-      : { title: 'Masih banyak ruang belajar 🌱', body: 'Wajar di awal. Bandingkan dengan kunci jawaban, lalu coba revisi jawabanmu.' };
+      ? {
+          ring: '#f59e0b', band: 'from-amber-50', pill: 'bg-amber-100 text-amber-700', label: 'Tinggal dipoles',
+          title: 'Fondasinya sudah ada', body: 'Fokus ke kriteria yang belum terpenuhi, lalu bandingkan dengan kunci jawaban.',
+        }
+      : {
+          ring: '#ef4444', band: 'from-rose-50', pill: 'bg-rose-100 text-rose-700', label: 'Perlu revisi',
+          title: 'Masih banyak ruang belajar', body: 'Wajar di awal. Bandingkan dengan kunci jawaban, lalu coba revisi jawabanmu.',
+        };
 
 // Interactive self-assessment: opens right after submit and walks the learner
 // through each rubric criterion one at a time, then reveals the score and the
 // answer key. Every answer is saved immediately, so closing midway is safe.
 const SelfAssessmentModal: React.FC<SelfAssessmentModalProps> = ({
-  assignment, checkedRubric, previouslyAssessed, initialStep, onSetRubric, onAssessed, onClose,
+  projectId, phases, assignment, checkedRubric, previouslyAssessed, initialStep, onSetRubric, onAssessed, onClose,
 }) => {
   const { close, overlay, panel } = useSheetMotion(onClose);
   const rubric = assignment.rubric;
@@ -165,80 +180,84 @@ const SelfAssessmentModal: React.FC<SelfAssessmentModalProps> = ({
       }
       case 'result': {
         const v = verdict(score.percent);
+        const met = rubric.filter((r) => answers[r.id]);
+        const row = (r: (typeof rubric)[number], ok: boolean, idx: number) => (
+          <motion.li
+            key={r.id}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.45 + idx * 0.05 }}
+            className="group flex items-start gap-2.5 px-3.5 py-2.5"
+          >
+            <span className={`mt-0.5 flex items-center justify-center w-[18px] h-[18px] rounded-full shrink-0 ${ok ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-500'}`}>
+              {ok ? <Check size={11} strokeWidth={3} /> : <X size={11} strokeWidth={3} />}
+            </span>
+            <span className={`flex-1 text-sm leading-snug ${ok ? 'text-ld-slate' : 'text-ld-onyx'}`}>{r.label}</span>
+            <span className="text-[11px] font-semibold text-ld-fog tabular-nums shrink-0 mt-0.5">{r.weight} poin</span>
+            <button
+              type="button"
+              onClick={() => go({ kind: 'rubric', i: rubric.indexOf(r) }, -1)}
+              aria-label={`Ubah penilaian: ${r.label}`}
+              title="Ubah penilaian"
+              className="w-6 h-6 -my-0.5 flex items-center justify-center rounded-md bg-transparent text-ld-fog hover:bg-ld-cloud hover:text-ld-violet border-none cursor-pointer shrink-0 transition-colors"
+            >
+              <Pencil size={12} />
+            </button>
+          </motion.li>
+        );
         return (
-          <div className="px-6 py-7">
-            <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
-              <ScoreRing percent={score.percent} />
-              <div>
-                <h3 className="m-0 text-xl font-semibold text-ld-onyx">{v.title}</h3>
-                <p className="m-0 mt-1 text-sm text-ld-slate">{v.body}</p>
-                <p className="m-0 mt-2 text-xs text-ld-fog tabular-nums">{score.score} / {score.max} poin</p>
+          <div>
+            <div className={`px-6 pt-6 pb-5 bg-gradient-to-b ${v.band} to-white`}>
+              <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+                <ScoreRing percent={score.percent} color={v.ring} />
+                <div className="min-w-0">
+                  <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${v.pill}`}>{v.label}</span>
+                  <h3 className="m-0 mt-2 text-xl font-semibold text-ld-onyx leading-snug">{v.title}</h3>
+                  <p className="m-0 mt-1 text-sm text-ld-slate leading-relaxed">{v.body}</p>
+                  <p className="m-0 mt-2 text-xs text-ld-fog tabular-nums">
+                    {score.score} dari {score.max} poin · {met.length} dari {rubric.length} kriteria terpenuhi
+                  </p>
+                </div>
               </div>
             </div>
-            {unmet.length > 0 ? (
-              <div className="mt-6">
-                <p className="m-0 mb-2 text-[11px] font-semibold uppercase tracking-widest text-ld-fog">Yang bisa ditingkatkan</p>
-                <ul className="m-0 p-0 list-none space-y-1.5">
-                  {unmet.map((r, idx) => (
-                    <motion.li
-                      key={r.id}
-                      initial={{ opacity: 0, x: -8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.5 + idx * 0.08 }}
-                      className="flex items-start gap-2 px-3 py-2 rounded-lg bg-amber-50 text-sm text-amber-800"
-                    >
-                      <span className="mt-0.5 w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                      <span className="flex-1">{r.label}</span>
-                      <button
-                        type="button"
-                        onClick={() => go({ kind: 'rubric', i: rubric.indexOf(r) }, -1)}
-                        className="text-[11px] font-medium text-amber-700 underline bg-transparent border-none cursor-pointer shrink-0 p-0"
-                      >
-                        ubah
-                      </button>
-                    </motion.li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <motion.p
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}
-                className="m-0 mt-6 inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-50 text-sm text-emerald-700"
-              >
-                <Sparkles size={15} /> Semua kriteria terpenuhi.
-              </motion.p>
-            )}
+
+            <div className="px-6 pb-6 space-y-4">
+              {unmet.length > 0 && (
+                <section>
+                  <p className="m-0 mb-2 text-[11px] font-semibold uppercase tracking-widest text-ld-fog">Perlu ditingkatkan ({unmet.length})</p>
+                  <ul className="m-0 p-0 list-none rounded-lg border border-ld-frost divide-y divide-ld-frost/70 bg-white">
+                    {unmet.map((r, i) => row(r, false, i))}
+                  </ul>
+                </section>
+              )}
+              {met.length > 0 && (
+                <section>
+                  <p className="m-0 mb-2 text-[11px] font-semibold uppercase tracking-widest text-ld-fog">Sudah terpenuhi ({met.length})</p>
+                  <ul className="m-0 p-0 list-none rounded-lg border border-ld-frost divide-y divide-ld-frost/70 bg-ld-cloud/40">
+                    {met.map((r, i) => row(r, true, unmet.length + i))}
+                  </ul>
+                </section>
+              )}
+              {unmet.length === 0 && (
+                <p className="m-0 inline-flex items-center gap-2 text-sm text-emerald-700">
+                  <Sparkles size={15} /> Semua kriteria terpenuhi.
+                </p>
+              )}
+            </div>
           </div>
         );
       }
-      case 'key': {
-        const key = assignment.answerKey;
-        return (
-          <div className="px-6 py-6 space-y-2">
-            {key?.intro && <p className="m-0 mb-3 text-sm text-ld-slate">{key.intro}</p>}
-            {key?.items.map((item, idx) => (
-              <motion.div
-                key={item.title}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(idx * 0.04, 0.4) }}
-                className="rounded-lg bg-white border border-ld-frost px-3.5 py-3"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  {item.tag && <span className="px-1.5 py-0.5 rounded-md bg-ld-cloud text-[10px] font-semibold text-ld-slate uppercase tracking-wide">{item.tag}</span>}
-                  <p className="m-0 text-sm font-medium text-ld-onyx">{item.title}</p>
-                </div>
-                <p className="m-0 mt-1 text-xs text-ld-slate leading-relaxed">{item.detail}</p>
-              </motion.div>
-            ))}
-          </div>
-        );
-      }
+      case 'key':
+        // Access checks and the full key fetch live in AnswerKeyView, so they only run on this step.
+        return assignment.answerKey ? (
+          <AnswerKeyView projectId={projectId} assignmentId={assignment.id} publicKey={assignment.answerKey} phases={phases} onContinue={close} />
+        ) : null;
     }
   })();
 
   const headerTitle =
-    step.kind === 'key' ? `Kunci jawaban (${assignment.answerKey?.items.length ?? 0})` : step.kind === 'result' ? 'Hasil self-assessment' : 'Self-assessment';
+    step.kind === 'key'
+      ? `Kunci jawaban (${answerKeyTotal(assignment.answerKey)})` : step.kind === 'result' ? 'Hasil self-assessment' : 'Self-assessment';
 
   const btnPrimary = 'inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium border-none cursor-pointer transition-colors';
   const btnGhost = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-transparent hover:bg-ld-cloud text-sm font-medium text-ld-slate border-none cursor-pointer';
@@ -274,11 +293,18 @@ const SelfAssessmentModal: React.FC<SelfAssessmentModalProps> = ({
         return (
           <>
             {assignment.answerKey ? (
-              <button type="button" onClick={() => go({ kind: 'key' })} className={btnGhost}>
-                <KeyRound size={15} className="text-amber-500" /> Lihat kunci jawaban
-              </button>
-            ) : <span />}
-            <button type="button" onClick={close} className={btnPrimary}>Selesai</button>
+              <>
+                <button type="button" onClick={close} className={btnGhost}>Selesai</button>
+                <button type="button" onClick={() => go({ kind: 'key' })} className={btnPrimary}>
+                  <KeyRound size={15} /> Lihat kunci jawaban <ArrowRight size={15} />
+                </button>
+              </>
+            ) : (
+              <>
+                <span />
+                <button type="button" onClick={close} className={btnPrimary}>Selesai</button>
+              </>
+            )}
           </>
         );
       case 'key':
@@ -305,7 +331,11 @@ const SelfAssessmentModal: React.FC<SelfAssessmentModalProps> = ({
         {...panel}
       >
         <div className={`${DIALOG_HEADER} flex items-center gap-3 px-5 py-3.5 border-b border-ld-frost`}>
-          <ClipboardCheck size={17} className="text-ld-violet shrink-0" />
+          {step.kind === 'key' ? (
+            <KeyRound size={17} className="text-amber-500 shrink-0" />
+          ) : (
+            <ClipboardCheck size={17} className="text-ld-violet shrink-0" />
+          )}
           <div className="flex-1 min-w-0">
             <p className="m-0 text-sm font-semibold text-ld-onyx truncate">{headerTitle}</p>
             <p className="m-0 text-[11px] text-ld-fog truncate">{assignment.title}</p>

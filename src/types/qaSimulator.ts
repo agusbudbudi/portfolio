@@ -42,10 +42,22 @@ export interface SimulatorAssignment {
   input: SimulatorInputSpec;
   expectedOutput: string[];
   rubric: SimulatorRubricItem[];
-  answerKey?: {
-    intro?: string;
-    items: SimulatorAnswerKeyItem[];
-  };
+  /** Public part only: the free items. The rest lives in content/qa-simulator/answer-keys (src/lib/answerKey.ts). */
+  answerKey?: PublicAnswerKey;
+}
+
+/** Full answer key of one assignment (server only, content/qa-simulator/answer-keys/<project>.json). */
+export interface FullAnswerKey {
+  intro?: string;
+  items: SimulatorAnswerKeyItem[];
+}
+
+/** What ships in the public simulator JSON: the free items plus what the lock shows. */
+export interface PublicAnswerKey extends FullAnswerKey {
+  /** Items hidden behind the Portfolio Review lock (0 or absent = none). */
+  lockedCount?: number;
+  /** Title (and tag) of the first locked item, shown half covered. */
+  teaser?: { title: string; tag?: string };
 }
 
 export interface SimulatorKeyPoint {

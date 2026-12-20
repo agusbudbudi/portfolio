@@ -8,7 +8,7 @@ import type {
   PortfolioReviewSource, PortfolioReviewStatus, PublicReviewBadge, ReviewPaymentChoice, ReviewSnapshot, RevisionResult,
 } from '../../src/types/portfolioReview.js';
 import {
-  addWorkingDaysWib, DEFAULT_REVIEW_SETTINGS, MENTOR_LOAD_STATUSES, normalizeReviewSettings, MENTOR_VISIBLE_STATUSES, PAYMENT_WINDOW_HOURS,
+  addWorkingDaysWib, DEFAULT_REVIEW_SETTINGS, MENTOR_LOAD_STATUSES, normalizeReviewSettings, MENTOR_VISIBLE_STATUSES, PAID_REVIEW_STATUSES, PAYMENT_WINDOW_HOURS,
   RESULT_VISIBLE_STATUSES, REVIEW_SLA_WORKING_DAYS, REVISION_SLA_WORKING_DAYS, REVISION_WINDOW_DAYS,
 } from '../../src/lib/portfolioReview.js';
 
@@ -203,6 +203,17 @@ export async function listMenteeReviews(userId: string): Promise<PortfolioReview
     args: [userId],
   });
   return result.rows.map((r) => toReview(r as Row));
+}
+
+/** The learner has a payment-confirmed review of this project (unlocks the full answer keys). */
+export async function hasPaidReview(userId: string, projectId: string): Promise<boolean> {
+  await migrate();
+  const placeholders = PAID_REVIEW_STATUSES.map(() => '?').join(', ');
+  const result = await getClient().execute({
+    sql: `SELECT 1 FROM portfolio_reviews WHERE mentee_user_id = ? AND project_id = ? AND status IN (${placeholders}) LIMIT 1`,
+    args: [userId, projectId, ...PAID_REVIEW_STATUSES],
+  });
+  return result.rows.length > 0;
 }
 
 export interface Viewer {
