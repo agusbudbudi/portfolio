@@ -2,6 +2,7 @@
 // is a conditional UPDATE on the expected current status, so two admins (or an
 // admin and the learner) acting at once can't both win.
 import { getClient, migrate } from './turso.js';
+import type { ReviewEmailData } from './portfolioReviewEmailContent.js';
 import type {
   AdminPortfolioReview, MentorQueueItem, MentorReview, PortfolioReview, PortfolioReviewDetail, PortfolioReviewSettings,
   PortfolioReviewSource, PortfolioReviewStatus, PublicReviewBadge, ReviewPaymentChoice, ReviewSnapshot, RevisionResult,
@@ -576,19 +577,18 @@ export async function readOwnBadge(userId: string, projectId: string): Promise<(
 }
 
 export interface NotifyContext {
-  reviewId: string;
-  product: string;
   mentee: { userId: string; email: string; name: string } | null;
+  /** Null when the mentor has no linked account (nobody to email). */
   mentor: { userId: string; email: string; name: string } | null;
-  paymentRejectReason: string | null;
-  slaDueAt: string | null;
+  data: ReviewEmailData;
 }
 
-/** Who to email about a review (mentor's account through mentors.user_id). */
+/** Who to email about a review (mentor's account through mentors.user_id) and what the email shows. */
 export async function readNotifyContext(id: string): Promise<NotifyContext | null> {
   await migrate();
   const result = await getClient().execute({
-    sql: `SELECT r.id, r.snapshot, r.payment_reject_reason, r.sla_due_at,
+    sql: `SELECT r.id, r.snapshot, r.price, r.payment_method, r.payment_reject_reason, r.payment_reviewed_at, r.sla_due_at,
+                 r.reviewed_at, r.mentee_note, r.review, r.actions_done, r.revision_result,
                  mu.id AS mentee_id, mu.email AS mentee_email, mu.name AS mentee_name,
                  tu.id AS mentor_user_id, tu.email AS mentor_email, m.name AS mentor_name
             FROM portfolio_reviews r
@@ -600,12 +600,26 @@ export async function readNotifyContext(id: string): Promise<NotifyContext | nul
   });
   const row = result.rows[0] as Row | undefined;
   if (!row) return null;
+  const menteeName = str(row.mentee_name) ?? '';
+  const mentorName = str(row.mentor_name) ?? '';
   return {
-    reviewId: row.id as string,
-    product: snapshotOf(row).product,
-    mentee: row.mentee_email ? { userId: row.mentee_id as string, email: row.mentee_email as string, name: str(row.mentee_name) ?? '' } : null,
-    mentor: row.mentor_email ? { userId: row.mentor_user_id as string, email: row.mentor_email as string, name: str(row.mentor_name) ?? '' } : null,
-    paymentRejectReason: str(row.payment_reject_reason),
-    slaDueAt: str(row.sla_due_at),
+    mentee: row.mentee_email ? { userId: row.mentee_id as string, email: row.mentee_email as string, name: menteeName } : null,
+    mentor: row.mentor_email ? { userId: row.mentor_user_id as string, email: row.mentor_email as string, name: mentorName } : null,
+    data: {
+      reviewId: row.id as string,
+      snapshot: snapshotOf(row),
+      menteeName,
+      mentorName,
+      price: Number(row.price) || 0,
+      paymentMethodName: parseJson<ReviewPaymentChoice | null>(row.payment_method, null)?.name ?? null,
+      paymentRejectReason: str(row.payment_reject_reason),
+      paymentReviewedAt: str(row.payment_reviewed_at),
+      slaDueAt: str(row.sla_due_at),
+      reviewedAt: str(row.reviewed_at),
+      menteeNote: str(row.mentee_note) ?? '',
+      review: parseJson<MentorReview | null>(row.review, null),
+      actionsDone: parseJson<Record<string, string>>(row.actions_done, {}),
+      revisionResult: parseJson<RevisionResult | null>(row.revision_result, null),
+    },
   };
 }
