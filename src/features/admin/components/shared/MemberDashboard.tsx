@@ -187,7 +187,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
 
   // Warm Review Mentor's list and mentor queue (shared SWR cache) so opening
   // that tab renders at once, like QA Course / QA Simulator.
-  useEffect(() => { if (token) prefetchReviewData(token); }, [token]);
+  useEffect(() => { if (token) prefetchReviewData(token, requestedMode); }, [token, requestedMode]);
 
   // Mobile drawer: close on Escape and lock page scroll while open.
   useEffect(() => {

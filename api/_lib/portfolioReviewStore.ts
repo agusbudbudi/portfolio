@@ -343,14 +343,24 @@ export async function rejectPayment(id: string, adminId: string, reason: string)
   return result.rowsAffected > 0;
 }
 
-/** Hand a paid review to another mentor; a fresh deadline starts. */
-export async function reassignReview(id: string, mentorId: string, nowIso = new Date().toISOString()): Promise<boolean> {
+/**
+ * Hand a paid review to another mentor; a fresh deadline starts. A review
+ * (submitted / in_review) goes back to submitted with 3 working days; a
+ * revision waiting to be checked stays revision_submitted with 2. The new
+ * mentor's account (`mentorUserId`) must not be the learner's own.
+ */
+export async function reassignReview(id: string, mentorId: string, mentorUserId: string, nowIso = new Date().toISOString()): Promise<boolean> {
   await migrate();
-  const due = addWorkingDaysWib(nowIso, REVIEW_SLA_WORKING_DAYS);
+  const reviewDue = addWorkingDaysWib(nowIso, REVIEW_SLA_WORKING_DAYS);
+  const revisionDue = addWorkingDaysWib(nowIso, REVISION_SLA_WORKING_DAYS);
   const result = await getClient().execute({
-    sql: `UPDATE portfolio_reviews SET mentor_id = ?, status = 'submitted', sla_due_at = ?, updated_at = ?
-          WHERE id = ? AND status IN ('submitted','in_review') AND mentor_id <> ?`,
-    args: [mentorId, due, nowIso, id, mentorId],
+    sql: `UPDATE portfolio_reviews
+            SET mentor_id = ?,
+                status = CASE WHEN status = 'revision_submitted' THEN 'revision_submitted' ELSE 'submitted' END,
+                sla_due_at = CASE WHEN status = 'revision_submitted' THEN ? ELSE ? END,
+                updated_at = ?
+          WHERE id = ? AND status IN ('submitted','in_review','revision_submitted') AND mentor_id <> ? AND mentee_user_id <> ?`,
+    args: [mentorId, revisionDue, reviewDue, nowIso, id, mentorId, mentorUserId],
   });
   return result.rowsAffected > 0;
 }

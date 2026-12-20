@@ -35,7 +35,7 @@ import type { PortfolioReviewSettings, ReviewOffer } from '../../src/types/portf
 //   PUT  /api/portfolio-reviews/settings { settings, expectedUpdatedAt } admin → { settings, updatedAt } | 409
 //   POST /api/portfolio-reviews/:id/payment/confirm  admin → { ok }
 //   POST /api/portfolio-reviews/:id/payment/reject { reason } admin → { ok }
-//   POST /api/portfolio-reviews/:id/reassign { mentorId } admin → { ok }
+//   POST /api/portfolio-reviews/:id/reassign { mentorId } admin → { ok } (submitted | in_review | revision_submitted; mentor listed in settings, with an account)
 // Stage 2 (mentor review + result):
 //   GET  /api/portfolio-reviews/queue                verified mentor → { items: MentorQueueItem[] }
 //   POST /api/portfolio-reviews/:id/start            assigned mentor → PortfolioReviewDetail (submitted → in_review)
@@ -86,7 +86,9 @@ async function buildOffer(settings: PortfolioReviewSettings, projectId: string, 
   return {
     open,
     price,
-    paymentMethods: open ? settings.paymentMethods : [],
+    // Not gated on `open`: a request made before the project's price or the
+    // mentor list was removed still has to be paid (creating one is gated below).
+    paymentMethods: settings.paymentMethods,
     mentors: settings.mentors.flatMap((slot) => {
       const m = mentors.get(slot.mentorId);
       if (!m || (viewerUserId && m.userId === viewerUserId)) return [];
@@ -390,9 +392,15 @@ async function handleAdminAction(req: VercelRequest, res: VercelResponse, id: st
     if (ok) await notifyReview('payment_rejected', id);
   } else if (action === 'reassign') {
     const mentorId = typeof body(req).mentorId === 'string' ? (body(req).mentorId as string) : '';
-    const mentors = await verifiedMentorsById();
-    if (!mentors.has(mentorId)) return res.status(400).json({ error: 'invalid_mentor', message: 'Mentor tidak ditemukan.' });
-    ok = await reassignReview(id, mentorId);
+    const [mentors, { settings }] = await Promise.all([verifiedMentorsById(), readReviewSettings()]);
+    const mentor = mentors.get(mentorId);
+    if (!mentor) return res.status(400).json({ error: 'invalid_mentor', message: 'Mentor tidak ditemukan.' });
+    // Same rules as the settings: the mentor finds the review through their account, and only listed mentors take reviews.
+    if (!mentor.userId) return res.status(400).json({ error: 'invalid_mentor', message: `${mentor.name} belum terhubung ke akun login.` });
+    if (!settings.mentors.some((m) => m.mentorId === mentorId)) {
+      return res.status(400).json({ error: 'invalid_mentor', message: `${mentor.name} belum dipilih sebagai mentor review di Pengaturan.` });
+    }
+    ok = await reassignReview(id, mentorId, mentor.userId);
   } else if (action === 'cancel') {
     ok = await cancelByAdmin(id);
   }

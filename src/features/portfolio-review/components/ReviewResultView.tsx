@@ -245,10 +245,12 @@ const MenteeProgressCard: React.FC<{ review: PortfolioReviewDetail; doneCount: n
   const total = review.review!.actions.length;
   const pct = total ? Math.round((doneCount / total) * 100) : 0;
   const deadline = review.reviewedAt ? revisionDeadline(review.reviewedAt) : null;
-  const daysLeft = deadline ? Math.ceil((Date.parse(deadline) - now) / 86_400_000) : null;
+  // null once the window has passed (Math.ceil of a small negative is -0, which compares equal to 0).
+  const msLeft = deadline ? Date.parse(deadline) - now : 0;
+  const daysLeft = msLeft > 0 ? Math.ceil(msLeft / 86_400_000) : null;
   const revisionWindow = review.status === 'reviewed' && deadline
-    ? daysLeft !== null && daysLeft >= 0
-      ? { tone: daysLeft <= 3 ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-ld-frost bg-ld-cloud text-ld-graphite', text: daysLeft === 0 ? 'Masa revisi berakhir hari ini' : `Sisa ${daysLeft} hari masa revisi` }
+    ? daysLeft !== null
+      ? { tone: daysLeft <= 3 ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-ld-frost bg-ld-cloud text-ld-graphite', text: `Sisa ${daysLeft} hari masa revisi` }
       : { tone: 'border-ld-frost bg-ld-cloud text-ld-slate', text: 'Masa revisi sudah lewat' }
     : review.status === 'revision_submitted'
       ? { tone: 'border-[#9fd0ff] bg-[#eef7ff] text-[#1f6fbf]', text: 'Revisi diajukan, menunggu dicek' }
@@ -276,7 +278,7 @@ const MenteeProgressCard: React.FC<{ review: PortfolioReviewDetail; doneCount: n
       {revisionWindow && (
         <p className={`m-0 self-start inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-medium ${revisionWindow.tone}`}>
           <CalendarDays size={13} aria-hidden="true" />{revisionWindow.text}
-          {review.status === 'reviewed' && deadline && daysLeft !== null && daysLeft >= 0 && <span className="font-normal opacity-80">· sampai {formatDate(deadline)}</span>}
+          {review.status === 'reviewed' && deadline && daysLeft !== null && <span className="font-normal opacity-80">· sampai {formatDate(deadline)}</span>}
         </p>
       )}
       {review.rating !== null && (

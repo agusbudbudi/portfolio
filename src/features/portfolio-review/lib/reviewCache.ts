@@ -15,7 +15,8 @@ export const mentorQueueCache = createSwrCache<MentorQueueItem[] | null>(TTL_MS)
 export const reviewDetailCache = createSwrCache<PortfolioReviewDetail>(TTL_MS);
 
 export const myReviewsLoader = (token: string) => () => fetchMyReviews(token);
-export const mentorQueueLoader = (token: string) => () => fetchMentorQueue(token).catch(() => null);
+/** fetchMentorQueue already maps 403 (not a mentor) to null; other errors reach the cache so the screen can show them. */
+export const mentorQueueLoader = (token: string) => () => fetchMentorQueue(token);
 export const reviewDetailLoader = (token: string, id: string) => () => fetchReview(id, token);
 export const detailKey = (token: string, id: string) => `${token}:${id}`;
 
@@ -25,8 +26,8 @@ export function invalidateReviewData(): void {
   reviewDetailCache.invalidate();
 }
 
-/** Warm the list and the mentor queue when the dashboard opens. */
-export function prefetchReviewData(token: string): void {
-  myReviewsCache.prefetch(token, myReviewsLoader(token), 'Gagal memuat review.');
-  mentorQueueCache.prefetch(token, mentorQueueLoader(token), 'Gagal memuat antrian.');
+/** Warm what the dashboard view shows: the learner's requests, or the mentor queue. */
+export function prefetchReviewData(token: string, view: 'user' | 'mentor'): void {
+  if (view === 'mentor') mentorQueueCache.prefetch(token, mentorQueueLoader(token), 'Gagal memuat antrian.');
+  else myReviewsCache.prefetch(token, myReviewsLoader(token), 'Gagal memuat review.');
 }

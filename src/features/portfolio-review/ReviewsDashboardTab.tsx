@@ -67,16 +67,67 @@ const Avatar = PersonAvatar;
 
 // ---- list -------------------------------------------------------------------
 
-const ReviewList: React.FC<{ token: string; audience: 'user' | 'mentor' }> = ({ token, audience }) => {
+/** Mentor view: the queue only (the learner's own requests live in the user view). */
+const MentorQueueList: React.FC<{ token: string }> = ({ token }) => {
+  const queueEntry = mentorQueueCache.useEntry(token, mentorQueueLoader(token), 'Gagal memuat antrian.');
+  // undefined = not loaded yet, null = not a verified mentor.
+  const queue = queueEntry.value;
+  if (queue === undefined) {
+    if (!queueEntry.error) return <ReviewListSkeleton />;
+    return (
+      <DashboardCard eyebrow="Mentor" title="Antrian review kamu">
+        <p className="m-0 text-sm text-red-600">{queueEntry.error}</p>
+        <button type="button" className={`${CARD_ACTION_SECONDARY} mt-3`} onClick={() => void mentorQueueCache.refresh(token, mentorQueueLoader(token), 'Gagal memuat antrian.')}>
+          Coba lagi
+        </button>
+      </DashboardCard>
+    );
+  }
+  if (queue === null) {
+    return (
+      <DashboardCard eyebrow="Mentor" title="Antrian review kamu">
+        <p className="m-0 text-sm text-ld-slate">Antrian review hanya untuk mentor terverifikasi yang dipilih admin.</p>
+      </DashboardCard>
+    );
+  }
+  return (
+    <div className="space-y-5">
+      <DashboardCard
+        eyebrow="Mentor"
+        title="Antrian review kamu"
+        actions={<span className="text-sm text-ld-slate">{queue.filter((q) => q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted').length} perlu dikerjakan</span>}
+      >
+        {queue.length === 0 ? (
+          <p className="m-0 text-sm text-ld-fog">Belum ada review yang ditugaskan ke kamu.</p>
+        ) : (
+          <ul className="m-0 p-0 list-none flex flex-col gap-3">
+            {queue.map((q) => (
+              <li key={q.id}>
+                <ReviewRow
+                  review={q}
+                  to={`${BASE}/mentor/${q.id}`}
+                  person={{ role: 'Mentee', name: q.menteeName, avatar: q.menteeAvatar }}
+                  date={(q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted') && q.slaDueAt
+                    ? { label: 'Tenggat', iso: q.slaDueAt, withTime: true }
+                    : { label: 'Dikirim', iso: q.reviewedAt }}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </DashboardCard>
+    </div>
+  );
+};
+
+const ReviewList: React.FC<{ token: string }> = ({ token }) => {
   const navigate = useNavigate();
   const { rows } = useLearnerSimulator(token);
   // Shared SWR caches (same pattern as the QA Course / QA Simulator tabs): a
   // revisit renders at once and refreshes in the background.
   const reviewsEntry = myReviewsCache.useEntry(token, myReviewsLoader(token), 'Gagal memuat review.');
-  const queueEntry = mentorQueueCache.useEntry(token, mentorQueueLoader(token), 'Gagal memuat antrian.');
   const items = reviewsEntry.value ?? null;
   const error = items ? null : reviewsEntry.error ?? null;
-  const queue = queueEntry.value ?? null;
 
   const finished = useMemo(() => (rows ?? []).filter((r) => isPortfolioReady(r.project, r.progress)), [rows]);
   // A project leaves "Siap direview" once it has a review in progress or one
@@ -96,39 +147,6 @@ const ReviewList: React.FC<{ token: string; audience: 'user' | 'mentor' }> = ({ 
       description="Mentor membaca hasil QA Simulator kamu, memberi catatan per assignment dan daftar perbaikan. Tanpa jadwal sesi, termasuk 1x revisi."
     />
   );
-
-  // Mentor view: the queue only (the learner's own requests live in the user view).
-  if (audience === 'mentor') {
-    if (!queue) return queueEntry.error ? <p className="m-0 text-sm text-red-600">{queueEntry.error}</p> : <ReviewListSkeleton />;
-    return (
-      <div className="space-y-5">
-        <DashboardCard
-          eyebrow="Mentor"
-          title="Antrian review kamu"
-          actions={<span className="text-sm text-ld-slate">{queue.filter((q) => q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted').length} perlu dikerjakan</span>}
-        >
-          {queue.length === 0 ? (
-            <p className="m-0 text-sm text-ld-fog">Belum ada review yang ditugaskan ke kamu.</p>
-          ) : (
-            <ul className="m-0 p-0 list-none flex flex-col gap-3">
-              {queue.map((q) => (
-                <li key={q.id}>
-                  <ReviewRow
-                    review={q}
-                    to={`${BASE}/mentor/${q.id}`}
-                    person={{ role: 'Mentee', name: q.menteeName, avatar: q.menteeAvatar }}
-                    date={(q.status === 'submitted' || q.status === 'in_review' || q.status === 'revision_submitted') && q.slaDueAt
-                      ? { label: 'Tenggat', iso: q.slaDueAt, withTime: true }
-                      : { label: 'Dikirim', iso: q.reviewedAt }}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </DashboardCard>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-5">
@@ -682,7 +700,7 @@ const ReviewsDashboardTab: React.FC<{ audience?: 'user' | 'mentor' }> = ({ audie
   if (sub === 'new') return <RequestWizard token={token} />;
   if (sub === 'mentor' && subId) return <MentorReviewWorkspace key={subId} id={subId} token={token} />;
   if (sub) return <ReviewDetail key={sub} id={sub} token={token} />;
-  return <ReviewList token={token} audience={audience} />;
+  return audience === 'mentor' ? <MentorQueueList token={token} /> : <ReviewList token={token} />;
 };
 
 export default ReviewsDashboardTab;

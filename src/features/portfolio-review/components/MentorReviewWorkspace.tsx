@@ -273,7 +273,24 @@ const MentorReviewWorkspace: React.FC<{ id: string; token: string }> = ({ id, to
     if (pendingRef.current && !timerRef.current) await run();
   }, [id, token, adopt, showSnackbar]);
 
-  useEffect(() => () => { if (timerRef.current) window.clearTimeout(timerRef.current); }, []);
+  // Leaving the workspace (sidebar, back) with an edit still waiting for the
+  // autosave timer: send it now instead of dropping it. The request outlives
+  // the unmount; save() queues it behind a save already in flight.
+  const saveRef = useRef(save);
+  useEffect(() => { saveRef.current = save; }, [save]);
+  useEffect(() => () => {
+    if (!timerRef.current) return;
+    window.clearTimeout(timerRef.current);
+    void saveRef.current();
+  }, []);
+
+  // Closing or reloading the tab can't wait for a request: ask first while edits are unsaved.
+  useEffect(() => {
+    if (saveState === 'saved') return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [saveState]);
 
   const update = (fn: (d: MentorReview) => MentorReview) => {
     const next = fn(draftRef.current);

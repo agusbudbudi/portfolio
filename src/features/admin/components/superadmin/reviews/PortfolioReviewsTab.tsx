@@ -9,9 +9,9 @@ import Select from '../../../../../components/common/Select';
 import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_HEADER } from '../../shared/adminCard';
 import ReviewStatusChip from '../../../../portfolio-review/components/ReviewStatusChip';
 import {
-  cancelReview, confirmReviewPayment, downloadPaymentProof, fetchAdminReviews, fetchPaymentProof, reassignReview, rejectReviewPayment,
+  cancelReview, confirmReviewPayment, downloadPaymentProof, fetchAdminReviews, fetchPaymentProof, fetchReviewSettings, reassignReview, rejectReviewPayment,
 } from '../../../../portfolio-review/lib/portfolioReviewApi';
-import { PAYMENT_METHOD_LABELS, formatRupiah, mentorFeeRecap } from '../../../../../lib/portfolioReview';
+import { MENTOR_LOAD_STATUSES, PAYMENT_METHOD_LABELS, formatRupiah, mentorFeeRecap } from '../../../../../lib/portfolioReview';
 import ReviewSettingsPage from './ReviewSettingsPage';
 import { REVIEW_SPLIT } from '../../../../portfolio-review/lib/reviewLayout';
 import PersonAvatar from '../../../../portfolio-review/components/PersonAvatar';
@@ -53,9 +53,23 @@ const INPUT = 'w-full box-border px-3 py-2 rounded-lg border border-ld-frost tex
 
 // ---- selected review panel -----------------------------------------------------
 
-const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onChanged: () => void; onClose: () => void }> = ({ review, token, onChanged, onClose }) => {
+interface MentorCapacity {
+  /** Quota per mentor listed in the review settings; null = settings not loaded (no filtering, no warning). */
+  quotas: Record<string, number> | null;
+  /** Paid, unfinished reviews per mentor (MENTOR_LOAD_STATUSES), from the loaded list. */
+  loads: Record<string, number>;
+}
+
+const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; capacity: MentorCapacity; onChanged: () => void; onClose: () => void }> = ({ review, token, capacity, onChanged, onClose }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
-  const mentors = useAdminMentorStore((s) => s.mentors).filter((m) => m.verificationStatus === 'verified' && m.id !== review.mentorId);
+  const { quotas, loads } = capacity;
+  // Same rules as the server: a verified mentor with a login account, listed in
+  // the review settings, never the learner themselves.
+  const mentors = useAdminMentorStore((s) => s.mentors).filter((m) =>
+    m.verificationStatus === 'verified' && m.id !== review.mentorId && !!m.userId && m.userId !== review.menteeUserId
+    && (quotas === null || m.id in quotas));
+  const loadLabel = (id: string) => (quotas && id in quotas ? `${loads[id] ?? 0}/${quotas[id]}` : null);
+  const isFull = (id: string) => !!quotas && id in quotas && (loads[id] ?? 0) >= quotas[id];
   const [proof, setProof] = useState<PaymentProofFile | null>(null);
   const [proofError, setProofError] = useState(false);
   const [reason, setReason] = useState('');
@@ -172,14 +186,27 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
         <div className={`${SECTION} bg-amber-50/40`}>
           <p className={SECTION_TITLE}>Konfirmasi pembayaran</p>
           <p className="m-0 text-xs leading-relaxed text-ld-slate">Cocokkan nominal dan nama pengirim dengan mutasi rekening. Setelah dikonfirmasi, tenggat mentor 3 hari kerja mulai jalan.</p>
+          {isFull(review.mentorId) && (
+            <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+              Kuota {review.mentorName} penuh ({loadLabel(review.mentorId)}). Pertimbangkan mengalihkan review ini setelah dikonfirmasi.
+            </p>
+          )}
           <button
             type="button"
             disabled={busy}
             className={`${ADMIN_BTN_PRIMARY} w-full`}
-            onClick={() => run(async () => {
+            onClick={async () => {
+              // Quotas are checked when the request is made; several unpaid requests can still fill a mentor up by now.
+              if (isFull(review.mentorId) && !(await confirmAction({
+                title: 'Kuota mentor sudah penuh',
+                description: `${review.mentorName} sedang memegang ${loadLabel(review.mentorId)} review. Konfirmasi tetap memasukkan review ini ke antriannya. Kamu juga bisa mengalihkannya ke mentor lain setelah dikonfirmasi.`,
+                confirmLabel: 'Tetap konfirmasi',
+              }))) return;
+              await run(async () => {
               await confirmReviewPayment(review.id, token);
               track('portfolio_review_payment_confirmed', { project_id: review.projectId, hours_to_confirm: hours ?? 0 });
-            }, 'Pembayaran dikonfirmasi. Review masuk antrian mentor.')}
+            }, 'Pembayaran dikonfirmasi. Review masuk antrian mentor.');
+            }}
           >
             Konfirmasi pembayaran
           </button>
@@ -201,10 +228,15 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
         </div>
       )}
 
-      {(review.status === 'submitted' || review.status === 'in_review') && (
+      {WITH_MENTOR.includes(review.status) && (
         <div className={SECTION}>
           <p className={SECTION_TITLE}>Alihkan ke mentor lain</p>
-          <p className="m-0 text-xs text-ld-slate">Tenggat 3 hari kerja dimulai lagi untuk mentor baru. Draft review ikut pindah.</p>
+          <p className="m-0 text-xs text-ld-slate">
+            {review.status === 'revision_submitted'
+              ? 'Mentor baru mengecek revisinya, dengan tenggat 2 hari kerja dari sekarang.'
+              : 'Tenggat 3 hari kerja dimulai lagi untuk mentor baru. Draft review ikut pindah.'}
+          </p>
+          {mentors.length === 0 && <p className="m-0 text-xs text-ld-fog">Belum ada mentor lain yang dipilih di Pengaturan dan terhubung ke akun login.</p>}
           <div className="flex gap-2">
             <div className="flex-1 min-w-0">
               <Select
@@ -212,7 +244,10 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; onCha
                 value={newMentor}
                 onChange={setNewMentor}
                 placeholder="Pilih mentor"
-                options={mentors.map((m) => ({ value: m.id, label: m.name }))}
+                options={mentors.map((m) => {
+                  const load = loadLabel(m.id);
+                  return { value: m.id, label: load ? `${m.name} · ${load}${isFull(m.id) ? ' (penuh)' : ''}` : m.name };
+                })}
                 className={INPUT}
               />
             </div>
@@ -299,6 +334,7 @@ export type ReviewsAdminView = 'queue' | 'settings' | 'fees';
 const PortfolioReviewsTab: React.FC<{ view?: ReviewsAdminView }> = ({ view = 'queue' }) => {
   const token = useAdminAuthStore((s) => s.token);
   const [items, setItems] = useState<AdminPortfolioReview[] | null>(null);
+  const [quotas, setQuotas] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('action');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -308,7 +344,17 @@ const PortfolioReviewsTab: React.FC<{ view?: ReviewsAdminView }> = ({ view = 'qu
   const load = useCallback(() => {
     if (!token) return;
     fetchAdminReviews(token).then((list) => { setItems(list); setNow(Date.now()); }).catch((err) => setError(err instanceof Error ? err.message : 'Gagal memuat review.'));
+    // Mentor quotas for the reassign list and the confirm warning; without them the panel just skips both.
+    fetchReviewSettings(token)
+      .then(({ settings }) => setQuotas(Object.fromEntries(settings.mentors.map((m) => [m.mentorId, m.quota]))))
+      .catch(() => setQuotas(null));
   }, [token]);
+
+  const capacity = useMemo<MentorCapacity>(() => {
+    const loads: Record<string, number> = {};
+    for (const r of items ?? []) if (MENTOR_LOAD_STATUSES.includes(r.status)) loads[r.mentorId] = (loads[r.mentorId] ?? 0) + 1;
+    return { quotas, loads };
+  }, [items, quotas]);
   useEffect(load, [load]);
 
   const counts = useMemo(() => {
@@ -395,7 +441,7 @@ const PortfolioReviewsTab: React.FC<{ view?: ReviewsAdminView }> = ({ view = 'qu
           )}
         </section>
 
-        {selected && <ReviewPanel key={selected.id} review={selected} token={token} onChanged={load} onClose={() => setSelectedId(null)} />}
+        {selected && <ReviewPanel key={selected.id} review={selected} token={token} capacity={capacity} onChanged={load} onClose={() => setSelectedId(null)} />}
       </div>
     </div>
   );

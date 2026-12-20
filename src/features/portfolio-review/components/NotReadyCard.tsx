@@ -1,14 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { GlassChecklistIcon, GlassDocIcon, GlassSimulatorIcon, GlassTrophyIcon, type GlassIconProps } from '../../../components/illustration/GlassProgramIcons';
+import { GlassChecklistIcon, GlassDocIcon, GlassTrophyIcon, type GlassIconProps } from '../../../components/illustration/GlassProgramIcons';
 import { ADMIN_CARD } from '../../admin/components/shared/adminCard';
 import { CARD_ACTION_PRIMARY, LIST_ACTION_NEUTRAL } from '../../admin/components/shared/DashboardCardHeader';
 import ProjectPhoneThumb from '../../qa-simulator/components/ProjectPhoneThumb';
 import { projectCompletion } from '../../qa-simulator/lib/progress';
 import type { LearnerSimulatorRow } from '../../qa-simulator/hooks/useLearnerSimulator';
 
-// Review Mentor, nothing to request yet: a glass simulator icon, what to do,
+// Review Mentor, nothing to request yet: what to do,
 // the learner's simulator projects closest to done (each with its progress and
 // a way back in), and, for a first visit, how a review works.
 
@@ -36,7 +36,6 @@ const NotReadyCard: React.FC<Props> = ({ rows, showHowItWorks }) => {
   return (
     <section aria-labelledby="not-ready-title" className={ADMIN_CARD}>
       <div className="p-4 md:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
-        <span className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 ${SOFT_TILE}`}><GlassSimulatorIcon size={40} /></span>
         <div className="flex-1 min-w-0">
           <h2 id="not-ready-title" className="m-0 font-ld-display text-base font-semibold text-ld-onyx">Belum ada project yang siap direview</h2>
           <p className="m-0 mt-1 text-sm text-ld-slate leading-relaxed">

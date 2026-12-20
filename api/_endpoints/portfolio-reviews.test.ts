@@ -258,6 +258,18 @@ describe('portfolio review flow', () => {
     expect(revision.json.status).toBe('revision_submitted');
     expect(revision.json.revisionSnapshot).not.toBeNull();
 
+    // Reassigning the revision check: only a mentor listed in settings and with an account.
+    expect((await call('POST', `${reviewId}/reassign`, { token: admin, body: { mentorId: 'offline' } })).status).toBe(400);
+    expect((await call('POST', `${reviewId}/reassign`, { token: admin, body: { mentorId: 'lain' } })).status).toBe(400);
+    const current = await call('GET', 'settings', { token: admin });
+    const withLain = { ...current.json.settings, mentors: [...current.json.settings.mentors, { mentorId: 'lain', quota: 1 }] };
+    expect((await call('PUT', 'settings', { token: admin, body: { settings: withLain, expectedUpdatedAt: current.json.updatedAt } })).status).toBe(200);
+    expect((await call('POST', `${reviewId}/reassign`, { token: admin, body: { mentorId: 'lain' } })).status).toBe(200);
+    const moved = await call('GET', reviewId, { token: other });
+    expect(moved.json).toMatchObject({ status: 'revision_submitted', viewerRole: 'mentor' });
+    expect((await call('GET', reviewId, { token: mentor })).status).toBe(404);
+    expect((await call('POST', `${reviewId}/reassign`, { token: admin, body: { mentorId: 'agus' } })).status).toBe(200);
+
     expect((await call('POST', `${reviewId}/revision-result`, { token: mentor, body: { actions: { act0000001: true } } })).status).toBe(400);
     expect((await call('POST', `${reviewId}/revision-result`, { token: mentor, body: { actions: { act0000001: true, act0000002: false }, note: 'Bagus' } })).status).toBe(200);
     const closed = await call('GET', reviewId, { token: mentee });
