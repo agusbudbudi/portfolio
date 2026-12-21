@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion, type Variants } from 'framer-motion';
+import MentorMark from '../../../../components/illustration/MentorMark';
 
 // Backdrop behind the two cut-outs in HeroSectionStage. Lives inside the
 // 560:600 stage box (positioned in %), sits flush on its bottom edge and
@@ -14,7 +15,9 @@ import { motion, type Variants } from 'framer-motion';
 // 'circle' a big blue disc rising from the bottom edge, like a sun
 // 'card'   a blue rounded panel tilted slightly, with an outline panel behind
 // 'rings'  no fill: concentric outline rings over a soft blue glow
-export type StageBackdropVariant = 'arch' | 'pixel' | 'blocks' | 'blocks-sm' | 'circle' | 'card' | 'rings';
+// 'logo'   the Mentor.QA "M" mark in faint white (a shade of the midnight bg, like the pixel mosaic), big, behind the heads and
+//          shoulders (same placement as the home hero)
+export type StageBackdropVariant = 'arch' | 'pixel' | 'blocks' | 'blocks-sm' | 'circle' | 'card' | 'rings' | 'logo';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -146,6 +149,14 @@ const BlockArch: React.FC<{ layout: BlockLayout }> = ({ layout }) => {
 const HeroStageBackdrop: React.FC<{ variant: StageBackdropVariant }> = ({ variant }) => {
   if (variant === 'pixel') return <PixelArch />;
   if (variant === 'blocks' || variant === 'blocks-sm') return <BlockArch layout={BLOCK_LAYOUTS[variant]} />;
+
+  if (variant === 'logo') {
+    return (
+      <motion.div variants={rise} className="absolute left-1/2 lg:left-[54%] -translate-x-1/2 top-[-4%] lg:top-[-8%] w-[100%] lg:w-[118%]">
+        <MentorMark className="block w-full h-auto text-white opacity-[0.04]" />
+      </motion.div>
+    );
+  }
 
   if (variant === 'circle') {
     return (

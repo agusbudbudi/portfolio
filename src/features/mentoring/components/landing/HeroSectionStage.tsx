@@ -1,10 +1,11 @@
 import React from 'react';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useConfig } from '../../../../hooks/useConfig';
-import PixelMosaic from '../../../../components/illustration/PixelMosaic';
 import { SessionCallIcon } from '../../../../components/illustration/ProductIcons';
+import CurvedHero, { CurvedHeroEyebrow } from '../../../../components/common/CurvedHero';
+import { GlassMentoringIcon } from '../../../../components/illustration/GlassProgramIcons';
 import HeroStageBackdrop, { type StageBackdropVariant } from './HeroStageBackdrop';
 
 // /mentoring hero, layout "stage": poster-like split. Left: big headline that
@@ -21,7 +22,10 @@ const CUTOUT_RIGHT = '/mentoring/img/for-whom/upskill.webp';
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 // Shape behind the two cut-outs, see HeroStageBackdrop for the options.
-const STAGE_BACKDROP: StageBackdropVariant = 'blocks-sm';
+// Comparing: the Mentor.QA mark (default) vs the earlier pixel blocks
+// (`?backdrop=pixel`).
+const STAGE_BACKDROP: StageBackdropVariant = 'logo';
+const STAGE_BACKDROP_PREVIOUS: StageBackdropVariant = 'blocks-sm';
 
 const HEADLINE: { text: string; accent?: boolean }[][] = [
   [{ text: 'Jadi' }, { text: 'QA' }, { text: 'Engineer,' }],
@@ -38,39 +42,24 @@ const HeroSectionStage: React.FC = () => {
   const reduce = !!useReducedMotion();
   const { config } = useConfig();
   const minutes = config?.bookingRules.sessionDurationMinutes ?? 60;
+  const [params] = useSearchParams();
+  const backdrop = params.get('backdrop') === 'pixel' ? STAGE_BACKDROP_PREVIOUS : STAGE_BACKDROP;
 
-  // Desktop: the hero fills the first view minus the FactRail under it (~124px),
-  // so the rail sits exactly on the fold; capped so very tall screens don't get
-  // a huge gap. Extra height goes above the content (the stage stays flush).
+  // Same structure as the home hero (CurvedHero): a curved band, copy centred on
+  // the left, the stage flush on the band's bottom edge (the curve clips it).
+  // Midnight tone.
+  const motionProps = { initial: reduce ? 'show' : 'hidden', animate: 'show' } as const;
   return (
-    <section className="relative overflow-hidden bg-ld-midnight pt-28 font-ld-sans lg:flex lg:flex-col lg:justify-end lg:min-h-[min(calc(100svh-124px),780px)]">
-      {/* Same background as the other hero layouts, minus the bottom-right mosaic
-          (it sat behind the stage) */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background: [
-            'radial-gradient(55% 60% at 86% 55%, rgba(59,158,255,0.24), rgba(59,158,255,0) 70%)',
-            'radial-gradient(45% 45% at 8% 100%, rgba(59,158,255,0.12), rgba(59,158,255,0) 70%)',
-            'linear-gradient(180deg, #272835 0%, #1f2030 60%, #1a1b25 100%)',
-          ].join(', '),
-        }}
-      />
-      <PixelMosaic
-        variant="white"
-        className="absolute top-20 left-4 sm:left-8 lg:top-24 lg:left-10 opacity-30"
-        style={{ width: 'min(62vw, 640px)', transform: 'scaleX(-1)' }}
-      />
-
-      <motion.div
-        className="relative w-full max-w-[1200px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 lg:gap-8"
-        initial={reduce ? 'show' : 'hidden'}
-        animate="show"
-      >
-        {/* Copy */}
-        <div className="lg:col-span-7 self-center pb-12 lg:pb-20">
-          <h1 className="font-semibold text-[44px] sm:text-[64px] lg:text-[76px] leading-[1.02] tracking-[-0.045em] text-white mb-7">
+    <CurvedHero
+      tone="midnight"
+      topPadding="pt-28"
+      markOpacity={backdrop === 'logo' ? 'opacity-[0.04]' : undefined}
+      copy={
+        <motion.div {...motionProps}>
+          <CurvedHeroEyebrow tone="midnight" className="mb-5" icon={<GlassMentoringIcon size={20} />}>
+            Mentoring 1-on-1 bareng praktisi
+          </CurvedHeroEyebrow>
+          <h1 className="font-semibold text-[36px] sm:text-[52px] lg:text-[clamp(44px,4vw,58px)] leading-[1.06] tracking-[-0.025em] text-white mb-7">
             {HEADLINE.map((row, r) => (
               <span key={r} className="block">
                 {row.map((w) => (
@@ -105,14 +94,13 @@ const HeroSectionStage: React.FC = () => {
               Cara Kerja
             </a>
           </motion.div>
-        </div>
-
-        {/* Stage: backdrop + two cut-outs, flush on the hero's bottom edge.
-            Fixed 560:600 box positioned in %, wider than the column on desktop
-            (centered on it) and scaled down on smaller screens. */}
-        <div aria-hidden="true" className="lg:col-span-5 self-end relative">
-          <div className="relative left-1/2 -translate-x-1/2 w-[390px] sm:w-[480px] lg:w-[530px] aspect-[560/600]">
-            <HeroStageBackdrop variant={STAGE_BACKDROP} />
+        </motion.div>
+      }
+      visual={
+        <motion.div {...motionProps}>
+          <div className="relative left-1/2 -translate-x-1/2 lg:ml-10 w-[390px] sm:w-[480px] lg:w-[610px] aspect-[560/600]">
+            {/* 'logo' = the Mentor.QA mark, drawn by CurvedHero (same place as home) */}
+            {backdrop !== 'logo' && <HeroStageBackdrop variant={backdrop} />}
 
             {/* He stands behind on the left, she is in front on the right. Static on
                 purpose: they are the LCP element, and any entrance animation
@@ -136,7 +124,7 @@ const HeroSectionStage: React.FC = () => {
             />
 
             {/* Session card: white, floating just under her laptop */}
-            <motion.div variants={fade(1.1, 12)} className="hidden lg:block absolute left-[70%] top-[82%]">
+            <motion.div variants={fade(1.1, 12)} className="hidden lg:block absolute left-[68%] top-[74%]">
               <div
                 className="flex items-center gap-3 rounded-xl bg-white pl-2.5 pr-4 py-2.5 shadow-[0_20px_40px_-16px_rgba(13,20,40,0.55)]"
               >
@@ -148,9 +136,9 @@ const HeroSectionStage: React.FC = () => {
               </div>
             </motion.div>
           </div>
-        </div>
-      </motion.div>
-    </section>
+        </motion.div>
+      }
+    />
   );
 };
 

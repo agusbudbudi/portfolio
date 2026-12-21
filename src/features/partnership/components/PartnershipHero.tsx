@@ -1,18 +1,16 @@
 import React from 'react';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import PixelMosaic from '../../../components/illustration/PixelMosaic';
+import CurvedHero, { CurvedHeroEyebrow } from '../../../components/common/CurvedHero';
+import { GlassPartnershipIcon } from '../../../components/illustration/GlassProgramIcons';
 import WhatsAppIcon from '../../../components/illustration/WhatsAppIcon';
 import { partnershipWhatsAppUrl, trackPartnershipContact } from './contactActions';
 
-// /kerjasama hero, same language as the /mentoring hero (midnight gradient,
-// pixel mosaic, big headline that paints at once for LCP). Right: a team photo
-// (3:2, dark backdrop) flush on the hero's bottom edge, its left/top/right
-// edges masked so the photo's black melts into the midnight gradient.
+// /kerjasama hero: same CurvedHero as home and /mentoring (curved band, copy
+// centred on the left, the team cut-out standing on the band's bottom edge,
+// faint Mentor.QA mark behind it), midnight tone like /mentoring.
 
 const HERO_PHOTO = '/kerjasama/img/hero.webp';
-// Fades the left edge into the copy and a thin strip at the top; heads stay solid.
-const PHOTO_MASK = 'linear-gradient(to right, transparent 0%, #000 24%), linear-gradient(to bottom, transparent 0%, #000 12%)';
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 const HEADLINE: { text: string; accent?: boolean }[][] = [
@@ -29,36 +27,18 @@ const fade = (delay: number, y = 16): Variants => ({
 const PartnershipHero: React.FC = () => {
   const reduce = !!useReducedMotion();
 
+  const motionProps = { initial: reduce ? 'show' : 'hidden', animate: 'show' } as const;
   return (
-    <section className="relative overflow-hidden bg-ld-midnight pt-28 font-ld-sans lg:flex lg:flex-col lg:justify-end lg:min-h-[min(calc(100svh-124px),780px)]">
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background: [
-            'radial-gradient(55% 60% at 86% 55%, rgba(59,158,255,0.24), rgba(59,158,255,0) 70%)',
-            'radial-gradient(45% 45% at 8% 100%, rgba(59,158,255,0.12), rgba(59,158,255,0) 70%)',
-            'linear-gradient(180deg, #272835 0%, #1f2030 60%, #1a1b25 100%)',
-          ].join(', '),
-        }}
-      />
-      <PixelMosaic
-        variant="white"
-        className="absolute top-20 left-4 sm:left-8 lg:top-24 lg:left-10 opacity-30"
-        style={{ width: 'min(62vw, 640px)', transform: 'scaleX(-1)' }}
-      />
-
-      <motion.div
-        className="relative w-full max-w-[1200px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 lg:gap-8"
-        initial={reduce ? 'show' : 'hidden'}
-        animate="show"
-      >
-        <div className="lg:col-span-6 self-center pb-10 lg:pb-20">
-          <p className="m-0 mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium uppercase tracking-[0.08em] text-white/70">
-            <span className="w-1.5 h-1.5 rounded-full bg-ld-violet" aria-hidden="true" />
+    <CurvedHero
+      tone="midnight"
+      topPadding="pt-28"
+      markOpacity="opacity-[0.04]"
+      visualDecorative={false}
+      copy={<motion.div {...motionProps}>
+          <CurvedHeroEyebrow tone="midnight" className="mb-5" icon={<GlassPartnershipIcon size={20} />}>
             Kerjasama Mentor.QA
-          </p>
-          <h1 className="font-semibold text-[44px] sm:text-[64px] lg:text-[60px] xl:text-[68px] leading-[1.02] tracking-[-0.045em] text-white mb-7">
+          </CurvedHeroEyebrow>
+          <h1 className="font-semibold text-[36px] sm:text-[52px] lg:text-[clamp(44px,4vw,58px)] leading-[1.06] tracking-[-0.025em] text-white mb-7">
             {HEADLINE.map((row, r) => (
               <span key={r} className="block">
                 {row.map((w) => (
@@ -97,25 +77,20 @@ const PartnershipHero: React.FC = () => {
               Diskusi via WhatsApp
             </a>
           </motion.div>
-        </div>
-
-        {/* Team photo, flush on the bottom edge; wider than its column on
-            desktop (the section clips the overflow on the right). */}
-        <div aria-hidden="true" className="lg:col-span-6 self-end relative">
-          <img
-            src={HERO_PHOTO}
-            alt=""
-            width={1400}
-            height={933}
-            // LCP candidate: static on purpose (an entrance animation delays LCP).
-            fetchPriority="high"
-            decoding="async"
-            className="block w-[118%] max-w-none -ml-[9%] sm:w-[108%] sm:-ml-[4%] lg:w-[146%] lg:-ml-[16%] h-auto"
-            style={{ maskImage: PHOTO_MASK, WebkitMaskImage: PHOTO_MASK, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }}
-          />
-        </div>
-      </motion.div>
-    </section>
+        </motion.div>}
+      visual={
+        <img
+          src={HERO_PHOTO}
+          alt="Tim Mentor.QA berdiskusi sambil melihat laptop bersama"
+          width={1400}
+          height={933}
+          // LCP candidate: static on purpose (an entrance animation delays LCP).
+          fetchPriority="high"
+          decoding="async"
+          className="relative block h-auto w-[130%] max-w-none -ml-[15%] sm:w-[92%] sm:ml-auto sm:mx-auto lg:w-[158%] lg:ml-[-22%]"
+        />
+      }
+    />
   );
 };
 
