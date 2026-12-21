@@ -1,0 +1,74 @@
+// Images shown in the bot HTML of static pages (api/qa-library-og.ts).
+// Googlebot is rewritten to that HTML, never runs the SPA, so the <img> tags
+// and alt text of the React pages are invisible to it: without this list
+// Google Images only knows each page's og:image. Keep the alt text in line
+// with the React components (same image, same description).
+import { SITE_URL } from '../../src/lib/pageSeo.js';
+import { PARTNERSHIP_GROUPS } from '../../src/features/partnership/data/partnerships.js';
+import projects from '../../src/features/personal-portfolio/data/projects.json' with { type: 'json' };
+import deliverables from '../../src/features/personal-portfolio/data/deliverables.json' with { type: 'json' };
+import certifications from '../../src/features/personal-portfolio/data/certifications.json' with { type: 'json' };
+
+export interface BotImage {
+  /** Absolute URL, or a path on this site. */
+  src: string;
+  alt: string;
+}
+
+const fromData = (items: { title: string; image?: string }[]): BotImage[] =>
+  items.filter((i) => i.image).map((i) => ({ src: i.image as string, alt: i.title }));
+
+const JOURNEY_CTA: BotImage = {
+  src: '/shared/img/journey/cta.webp',
+  alt: 'Dua QA Engineer, salah satunya menunjukkan portfolio di tablet',
+};
+
+const PAGE_IMAGES: Record<string, BotImage[]> = {
+  '/': [
+    { src: '/shared/img/home/course-lesson-screen-1200.webp', alt: 'Halaman lesson QA Course Junior QA Ready di layar MacBook Pro' },
+    { src: '/shared/img/home/certificate-casestudy-concave-800.webp', alt: 'Contoh studi kasus QA Course Junior QA Ready: kurikulum yang diselesaikan dan status lulus' },
+    { src: '/shared/img/home/certificate-course-concave-800.webp', alt: 'Contoh sertifikat QA Course Junior QA Ready dari Mentor.QA' },
+    { src: '/personal-portfolio/img/profile/profile-agus.webp', alt: 'Agus Budiman, mentor QA di Mentor.QA' },
+  ],
+  '/career-path': [
+    { src: '/shared/img/journey/hero.webp', alt: 'Dua praktisi QA: satu memegang laptop, satu berdiri dengan tangan bersilang' },
+    JOURNEY_CTA,
+  ],
+  '/courses': [
+    { src: '/qa-course/step-belajar.webp', alt: 'Peserta membaca materi QA Course di laptop' },
+    { src: '/qa-course/step-praktik.webp', alt: 'Peserta menguji aplikasi di ponsel saat mengerjakan misi QA Simulator' },
+    { src: '/qa-course/step-bukti.webp', alt: 'Peserta menunjukkan portfolio studi kasus di tablet saat interview' },
+  ],
+  '/mentoring': [
+    { src: '/mentoring/img/for-whom/starter.webp', alt: 'Lulusan baru memegang toga dan CV, bingung memulai karier QA' },
+    { src: '/mentoring/img/for-whom/upskill.webp', alt: 'QA Engineer menunjukkan hasil automation test di laptop' },
+    { src: '/mentoring/img/for-whom/interview.webp', alt: 'Kandidat QA berjas membawa CV, siap interview kerja' },
+    { src: '/admin/img/image-promotion.webp', alt: 'Promo mentoring QA' },
+  ],
+  '/kerjasama': [
+    { src: '/kerjasama/img/hero.webp', alt: 'Tim Mentor.QA berdiskusi sambil melihat laptop bersama' },
+    ...PARTNERSHIP_GROUPS.map((g) => ({ src: g.image, alt: g.imageAlt })),
+  ],
+  '/portfolio': [
+    { src: '/qa-portfolio/img/project-showcase.webp', alt: 'Bagian Project Showcase pada portfolio asli' },
+    { src: '/qa-portfolio/img/experience.webp', alt: 'Bagian Pengalaman Kerja pada portfolio asli' },
+    { src: '/qa-portfolio/img/mentoring-benefit.webp', alt: 'Review portfolio bersama mentor QA' },
+    JOURNEY_CTA,
+  ],
+  '/personal-portfolio': [
+    { src: '/personal-portfolio/img/profile/hero-agus.webp', alt: 'Agus Budiman' },
+  ],
+  '/personal-portfolio/about': [
+    { src: '/personal-portfolio/img/profile/profile-agus.webp', alt: 'Agus Budiman' },
+  ],
+  '/personal-portfolio/projects': [...fromData(projects), ...fromData(deliverables)],
+  '/personal-portfolio/certifications': fromData(certifications),
+};
+
+export function pageImages(path: string): BotImage[] {
+  return PAGE_IMAGES[path] ?? [];
+}
+
+export function absoluteImageUrl(src: string): string {
+  return /^https?:\/\//i.test(src) ? src : `${SITE_URL}${src.startsWith('/') ? '' : '/'}${src}`;
+}

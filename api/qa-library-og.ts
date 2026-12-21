@@ -13,6 +13,7 @@ import { readPublicCertificate } from './_lib/certificateStore.js';
 import { certificateFileUrl, credentialId, normalizeCertificateCode } from '../src/lib/certificate.js';
 import { DEFAULT_OG_IMAGE, SITE_URL, findPageSeo, ogImageUrl } from '../src/lib/pageSeo.js';
 import { partnershipBotHtml, partnershipJsonLd } from '../src/features/partnership/data/partnershipSeo.js';
+import { absoluteImageUrl, pageImages, type BotImage } from './_lib/pageImages.js';
 
 // Bot-only HTML shell for /qa-library/:slug — vercel.json rewrites requests
 // whose User-Agent matches a known crawler (social preview bots + search
@@ -36,6 +37,17 @@ function escapeHtml(s: string): string {
 function ogImage(...candidates: (string | undefined)[]): string {
   const usable = candidates.find((u) => u && !/\.svg(\?|$)/i.test(u));
   return usable ?? DEFAULT_OG_IMAGE;
+}
+
+// Real <img> tags with alt text: Googlebot reads this HTML, never the SPA, so
+// these are the only page images Google Images can see (besides og:image).
+// SVGs are skipped (Google Images doesn't index them as photos).
+function imagesHtml(images: (BotImage | null | undefined | false | '')[]): string {
+  const usable = images.filter((i): i is BotImage => !!i && !!i.src && !/\.svg(\?|$)/i.test(i.src));
+  if (!usable.length) return '';
+  return usable
+    .map((i) => `<figure><img src="${escapeHtml(absoluteImageUrl(i.src))}" alt="${escapeHtml(i.alt)}" loading="lazy" /></figure>`)
+    .join('');
 }
 
 interface OgPage {
@@ -114,7 +126,9 @@ async function handleCourse(res: VercelResponse, slug: string) {
       isAccessibleForFree: true,
       provider: { '@type': 'Organization', name: 'Mentor.QA', url: SITE_URL },
     },
-    bodyHtml: `<main><h1>${escapeHtml(course.title)}</h1><p>${escapeHtml(description)}</p><ol>${course.modules
+    bodyHtml: `<main><h1>${escapeHtml(course.title)}</h1>${imagesHtml([
+      course.thumbnailUrl && { src: course.thumbnailUrl, alt: `Thumbnail ${course.title}` },
+    ])}<p>${escapeHtml(description)}</p><ol>${course.modules
       .map((m) => `<li>${escapeHtml(m.title)}</li>`)
       .join('')}</ol></main>`,
   }), 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
@@ -174,8 +188,8 @@ function handlePage(res: VercelResponse, path: string) {
     type: seo.path.startsWith('/personal-portfolio') ? 'profile' : 'website',
     // /kerjasama: full offer list + FAQ and its structured data (Googlebot reads this HTML).
     ...(seo.path === '/kerjasama'
-      ? { jsonLd: partnershipJsonLd(seo.title, seo.description), bodyHtml: partnershipBotHtml(seo.title, seo.description) }
-      : { bodyHtml: `<main><h1>${escapeHtml(seo.title)}</h1><p>${escapeHtml(seo.description)}</p></main>` }),
+      ? { jsonLd: partnershipJsonLd(seo.title, seo.description), bodyHtml: partnershipBotHtml(seo.title, seo.description) + imagesHtml(pageImages(seo.path)) }
+      : { bodyHtml: `<main><h1>${escapeHtml(seo.title)}</h1><p>${escapeHtml(seo.description)}</p>${imagesHtml(pageImages(seo.path))}</main>` }),
   }), CACHE_PUBLIC);
 }
 
@@ -191,7 +205,9 @@ async function handleMentor(res: VercelResponse, id: string) {
     shareTitle: `Mentoring QA 1-on-1 bareng ${mentor.name}`,
     image: ogImageUrl('mentoring'),
     type: 'profile',
-    bodyHtml: `<main><h1>${escapeHtml(mentor.name)}</h1><p>${escapeHtml(description)}</p></main>`,
+    bodyHtml: `<main><h1>${escapeHtml(mentor.name)}</h1>${imagesHtml([
+      mentor.avatar && { src: mentor.avatar, alt: `${mentor.name}, mentor QA di Mentor.QA` },
+    ])}<p>${escapeHtml(description)}</p></main>`,
   }), CACHE_PUBLIC);
 }
 
@@ -209,7 +225,9 @@ async function handlePortfolio(res: VercelResponse, slug: string) {
     shareTitle: `${profile.name}${profile.role ? `, ${profile.role}` : ''} | Portfolio QA`,
     image: ogImage(profile.photo, ogImageUrl('portfolio')),
     type: 'profile',
-    bodyHtml: `<main><h1>${escapeHtml(profile.name)}</h1><p>${escapeHtml(description)}</p></main>`,
+    bodyHtml: `<main><h1>${escapeHtml(profile.name)}</h1>${imagesHtml([
+      profile.photo && { src: profile.photo, alt: `${profile.name}${profile.role ? `, ${profile.role}` : ''}` },
+    ])}<p>${escapeHtml(description)}</p></main>`,
   }), CACHE_PUBLIC);
 }
 
@@ -382,6 +400,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 <body>
 <article>
 <h1>${escapeHtml(article.title)}</h1>
+${imagesHtml([article.thumbnailUrl && { src: article.thumbnailUrl, alt: article.title }])}
 <p>${description}</p>
 ${bodyHtml}
 </article>

@@ -112,7 +112,8 @@ const OfferRow: React.FC<{ offer: PartnershipOffer; eyebrow: string; highlighted
 const GroupArt: React.FC<{ group: PartnershipGroup; active: boolean }> = ({ group, active }) => (
   <img
     src={group.image}
-    alt=""
+    alt={group.imageAlt}
+    aria-hidden={!active}
     width={900}
     height={900}
     decoding="async"

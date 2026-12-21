@@ -16,7 +16,7 @@ const CourseCard: React.FC<{ course: QaCourseSummary }> = ({ course }) => (
     to={`/courses/${course.slug}`}
     className="group flex flex-col h-full rounded-2xl bg-white border border-white overflow-hidden no-underline shadow-[0_2px_8px_rgba(16,60,120,0.10)] hover:shadow-[0_6px_16px_rgba(16,60,120,0.16)] transition-shadow"
   >
-    {course.thumbnailUrl && <img src={course.thumbnailUrl} alt="" className="w-full aspect-video object-cover" loading="lazy" />}
+    {course.thumbnailUrl && <img src={course.thumbnailUrl} alt={`Thumbnail ${course.title}`} className="w-full aspect-video object-cover" loading="lazy" />}
     <div className="flex flex-col flex-1 p-6">
       <span className="self-start inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-md text-[11px] font-semibold uppercase tracking-widest bg-ld-lilac text-ld-violet">
         <CourseLevelIcon level={course.level} size={28} tile={false} className="shrink-0 -my-1" />
@@ -171,12 +171,12 @@ export const CourseListSection: React.FC<{
 
 // ── How it works ────────────────────────────────────────────────────────────
 
-// Each step leads with a 3:2 photo (public/qa-course/step-*.webp). The photos
-// are decorative: the title and body below carry the meaning, so alt is empty.
+// Each step leads with a 3:2 photo (public/qa-course/step-*.webp), with alt
+// text describing the photo (same text as api/_lib/pageImages.ts).
 const STEPS = [
-  { image: '/qa-course/step-belajar.webp', title: 'Belajar', body: 'Materi singkat 5 sampai 10 menit per topik, ditulis praktisi dengan contoh dari aplikasi sehari-hari.' },
-  { image: '/qa-course/step-praktik.webp', title: 'Praktik', body: 'Setiap modul diakhiri misi di QA Simulator: PRD, tim, dan aplikasi staging yang benar-benar bisa kamu tes.' },
-  { image: '/qa-course/step-bukti.webp', title: 'Bukti', body: 'Hasil misi tersusun jadi portfolio studi kasus. Bagikan lewat link publik atau unduh sebagai PDF.' },
+  { image: '/qa-course/step-belajar.webp', alt: 'Peserta membaca materi QA Course di laptop', title: 'Belajar', body: 'Materi singkat 5 sampai 10 menit per topik, ditulis praktisi dengan contoh dari aplikasi sehari-hari.' },
+  { image: '/qa-course/step-praktik.webp', alt: 'Peserta menguji aplikasi di ponsel saat mengerjakan misi QA Simulator', title: 'Praktik', body: 'Setiap modul diakhiri misi di QA Simulator: PRD, tim, dan aplikasi staging yang benar-benar bisa kamu tes.' },
+  { image: '/qa-course/step-bukti.webp', alt: 'Peserta menunjukkan portfolio studi kasus di tablet saat interview', title: 'Bukti', body: 'Hasil misi tersusun jadi portfolio studi kasus. Bagikan lewat link publik atau unduh sebagai PDF.' },
 ];
 
 export const CourseHowItWorksSection: React.FC = () => (
@@ -189,11 +189,11 @@ export const CourseHowItWorksSection: React.FC = () => (
       </div>
       {/* Mobile: one card per row. md+: 3 columns. */}
       <ol className="m-0 p-0 list-none grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-5">
-        {STEPS.map(({ image, title, body }, i) => (
+        {STEPS.map(({ image, alt, title, body }, i) => (
           <li key={title} className="flex flex-col rounded-2xl border border-ld-frost bg-white p-3">
             <img
               src={image}
-              alt=""
+              alt={alt}
               width={1200}
               height={800}
               loading="lazy"
