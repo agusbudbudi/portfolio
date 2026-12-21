@@ -156,7 +156,7 @@ const CourseDetailPage: React.FC = () => {
             />
             <img
               src="/qa-course/hero-junior-qa.webp"
-              alt=""
+              alt="Peserta QA Course memegang ponsel berisi aplikasi yang dites, dikelilingi kartu test case dan bug report"
               width={1000}
               height={1000}
               decoding="async"

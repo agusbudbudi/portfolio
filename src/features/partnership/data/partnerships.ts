@@ -33,6 +33,8 @@ export interface PartnershipGroup {
   description: string;
   /** Square image on the sticky art card (1:1, ~900px). */
   image: string;
+  /** Alt text of the image (describes the photo; also used in the bot HTML). */
+  imageAlt: string;
   /** 'cutout' (default): transparent PNG/WebP standing on the brand gradient;
    *  'photo': full-bleed photo covering the card. */
   imageKind?: 'cutout' | 'photo';
@@ -43,6 +45,7 @@ export const PARTNERSHIP_GROUPS: PartnershipGroup[] = [
   {
     id: 'praktisi',
     image: '/kerjasama/img/praktisi.webp',
+    imageAlt: 'Mentor QA membimbing dua peserta yang sedang mengerjakan tugas di laptop',
     imageKind: 'photo',
     label: 'Praktisi QA',
     headline: 'Bagikan pengalamanmu, bantu QA baru tumbuh',
@@ -76,6 +79,7 @@ export const PARTNERSHIP_GROUPS: PartnershipGroup[] = [
   {
     id: 'perusahaan',
     image: '/kerjasama/img/perusahaan.webp',
+    imageAlt: 'Trainer QA mempresentasikan materi manual testing, automation testing, dan API testing di depan tim perusahaan',
     imageKind: 'photo',
     label: 'Perusahaan',
     headline: 'Tim QA lebih kuat, rekrutmen lebih tepat',
@@ -119,6 +123,7 @@ export const PARTNERSHIP_GROUPS: PartnershipGroup[] = [
   {
     id: 'institusi',
     image: '/kerjasama/img/institusi.webp',
+    imageAlt: 'Mentor QA mendampingi mahasiswa belajar QA di laptop, dengan banner Mentor.QA di belakang',
     imageKind: 'photo',
     label: 'Kampus & komunitas',
     headline: 'Bawa praktik QA industri ke kelas dan komunitas',

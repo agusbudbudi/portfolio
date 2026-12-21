@@ -35,7 +35,7 @@ const Navbar: React.FC = () => {
             <div className="relative w-9 h-9 mr-2">
               <img
                 src="/personal-portfolio/img/profile/logo-portfolio.webp"
-                alt="Logo"
+                alt="Logo portfolio Agus Budiman"
                 width={36}
                 height={36}
                 loading="eager"

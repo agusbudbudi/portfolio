@@ -24,6 +24,7 @@ interface Segment {
   planName: string;
   /** Transparent cut-out (public/mentoring/img/for-whom/). */
   image: string;
+  imageAlt: string;
   /** Height class for the cut-out: each file has a different empty margin
    *  above the head, so each is sized for the same gap under the panel top. */
   imageHeight?: string;
@@ -39,6 +40,7 @@ const SEGMENTS: Segment[] = [
     after: ['Urutan belajar yang jelas', 'Test case pertamamu direview', 'Tahu isi portfolio yang dicari'],
     planName: 'Paket 3 Sesi',
     image: '/mentoring/img/for-whom/starter.webp',
+    imageAlt: 'Lulusan baru memegang toga dan CV, bingung memulai karier QA',
     imageHeight: 'h-[104%]',
   },
   {
@@ -50,6 +52,7 @@ const SEGMENTS: Segment[] = [
     after: ['Mulai dari kasus di kerjaanmu', 'Script dan collection direview', 'Rencana belajar automation'],
     planName: 'Single Session',
     image: '/mentoring/img/for-whom/upskill.webp',
+    imageAlt: 'QA Engineer menunjukkan hasil automation test di laptop',
     imageHeight: 'h-[106%]',
   },
   {
@@ -61,6 +64,7 @@ const SEGMENTS: Segment[] = [
     after: ['Latihan mock interview teknikal', 'CV dan portfolio direview', 'Feedback jawaban interviewmu'],
     planName: 'Interview Preparation',
     image: '/mentoring/img/for-whom/interview.webp',
+    imageAlt: 'Kandidat QA berjas membawa CV, siap interview kerja',
     imageHeight: 'h-[98%]',
   },
 ];
@@ -107,7 +111,7 @@ const ForWhomSection: React.FC = () => {
               <motion.img
                 key={seg.id}
                 src={seg.image}
-                alt=""
+                alt={seg.imageAlt}
                 loading="lazy"
                 decoding="async"
                 initial={{ opacity: 0, y: 12 }}

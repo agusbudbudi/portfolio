@@ -36,7 +36,7 @@ const FinalCta: React.FC = () => (
         <PixelMosaic variant="blue" className="absolute bottom-0 right-[80%] hidden w-[65%] opacity-70 sm:grid" style={{ transform: 'scaleY(-1)' }} />
         <img
           src="/shared/img/journey/cta.webp"
-          alt=""
+          alt="Dua QA Engineer, salah satunya menunjukkan portfolio di tablet"
           width={1100}
           height={843}
           loading="lazy"
