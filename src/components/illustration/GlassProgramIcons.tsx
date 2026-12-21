@@ -655,3 +655,30 @@ export const GlassMentorApplyIcon: React.FC<GlassIconProps> = (p) => (
     )}
   </Duo>
 );
+
+/**
+ * Partnership (kerjasama): two people side by side (the partner behind,
+ * translucent) with a "connected" badge, two linked dots (/kerjasama hero eyebrow).
+ * tone "white": white layers with blue details, for blue surfaces.
+ */
+export const GlassPartnershipIcon: React.FC<GlassIconProps & { tone?: 'blue' | 'white' }> = ({ tone = 'blue', ...p }) => {
+  const white = tone === 'white';
+  const ink = '#2590ff';
+  const back = white ? { fill: '#fff', fillOpacity: 0.4 } : LIGHT;
+  return (
+    <Duo {...p}>
+      {(g) => (
+        <>
+          <circle cx="31" cy="14" r="6.5" {...back} />
+          <path d="M19 37a12 12 0 0 1 24 0v1H19z" {...back} />
+          <circle cx="17" cy="18" r="7.5" fill={white ? '#fff' : g} />
+          <path d="M3.5 42a13.5 13.5 0 0 1 27 0z" fill={white ? '#fff' : g} />
+          <circle cx="36" cy="36" r="8" fill={white ? '#fff' : g} stroke={white ? ink : '#fff'} strokeWidth="2.5" />
+          <path d="M33 36h6" fill="none" stroke={white ? ink : '#fff'} strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="32.4" cy="36" r="2.1" fill={white ? ink : '#fff'} />
+          <circle cx="39.6" cy="36" r="2.1" fill={white ? ink : '#fff'} />
+        </>
+      )}
+    </Duo>
+  );
+};
