@@ -1,221 +1,166 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, Clock, Layers } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { GLASS_SURFACE } from '../../../components/common/glass';
+import { GlassClockIcon, GlassFlagIcon, GlassGiftIcon, GlassLayersIcon } from '../../../components/illustration/GlassProgramIcons';
+import { GREEN_HUE } from '../../portfolio-review/lib/reviewHues';
+import DifficultyBadge from '../../../components/common/DifficultyBadge';
 import Seo from '../../../components/common/Seo';
 import { useSimulatorIndex } from '../hooks/useSimulatorData';
 import type { SimulatorProjectSummary } from '../../../types/qaSimulator';
 import SimHeroSection from '../components/landing/SimHeroSection';
-import SimProblemSection from '../components/landing/SimProblemSection';
+import SimFactRail from '../components/landing/SimFactRail';
+import SimTasksSection from '../components/landing/SimTasksSection';
 import SimHowItWorksSection from '../components/landing/SimHowItWorksSection';
-import PixelMosaic from '../../../components/illustration/PixelMosaic';
 import SimPortfolioSection from '../components/landing/SimPortfolioSection';
+import SimFeaturesSection from '../components/landing/SimFeaturesSection';
 import SimSkillsSection from '../components/landing/SimSkillsSection';
 import SimFaqSection from '../components/landing/SimFaqSection';
 import SimFinalCtaSection from '../components/landing/SimFinalCtaSection';
 import CoursePromoStrip from '../../qa-course/components/CoursePromoStrip';
-import { SIM_PATH } from '../components/landing/content';
 import { PROJECT_MOCKUPS } from '../components/landing/projectMockupMap';
-import { DIFFICULTY_LABEL } from '../lib/ui';
-import { pageSeo, SITE_URL } from '../../../lib/pageSeo';
+import { pageSeo } from '../../../lib/pageSeo';
+import { simulatorJsonLd } from '../data/simulatorSeo';
 
 const SEO = pageSeo('/qa-simulator');
 const SEO_DESCRIPTION = SEO.description;
 
-const JSON_LD = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'Course',
-    name: 'QA Simulator: Simulasi Kerja QA Engineer',
-    description: SEO_DESCRIPTION,
-    url: `${SITE_URL}${SIM_PATH}`,
-    inLanguage: 'id',
-    isAccessibleForFree: true,
-    educationalLevel: 'Beginner',
-    teaches: [
-      'Requirement analysis',
-      'Test scenario dan test case design',
-      'Boundary value analysis',
-      'Bug reporting',
-      'Test summary dan rekomendasi rilis',
-      'Test plan & risk-based testing',
-      'API testing',
-      'Regression testing',
-    ],
-    provider: { '@type': 'Organization', name: 'Mentor.QA', url: SITE_URL },
-    offers: { '@type': 'Offer', price: 0, priceCurrency: 'IDR', category: 'Free' },
-    hasCourseInstance: {
-      '@type': 'CourseInstance',
-      courseMode: 'online',
-      courseWorkload: 'PT4H',
-    },
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Mentor.QA', item: `${SITE_URL}/` },
-      { '@type': 'ListItem', position: 2, name: 'QA Simulator', item: `${SITE_URL}${SIM_PATH}` },
-    ],
-  },
-];
 
-// Sits on the blue Projects band: available projects are solid white cards
-// (the one thing to click), coming-soon ones are frosted glass so they read as
-// "not yet" without competing.
-const ProjectCard: React.FC<{ project: SimulatorProjectSummary }> = ({ project }) => {
+// One timing for every hover piece (card lift, shadow, mockup rise, title,
+// arrow) so they move together. Tailwind v4 translate utilities set the CSS
+// `translate` property, so transitions must list `translate`, not `transform`.
+const HOVER_EASE = 'duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]';
+
+// "Pilih project" on the white canvas: every project at once in a grid (few
+// enough that a carousel only hid them). Each card: the product's phone mockup
+// on its tinted panel, then level, title, summary and effort (hours, phase count).
+// Available cards are the link; coming-soon ones are dashed and muted.
+const ProjectCard: React.FC<{ project: SimulatorProjectSummary; recommended: boolean }> = ({ project, recommended }) => {
   const available = project.status === 'available';
   const mock = PROJECT_MOCKUPS[project.id];
   const content = (
     <>
-      <div className="flex items-center justify-between gap-2 mb-4">
-        <span className={`px-2.5 py-1 rounded-md text-[11px] font-semibold uppercase tracking-widest ${available ? 'bg-ld-lilac text-ld-violet' : 'bg-white/15 text-white'}`}>
-          {project.product}
-        </span>
-        {available && (
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Tersedia
-          </span>
+      <div className={`relative aspect-[16/11] overflow-hidden ${available && mock ? mock.bg : 'bg-ld-cloud'}`}>
+        {mock && (
+          <div className={`absolute top-[13%] left-1/2 -translate-x-1/2 ${HOVER_EASE} transition-[translate] will-change-[translate] motion-reduce:transition-none ${available ? 'group-hover:-translate-y-2' : 'opacity-50 grayscale'}`}>
+            <div className="scale-[1.15] origin-top"><mock.Mockup /></div>
+          </div>
         )}
-      </div>
-      <h3 className={`m-0 text-lg font-semibold leading-snug ${available ? 'text-ld-graphite group-hover:text-ld-violet' : 'text-white'} transition-colors`}>{project.title}</h3>
-      <p className={`m-0 mt-2 text-sm leading-relaxed flex-1 ${available ? 'text-ld-slate' : 'text-white/85'}`}>{project.summary}</p>
-      <div className={`mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs ${available ? 'text-ld-steel' : 'text-white/75'}`}>
-        <span className="inline-flex items-center gap-1"><Clock size={12} /> ±{project.estimatedHours} jam</span>
-        <span className="inline-flex items-center gap-1"><Layers size={12} /> {project.phaseTitles.length} phase · {DIFFICULTY_LABEL[project.difficulty]}</span>
-        <span>{project.domain}</span>
-      </div>
-      <div className={`mt-5 pt-4 border-t ${available ? 'border-ld-frost/70' : 'border-white/20'}`}>
-        {available ? (
-          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ld-violet">
-            Mulai simulasi <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+        <div className="absolute inset-x-4 top-4 flex items-start justify-between gap-2">
+          <span className="px-2.5 py-1 rounded-md bg-white/85 backdrop-blur-sm text-[11px] font-semibold uppercase tracking-widest text-ld-graphite">
+            {project.product}
           </span>
-        ) : (
-          <span className="text-sm font-medium text-white/75">Segera hadir</span>
-        )}
+          {recommended && available && (
+            // liquid-glass pill (same surface as the hero chips) with the duotone
+            // start flag, so it reads on every panel tint without shouting
+            <span className={`${GLASS_SURFACE} relative inline-flex items-center gap-1.5 rounded-full pl-1 pr-3 py-1 text-[11px] font-semibold text-ld-violet shadow-[0_6px_16px_-8px_rgba(21,118,214,0.55)]`}>
+              <GlassFlagIcon size={20} />
+              Mulai dari sini
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-col flex-1 gap-3 p-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <DifficultyBadge difficulty={project.difficulty} />
+          <span className="text-xs text-ld-steel">{project.domain}</span>
+        </div>
+        <h3 className={`m-0 text-xl font-semibold leading-snug tracking-[-0.01em] transition-colors ${HOVER_EASE} ${available ? 'text-ld-graphite group-hover:text-ld-violet' : 'text-ld-slate'}`}>
+          {project.title}
+        </h3>
+        <p className="m-0 text-sm leading-relaxed text-ld-slate flex-1">{project.summary}</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ld-steel">
+          <span className="inline-flex items-center gap-1.5"><GlassClockIcon size={20} /> ±{project.estimatedHours} jam</span>
+          <span className="inline-flex items-center gap-1.5"><GlassLayersIcon size={20} /> {project.phaseTitles.length} phase</span>
+        </div>
+        <div className="mt-2 pt-4 border-t border-ld-frost flex items-center justify-between gap-3">
+          {available ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ld-violet">
+                Mulai simulasi <ArrowRight size={15} className={`transition-[translate] ${HOVER_EASE} group-hover:translate-x-1 motion-reduce:transition-none`} />
+              </span>
+              {/* plain icon + label (no pill): duotone gift in the review verdicts' green */}
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
+                <GlassGiftIcon size={20} hue={GREEN_HUE} />
+                Gratis
+              </span>
+            </>
+          ) : (
+            <span className="text-sm font-medium text-ld-fog">Segera hadir</span>
+          )}
+        </div>
       </div>
     </>
   );
-  // With a mockup: phone preview on the left (top when the card is narrow),
-  // its top sits at a fixed % of the panel height so it scales with the card,
-  // and the lower part is cropped by the card's bottom edge.
-  const body = mock ? (
-    <>
-      <div className={`relative shrink-0 h-[230px] sm:h-auto sm:min-h-[220px] sm:w-[42%] overflow-hidden ${available ? mock.bg : 'bg-white/5'}`}>
-        <div className="absolute top-[14%] left-1/2 -translate-x-1/2 transition-transform duration-300 ease-out group-hover:-translate-y-3">
-          <div className="scale-[1.3] origin-top"><mock.Mockup /></div>
-        </div>
-      </div>
-      <div className="flex flex-col flex-1 min-w-0 p-6">{content}</div>
-    </>
-  ) : content;
-  const cls = `group flex h-full rounded-2xl border no-underline ${mock ? 'flex-col sm:flex-row overflow-hidden' : 'flex-col p-6'}`;
+  const cls = 'group flex flex-col h-full rounded-2xl border overflow-hidden no-underline';
   return available ? (
     <Link
       to={`/qa-simulator/${project.id}`}
-      className={`${cls} bg-white border-white shadow-[0_2px_8px_rgba(16,60,120,0.10)] hover:shadow-[0_6px_16px_rgba(16,60,120,0.16)] transition-shadow`}
+      className={`${cls} bg-white border-ld-frost shadow-[0_1px_2px_rgba(26,27,37,0.04)] transition-[translate,box-shadow,border-color] ${HOVER_EASE} hover:-translate-y-1 motion-reduce:transition-[box-shadow,border-color] hover:border-ld-lavender hover:shadow-[0_16px_36px_-16px_rgba(16,60,120,0.28)] motion-reduce:hover:translate-y-0`}
     >
-      {body}
+      {content}
     </Link>
   ) : (
-    <div className={`${cls} bg-white/10 border-dashed border-white/35 backdrop-blur-sm`} aria-disabled="true">{body}</div>
-  );
-};
-
-// Each slide: near full width on phones, a fixed comfortable width above.
-const SLIDE = 'shrink-0 snap-start w-[86%] sm:w-[620px] lg:w-[680px]';
-
-// Horizontal, scroll-snapping carousel of project cards with prev/next
-// buttons (native scroll, so swipe/trackpad/keyboard all work too). The track
-// is full-bleed (viewport edge to edge) while the first card still lines up
-// with the section's content column: --bleed = distance from the viewport
-// edge to that column (1200px max width + px-4/sm:px-6). It's an absolute
-// length on purpose; a % would resolve differently for scroll-padding.
-const ProjectSlider: React.FC<{ projects: SimulatorProjectSummary[] }> = ({ projects }) => {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [edge, setEdge] = useState({ start: true, end: false });
-
-  const update = useCallback(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    setEdge({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
-  }, []);
-
-  useEffect(() => {
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, [update, projects.length]);
-
-  const scrollBy = (dir: 1 | -1) => {
-    const el = trackRef.current;
-    const slide = el?.firstElementChild as HTMLElement | null;
-    if (!el || !slide) return;
-    el.scrollBy({ left: dir * (slide.offsetWidth + 20), behavior: 'smooth' });
-  };
-
-  const btn = 'w-10 h-10 flex items-center justify-center rounded-full border border-white/40 bg-white/10 text-white cursor-pointer transition-colors hover:bg-white hover:text-ld-violet active:bg-white active:text-ld-violet disabled:opacity-35 disabled:cursor-default disabled:hover:bg-white/10 disabled:hover:text-white disabled:active:bg-white/10 disabled:active:text-white';
-
-  return (
-    <div>
-      <div
-        ref={trackRef}
-        onScroll={update}
-        className="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-[var(--bleed)] px-[var(--bleed)] scroll-px-[var(--bleed)] [--bleed:calc(max(0px,(100vw-1200px)/2)+1rem)] sm:[--bleed:calc(max(0px,(100vw-1200px)/2)+1.5rem)] py-4 -my-4"
-        aria-label="Daftar project"
-      >
-        {projects.map((p) => (
-          <div key={p.id} className={SLIDE}><ProjectCard project={p} /></div>
-        ))}
-      </div>
-      {!(edge.start && edge.end) && (
-        <div className="flex justify-end gap-2 mt-6">
-          <button type="button" onClick={() => scrollBy(-1)} disabled={edge.start} aria-label="Project sebelumnya" className={btn}><ChevronLeft size={18} /></button>
-          <button type="button" onClick={() => scrollBy(1)} disabled={edge.end} aria-label="Project berikutnya" className={btn}><ChevronRight size={18} /></button>
-        </div>
-      )}
-    </div>
+    <div className={`${cls} bg-white/60 border-dashed border-ld-ash`} aria-disabled="true">{content}</div>
   );
 };
 
 const ProjectsSection: React.FC = () => {
   const { index, loading, error, retry } = useSimulatorIndex();
+  const projects = index?.projects ?? [];
+  // The easiest open project gets the "start here" tag (index order is not guaranteed).
+  const LEVEL = { beginner: 0, intermediate: 1, advanced: 2 } as const;
+  const recommendedId = projects
+    .filter((p) => p.status === 'available')
+    .sort((a, b) => (LEVEL[a.difficulty] ?? 9) - (LEVEL[b.difficulty] ?? 9))[0]?.id;
+
   return (
-    <section id="project" className="relative overflow-hidden py-16 md:py-24 bg-gradient-to-br from-ld-violet to-[#1f87e6] scroll-mt-16">
-      {/* brand pixel mosaic (white tints on blue) + glow, decorative */}
-      <PixelMosaic
-        variant="white"
-        className="absolute top-10 right-6 lg:right-12"
-        style={{ width: 'min(48%, 400px)' }}
-      />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -left-32 w-[520px] h-[520px] rounded-full bg-white/10 blur-3xl" />
+    <section
+      id="project"
+      // white centre, soft brand-blue glow from the left and right edges (same as the home "Bacaan singkat untuk QA")
+      className="relative py-16 md:py-24 scroll-mt-16 bg-white bg-[radial-gradient(ellipse_42%_75%_at_0%_50%,rgba(59,158,255,0.14),rgba(201,228,255,0.2)_45%,transparent_75%),radial-gradient(ellipse_42%_75%_at_100%_50%,rgba(59,158,255,0.14),rgba(201,228,255,0.2)_45%,transparent_75%)]"
+    >
 
       <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
+        <div className="mb-10 md:mb-12">
           <div className="max-w-2xl">
-            <p className="m-0 mb-3 text-xs font-semibold uppercase tracking-widest text-white/80">Pilih project</p>
-            <h2 className="m-0 font-semibold text-3xl sm:text-4xl tracking-[-0.02em] text-white leading-tight">
+            <p className="m-0 mb-3 text-xs font-semibold uppercase tracking-widest text-ld-violet">Pilih project</p>
+            <h2 className="m-0 font-semibold text-3xl sm:text-4xl lg:text-[44px] tracking-[-0.02em] text-ld-graphite leading-[1.1]">
               Project simulasi QA yang bisa kamu kerjakan
             </h2>
+            <p className="m-0 mt-4 text-base sm:text-lg text-ld-slate leading-relaxed">
+              Tiap project punya produk, PRD dan aplikasi staging sendiri. Mulai dari level yang paling cocok, lalu naik ke studi kasus yang lebih kompleks.
+            </p>
           </div>
-          <p className="m-0 text-sm text-white/90 max-w-sm">
-            Phase 1 bisa dicoba tanpa login. Login gratis untuk lanjut dan menyimpan progress.
-          </p>
         </div>
 
         {loading ? (
-          <div className="flex gap-5 overflow-hidden" role="status" aria-label="Memuat project…">
-            {[0, 1].map((i) => (
-              <div key={i} className={`${SLIDE} h-[400px] rounded-2xl bg-white/15 animate-pulse`} />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" role="status" aria-label="Memuat project…">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-[560px] rounded-2xl bg-ld-cloud animate-pulse" />
             ))}
           </div>
         ) : error || !index ? (
-          <div className="text-center py-16">
-            <p className="text-sm text-white/90 mb-4">{error ?? 'Gagal memuat project.'}</p>
-            <button onClick={retry} className="px-5 py-2.5 rounded-lg bg-white text-ld-violet text-sm font-medium cursor-pointer border-none hover:bg-ld-lilac transition-colors">Coba lagi</button>
+          <div className="text-center py-16 rounded-2xl border border-ld-frost bg-white">
+            <p className="text-sm text-ld-slate mb-4">{error ?? 'Gagal memuat project.'}</p>
+            <button onClick={retry} className="px-5 py-2.5 rounded-lg bg-ld-violet text-white text-sm font-medium cursor-pointer border-none hover:bg-[#1f87e6] transition-colors">Coba lagi</button>
           </div>
         ) : (
-          <ProjectSlider projects={index.projects} />
+          <ul className="m-0 p-0 list-none grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-label="Daftar project">
+            {projects.map((p) => (
+              <li key={p.id} className="min-w-0"><ProjectCard project={p} recommended={p.id === recommendedId} /></li>
+            ))}
+          </ul>
         )}
+
+        {/* Beginners without the theory yet: point them to the guided course
+            right where they pick a project. Spacing lives on the strip, so
+            nothing is left behind when it hides (no published course). */}
+        <CoursePromoStrip
+          className="mt-6 mb-0"
+          body="Belum paham dasar QA? Ikuti QA Course dulu: materi singkat berurutan, lalu misi di simulator ini, dan lulus bawa portfolio."
+        />
       </div>
     </section>
   );
@@ -223,6 +168,9 @@ const ProjectsSection: React.FC = () => {
 
 const QaSimulatorIndexPage: React.FC = () => {
   const { hash } = useLocation();
+  // same index ProjectsSection and SimFactRail read (one shared request)
+  const { index } = useSimulatorIndex();
+  const jsonLd = useMemo(() => simulatorJsonLd(SEO_DESCRIPTION, index?.projects ?? []), [index]);
 
   // Deep links like /qa-simulator#project (the Labs header "Projects" link).
   // App's ScrollToTop skips hashed URLs so this effect owns the scroll.
@@ -236,24 +184,14 @@ const QaSimulatorIndexPage: React.FC = () => {
 
   return (
     <div className="w-full bg-ld-canvas font-ld-sans">
-      <Seo {...SEO} jsonLd={JSON_LD} />
+      <Seo {...SEO} jsonLd={jsonLd} />
       <SimHeroSection />
+      <SimFactRail />
       <ProjectsSection />
-      {/* Beginners without the theory yet: point them to the guided course. */}
-      {/* Same bg as SimProblemSection below so the two read as one block.
-          Spacing lives on the strip, so nothing is left behind when it hides;
-          flow-root keeps its top margin inside the grey band (no collapse). */}
-      <div className="flow-root bg-ld-cloud">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
-          <CoursePromoStrip
-            className="mt-10 md:mt-14"
-            body="Belum paham dasar QA? Ikuti QA Course dulu: materi singkat berurutan, lalu misi di simulator ini, dan lulus bawa portfolio."
-          />
-        </div>
-      </div>
-      <SimProblemSection />
+      <SimTasksSection />
       <SimHowItWorksSection />
       <SimPortfolioSection />
+      <SimFeaturesSection />
       <SimSkillsSection />
       <SimFaqSection />
       <SimFinalCtaSection />

@@ -45,6 +45,10 @@ const PAGE_IMAGES: Record<string, BotImage[]> = {
     { src: '/mentoring/img/for-whom/interview.webp', alt: 'Kandidat QA berjas membawa CV, siap interview kerja' },
     { src: '/admin/img/image-promotion.webp', alt: 'Promo mentoring QA' },
   ],
+  '/qa-simulator': [
+    // alt = HERO_ALT in SimHeroSection.tsx
+    { src: '/qa-simulator/img/hero.webp', alt: 'Peserta QA Simulator mengerjakan simulasi kerja QA Engineer di laptop' },
+  ],
   '/kerjasama': [
     { src: '/kerjasama/img/hero.webp', alt: 'Tim Mentor.QA berdiskusi sambil melihat laptop bersama' },
     ...PARTNERSHIP_GROUPS.map((g) => ({ src: g.image, alt: g.imageAlt })),

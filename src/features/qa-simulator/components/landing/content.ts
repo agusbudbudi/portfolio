@@ -1,6 +1,6 @@
-// Static marketing copy for /qa-simulator. Kept out of the fetched JSON on
-// purpose: everything here renders on first paint (no network dependency), so
-// crawlers see the full page text. The FAQ comes from Admin > Content > FAQ.
+// Shared paths of the /qa-simulator landing. The landing's copy lives in
+// data/landingContent.ts; search engines never run the SPA (vercel.json sends
+// them to api/qa-library-og.ts), they read that copy through
+// data/simulatorSeo.ts. The FAQ comes from Admin > Content > FAQ.
 
-export const SIM_PATH = '/qa-simulator';
 export const FEATURED_PROJECT_PATH = '/qa-simulator/splitbill';

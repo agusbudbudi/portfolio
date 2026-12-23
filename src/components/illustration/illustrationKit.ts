@@ -1,7 +1,7 @@
 import { useReducedMotion, type TargetAndTransition, type Variants } from 'framer-motion';
 
 // Shared palette + motion presets for the landing's animated flat-vector
-// illustrations (PhaseIllustration, ProblemIllustration). Palette is
+// illustrations (sandbox, banners, empty states, step art). Palette is
 // docs/DESIGN.md; motion is an entrance sequence driven by the parent svg's
 // `hidden` → `show` variants, plus subtle idle loops.
 

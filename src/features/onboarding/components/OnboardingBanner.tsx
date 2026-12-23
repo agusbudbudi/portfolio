@@ -2,43 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, X } from 'lucide-react';
-import { create } from 'zustand';
-import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 import { track } from '../../../lib/analytics';
-import { readParkedClaim } from '../claimStore';
-
-const DISMISS_KEY = 'onboarding-banner-dismissed';
-
-const BANNER_HIDDEN_PATHS = new Set(['/', '/career-path', '/kerjasama']);
-
-function readDismissed(): boolean {
-  try { return localStorage.getItem(DISMISS_KEY) === '1'; } catch { return false; }
-}
-
-// Shared so the banner (inside the fixed header) and its in-flow spacer react
-// to the same dismiss.
-const useDismissStore = create<{ dismissed: boolean; dismiss: () => void }>((set) => ({
-  dismissed: readDismissed(),
-  dismiss: () => {
-    set({ dismissed: true });
-    try { localStorage.setItem(DISMISS_KEY, '1'); } catch { /* shows again next visit */ }
-  },
-}));
-
-/** True when the strip applies to this visitor and page (ignores scroll/panels). */
-function useBannerEligible(): boolean {
-  const signedIn = useAdminAuthStore((s) => !!s.token);
-  const { pathname } = useLocation();
-  const dismissed = useDismissStore((s) => s.dismissed);
-  // Read per render, not once: the navbar stays mounted across routes, so a
-  // guest coming back from the onboarding result must see it gone.
-  const answered = readParkedClaim() !== null;
-  // /career-path embeds the same questionnaire and the home page has its own
-  // invite card (RevampPersonalizeCard), so no strip there. /kerjasama talks to
-  // partners, not learners.
-  const path = pathname.replace(/\/+$/, '') || '/';
-  return !signedIn && !dismissed && !answered && !BANNER_HIDDEN_PATHS.has(path);
-}
+import { useBannerEligible, useDismissStore } from '../bannerEligibility';
 
 /**
  * In-flow placeholder the height of the strip, rendered right after the fixed

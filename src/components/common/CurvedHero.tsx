@@ -25,6 +25,10 @@ const TONE_GLOW: Record<CurvedHeroTone, string> = {
     'bg-[radial-gradient(55%_60%_at_86%_55%,rgba(59,158,255,0.24),rgba(59,158,255,0)_70%),radial-gradient(45%_45%_at_8%_100%,rgba(59,158,255,0.12),rgba(59,158,255,0)_70%),linear-gradient(180deg,#272835_0%,#1f2030_60%,#1a1b25_100%)]',
 };
 
+/** The /mentoring hero background (midnight gradient + blue glows) for other
+ *  dark bands that should match it, e.g. the QA Simulator portfolio section. */
+export const MIDNIGHT_BAND_BG = TONE_GLOW.midnight;
+
 // Elliptical bottom radius (50% wide, clamp tall): one smooth arc.
 export const CURVED_HERO_CURVE = 'rounded-b-[50%_clamp(32px,6vw,96px)]';
 

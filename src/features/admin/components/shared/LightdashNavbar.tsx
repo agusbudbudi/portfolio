@@ -9,6 +9,10 @@ import CoursesTrayPanel from '../../../qa-course/components/CoursesTrayPanel';
 import { prefetchTrayCourses } from '../../../qa-course/lib/trayCourses';
 import OnboardingBanner, { OnboardingBannerSpacer } from '../../../onboarding/components/OnboardingBanner';
 
+// Blue gradient heroes that make room for the onboarding strip themselves
+// (a solid spacer colour can't match a gradient).
+const SELF_PADDED_HERO_PATHS = new Set(['/qa-simulator']);
+
 const navLinks = [
   { label: 'Mentoring', to: '/mentoring' },
 ];
@@ -118,7 +122,9 @@ const LightdashNavbar: React.FC = () => {
   // the page scrolls (or a menu/tray opens, since those panels are white).
   // Pages whose hero starts with a full-colour band (/mentoring, /kerjasama:
   // midnight; "/": blue) also get a transparent, white-text header while at the top.
-  const hasBlueHero = pathname === '/mentoring' || pathname === '/kerjasama' || pathname === '/';
+  // trailing slash ignored (/qa-simulator/ still matches the route)
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const hasBlueHero = path === '/mentoring' || path === '/kerjasama' || path === '/' || path === '/qa-simulator';
   const [atTop, setAtTop] = useState(() => typeof window === 'undefined' || window.scrollY < 8);
   useEffect(() => {
     const onScroll = () => setAtTop(window.scrollY < 8);
@@ -278,8 +284,10 @@ const LightdashNavbar: React.FC = () => {
         </AnimatePresence>
       </header>
       {/* Pushes the page down while the onboarding strip shows (midnight on /mentoring,
-          whose dark hero runs under the transparent header). */}
-      <OnboardingBannerSpacer color={hasBlueHero ? '#272835' : undefined} />
+          whose dark hero runs under the transparent header). Pages in
+          SELF_PADDED_HERO_PATHS grow their hero's top padding instead, so their
+          gradient band runs up under the header and strip with no flat seam. */}
+      {!SELF_PADDED_HERO_PATHS.has(path) && <OnboardingBannerSpacer color={hasBlueHero ? '#272835' : undefined} />}
       <AnimatePresence>
         {trayOpen && (
           <motion.div
