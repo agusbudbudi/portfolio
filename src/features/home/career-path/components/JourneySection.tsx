@@ -2,11 +2,15 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { JOURNEYS } from '../data/programs';
-import PixelMosaic from '../../../../components/illustration/PixelMosaic';
+import MentorMark from '../../../../components/illustration/MentorMark';
 import { track } from '../../../../lib/analytics';
 
 const JourneySection: React.FC = () => (
-  <section id="journey" className="scroll-mt-16 bg-white py-16 md:py-24">
+  // soft blue glow from the top edge, same as the home sections (ProductSlider, RevampFaq)
+  <section
+    id="journey"
+    className="scroll-mt-16 bg-white bg-[radial-gradient(ellipse_75%_45%_at_50%_0%,rgba(59,158,255,0.06),rgba(201,228,255,0.14)_45%,transparent_80%)] py-16 md:py-24"
+  >
     <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
       <div className="mx-auto mb-10 max-w-2xl text-center">
         <h2 className="m-0 text-3xl font-semibold leading-tight tracking-[-0.02em] text-ld-graphite sm:text-4xl">Sudah Tahu Tujuanmu? Langsung Pilih</h2>
@@ -22,7 +26,8 @@ const JourneySection: React.FC = () => (
               className="group flex h-full flex-col overflow-hidden rounded-2xl border border-ld-frost bg-white no-underline transition-all motion-safe:hover:-translate-y-1 hover:border-ld-violet/50 hover:shadow-[0_6px_16px_rgba(16,60,120,0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ld-violet"
             >
               <div className="relative flex h-52 justify-center overflow-hidden bg-ld-lilac pt-3">
-                <PixelMosaic variant="blue" className="absolute bottom-2 left-2 w-[80%] max-w-[260px] -scale-100 opacity-60" />
+                {/* big faint Mentor.QA mark behind the person, like the hero */}
+                <MentorMark className="pointer-events-none absolute left-1/2 -bottom-[20%] w-[88%] max-w-[330px] -translate-x-1/2 h-auto text-ld-violet opacity-[0.12]" />
                 <img
                   src={`/shared/img/journey/${j.id}.webp`}
                   alt=""

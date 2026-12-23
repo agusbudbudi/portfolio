@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import LightdashNavbar from '../../admin/components/shared/LightdashNavbar';
 import NewHomeHero from '../career-path/components/NewHomeHero';
+import ValueRail from '../career-path/components/ValueRail';
 import JourneySection from '../career-path/components/JourneySection';
 import EcosystemSection from '../career-path/components/EcosystemSection';
 import BenefitsSection from '../career-path/components/BenefitsSection';
@@ -27,10 +28,11 @@ const CareerPathPage: React.FC = () => {
   }, [hash]);
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-white font-ld-sans">
+    <div className="flex min-h-screen w-full flex-col bg-ld-canvas font-ld-sans">
       <LightdashNavbar />
       <main id="main" className="flex-grow">
         <NewHomeHero />
+        <ValueRail />
         {/* primary content: the free career consultation quiz */}
         <CareerPathQuiz />
         <JourneySection />
