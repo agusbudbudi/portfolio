@@ -70,18 +70,27 @@ const PortfolioIllustration: React.FC = () => {
       whileInView="show"
       viewport={{ once: true, amount: 0.35 }}
     >
-      {/* page 2 peeking behind */}
+      {/* pages peeking behind: frosted glass sheets (white tints of the dark
+          SimPortfolioSection band, not paper) so they blend into it and only
+          the front page reads as the document */}
+      <motion.div
+        variants={{
+          hidden: { opacity: 0, rotate: 0, y: 12 },
+          show: { opacity: 1, rotate: -2, y: 0, transition: { duration: 0.7, ease: EASE, delay: 0.35 } },
+        }}
+        className="absolute inset-x-12 -bottom-5 top-10 rounded-lg border border-white/[0.08] bg-white/[0.04]"
+      />
       <motion.div
         variants={{
           hidden: { opacity: 0, rotate: 0, y: 12 },
           show: { opacity: 1, rotate: 2.5, y: 0, transition: { duration: 0.7, ease: EASE, delay: 0.25 } },
         }}
-        className="absolute inset-x-8 -bottom-3 top-6 rounded-lg bg-white/70 border border-ld-frost"
+        className="absolute inset-x-8 -bottom-3 top-6 rounded-lg border border-white/15 bg-[linear-gradient(180deg,rgba(255,255,255,0.16),rgba(255,255,255,0.05))] backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
       />
 
       <motion.div
         variants={rise(0, 24)}
-        className="relative rounded-lg bg-white border border-ld-frost shadow-[0_24px_60px_rgba(59,158,255,0.16)] px-5 sm:px-8 pt-5 sm:pt-6 pb-0 overflow-hidden"
+        className="relative rounded-lg bg-white border border-white/60 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.6),0_0_60px_-10px_rgba(59,158,255,0.25)] px-5 sm:px-8 pt-5 sm:pt-6 pb-0 overflow-hidden"
       >
         {/* brand bar */}
         <motion.div variants={rise(0.2, 4)} className="flex items-center justify-between gap-3 pb-3 border-b border-ld-frost">
@@ -202,7 +211,7 @@ const PortfolioIllustration: React.FC = () => {
       {/* Download PDF chip, same action as the real page toolbar */}
       <motion.div
         variants={popIn(2.0)}
-        className="absolute -bottom-4 right-4 sm:right-8 inline-flex items-center gap-1.5 rounded-lg bg-ld-violet text-white px-3 py-2 text-xs font-medium shadow-[0_10px_24px_rgba(59,158,255,0.35)]"
+        className="absolute -bottom-4 right-4 sm:right-8 inline-flex items-center gap-1.5 rounded-lg bg-ld-violet text-white px-3 py-2 text-xs font-medium shadow-[0_10px_24px_rgba(59,158,255,0.45)] ring-1 ring-white/20"
       >
         <motion.span
           className="flex"

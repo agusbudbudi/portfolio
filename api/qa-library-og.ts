@@ -13,6 +13,11 @@ import { readPublicCertificate } from './_lib/certificateStore.js';
 import { certificateFileUrl, credentialId, normalizeCertificateCode } from '../src/lib/certificate.js';
 import { DEFAULT_OG_IMAGE, SITE_URL, findPageSeo, ogImageUrl } from '../src/lib/pageSeo.js';
 import { partnershipBotHtml, partnershipJsonLd } from '../src/features/partnership/data/partnershipSeo.js';
+import { simulatorBotHtml, simulatorJsonLd, validSeoProjects, type SimSeoProject } from '../src/features/qa-simulator/data/simulatorSeo.js';
+import { readReviewSettings } from './_lib/portfolioReviewStore.js';
+import { lowestReviewPrice } from '../src/lib/portfolioReview.js';
+import { listPublishedFaqs } from './_lib/faqStore.js';
+import { faqsForLanding } from '../src/lib/faqValidation.js';
 import { absoluteImageUrl, pageImages, type BotImage } from './_lib/pageImages.js';
 
 // Bot-only HTML shell for /qa-library/:slug — vercel.json rewrites requests
@@ -231,21 +236,55 @@ async function handlePortfolio(res: VercelResponse, slug: string) {
   }), CACHE_PUBLIC);
 }
 
-// /qa-simulator/:projectId — project list is static JSON on this deployment.
-async function handleProject(req: VercelRequest, res: VercelResponse, projectId: string) {
-  let project: { id: string; title: string; summary: string } | undefined;
+// The simulator's project list is static JSON on this deployment (not bundled
+// into this function), read over HTTP from the same host. [] on any failure.
+async function fetchSimulatorProjects(req: VercelRequest): Promise<SimSeoProject[]> {
   try {
     const host = req.headers['x-forwarded-host'] ?? req.headers.host;
     const proto = req.headers['x-forwarded-proto'] ?? 'https';
     const r = await fetch(`${proto}://${host}/qa-simulator/config/index.json`);
-    if (r.ok) {
-      const index = (await r.json()) as { projects: { id: string; title: string; summary: string }[] };
-      project = index.projects.find((p) => p.id === projectId);
-    }
+    if (!r.ok) return [];
+    const index = (await r.json()) as { projects?: unknown };
+    return validSeoProjects(index.projects);
   } catch {
-    // Fall through to the QA Simulator landing copy below.
+    return [];
   }
-  if (!project) return handlePage(res, '/qa-simulator');
+}
+
+// /qa-simulator landing: the full landing copy (projects, tasks, how a phase
+// runs, case study, what comes after, interview questions, FAQ) plus Course /
+// FAQPage structured data, from the same data the SPA renders
+// (simulatorSeo.ts). Each part that can't load (index, FAQ DB, review
+// settings) is left out, never the whole page. `known` = projects a caller
+// already fetched (handleProject's fallback), so the index isn't read twice.
+async function handleSimulatorLanding(req: VercelRequest, res: VercelResponse, known?: SimSeoProject[]) {
+  const seo = findPageSeo('/qa-simulator');
+  if (!seo) return sendHtml(res, 404, notFoundHtml(), 'no-store');
+  const [projects, faqs, reviewsOpen] = await Promise.all([
+    known ?? fetchSimulatorProjects(req),
+    listPublishedFaqs().then((all) => faqsForLanding(all, 'qa-simulator')).catch(() => []),
+    // same rule as the SPA's "Setelah simulasi" (public pricing endpoint)
+    readReviewSettings().then(({ settings }) => lowestReviewPrice(settings) !== null).catch(() => false),
+  ]);
+  return sendHtml(res, 200, renderOgHtml({
+    url: `${SITE_URL}${seo.path}`,
+    title: seo.title,
+    description: seo.description,
+    shareTitle: seo.shareTitle,
+    shareDescription: seo.shareDescription,
+    image: seo.image,
+    noindex: seo.noindex,
+    type: 'website',
+    jsonLd: simulatorJsonLd(seo.description, projects, faqs),
+    bodyHtml: simulatorBotHtml(seo.description, projects, faqs, { reviewsOpen }) + imagesHtml(pageImages(seo.path)),
+  }), CACHE_PUBLIC);
+}
+
+// /qa-simulator/:projectId
+async function handleProject(req: VercelRequest, res: VercelResponse, projectId: string) {
+  const projects = await fetchSimulatorProjects(req);
+  const project = projects.find((p) => p.id === projectId);
+  if (!project) return handleSimulatorLanding(req, res, projects);
   const description = clip(project.summary);
   return sendHtml(res, 200, renderOgHtml({
     url: `${SITE_URL}/qa-simulator/${encodeURIComponent(project.id)}`,
@@ -333,7 +372,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const type = firstParam(req.query.type);
   if (type === 'course') return handleCourse(res, firstParam(req.query.slug));
   if (type === 'share') return handleShare(req, res, firstParam(req.query.shareId));
-  if (type === 'page') return handlePage(res, firstParam(req.query.path));
+  if (type === 'page') {
+    const path = firstParam(req.query.path);
+    if (path.replace(/^\/+|\/+$/g, '') === 'qa-simulator') return handleSimulatorLanding(req, res);
+    return handlePage(res, path);
+  }
   if (type === 'mentor') return handleMentor(res, firstParam(req.query.slug));
   if (type === 'portfolio') return handlePortfolio(res, firstParam(req.query.slug));
   if (type === 'project') return handleProject(req, res, firstParam(req.query.id));

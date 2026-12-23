@@ -28,8 +28,21 @@ function useKeyedFetch<T>(baseKey: string, load: () => Promise<T>) {
   return { data: current?.data ?? null, error: current?.error ?? null, loading: current === null, retry };
 }
 
+// One request per page load for the project index, however many components
+// read it (the /qa-simulator landing: page JSON-LD, project grid, fact rail,
+// task modal). The index is static JSON of this deployment, so it's kept for
+// the session; a failed request is dropped, so "Coba lagi" fetches again.
+let indexRequest: Promise<SimulatorIndex> | null = null;
+function loadIndexOnce(): Promise<SimulatorIndex> {
+  indexRequest ??= fetchSimulatorIndex().catch((err) => {
+    indexRequest = null;
+    throw err;
+  });
+  return indexRequest;
+}
+
 export function useSimulatorIndex() {
-  const { data, ...rest } = useKeyedFetch<SimulatorIndex>('index', fetchSimulatorIndex);
+  const { data, ...rest } = useKeyedFetch<SimulatorIndex>('index', loadIndexOnce);
   return { index: data, ...rest };
 }
 
