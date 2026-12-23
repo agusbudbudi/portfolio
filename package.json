@@ -19,6 +19,7 @@
     "course:replace-thumbs": "tsx --env-file=.env.local scripts/replace-course-thumbs.ts",
     "sync:article-meta": "tsx --env-file=.env.local scripts/sync-qa-article-meta.ts",
     "seed:feedback": "tsx --env-file=.env.local scripts/seed-course-feedback.ts",
+    "sync:answer-keys": "tsx scripts/sync-answer-keys.ts",
     "seed:tools": "tsx --env-file=.env.local scripts/seed-tools.ts",
     "seed:skills": "tsx --env-file=.env.local scripts/seed-skills.ts",
     "seed:faq": "tsx --env-file=.env.local scripts/seed-faqs.ts"

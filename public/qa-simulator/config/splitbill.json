@@ -200,78 +200,13 @@
                 "tag": "US-01",
                 "title": "Apakah \"Gua\" bisa dihapus?",
                 "detail": "AC4 bilang peserta bisa dihapus, tapi AC2 menjadikan \"Gua\" peserta otomatis. Kontradiksi kecil yang perlu ditegaskan."
-              },
-              {
-                "tag": "US-01",
-                "title": "Hapus peserta yang sudah punya item",
-                "detail": "Itemnya ikut terhapus, jadi milik siapa, atau dibagi ulang? Ini sumber bug kalkulasi klasik."
-              },
-              {
-                "tag": "US-02",
-                "title": "Batas harga & qty tidak ada",
-                "detail": "Harga 0, negatif, desimal, atau sangat besar (overflow)? Qty 0 atau 1000?"
-              },
-              {
-                "tag": "US-02",
-                "title": "Item tanpa peserta",
-                "detail": "Bolehkah item tidak di-assign ke siapa pun? Kalau boleh, siapa yang membayarnya?"
-              },
-              {
-                "tag": "US-03",
-                "title": "Diskon dikurangkan sebelum atau sesudah service?",
-                "detail": "AC3 bilang \"dari subtotal\", tapi AC2 menghitung pajak dari subtotal setelah service. Urutan lengkapnya ambigu."
-              },
-              {
-                "tag": "US-03",
-                "title": "Diskon lebih besar dari subtotal",
-                "detail": "Grand total jadi negatif, nol, atau ditolak?"
-              },
-              {
-                "tag": "US-03",
-                "title": "Rentang persen tidak ada",
-                "detail": "Service/pajak boleh > 100%? Boleh desimal (PPN 11,5%)?"
-              },
-              {
-                "tag": "US-03",
-                "title": "Distribusi diskon",
-                "detail": "Diskon dibagi proporsional, rata, atau hanya ke peserta tertentu?"
-              },
-              {
-                "tag": "US-04",
-                "title": "Aturan pembulatan tidak ada",
-                "detail": "Rp 100.000 dibagi 3 = 33.333,33. Dibulatkan ke atas, ke bawah, atau terdekat? Sisa Rp 1 dibebankan ke siapa? Padahal AC3 mewajibkan total harus sama dengan Grand Total."
-              },
-              {
-                "tag": "US-04",
-                "title": "\"Bagi rata ke peserta\": peserta yang mana?",
-                "detail": "Termasuk peserta yang tidak memesan apa pun?"
-              },
-              {
-                "tag": "US-05",
-                "title": "Share di desktop / WhatsApp tidak terpasang",
-                "detail": "Buka WhatsApp Web, atau tombol disembunyikan? Isi pesan persisnya apa saja?"
-              },
-              {
-                "tag": "US-05",
-                "title": "Format nominal hanya dicontohkan di ringkasan",
-                "detail": "Apakah format yang sama berlaku di pesan WhatsApp?"
-              },
-              {
-                "tag": "NFR",
-                "title": "Penyimpanan data & offline",
-                "detail": "Bill user guest disimpan di mana? Bagaimana jika refresh / offline? Device & browser apa yang didukung?"
-              },
-              {
-                "tag": "Analytics",
-                "title": "Kapan event dikirim?",
-                "detail": "split_bill_completed dikirim saat klik Hitung, buka ringkasan, atau share? Apakah dikirim ulang kalau user kembali lalu menghitung lagi?"
-              },
-              {
-                "tag": "Scope",
-                "title": "Ongkir tidak disebut",
-                "detail": "Halaman marketing SplitBill menyebut ongkir sebagai biaya tambahan, tapi PRD tidak. In atau out of scope?"
               }
-            ]
+            ],
+            "lockedCount": 14,
+            "teaser": {
+              "title": "Hapus peserta yang sudah punya item",
+              "tag": "US-01"
+            }
           }
         },
         {
@@ -558,43 +493,13 @@
                 "tag": "P1 · Error Guessing",
                 "title": "Pembulatan & sisa",
                 "detail": "Item Rp 100.000 dibagi ke Gua, Andi, Budi → Andi 33.333, Budi 33.333, Gua 33.334. Jumlah = 100.000."
-              },
-              {
-                "tag": "P1",
-                "title": "Bagi rata hanya ke peserta yang punya item",
-                "detail": "Gua, Andi, Budi; Budi tidak punya item; service 10% → service hanya dibagi ke Gua & Andi. Budi = Rp 0."
-              },
-              {
-                "tag": "P2 · BVA",
-                "title": "Jumlah peserta 1 / 2 / 20 / 21",
-                "detail": "Dengan 1 peserta tidak bisa lanjut. Dengan 2 bisa. Peserta ke-21 ditolak dengan pesan error."
-              },
-              {
-                "tag": "P2 · BVA",
-                "title": "Panjang nama 0 / 1 / 30 / 31 & hanya spasi",
-                "detail": "Nama hanya spasi ditolak (di-trim). 31 karakter ditolak."
-              },
-              {
-                "tag": "P2 · EP",
-                "title": "Harga 0, negatif, 1, 100.000.000, 100.000.001",
-                "detail": "Hanya rentang 1–100.000.000 yang diterima."
-              },
-              {
-                "tag": "P2",
-                "title": "Diskon > subtotal",
-                "detail": "Diskon Rp 300.000 pada subtotal Rp 200.000 → ditolak atau dibatasi ke subtotal. Grand total tidak pernah negatif."
-              },
-              {
-                "tag": "P2 · State",
-                "title": "Hapus peserta yang punya item bersama",
-                "detail": "Item Rp 90.000 untuk Andi & Budi, lalu Budi dihapus → item dibagi ulang, Andi menanggung Rp 90.000."
-              },
-              {
-                "tag": "P3",
-                "title": "Format nominal di pesan WhatsApp",
-                "detail": "Pesan memakai \"Rp 103.950\", bukan \"Rp 103,950\" atau \"103950\"."
               }
-            ]
+            ],
+            "lockedCount": 7,
+            "teaser": {
+              "title": "Bagi rata hanya ke peserta yang punya item",
+              "tag": "P1"
+            }
           }
         }
       ]
@@ -777,58 +682,13 @@
                 "tag": "Critical",
                 "title": "BUG-03 Item tanpa peserta tetap masuk Grand Total",
                 "detail": "Item bisa disimpan tanpa peserta. Nominalnya masuk Grand Total, tapi tidak ditagihkan ke siapa pun."
-              },
-              {
-                "tag": "Major",
-                "title": "BUG-04 Hapus peserta: item bersama tidak dibagi ulang",
-                "detail": "Item Andi & Budi, lalu Budi dihapus → Andi tetap hanya menanggung setengah. Total porsi kurang dari Grand Total."
-              },
-              {
-                "tag": "Major",
-                "title": "BUG-05 Bagi rata ikut membebani peserta tanpa item",
-                "detail": "Peserta yang tidak memesan apa pun tetap kena bagian service/pajak."
-              },
-              {
-                "tag": "Major",
-                "title": "BUG-06 Diskon > subtotal → Grand Total negatif",
-                "detail": "Tidak ada validasi atau batas diskon maksimal."
-              },
-              {
-                "tag": "Major",
-                "title": "BUG-07 Harga 0 / negatif diterima",
-                "detail": "Item Rp -50.000 mengurangi total. Seharusnya ditolak (rentang 1–100.000.000)."
-              },
-              {
-                "tag": "Major",
-                "title": "BUG-08 Bisa lanjut dengan 1 peserta",
-                "detail": "Tombol \"Lanjut\" aktif meski hanya ada \"Gua\". Minimal seharusnya 2."
-              },
-              {
-                "tag": "Major",
-                "title": "BUG-09 Nama hanya spasi diterima",
-                "detail": "Input \"   \" menghasilkan chip peserta kosong. Nama tidak di-trim."
-              },
-              {
-                "tag": "Minor",
-                "title": "BUG-10 Nama duplikat diterima",
-                "detail": "\"Andi\" dan \"andi\" bisa ditambahkan bersamaan."
-              },
-              {
-                "tag": "Minor",
-                "title": "BUG-11 Service charge menerima > 100%",
-                "detail": "Service 150% diterima. Field pajak justru sudah divalidasi maksimal 100%, jadi perilakunya tidak konsisten."
-              },
-              {
-                "tag": "Minor",
-                "title": "BUG-12 Nama > 30 karakter diterima & merusak layout ringkasan",
-                "detail": "Tidak ada batas panjang nama, dan kartu ringkasan overflow secara horizontal di mobile."
-              },
-              {
-                "tag": "Minor",
-                "title": "BUG-13 Format nominal di pesan share salah",
-                "detail": "Pesan WhatsApp memakai \"Rp 103,950\" (format en-US). Seharusnya \"Rp 103.950\"."
               }
-            ]
+            ],
+            "lockedCount": 10,
+            "teaser": {
+              "title": "BUG-04 Hapus peserta: item bersama tidak dibagi ulang",
+              "tag": "Major"
+            }
           }
         },
         {

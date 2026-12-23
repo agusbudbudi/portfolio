@@ -287,6 +287,9 @@ export const REVIEW_LIMITS = { annotationBody: 1000, summary: 3000, actionText: 
 export const RESULT_VISIBLE_STATUSES: readonly PortfolioReviewStatus[] = ['reviewed', 'revision_submitted', 'closed'];
 /** The assigned mentor sees the review from these statuses on (paid). */
 export const MENTOR_VISIBLE_STATUSES: readonly PortfolioReviewStatus[] = ['submitted', 'in_review', 'reviewed', 'revision_submitted', 'closed'];
+/** Payment confirmed by an admin: unlocks the full answer keys of that simulator project.
+ *  Kept separate from MENTOR_VISIBLE_STATUSES on purpose: who may see paid content must not follow mentor UI rules. */
+export const PAID_REVIEW_STATUSES: readonly PortfolioReviewStatus[] = ['submitted', 'in_review', 'reviewed', 'revision_submitted', 'closed'];
 
 export const emptyMentorReview = (): MentorReview => ({ annotations: [], rubric: {}, verdicts: {}, summary: '', actions: [] });
 

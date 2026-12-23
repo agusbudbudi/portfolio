@@ -1,0 +1,462 @@
+{
+  "rq-gaps": {
+    "intro": "Ini gap yang sengaja ditanam di PRD v1.0. Temuan lain di luar daftar ini juga bisa valid.",
+    "items": [
+      {
+        "tag": "US-03",
+        "title": "Boleh pakai lebih dari 1 voucher?",
+        "detail": "AC4 hanya bilang \"bisa memakai voucher promo\". Apakah voucher diskon dan voucher ongkir bisa digabung? Kalau tidak, apa yang terjadi saat user memilih voucher kedua?"
+      },
+      {
+        "tag": "US-03",
+        "title": "Basis minimal belanja",
+        "detail": "Dihitung dari harga sebelum atau sesudah diskon produk? Ongkir dan biaya layanan ikut dihitung?"
+      },
+      {
+        "tag": "US-03",
+        "title": "Pembulatan diskon persen",
+        "detail": "Diskon 11% dari Rp 588.000 = Rp 64.680. Dibulatkan ke atas, ke bawah, atau ke ratusan terdekat?"
+      },
+      {
+        "tag": "US-03",
+        "title": "Gratis ongkir melebihi ongkir",
+        "detail": "Voucher s.d. Rp 20.000 untuk ongkir Rp 18.000: potongannya Rp 18.000 atau Rp 20.000? Sisanya hangus?"
+      },
+      {
+        "tag": "US-01",
+        "title": "Total bisa negatif / nol?",
+        "detail": "Kalau diskon lebih besar dari subtotal, apakah total dibatasi? Apakah diskon boleh memotong ongkir dan biaya layanan?"
+      },
+      {
+        "tag": "US-03",
+        "title": "\"Jelas alasannya\" belum operasional",
+        "detail": "AC5 tidak menyebut bentuknya: voucher tidak memenuhi syarat disembunyikan, ditampilkan nonaktif, atau ditolak saat dipilih? Pesannya apa?"
+      },
+      {
+        "tag": "US-02",
+        "title": "Jumlah maksimal per produk",
+        "detail": "Hanya ada minimal 1. Berapa maksimal? Apakah dibatasi stok, batas promo per user, atau angka tetap?"
+      },
+      {
+        "tag": "US-02/03",
+        "title": "Voucher jadi tidak layak setelah jumlah dikurangi",
+        "detail": "AC3 bilang kelayakan dihitung ulang, tapi apa yang terjadi pada voucher yang sudah terpasang? Dilepas otomatis dengan pemberitahuan?"
+      },
+      {
+        "tag": "US-04",
+        "title": "Jenis error kode voucher",
+        "detail": "\"Tidak valid\" mencakup kode salah ketik, kedaluwarsa, kuota habis, dan belum memenuhi syarat. Pesannya dibedakan? Ditampilkan inline atau toast?"
+      },
+      {
+        "tag": "US-05",
+        "title": "Kuota & masa berlaku saat Bayar",
+        "detail": "Voucher yang kuotanya habis atau berakhir 23:59 saat user masih di halaman checkout: dicek ulang saat Bayar? Pesanan ditolak atau harga berubah?"
+      },
+      {
+        "tag": "US-05",
+        "title": "Stok berkurang setelah bayar = oversell",
+        "detail": "Kalau stok baru berkurang setelah bayar, 100 orang bisa membuat pesanan untuk 10 stok terakhir. Kapan stok di-reserve dan kapan dilepas?"
+      },
+      {
+        "tag": "US-05",
+        "title": "Bayar ditekan berkali-kali",
+        "detail": "Tidak ada aturan pencegahan pesanan dobel (idempotency) saat tombol Bayar ditekan dua kali atau jaringan retry."
+      },
+      {
+        "tag": "Non-functional",
+        "title": "\"Harus cepat\" tidak terukur",
+        "detail": "Perlu target angka: misalnya halaman tampil < 2 detik p95 di 4G dan API checkout < 800 ms p95 pada 6× traffic."
+      },
+      {
+        "tag": "Non-functional",
+        "title": "\"Mengikuti desain\" tanpa state",
+        "detail": "Desain jadi acuan, tapi PRD tidak menyebut state loading, error jaringan, dan kosong. Siapa yang memutuskan kalau desain tidak mencakupnya?"
+      }
+    ]
+  },
+  "rq-risk": {
+    "intro": "Contoh peta risiko yang baik. Urutan dan penilaianmu boleh berbeda selama alasannya kuat.",
+    "items": [
+      {
+        "tag": "Tinggi × Tinggi",
+        "title": "Perhitungan total & diskon",
+        "detail": "Salah hitung terjadi di setiap transaksi. Uji dengan tabel keputusan + boundary: min. belanja tepat di batas, persen dengan pembulatan, ongkir di bawah/di atas batas voucher."
+      },
+      {
+        "tag": "Tinggi × Tinggi",
+        "title": "Kuota voucher saat puncak",
+        "detail": "Race condition saat 11.11 00:00. Uji konkurensi di API: N request paralel untuk kuota K harus menghasilkan tepat K sukses."
+      },
+      {
+        "tag": "Sedang × Tinggi",
+        "title": "Oversell stok",
+        "detail": "Uji dua sesi membeli stok terakhir bersamaan, serta pesanan batal yang harus mengembalikan stok."
+      },
+      {
+        "tag": "Tinggi × Sedang",
+        "title": "Performa checkout",
+        "detail": "Load test 6× traffic dengan target p95 yang disepakati. Pantau error rate, bukan hanya rata-rata waktu respons."
+      },
+      {
+        "tag": "Sedang × Sedang",
+        "title": "Tampilan tidak sesuai desain",
+        "detail": "Masalah utama 10.10 adalah \"total tidak jelas\" dan \"alasan voucher tidak terlihat\". Lakukan design review build vs desain sebelum rilis, terutama info harga dan state voucher."
+      },
+      {
+        "tag": "Sedang × Tinggi",
+        "title": "Pesanan dobel",
+        "detail": "Tekan Bayar berkali-kali, matikan jaringan setelah tekan Bayar lalu retry. Pastikan hanya 1 pesanan yang dibuat."
+      }
+    ]
+  },
+  "dr-findings": {
+    "intro": "Ini 13 deviasi yang sengaja ditanam di build v5.2.0-rc1. Penamaan dan pengelompokanmu boleh berbeda. Misalnya tinggi dan radius tombol boleh ditulis sebagai satu temuan.",
+    "items": [
+      {
+        "tag": "High · Konten",
+        "title": "DR-06 Diskon tanpa tanda minus",
+        "detail": "Desain: \"−Rp 50.000\" (hijau). Build: \"Rp 50.000\". Diskon terbaca seperti biaya tambahan, padahal \"total tidak jelas\" adalah masalah utama 10.10. PRD US-01 AC5 juga mewajibkan diskon tampil sebagai pengurang."
+      },
+      {
+        "tag": "High · State",
+        "title": "DR-12 Voucher tidak memenuhi syarat bisa dipilih",
+        "detail": "Desain (frame 02 + catatan): SUPER11 tampil abu-abu, tidak bisa dipilih, dan ada teks \"Belanja Rp 412.000 lagi…\". Build: tampil normal, bisa dipilih, lalu gagal dengan toast \"Voucher tidak dapat digunakan.\" tanpa alasan."
+      },
+      {
+        "tag": "High · State",
+        "title": "DR-13 Error kode voucher berupa toast generik",
+        "detail": "Desain (frame 03 + catatan): error inline \"Kode voucher tidak ditemukan. Cek lagi penulisannya.\" + border field merah #DC2626. Build: toast \"Terjadi kesalahan.\" dan field tidak berubah."
+      },
+      {
+        "tag": "High · Aksesibilitas",
+        "title": "DR-01 Warna tombol utama",
+        "detail": "Desain: Primary / Action #C2410C (kontras teks putih 5.2:1). Build: #F97316 (Brand / Orange, kontras 2.8:1, gagal WCAG AA). Berlaku untuk tombol Bayar, Pakai Voucher, dan tombol Pakai."
+      },
+      {
+        "tag": "Medium · Perilaku",
+        "title": "DR-09 Bottom bar tidak sticky",
+        "detail": "Desain (catatan frame 01): bottom bar selalu menempel di bawah layar. Build: ikut ter-scroll, sehingga total dan tombol Bayar hilang dari layar sampai user scroll ke paling bawah."
+      },
+      {
+        "tag": "Medium · Konten",
+        "title": "DR-08 Harga coret & badge diskon hilang",
+        "detail": "Desain: Sepatu Lari menampilkan \"Rp 599.000\" dicoret + badge \"-23%\". Build: hanya \"Rp 459.000\". Melanggar PRD US-01 AC4."
+      },
+      {
+        "tag": "Medium · Aksesibilitas",
+        "title": "DR-10 Tap target stepper terlalu kecil",
+        "detail": "Desain: tombol − dan + berukuran 32×32 (catatan: minimum 32×32). Build: 24×24."
+      },
+      {
+        "tag": "Medium · Perilaku",
+        "title": "DR-07 Alamat tidak dipotong 2 baris",
+        "detail": "Desain (catatan frame 01): detail alamat maksimal 2 baris dengan ellipsis. Build: seluruh alamat tampil hingga 4–5 baris dan mendorong konten ke bawah."
+      },
+      {
+        "tag": "Low · Copy",
+        "title": "DR-05 Label entry voucher",
+        "detail": "Desain: \"Pilih Voucher\" (sama dengan judul sheet). Build: \"Gunakan Promo\"."
+      },
+      {
+        "tag": "Low · Tipografi",
+        "title": "DR-03 Total di bottom bar",
+        "detail": "Desain: 18px / weight 700 (token Price / Total). Build: 16px / weight 600."
+      },
+      {
+        "tag": "Low · Spacing",
+        "title": "DR-02 Ukuran tombol utama",
+        "detail": "Desain: tinggi 48, radius 12. Build: tinggi 44, radius 8."
+      },
+      {
+        "tag": "Low · Spacing",
+        "title": "DR-04 Spacing section",
+        "detail": "Desain: jarak antar section 12, padding section 16. Build: jarak 8, padding 12."
+      },
+      {
+        "tag": "Low · Layout",
+        "title": "DR-11 Urutan baris ringkasan",
+        "detail": "Desain: Subtotal → Ongkos kirim → Biaya layanan → Diskon voucher. Build: Subtotal → Diskon voucher → Ongkos kirim → Biaya layanan."
+      }
+    ]
+  },
+  "dr-gaps": {
+    "intro": "Contoh gap desain di Checkout v2. Pertanyaan lain yang relevan juga valid.",
+    "items": [
+      {
+        "tag": "Perilaku dikarang",
+        "title": "Loading tombol Bayar",
+        "detail": "Build menampilkan spinner + \"Memproses…\" dan tombol nonaktif. Desain tidak punya state ini. Ini keputusan bagus, tapi harus disahkan desainer (copy, warna, durasi)."
+      },
+      {
+        "tag": "State",
+        "title": "Gagal jaringan / gagal Bayar",
+        "detail": "Tidak ada desain untuk error saat membuat pesanan atau memuat voucher. Pesan dan tombol coba lagi seperti apa?"
+      },
+      {
+        "tag": "State",
+        "title": "Tidak ada voucher tersedia",
+        "detail": "Empty state daftar voucher belum didesain."
+      },
+      {
+        "tag": "State",
+        "title": "Voucher dilepas otomatis",
+        "detail": "PRD v1.1: kalau jumlah dikurangi dan voucher jadi tidak layak, apa yang dilihat user? Toast, banner, atau perubahan di entry voucher?"
+      },
+      {
+        "tag": "Data ekstrem",
+        "title": "Nama produk & total panjang",
+        "detail": "Nama produk 3 baris lebih, atau total Rp 12.345.678 di bottom bar dengan tombol lebar 156: apakah teks terpotong atau tombol mengecil?"
+      },
+      {
+        "tag": "Data ekstrem",
+        "title": "Layar 360px & ukuran font besar",
+        "detail": "Frame didesain di 375px, sementara PRD mendukung mulai 360px. Bagaimana layout saat font sistem diperbesar?"
+      },
+      {
+        "tag": "Komponen",
+        "title": "Stepper di jumlah maksimal",
+        "detail": "PRD v1.1 menetapkan maksimal 10 dan tombol + nonaktif, tapi frame komponen hanya menunjukkan state minimal."
+      },
+      {
+        "tag": "Desain vs PRD",
+        "title": "Voucher kedaluwarsa di tengah checkout",
+        "detail": "PRD v1.1 mewajibkan cek ulang saat Bayar. Desain belum punya tampilan untuk \"voucher sudah tidak berlaku, pilih ulang\"."
+      }
+    ]
+  },
+  "dr-report": {
+    "intro": "Contoh ringkasan yang baik. Kalimatmu tidak harus sama, yang penting isinya mencakup poin-poin ini.",
+    "items": [
+      {
+        "tag": "Ringkasan",
+        "title": "13 deviasi: 4 High, 4 Medium, 5 Low",
+        "detail": "Build v5.2.0-rc1 belum sesuai desain Checkout v2. Ada juga 4+ gap desain yang perlu keputusan."
+      },
+      {
+        "tag": "Wajib fix",
+        "title": "Info harga & voucher (DR-06, DR-08, DR-12, DR-13)",
+        "detail": "Langsung berhubungan dengan alasan drop-off 10.10: \"total tidak jelas\" dan \"voucher tidak bisa dipakai tanpa alasan\". Target ticket CS voucher tidak akan tercapai kalau ini dirilis."
+      },
+      {
+        "tag": "Wajib fix",
+        "title": "Aksesibilitas & bottom bar (DR-01, DR-09)",
+        "detail": "Tombol Bayar gagal kontras AA, dan total + tombol Bayar tidak terlihat sampai user scroll. Keduanya menyentuh CTA utama yang diukur di conversion."
+      },
+      {
+        "tag": "Follow-up",
+        "title": "Spacing, tipografi, copy (DR-02/03/04/05/07/10/11)",
+        "detail": "Bisa di-fix di sprint yang sama kalau sempat, tapi tidak memblokir rilis. Tap target (DR-10) sebaiknya ikut di-fix karena perubahannya kecil."
+      },
+      {
+        "tag": "Keputusan desain",
+        "title": "Loading Bayar & state error",
+        "detail": "Laras perlu mengesahkan state loading Bayar yang sudah ada di build, dan mendesain error jaringan serta voucher kedaluwarsa saat Bayar."
+      }
+    ]
+  },
+  "vp-cases": {
+    "intro": "Contoh test yang paling banyak menemukan bug di rc2. Data ujimu boleh berbeda, yang penting tekniknya sama.",
+    "items": [
+      {
+        "tag": "Boundary",
+        "title": "Subtotal tepat Rp 500.000 + 1111HEMAT",
+        "detail": "Keranjang awal sudah tepat Rp 500.000. Expected (v1.2, inklusif): voucher bisa dipilih. Total = 500.000 + 18.000 + 1.000 − 50.000 = Rp 469.000."
+      },
+      {
+        "tag": "Boundary",
+        "title": "PERSEN11 di atas batas maksimal",
+        "detail": "Sepatu ×2 + kaos kaki ×1 = Rp 959.000. 11% = Rp 105.490, dibatasi jadi Rp 75.000. Total = 959.000 + 18.000 + 1.000 − 75.000 = Rp 903.000."
+      },
+      {
+        "tag": "Equivalence",
+        "title": "ONGKIR20 saat ongkir lebih kecil dari batas",
+        "detail": "Ongkir Rp 18.000, batas voucher Rp 20.000. Expected potongan Rp 18.000. Sisa batas tidak dipakai untuk hal lain (v1.1)."
+      },
+      {
+        "tag": "Decision table",
+        "title": "Biaya layanan dengan banyak barang",
+        "detail": "Ubah jumlah jadi 4 barang. Expected biaya layanan tetap Rp 1.000, karena dihitung per transaksi (US-01 AC3)."
+      },
+      {
+        "tag": "State transition",
+        "title": "Voucher lepas saat subtotal turun di bawah syarat",
+        "detail": "Sepatu ×2 + kaos kaki ×3 = Rp 1.041.000, pakai SUPER11, lalu kurangi kaos kaki ke 1 (Rp 959.000). Expected: SUPER11 dilepas otomatis dan ada alasannya (v1.2)."
+      },
+      {
+        "tag": "Jalan masuk",
+        "title": "Kode untuk voucher yang belum memenuhi syarat",
+        "detail": "Di subtotal Rp 500.000, ketik SUPER11 lalu Pakai. Expected: ditolak dengan alasan kekurangan belanja, sama seperti di daftar."
+      },
+      {
+        "tag": "Error guessing",
+        "title": "Tekan Bayar dua kali dengan cepat",
+        "detail": "Expected: hanya 1 pesanan dan 1 nomor VA. Tombol nonaktif selama proses (v1.2)."
+      },
+      {
+        "tag": "State transition",
+        "title": "Kuota habis sebelum Bayar",
+        "detail": "Pakai PERSEN11, nyalakan \"Kuota voucher habis\", tekan Bayar. Expected: pesanan tidak dibuat dan user diminta memilih voucher lain (v1.1)."
+      },
+      {
+        "tag": "Negatif",
+        "title": "Kode tidak dikenal dan kode huruf kecil",
+        "detail": "Kode acak → error inline sesuai v1.1. Kode \"persen11\" (huruf kecil) tetap dikenali. Keduanya Pass di rc2: tidak semua test harus Fail."
+      }
+    ]
+  },
+  "vp-bugs": {
+    "intro": "Ada 8 bug yang ditanam di build rc2. Berapa yang kamu temukan?",
+    "items": [
+      {
+        "tag": "Critical",
+        "title": "VP-01 Voucher tidak lepas setelah jumlah barang dikurangi",
+        "detail": "Sepatu ×2 + kaos kaki ×3 (Rp 1.041.000), pakai SUPER11, lalu kurangi kaos kaki ke 1 (Rp 959.000). SUPER11 tetap memotong Rp 150.000 padahal minimal belanjanya Rp 1.000.000. Expected (v1.2): voucher dilepas otomatis dengan alasan."
+      },
+      {
+        "tag": "Critical",
+        "title": "VP-03 Diskon persen tidak dibatasi maksimal",
+        "detail": "Sepatu ×2 + kaos kaki ×1 (Rp 959.000) + PERSEN11. Build memotong Rp 105.490 (11% penuh), expected Rp 75.000. Selisihnya makin besar di keranjang besar, dan ini voucher utama 11.11."
+      },
+      {
+        "tag": "Critical",
+        "title": "VP-06 Kode voucher melewati cek minimal belanja",
+        "detail": "Di subtotal Rp 500.000, ketik SUPER11 lalu Pakai. Voucher langsung terpakai dan memotong Rp 150.000, padahal di daftar SUPER11 terkunci. Aturan wajib sama di semua jalan masuk (v1.2)."
+      },
+      {
+        "tag": "Critical",
+        "title": "VP-07 Bayar ditekan dua kali membuat 2 pesanan",
+        "detail": "Tekan Bayar dua kali dengan cepat. Spinner baru muncul setelah ± 0,7 detik, lalu halaman sukses menampilkan 2 pesanan dengan 2 nomor VA. PRD v1.1: tombol Bayar tidak boleh membuat pesanan dobel. Stok juga ter-reserve dua kali."
+      },
+      {
+        "tag": "Critical",
+        "title": "VP-08 Kuota voucher tidak dicek ulang saat Bayar",
+        "detail": "Pakai PERSEN11, nyalakan \"Kuota voucher habis\", lalu Bayar. Pesanan tetap dibuat dengan diskon. PRD v1.1: kelayakan dan kuota dicek ulang saat Bayar. Saat 11.11 ini berarti promo terpakai melebihi kuota dan biaya promo bocor."
+      },
+      {
+        "tag": "Major",
+        "title": "VP-04 Gratis ongkir memotong lebih dari ongkir",
+        "detail": "Dengan ONGKIR20, ringkasan menampilkan ongkos kirim Rp 18.000 tetapi diskon ongkir −Rp 20.000. Sisa Rp 2.000 ikut memotong harga barang. Expected potongan Rp 18.000 (v1.1)."
+      },
+      {
+        "tag": "Major",
+        "title": "VP-05 Biaya layanan dihitung per barang",
+        "detail": "Keranjang awal (2 barang) menampilkan biaya layanan Rp 2.000, dan dengan 4 barang menjadi Rp 4.000. PRD US-01 AC3: Rp 1.000 per transaksi. Semua user membayar lebih."
+      },
+      {
+        "tag": "Major",
+        "title": "VP-02 Minimal belanja tidak inklusif",
+        "detail": "Di keranjang awal (Rp 500.000), 1111HEMAT terkunci dengan teks \"Belanja Rp 0 lagi untuk pakai voucher ini\". Expected (v1.2): subtotal tepat Rp 500.000 sudah memenuhi syarat. Teks \"Rp 0 lagi\" adalah bukti yang kuat untuk bug report."
+      }
+    ]
+  },
+  "rr-performance": {
+    "intro": "Ada 7 temuan di laporan load test. Kesimpulan tim Platform keliru karena hanya melihat angka total.",
+    "items": [
+      {
+        "tag": "Target",
+        "title": "PF-01 Error rate voucher dan order melewati target",
+        "detail": "POST /voucher/apply 2,3% dan POST /order 0,6%, target ≤ 0,5%. Total 0,4% terlihat aman hanya karena GET /checkout (paling banyak request, error 0,1%) mendominasi rata-ratanya. Error di voucher persis masalah 10.10: voucher gagal dipakai."
+      },
+      {
+        "tag": "Target",
+        "title": "PF-02 p95 API checkout di atas 800 ms",
+        "detail": "POST /voucher/apply p95 1.020 ms dan POST /order p95 1.180 ms, target < 800 ms. Rata-rata 380 dan 420 ms menyembunyikan ini. Hanya GET /checkout yang lulus."
+      },
+      {
+        "tag": "Target",
+        "title": "PF-03 Halaman checkout lebih lambat dari target",
+        "detail": "LCP p95 2,6 detik, target < 2 detik pada 4G."
+      },
+      {
+        "tag": "Skenario",
+        "title": "PF-04 Traffic naik pelan, bukan lonjakan",
+        "detail": "Ramp 30 menit dari 1× ke 6×. Di 11.11, traffic melonjak dalam hitungan menit tepat jam 00:00, sebelum autoscaling sempat menambah pod. Perlu spike test."
+      },
+      {
+        "tag": "Skenario",
+        "title": "PF-05 5.000 kode voucher unik tidak mewakili user asli",
+        "detail": "Saat 11.11 mayoritas user berebut voucher yang sama (misalnya 1111HEMAT). Antrean lock kuota di satu voucher jauh lebih parah. Error 409 VOUCHER_LOCK_TIMEOUT kemungkinan besar akan naik, apalagi setelah fix VP-08 menambah locking."
+      },
+      {
+        "tag": "Skenario",
+        "title": "PF-06 Payment gateway di-mock dan cache dipanaskan",
+        "detail": "Mock 50 ms membuat POST /order terlihat lebih cepat dari kenyataan. Cache yang dipanaskan juga menyembunyikan kondisi awal kampanye."
+      },
+      {
+        "tag": "Kapasitas",
+        "title": "PF-07 Autoscaling mentok di ± 5× traffic",
+        "detail": "Batas 40 pod tercapai di menit ke-26 dengan CPU 91%. Di 6× tidak ada ruang tambahan, dan traffic di atas perkiraan langsung menurunkan performa."
+      }
+    ]
+  },
+  "rr-analytics": {
+    "intro": "Ada 5 masalah di log sesi uji. Semuanya membuat laporan setelah 11.11 tidak bisa dipercaya.",
+    "items": [
+      {
+        "tag": "High",
+        "title": "AN-01 order_created terkirim 2× (baris 5 dan 6)",
+        "detail": "order_id sama, selisih 1 detik. Tracking plan: 1× per pesanan. Jumlah pesanan dan conversion checkout → bayar akan terhitung lebih tinggi dari kenyataan, sehingga target ≥ 78% bisa terlihat tercapai padahal tidak."
+      },
+      {
+        "tag": "High",
+        "title": "AN-02 voucher_failed tanpa reason (baris 2)",
+        "detail": "Properti wajib reason hilang. Tim tidak bisa membedakan kode salah, belum memenuhi syarat, atau kuota habis. Padahal \"voucher gagal tanpa alasan\" adalah masalah utama 10.10 dan target ticket CS ≤ 600."
+      },
+      {
+        "tag": "Medium",
+        "title": "AN-03 discount_amount berupa teks \"50.000\" (baris 3)",
+        "detail": "Tracking plan: number. Teks dengan titik ribuan bisa terbaca 50 atau gagal dijumlahkan, jadi total nilai diskon 11.11 salah."
+      },
+      {
+        "tag": "Medium",
+        "title": "AN-04 voucher_sheet_opened tidak terkirim",
+        "detail": "Langkah sesi membuka daftar voucher, tetapi tidak ada event di antara baris 1 dan 2. Funnel voucher (buka daftar → berhasil pakai) tidak bisa dihitung."
+      },
+      {
+        "tag": "Medium",
+        "title": "AN-05 checkout_viewed terkirim di halaman sukses (baris 7)",
+        "detail": "Terkirim setelah pesanan dibuat, dengan user_id null dan cart_value 0. Jumlah kunjungan checkout bertambah palsu sehingga conversion turun, dan event tanpa user_id tidak bisa digabung ke data user."
+      }
+    ]
+  },
+  "rr-signoff": {
+    "intro": "Contoh rekomendasi yang baik. Keputusanmu boleh berbeda, selama alasannya berbasis risiko dan syaratnya terukur.",
+    "items": [
+      {
+        "tag": "Rekomendasi",
+        "title": "NO-GO untuk rc3 apa adanya, GO bersyarat untuk build berikutnya",
+        "detail": "Fungsional hampir siap, tetapi VP-08 masih open, dua endpoint utama gagal target performa di skenario yang justru lebih ringan dari 11.11, dan analytics belum bisa mengukur success metrics. Rilis sekarang berisiko mengulang 10.10: voucher gagal saat puncak."
+      },
+      {
+        "tag": "Syarat Go",
+        "title": "Fungsional",
+        "detail": "VP-08 fixed, retest, lalu regression 42 test case checkout lulus semua."
+      },
+      {
+        "tag": "Syarat Go",
+        "title": "Performa",
+        "detail": "Load test ulang setelah fix VP-08 (locking baru bisa menambah antrean), dengan spike 1× ke 6× dalam ≤ 5 menit, mayoritas user memakai voucher yang sama, dan latency payment gateway yang realistis. Lulus jika p95 < 800 ms dan error ≤ 0,5% di setiap endpoint. Batas autoscaling dinaikkan agar ada ruang di atas 6×."
+      },
+      {
+        "tag": "Syarat Go",
+        "title": "Analytics",
+        "detail": "AN-01 s.d. AN-05 diperbaiki dan dicek ulang di staging. Tanpa ini, conversion dan ticket voucher setelah 11.11 tidak bisa dibuktikan."
+      },
+      {
+        "tag": "Monitoring",
+        "title": "Alert dan jadwal jaga",
+        "detail": "Alert error rate per endpoint > 0,5% selama 5 menit, p95 POST /order > 800 ms, dan lonjakan voucher_failed. Jadwal on-call dan war room malam 10 ke 11 November (misalnya 23:00 s.d. 02:00) dengan QA, backend, dan PM."
+      },
+      {
+        "tag": "Rollback",
+        "title": "Matikan checkout_v2 dengan pemicu yang jelas",
+        "detail": "Matikan flag jika error checkout > 1% selama 5 menit atau p95 POST /order > 1.500 ms. Reza mengeksekusi, Bima memutuskan. Switch flag diuji dulu di staging sebelum 7 November, karena belum pernah dicoba."
+      },
+      {
+        "tag": "Rencana B",
+        "title": "Kalau syarat belum terpenuhi",
+        "detail": "Rilis dengan flag mati atau bertahap ke sebagian kecil user, lalu putuskan ulang dengan data. Lebih baik checkout v1 yang stabil daripada checkout v2 yang gagal di puncak."
+      }
+    ]
+  }
+}

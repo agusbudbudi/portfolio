@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SIM_CARD } from '../lib/ui';
 import ProductTag from '../components/ProductTag';
 import PhaseSummaryCard from '../components/PhaseSummaryCard';
@@ -15,7 +15,7 @@ import { useSimulatorProgress, type SyncStatus } from '../hooks/useSimulatorProg
 import { useLeaveGuard } from '../hooks/useLeaveGuard';
 import { useCourse } from '../../qa-course/hooks/useCourse';
 import { useCheckpointPopup } from '../../qa-course/hooks/useCheckpointPopup';
-import { isPortfolioReady, phaseScore, phaseState, projectCompletion, type PhaseState } from '../lib/progress';
+import { isPhaseComplete, isPortfolioReady, phaseScore, portfolioPhases, phaseState, projectCompletion, type PhaseState } from '../lib/progress';
 import AssignmentCard from '../components/AssignmentCard';
 import PhaseStepper from '../components/PhaseStepper';
 import ReferencePanel from '../components/ReferencePanel';
@@ -77,6 +77,12 @@ const QaSimulatorProjectPage: React.FC = () => {
 
 const ProjectWorkspace: React.FC<{ project: SimulatorProject }> = ({ project }) => {
   const { progress, status, error, updateAssignment, loggedIn, flush } = useSimulatorProgress(project.id);
+  // Same rule as a review request (isPortfolioReady): phases added after the learner finished are waived.
+  const phaseProgress = useMemo(() => {
+    const required = portfolioPhases(project, progress);
+    const done = required.filter((p) => isPhaseComplete(p, progress)).length;
+    return { done, total: required.length, ready: done === required.length };
+  }, [project, progress]);
   const [searchParams, setSearchParams] = useSearchParams();
   // Opened from a QA Course (?course=slug): keep that param on every phase
   // switch so the "back to course" banner survives navigation.
@@ -415,6 +421,8 @@ const ProjectWorkspace: React.FC<{ project: SimulatorProject }> = ({ project }) 
                   {phase.assignments.map((assignment, i) => (
                     <AssignmentCard
                       key={assignment.id}
+                      projectId={project.id}
+                      phases={phaseProgress}
                       number={i + 1}
                       assignment={assignment}
                       progress={progress.assignments[assignment.id]}
