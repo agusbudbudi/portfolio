@@ -106,7 +106,7 @@ export const SIM_PHASE_STEPS: { title: string; body: string }[] = [
   { title: 'Brief dari tim', body: 'PM, Engineering Lead, atau QA Lead mengirim pesan: konteks, PRD, dan apa yang mereka butuhkan darimu.' },
   { title: 'Materi singkat', body: 'Tujuan belajar dan poin kunci teknik yang dipakai, cukup untuk mulai. Bukan video satu jam.' },
   { title: 'Kerjakan assignment', body: 'Tulis jawabanmu di workspace simulator. Di phase testing, uji langsung aplikasi staging-nya.' },
-  { title: 'Nilai dengan rubrik', body: 'Cek hasilmu per kriteria rubrik QA Lead, lalu bandingkan dengan contoh kunci jawaban.' },
+  { title: 'Nilai dengan rubrik', body: 'Cek hasilmu per kriteria rubrik QA Lead, lalu bandingkan dengan poin awal kunci jawaban. Kunci lengkap terbuka lewat Review Portfolio.' },
 ];
 
 // ---- "Bonus: portfolio studi kasus": what the case study contains -----------

@@ -5,6 +5,7 @@ import { FEATURED_PROJECT_PATH } from './content';
 import PortfolioIllustration from './PortfolioIllustration';
 import { SIM_PORTFOLIO_CONTENTS } from '../../data/landingContent';
 import { CurvedHeroEyebrow, MIDNIGHT_BAND_BG } from '../../../../components/common/CurvedHero';
+import { trackSimLandingCta } from './landingAnalytics';
 import {
   GlassBugIcon,
   GlassChatIcon,
@@ -60,12 +61,14 @@ const SimPortfolioSection: React.FC = () => (
         <div className="mt-9 flex flex-col sm:flex-row gap-3">
           <Link
             to={FEATURED_PROJECT_PATH}
+            onClick={() => trackSimLandingCta('portfolio', 'featured_project')}
             className="group inline-flex items-center justify-center gap-2 px-6 py-3 bg-ld-violet text-white text-sm font-semibold rounded-lg no-underline hover:bg-[#1f87e6] active:scale-[0.98] transition"
           >
             Mulai & dapatkan portfolionya <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
           </Link>
           <Link
             to="/portfolio"
+            onClick={() => trackSimLandingCta('portfolio', 'portfolio_qa')}
             className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-white/40 text-white text-sm font-medium rounded-lg no-underline hover:bg-white/10 hover:border-white active:scale-[0.98] transition"
           >
             Lengkapi dengan Portfolio QA
