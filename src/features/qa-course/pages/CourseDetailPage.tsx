@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Award, ChevronRight } from 'lucide-react';
 import DifficultyBadge from '../../../components/common/DifficultyBadge';
 import { GlassBookIcon, GlassClockIcon, GlassLayersIcon, GlassSimulatorIcon } from '../../../components/illustration/GlassProgramIcons';
 import PixelMosaic from '../../../components/illustration/PixelMosaic';
+import MentorMark from '../../../components/illustration/MentorMark';
 import { QaLibraryIcon, QaPortfolioIcon, QaSimulatorIcon } from '../../../components/illustration/ProductIcons';
 import Seo from '../../../components/common/Seo';
 import LoadingState from '../../../components/common/LoadingState';
@@ -13,6 +14,7 @@ import { nextLesson, type Lesson } from '../lib/courseOutline';
 import CourseOutline from '../components/CourseOutline';
 import CourseLoginModal from '../components/CourseLoginModal';
 import CourseSequenceLockModal from '../components/CourseSequenceLockModal';
+import { courseHeroImage } from '../data/courseHeroImages';
 
 // Each step maps to the product it uses, so it shows that product's brand
 // icon (same set as the header "Program" menu).
@@ -68,6 +70,7 @@ const CourseDetailPage: React.FC = () => {
       </div>
     );
   }
+  const hero = courseHeroImage(course.slug);
 
   const target = nextLesson(lessons);
   const started = completion.done > 0;
@@ -130,38 +133,32 @@ const CourseDetailPage: React.FC = () => {
         image={course.seoOgImage || course.thumbnailUrl}
       />
 
-      <div className="relative overflow-hidden bg-ld-canvas">
-        {/* Lilac glow top-right, as on the home hero. The text side stays
-            clean: the pixel mosaics only hug the photo (see below). */}
-        <div aria-hidden="true" className="pointer-events-none absolute -top-40 right-[-10%] w-[620px] h-[620px] rounded-full bg-ld-lilac/60 blur-3xl" />
+      {/* white with a soft brand-blue glow rising from the bottom edge (same as
+          the home "Belajar gratis, mentor saat butuh" section) */}
+      <div className="relative overflow-hidden bg-white bg-[radial-gradient(ellipse_75%_70%_at_50%_100%,rgba(59,158,255,0.06),rgba(201,228,255,0.14)_45%,transparent_80%)]">
         <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6 pt-20 md:pt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end">
           <div className="lg:col-span-7 min-w-0 self-center lg:pb-16">
             {heroCopy}
           </div>
-          {/* The cut-out photo sits on the hero's bottom edge (he is cropped at
-              the waist); a soft blue glow sits behind him. */}
+          {/* The cut-out photo sits on the hero's bottom edge (cropped at the
+              waist), over a big faint Mentor.QA mark (as on the home hero), set low so the
+              section edge crops it. */}
           <div className="lg:col-span-5 relative flex justify-center lg:justify-end">
-            <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-[85%] aspect-square rounded-full bg-ld-violet/15 blur-3xl" />
-            {/* Hugs the photo's top-right corner (dense tiles point into it). */}
-            <PixelMosaic
-              variant="blue"
-              className="absolute top-4 -right-2 lg:-right-8 opacity-70 w-[45%] sm:w-[62%] max-w-[280px]"
-            />
-            {/* Second mosaic at the photo's bottom-left, flipped on both axes so
-                its dense tiles point into that corner. */}
-            <PixelMosaic
-              variant="blue"
-              className="absolute bottom-4 -left-2 sm:-left-4 lg:-left-6 opacity-70 w-[55%] sm:w-[80%] max-w-[380px]"
-              style={{ transform: 'scale(-1, -1)' }}
-            />
+            {/* anchored low, so the hero's bottom edge (overflow-hidden) cuts it a
+                little; tilted 10° clockwise; a mask fades it from bold at the top to
+                almost nothing at the bottom */}
+            <MentorMark className="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-[14%] w-[120%] max-w-[640px] h-auto rotate-[10deg] origin-center text-ld-violet opacity-[0.28] [mask-image:linear-gradient(180deg,#000_0%,rgba(0,0,0,0.55)_35%,rgba(0,0,0,0.18)_70%,transparent_100%)]" />
+            {/* the course's own person (same as its thumbnail), else the default photo;
+                fixed height (the cut-outs' ratios differ), width follows */}
             <img
-              src="/qa-course/hero-junior-qa.webp"
-              alt="Peserta QA Course memegang ponsel berisi aplikasi yang dites, dikelilingi kartu test case dan bug report"
-              width={1000}
-              height={1000}
+              src={hero.src}
+              srcSet={hero.src2x ? `${hero.src} 1x, ${hero.src2x} 2x` : undefined}
+              alt={hero.alt}
+              width={hero.width}
+              height={hero.height}
               decoding="async"
               fetchPriority="high"
-              className="relative block w-full max-w-[340px] sm:max-w-[420px] lg:max-w-[500px] h-auto"
+              className="relative block h-[340px] sm:h-[440px] lg:h-[372px] xl:h-[440px] w-auto max-w-full object-contain object-bottom"
             />
           </div>
         </div>
