@@ -15,6 +15,7 @@ import { DEFAULT_OG_IMAGE, SITE_URL, findPageSeo, ogImageUrl } from '../src/lib/
 import { partnershipBotHtml, partnershipJsonLd } from '../src/features/partnership/data/partnershipSeo.js';
 import { simulatorBotHtml, simulatorJsonLd, validSeoProjects, type SimSeoProject } from '../src/features/qa-simulator/data/simulatorSeo.js';
 import { coursesBotHtml, coursesJsonLd } from '../src/features/qa-course/data/coursesSeo.js';
+import { courseHeroImage } from '../src/features/qa-course/data/courseHeroImages.js';
 import { readReviewSettings } from './_lib/portfolioReviewStore.js';
 import { lowestReviewPrice } from '../src/lib/portfolioReview.js';
 import { listPublishedFaqs } from './_lib/faqStore.js';
@@ -134,6 +135,8 @@ async function handleCourse(res: VercelResponse, slug: string) {
     },
     bodyHtml: `<main><h1>${escapeHtml(course.title)}</h1>${imagesHtml([
       course.thumbnailUrl && { src: course.thumbnailUrl, alt: `Thumbnail ${course.title}` },
+      // the page's hero cut-out (per course, else the default photo)
+      { src: courseHeroImage(course.slug).src, alt: courseHeroImage(course.slug).alt },
     ])}<p>${escapeHtml(description)}</p><ol>${course.modules
       .map((m) => `<li>${escapeHtml(m.title)}</li>`)
       .join('')}</ol></main>`,
