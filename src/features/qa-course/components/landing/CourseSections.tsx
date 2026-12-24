@@ -17,6 +17,9 @@ import { QA_COURSE_LEVEL_LABEL } from '../../../../types/qaCourse';
 import { COMING_SOON } from './content';
 import { coursePath } from '../../lib/coursePath';
 import ComingSoonArt from './ComingSoonArt';
+import {
+  COURSE_COMPARE, COURSE_COMPARE_HEADING, COURSE_FINAL_CTA, COURSE_LIST_HEADING, COURSE_PROOF, COURSE_STEPS, COURSE_STEPS_HEADING,
+} from '../../data/landingContent';
 import { trackCourseCardClicked, trackCourseLandingCta } from './landingAnalytics';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { useLearnerCourses } from '../../hooks/useLearnerCourses';
@@ -241,7 +244,7 @@ export const CourseListSection: React.FC<{
     <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6">
       <div className="max-w-2xl mb-10">
         <p className="m-0 mb-3 text-xs font-semibold uppercase tracking-widest text-ld-violet">Pilih course</p>
-        <h2 className="m-0 font-semibold text-3xl sm:text-4xl lg:text-[44px] tracking-[-0.02em] text-ld-graphite leading-[1.1] text-balance">Jalur belajar yang bisa kamu ikuti</h2>
+        <h2 className="m-0 font-semibold text-3xl sm:text-4xl lg:text-[44px] tracking-[-0.02em] text-ld-graphite leading-[1.1] text-balance">{COURSE_LIST_HEADING}</h2>
       </div>
 
       {courses === null && !error && (
@@ -290,23 +293,7 @@ export const CourseListSection: React.FC<{
 // Screens: Playwright at 1440x900 @2x from localhost, cropped, then
 // cwebp -q 84 -resize 1200 0 → public/qa-course/screen-*.webp. Alt text = the
 // same text as api/_lib/pageImages.ts.
-const STEPS = [
-  {
-    image: '/qa-course/screen-lesson.webp', width: 1200, height: 749, url: 'mentorqa.com/qa-library/cara-membaca-prd-sebagai-qa',
-    alt: 'Halaman lesson QA Course Junior QA Ready: daftar modul di kiri, materi Cara Membaca PRD sebagai QA di kanan',
-    title: 'Belajar', body: 'Materi singkat 5 sampai 10 menit per topik, ditulis praktisi dengan contoh dari aplikasi sehari-hari.',
-  },
-  {
-    image: '/qa-course/screen-mission.webp', width: 1200, height: 749, url: 'mentorqa.com/qa-simulator/splitbill',
-    alt: 'Misi QA Simulator SplitBill: phase Requirement Analysis, chat dari QA Lead, dan PRD di panel kanan',
-    title: 'Praktik', body: 'Setiap modul diakhiri misi di QA Simulator: PRD, tim, dan aplikasi staging yang benar-benar bisa kamu tes.',
-  },
-  {
-    image: '/qa-course/screen-certificate.webp', width: 1200, height: 849, url: 'mentorqa.com/c/K7Q2MX',
-    alt: 'Contoh sertifikat QA Course Junior QA Ready yang bisa diverifikasi di mentorqa.com',
-    title: 'Bukti', body: 'Hasil misi tersusun jadi portfolio studi kasus, plus sertifikat terverifikasi. Bagikan lewat link publik atau unduh PDF.',
-  },
-];
+const STEPS = COURSE_STEPS;
 
 // Minimal browser chrome: three dots and the page address.
 const BrowserFrame: React.FC<{ url: string; children: React.ReactNode }> = ({ url, children }) => (
@@ -330,8 +317,8 @@ export const CourseHowItWorksSection: React.FC = () => (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
       <div className="text-center mb-10 md:mb-14">
         <p className="m-0 mb-3 text-xs font-semibold uppercase tracking-widest text-ld-violet">Cara kerja</p>
-        <h2 className="m-0 font-semibold text-3xl sm:text-4xl tracking-[-0.02em] text-ld-graphite">Belajar, praktik, lalu buktikan</h2>
-        <p className="m-0 mt-4 text-ld-slate max-w-xl mx-auto leading-relaxed">Setiap modul mengulang tiga langkah ini, sampai semua skill dasar QA terkumpul jadi satu portfolio.</p>
+        <h2 className="m-0 font-semibold text-3xl sm:text-4xl tracking-[-0.02em] text-ld-graphite">{COURSE_STEPS_HEADING.title}</h2>
+        <p className="m-0 mt-4 text-ld-slate max-w-xl mx-auto leading-relaxed">{COURSE_STEPS_HEADING.body}</p>
       </div>
       {/* Mobile: one card per row. md+: 3 columns. */}
       <ol className="m-0 p-0 list-none grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-5">
@@ -360,12 +347,11 @@ export const CourseHowItWorksSection: React.FC = () => (
 
 // ── Comparison: why this course is different ────────────────────────────────
 
-const COMPARE: { label: string; icon: React.FC<GlassIconProps>; typical: string; ours: string }[] = [
-  { label: 'Format belajar', icon: GlassBookIcon, typical: 'Video panjang', ours: 'Materi singkat yang nyaman dibaca di HP' },
-  { label: 'Latihan', icon: GlassSimulatorIcon, typical: 'Kuis pilihan ganda', ours: 'Misi kerja QA dengan PRD dan aplikasi staging' },
-  { label: 'Hasil akhir', icon: GlassCertificateIcon, typical: 'Sertifikat saja', ours: 'Sertifikat terverifikasi plus portfolio berisi test case dan bug report buatanmu' },
-  { label: 'Konteks', icon: GlassFintechIcon, typical: 'Contoh generik', ours: 'Studi kasus produk lokal: fintech dan e-commerce' },
-];
+// Copy in data/landingContent.ts; the icon per row lives here.
+const COMPARE_ICON: Record<(typeof COURSE_COMPARE)[number]['id'], React.FC<GlassIconProps>> = {
+  format: GlassBookIcon, practice: GlassSimulatorIcon, result: GlassCertificateIcon, context: GlassFintechIcon,
+};
+const COMPARE = COURSE_COMPARE.map((r) => ({ ...r, icon: COMPARE_ICON[r.id] }));
 
 // One flat grid (header + rows) so a single raised card can sit behind the
 // whole "QA Course" column from sm up (grid item spanning every row, under
@@ -380,8 +366,8 @@ export const CourseCompareSection: React.FC = () => (
     <div className="max-w-[960px] mx-auto px-4 sm:px-6">
       <div className="text-center mb-10 md:mb-12">
         <p className="m-0 mb-3 text-xs font-semibold uppercase tracking-widest text-ld-violet">Kenapa berbeda</p>
-        <h2 className="m-0 font-semibold text-3xl sm:text-4xl tracking-[-0.02em] text-ld-graphite">Sertifikat saja tidak cukup</h2>
-        <p className="m-0 mt-4 text-ld-slate max-w-xl mx-auto leading-relaxed">Recruiter ingin melihat cara kamu bekerja. Karena itu sertifikat QA Course selalu terhubung ke bukti kerjamu, bukan ke nilai kuis.</p>
+        <h2 className="m-0 font-semibold text-3xl sm:text-4xl tracking-[-0.02em] text-ld-graphite">{COURSE_COMPARE_HEADING.title}</h2>
+        <p className="m-0 mt-4 text-ld-slate max-w-xl mx-auto leading-relaxed">{COURSE_COMPARE_HEADING.body}</p>
       </div>
 
       <div className={`relative ${COMPARE_GRID} rounded-2xl border border-ld-frost bg-white sm:bg-white/60`}>
@@ -443,9 +429,9 @@ export const CourseCompareSection: React.FC = () => (
           className="block w-full sm:w-[200px] h-auto shrink-0 rounded-lg border border-ld-frost shadow-[0_8px_20px_-12px_rgba(16,60,120,0.3)]"
         />
         <div className="flex-1 min-w-0">
-          <p className="m-0 text-base font-semibold text-ld-graphite">Bisa dicek siapa saja, bukan sekadar PDF</p>
+          <p className="m-0 text-base font-semibold text-ld-graphite">{COURSE_PROOF.title}</p>
           <p className="m-0 mt-1.5 text-sm leading-relaxed text-ld-slate">
-            Setiap sertifikat punya kode unik dan halaman verifikasi publik. Recruiter bisa membukanya, lalu lanjut ke portfolio hasil misimu.
+            {COURSE_PROOF.body}
           </p>
         </div>
         <Link
@@ -521,10 +507,10 @@ export const CourseFinalCtaSection: React.FC = () => (
     <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-12 lg:gap-10">
       <div className="lg:self-center lg:pb-24">
         <h2 className="m-0 font-semibold text-3xl md:text-[36px] lg:text-[42px] tracking-[-0.025em] text-white leading-[1.15] text-balance">
-          Langkah pertamamu jadi QA dimulai dari satu artikel
+          {COURSE_FINAL_CTA.title}
         </h2>
         <p className="m-0 mt-4 text-white/85 text-base sm:text-lg leading-relaxed">
-          Baca lesson pertama sekarang tanpa daftar. Login gratis kapan pun kamu siap untuk menyimpan progress dan lanjut ke misi praktik.
+          {COURSE_FINAL_CTA.body}
         </p>
         <div className="mt-8 flex flex-col sm:flex-row gap-3">
           <Link

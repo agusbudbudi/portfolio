@@ -7,8 +7,8 @@ import CourseHeroSection, { CourseLearnerStrip } from '../components/landing/Cou
 import {
   CourseCompareSection, CourseFactRail, CourseFaqSection, CourseFinalCtaSection, CourseHowItWorksSection, CourseListSection,
 } from '../components/landing/CourseSections';
-import { pageSeo, SITE_URL } from '../../../lib/pageSeo';
-import { coursePath } from '../lib/coursePath';
+import { pageSeo } from '../../../lib/pageSeo';
+import { coursesJsonLd } from '../data/coursesSeo';
 
 const SEO = pageSeo('/courses');
 
@@ -39,27 +39,8 @@ const CoursesIndexPage: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [hash]);
 
-  const jsonLd = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'ItemList',
-      name: 'QA Course',
-      // same order as the cards (learning path), not the API's catalog order
-      itemListElement: coursePath(list.courses ?? []).map(({ course: c }, i) => ({
-        '@type': 'ListItem',
-        position: i + 1,
-        item: {
-          '@type': 'Course',
-          name: c.title,
-          description: c.description,
-          url: `${SITE_URL}/courses/${c.slug}`,
-          inLanguage: 'id',
-          isAccessibleForFree: true,
-          provider: { '@type': 'Organization', name: 'Mentor.QA', url: SITE_URL },
-        },
-      })),
-    },
-  ];
+  // Course ItemList (learning-path order) + breadcrumb; the FAQ section adds its own FAQPage.
+  const jsonLd = coursesJsonLd(SEO.description, list.courses ?? []);
 
   return (
     <div className="w-full bg-ld-canvas font-ld-sans">

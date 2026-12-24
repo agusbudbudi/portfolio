@@ -6,6 +6,7 @@ import { GlassCourseIcon } from '../../../../components/illustration/GlassProgra
 import CtaLink, { PRIMARY_CTA } from '../../../home/revamp/components/CtaLink';
 import { useBannerEligible } from '../../../onboarding/bannerEligibility';
 import { trackCourseLandingCta } from './landingAnalytics';
+import { COURSE_HERO } from '../../data/landingContent';
 import { QaCourseIcon } from '../../../../components/illustration/ProductIcons';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { useLearnerCourses } from '../../hooks/useLearnerCourses';
@@ -177,7 +178,7 @@ const HERO_ALT = 'Peserta QA Course tersenyum sambil belajar di laptop, dengan l
 const WHITE_HUE = { from: '#ffffff', to: '#ffffff', light: '#ffffff' };
 
 // Friction removers under the CTAs; each one is also answered in the FAQ.
-const ASSURANCES = ['Lesson pertama tanpa login', 'Gratis', 'Sertifikat terverifikasi'];
+const ASSURANCES = COURSE_HERO.assurances;
 
 // A learner with a course in progress gets "Lanjutkan belajar" (straight to
 // their next lesson) as the main button; everyone else the site-wide first step.
@@ -199,15 +200,14 @@ const HeroCopy: React.FC = () => (
   <div className="flex flex-col items-center text-center lg:items-start lg:text-left gap-6 animate-fade-in motion-reduce:animate-none">
     <CurvedHeroEyebrow tone="blue" className="-mb-1" icon={<GlassCourseIcon size={20} hue={WHITE_HUE} />}>
       {/* short on phones, where the long label wrapped beside the icon */}
-      <span className="sm:hidden">QA Course · Gratis untuk pemula</span>
-      <span className="hidden sm:inline">QA Course · Gratis untuk pemula &amp; fresh graduate</span>
+      <span className="sm:hidden">{COURSE_HERO.eyebrowShort}</span>
+      <span className="hidden sm:inline">{COURSE_HERO.eyebrow}</span>
     </CurvedHeroEyebrow>
     <h1 className="m-0 font-semibold text-[36px] sm:text-[52px] lg:text-[clamp(44px,4vw,58px)] leading-[1.06] tracking-[-0.025em] text-balance text-white">
-      Course QA Engineer <span className="text-ld-lavender">yang lulusannya bawa portfolio</span>
+      {COURSE_HERO.title} <span className="text-ld-lavender">{COURSE_HERO.titleAccent}</span>
     </h1>
     <p className="m-0 text-base sm:text-lg leading-relaxed max-w-[560px] text-white/85">
-      Jalur belajar software testing dari artikel singkat dan misi QA Simulator. Hasilnya test case, bug report,
-      dan analisis PRD yang bisa kamu kirim ke recruiter.
+      {COURSE_HERO.body}
     </p>
     <div className="w-full flex flex-col sm:w-auto sm:flex-row gap-3">
       <HeroPrimaryCta />
