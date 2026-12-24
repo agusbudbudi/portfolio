@@ -11,7 +11,7 @@ import OnboardingBanner, { OnboardingBannerSpacer } from '../../../onboarding/co
 
 // Blue gradient heroes that make room for the onboarding strip themselves
 // (a solid spacer colour can't match a gradient).
-const SELF_PADDED_HERO_PATHS = new Set(['/qa-simulator']);
+const SELF_PADDED_HERO_PATHS = new Set(['/qa-simulator', '/courses']);
 
 const navLinks = [
   { label: 'Mentoring', to: '/mentoring' },
@@ -124,7 +124,7 @@ const LightdashNavbar: React.FC = () => {
   // midnight; "/": blue) also get a transparent, white-text header while at the top.
   // trailing slash ignored (/qa-simulator/ still matches the route)
   const path = pathname.replace(/\/+$/, '') || '/';
-  const hasBlueHero = path === '/mentoring' || path === '/kerjasama' || path === '/' || path === '/qa-simulator';
+  const hasBlueHero = path === '/mentoring' || path === '/kerjasama' || path === '/' || path === '/qa-simulator' || path === '/courses';
   const [atTop, setAtTop] = useState(() => typeof window === 'undefined' || window.scrollY < 8);
   useEffect(() => {
     const onScroll = () => setAtTop(window.scrollY < 8);

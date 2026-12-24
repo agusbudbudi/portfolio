@@ -35,9 +35,12 @@ const PAGE_IMAGES: Record<string, BotImage[]> = {
     JOURNEY_CTA,
   ],
   '/courses': [
-    { src: '/qa-course/step-belajar.webp', alt: 'Peserta membaca materi QA Course di laptop' },
-    { src: '/qa-course/step-praktik.webp', alt: 'Peserta menguji aplikasi di ponsel saat mengerjakan misi QA Simulator' },
-    { src: '/qa-course/step-bukti.webp', alt: 'Peserta menunjukkan portfolio studi kasus di tablet saat interview' },
+    // alt = HERO_ALT in CourseHeroSection.tsx
+    { src: '/qa-course/img/hero-1600.webp', alt: 'Peserta QA Course tersenyum sambil belajar di laptop, dengan lanyard dan mug Mentor.QA' },
+    // alt = STEPS in CourseSections.tsx (Cara kerja)
+    { src: '/qa-course/screen-lesson.webp', alt: 'Halaman lesson QA Course Junior QA Ready: daftar modul di kiri, materi Cara Membaca PRD sebagai QA di kanan' },
+    { src: '/qa-course/screen-mission.webp', alt: 'Misi QA Simulator SplitBill: phase Requirement Analysis, chat dari QA Lead, dan PRD di panel kanan' },
+    { src: '/qa-course/screen-certificate.webp', alt: 'Contoh sertifikat QA Course Junior QA Ready yang bisa diverifikasi di mentorqa.com' },
   ],
   '/mentoring': [
     { src: '/mentoring/img/for-whom/starter.webp', alt: 'Lulusan baru memegang toga dan CV, bingung memulai karier QA' },
