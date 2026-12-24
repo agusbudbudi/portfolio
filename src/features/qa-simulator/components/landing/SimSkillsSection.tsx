@@ -5,6 +5,7 @@ import SimTaskModal from './SimTaskModal';
 import { SIM_TASKS, type SimTask } from './simTasks';
 import { SIM_INTERVIEW_QUESTIONS } from '../../data/landingContent';
 import { useIsMobileSheet } from '../../../../hooks/useMediaQuery';
+import { trackSimTaskOpened } from './landingAnalytics';
 
 // "Siap interview": real QA interview questions, each tied to the simulator
 // task that trains the answer. Only the question is written here; what the
@@ -120,7 +121,7 @@ const SimSkillsSection: React.FC = () => {
             <li key={task.id} className="min-w-0 shrink-0 w-[85%] snap-start sm:w-auto">
               <button
                 type="button"
-                onClick={() => setOpen(task)}
+                onClick={() => { trackSimTaskOpened(task.id, 'interview'); setOpen(task); }}
                 aria-haspopup="dialog"
                 className={`group w-full h-full flex flex-col gap-4 rounded-2xl border border-ld-frost bg-white p-4 sm:p-5 text-left cursor-pointer transition-[border-color,box-shadow,translate] ${HOVER_EASE} hover:-translate-y-0.5 hover:border-ld-lavender hover:shadow-[0_10px_24px_-14px_rgba(16,60,120,0.3)] focus-visible:outline-2 focus-visible:outline-ld-violet motion-reduce:hover:translate-y-0`}
               >
@@ -154,7 +155,7 @@ const SimSkillsSection: React.FC = () => {
         </div>
         </div>
       </div>
-      <AnimatePresence>{open && <SimTaskModal key={open.id} task={open} onClose={close} />}</AnimatePresence>
+      <AnimatePresence>{open && <SimTaskModal key={open.id} task={open} source="interview" onClose={close} />}</AnimatePresence>
     </section>
   );
 };

@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import PixelMosaic from '../../../../components/illustration/PixelMosaic';
 import { FEATURED_PROJECT_PATH } from './content';
 import LaptopSimulatorMockup from './LaptopSimulatorMockup';
+import { trackSimLandingCta } from './landingAnalytics';
 
 // Same blue band as the homepage final CTA (HomeFinalCta), with a laptop
 // showing the Labs workspace on the right. The laptop sits flush on the
@@ -21,15 +22,20 @@ const SimFinalCtaSection: React.FC = () => (
         <div className="mt-8 flex flex-col sm:flex-row gap-3">
           <Link
             to={FEATURED_PROJECT_PATH}
+            onClick={() => trackSimLandingCta('final', 'featured_project')}
             className="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-white text-ld-violet text-sm font-semibold no-underline hover:bg-ld-lilac transition-colors"
           >
             Mulai Simulasi Gratis <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
           </Link>
+          {/* a live 1-on-1 session, open to anyone; the async Portfolio Review
+              needs a finished project, so it is offered on the results page
+              (ReviewChoiceModal), not to visitors here */}
           <Link
             to="/mentoring/booking"
+            onClick={() => trackSimLandingCta('final', 'mentoring')}
             className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg border border-white/50 text-white text-sm font-medium no-underline hover:bg-white/10 transition-colors"
           >
-            Butuh review dari mentor?
+            Bahas dengan mentor
           </Link>
         </div>
       </div>

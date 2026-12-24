@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import SimTaskModal from './SimTaskModal';
 import { SIM_TASKS, type SimTask } from './simTasks';
+import { trackSimTaskOpened } from './landingAnalytics';
 
 // Compact bento under "Pilih project": every kind of task across the
 // simulator projects (simTasks.ts), each tile only its duotone icon and title;
@@ -44,8 +45,9 @@ const TaskTile: React.FC<{ task: SimTask; onOpen: (t: SimTask) => void }> = ({ t
 };
 
 const SimTasksSection: React.FC = () => {
-  const [open, setOpen] = useState<SimTask | null>(null);
-  const close = useCallback(() => setOpen(null), []);
+  const [active, setActive] = useState<SimTask | null>(null);
+  const close = useCallback(() => setActive(null), []);
+  const open = useCallback((t: SimTask) => { trackSimTaskOpened(t.id, 'tasks'); setActive(t); }, []);
 
   return (
     <section
@@ -65,11 +67,11 @@ const SimTasksSection: React.FC = () => {
         {/* 2 columns below lg (wide tiles span both), 4 on desktop: 3 rows of 4 cells */}
         <ul className="m-0 p-0 list-none grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {SIM_TASKS.map((t) => (
-            <TaskTile key={t.id} task={t} onOpen={setOpen} />
+            <TaskTile key={t.id} task={t} onOpen={open} />
           ))}
         </ul>
       </div>
-      <AnimatePresence>{open && <SimTaskModal key={open.id} task={open} onClose={close} />}</AnimatePresence>
+      <AnimatePresence>{active && <SimTaskModal key={active.id} task={active} source="tasks" onClose={close} />}</AnimatePresence>
     </section>
   );
 };

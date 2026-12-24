@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import SimFeatureModal from './SimFeatureModal';
 import { SIM_FEATURES, type SimFeature } from './simFeatures';
 import { fetchReviewPricing } from '../../../portfolio-review/lib/portfolioReviewApi';
+import { trackSimFeatureOpened } from './landingAnalytics';
 
 // "Setelah simulasi": what a finished project unlocks (certificate, public
 // portfolio, mentor review, 1-on-1). Tiles show only the icon and title, like
@@ -37,6 +38,7 @@ const FeatureTile: React.FC<{ feature: SimFeature; onOpen: (f: SimFeature) => vo
 const SimFeaturesSection: React.FC = () => {
   const [open, setOpen] = useState<SimFeature | null>(null);
   const close = useCallback(() => setOpen(null), []);
+  const openFeature = useCallback((f: SimFeature) => { trackSimFeatureOpened(f.id); setOpen(f); }, []);
   const [reviewPrice, setReviewPrice] = useState<number | null>(null);
 
   useEffect(() => {
@@ -63,7 +65,7 @@ const SimFeaturesSection: React.FC = () => {
         </div>
         <ul className={`m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 ${features.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
           {features.map((f) => (
-            <FeatureTile key={f.id} feature={f} onOpen={setOpen} />
+            <FeatureTile key={f.id} feature={f} onOpen={openFeature} />
           ))}
         </ul>
       </div>

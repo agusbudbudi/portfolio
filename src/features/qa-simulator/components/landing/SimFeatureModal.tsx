@@ -7,6 +7,7 @@ import SolidCheckIcon from '../../../../components/common/SolidCheckIcon';
 import CtaLink from '../../../home/revamp/components/CtaLink';
 import { formatRupiah } from '../../../../lib/portfolioReview';
 import type { SimFeature } from './simFeatures';
+import { trackSimFeatureCtaClicked } from './landingAnalytics';
 
 // Detail of one "Setelah simulasi" tile: what it is, what's included, one CTA.
 // Same motion and sheet behaviour as SimTaskModal / ReviewChoiceModal; the
@@ -84,7 +85,7 @@ const SimFeatureModal: React.FC<Props> = ({ feature, reviewPrice, onClose }) => 
 
           {price && <p className="m-0 -mt-1 text-sm font-semibold text-ld-graphite">{price}</p>}
 
-          <CtaLink to={cta.to} tone="blue" className="w-full">{cta.label}</CtaLink>
+          <CtaLink to={cta.to} tone="blue" className="w-full" onClick={() => trackSimFeatureCtaClicked(id, cta.to)}>{cta.label}</CtaLink>
         </div>
       </motion.div>
     </motion.div>
