@@ -24,7 +24,7 @@ const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="fixed top-0 left-0 w-full h-[70px] bg-ld-canvas/80 backdrop-blur-xl border-b border-ld-ash z-[1000]">
+      <header className="fixed top-[var(--top-banner-offset,0px)] transition-[top] duration-300 ease-out left-0 w-full h-[70px] bg-ld-canvas/80 backdrop-blur-xl border-b border-ld-ash z-[1000]">
         <nav className="max-w-[1200px] mx-auto px-4 h-full flex justify-between items-center">
           {/* Logo */}
           <Link
@@ -125,7 +125,7 @@ const Navbar: React.FC = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 top-[70px] bg-black/50 z-[1001] md:hidden"
+              className="fixed inset-0 top-[calc(70px+var(--top-banner-offset,0px))] bg-black/50 z-[1001] md:hidden"
               onClick={closeMenu}
             />
 
@@ -136,7 +136,7 @@ const Navbar: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
-              className="fixed top-[70px] left-0 w-full bg-ld-canvas border-b border-ld-ash z-[1002] md:hidden"
+              className="fixed top-[calc(70px+var(--top-banner-offset,0px))] left-0 w-full bg-ld-canvas border-b border-ld-ash z-[1002] md:hidden"
             >
               <ul className="list-none m-0 p-0 divide-y divide-ld-ash">
                 {navLinks.map(({ to, label, end }, idx) => (

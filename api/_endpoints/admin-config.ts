@@ -1,14 +1,15 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { resolveAdminSession, resolveSession } from '../_lib/auth.js';
 import {
-  readBookingRules, readQaLibraryCategories, readSkills, readTools, readTopics,
-  writeBookingRules, writeQaLibraryCategories, writeSkills, writeTools, writeTopics,
+  readAnnouncementBanner, readBookingRules, readQaLibraryCategories, readSkills, readTools, readTopics,
+  writeAnnouncementBanner, writeBookingRules, writeQaLibraryCategories, writeSkills, writeTools, writeTopics,
 } from '../_lib/configStore.js';
 import { listMentors } from '../_lib/mentorStore.js';
 import { isCategoryInUse } from '../_lib/qaLibraryStore.js';
 import { validateBookingRules, validateTopics } from '../../src/lib/configValidation.js';
 import { validateSkills, validateTools } from '../../src/lib/portfolioValidation.js';
 import { validateQaLibraryCategories } from '../../src/lib/qaLibraryValidation.js';
+import { validateAnnouncementBanner } from '../../src/lib/announcementBanner.js';
 
 async function handleTopicsGet(_req: VercelRequest, res: VercelResponse) {
   const doc = await readTopics();
@@ -212,6 +213,29 @@ async function handleQaLibraryCategories(req: VercelRequest, res: VercelResponse
   return res.status(405).json({ error: 'method_not_allowed' });
 }
 
+// Site-wide top banner. GET is public (every page reads it, edge-cached ~60s
+// like the other config docs); PUT is admin-only with the same CAS header.
+async function handleAnnouncementBanner(req: VercelRequest, res: VercelResponse) {
+  if (req.method === 'GET') {
+    const doc = await readAnnouncementBanner();
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+    return res.status(200).json(doc);
+  }
+  if (req.method === 'PUT') {
+    if (!(await resolveAdminSession(req, res))) return;
+    const body = typeof req.body === 'object' && req.body !== null ? (req.body as { banner?: unknown }) : {};
+    const result = validateAnnouncementBanner(body.banner);
+    if (!result.ok) return res.status(400).json({ error: 'invalid_banner', errors: result.errors });
+    const clientVersion = req.headers['x-announcement-banner-updated-at'];
+    const write = await writeAnnouncementBanner(result.banner, typeof clientVersion === 'string' ? clientVersion : undefined);
+    if (!write.ok) return res.status(409).json({ error: 'conflict', current: write.current });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json(write.doc);
+  }
+  res.setHeader('Allow', 'GET, PUT');
+  return res.status(405).json({ error: 'method_not_allowed' });
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { resource } = req.query;
 
@@ -220,5 +244,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (resource === 'skills') return handleSkills(req, res);
   if (resource === 'booking-rules') return handleBookingRules(req, res);
   if (resource === 'qa-library-categories') return handleQaLibraryCategories(req, res);
+  if (resource === 'announcement-banner') return handleAnnouncementBanner(req, res);
   return res.status(404).json({ error: 'not_found' });
 }

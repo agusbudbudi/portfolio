@@ -7,6 +7,8 @@
 import type { BookingRulesDocument, MentoringConfig, TopicConfig, TopicsDocument } from '../../src/types/mentoring';
 import type { SkillConfig, SkillsDocument, ToolConfig, ToolsDocument } from '../../src/types/portfolio';
 import type { QaLibraryCategoriesDocument, QaLibraryCategory } from '../../src/types/qaLibrary';
+import type { AnnouncementBanner, AnnouncementBannerDocument } from '../../src/types/announcementBanner';
+import { DEFAULT_BANNER } from '../../src/lib/announcementBanner.js';
 // Bundled into the function at build time — the pre-seed fallback and the
 // permanent degradation path if a resource hasn't been written to Turso yet.
 import staticConfig from '../../public/mentoring/config/qa-mentoring-config.json' with { type: 'json' };
@@ -143,3 +145,20 @@ export async function writeQaLibraryCategories(
   return { ok: true, doc: { categories: doc.categories, updatedAt: result.updatedAt } };
 }
 
+
+// Site-wide top banner (src/lib/announcementBanner.ts). One small document,
+// replaced whole on save; hidden by default until the admin saves one.
+export async function readAnnouncementBanner(): Promise<AnnouncementBannerDocument> {
+  const doc = await readDocument<AnnouncementBanner>('announcement-banner');
+  if (doc) return { banner: { ...DEFAULT_BANNER, ...doc.data }, updatedAt: doc.updatedAt };
+  return { banner: DEFAULT_BANNER };
+}
+
+export async function writeAnnouncementBanner(
+  banner: AnnouncementBanner,
+  expectedUpdatedAt: string | undefined
+): Promise<WriteResult<AnnouncementBannerDocument>> {
+  const result = await casWriteDocument('announcement-banner', banner, expectedUpdatedAt);
+  if (!result.ok) return { ok: false, current: await readAnnouncementBanner() };
+  return { ok: true, doc: { banner, updatedAt: result.updatedAt } };
+}

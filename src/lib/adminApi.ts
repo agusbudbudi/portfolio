@@ -8,6 +8,7 @@ import type {
   FeedbackQuestionSummary, FeedbackResponseRow,
 } from '../types/feedback';
 import type { Faq, FaqCategory, FaqData, FaqPatch } from '../types/faq';
+import type { AnnouncementBannerDocument, AnnouncementBanner } from '../types/announcementBanner';
 import type { OnboardingAnswers, OnboardingConfig, OnboardingMeResponse, OnboardingResultRecord, OnboardingStatus } from '../types/onboarding';
 
 export class UnauthorizedError extends Error {
@@ -273,6 +274,20 @@ async function apiDeleteAuth(url: string, token: string): Promise<void> {
   }
 }
 
+export function apiGetAnnouncementBanner(): Promise<AnnouncementBannerDocument> {
+  return apiGet<AnnouncementBannerDocument>('/api/admin-config/announcement-banner');
+}
+
+export function apiPutAnnouncementBanner(
+  banner: AnnouncementBanner,
+  updatedAt: string | undefined,
+  token: string
+): Promise<AnnouncementBannerDocument> {
+  return apiPut<AnnouncementBannerDocument>(
+    '/api/admin-config/announcement-banner', { banner }, updatedAt, 'x-announcement-banner-updated-at', token
+  );
+}
+
 export function apiGetTools(): Promise<ToolsDocument> {
   return apiGet<ToolsDocument>('/api/admin-config/tools');
 }
@@ -366,7 +381,7 @@ export async function apiCheckSlug(slug: string, excludeId?: string): Promise<{ 
   return res.json();
 }
 
-export type UploadFeature = 'mentor' | 'portfolio' | 'cv' | 'tools' | 'qaLibrary' | 'topics' | 'email' | 'payment';
+export type UploadFeature = 'mentor' | 'portfolio' | 'cv' | 'tools' | 'qaLibrary' | 'topics' | 'email' | 'payment' | 'banner';
 
 export async function apiUploadImage(
   file: { filename: string; contentType: string; dataBase64: string; feature: UploadFeature },

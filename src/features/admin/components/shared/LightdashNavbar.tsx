@@ -8,6 +8,7 @@ import { ProductsMobileList, ProductsTrayPanel } from './ProductsTray';
 import CoursesTrayPanel from '../../../qa-course/components/CoursesTrayPanel';
 import { prefetchTrayCourses } from '../../../qa-course/lib/trayCourses';
 import OnboardingBanner, { OnboardingBannerSpacer } from '../../../onboarding/components/OnboardingBanner';
+import { useAnnouncementBannerStore } from '../../../announcement-banner/announcementBannerStore';
 
 // Blue gradient heroes that make room for the onboarding strip themselves
 // (a solid spacer colour can't match a gradient).
@@ -125,13 +126,17 @@ const LightdashNavbar: React.FC = () => {
   // trailing slash ignored (/qa-simulator/ still matches the route)
   const path = pathname.replace(/\/+$/, '') || '/';
   const hasBlueHero = path === '/mentoring' || path === '/kerjasama' || path === '/' || path === '/qa-simulator' || path === '/courses' || path === '/career-path';
+  // With the site top banner shown, the header slides up with it first and
+  // turns white a little later, so the colour change doesn't land on top of
+  // the movement.
+  const bannerHeight = useAnnouncementBannerStore((s) => s.height);
   const [atTop, setAtTop] = useState(() => typeof window === 'undefined' || window.scrollY < 8);
   useEffect(() => {
-    const onScroll = () => setAtTop(window.scrollY < 8);
+    const onScroll = () => setAtTop(window.scrollY < bannerHeight + 8);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [pathname]);
+  }, [pathname, bannerHeight]);
   const resting = atTop && !trayOpen && !isMenuOpen;
   const onBlue = hasBlueHero && resting;
 
@@ -143,7 +148,7 @@ const LightdashNavbar: React.FC = () => {
   return (
     <>
       <header
-        className={`fixed top-0 left-0 w-full h-16 border-b z-[1000] font-ld-sans transition-[background-color,border-color,backdrop-filter] duration-300 ${
+        className={`fixed top-[var(--top-banner-offset,0px)] left-0 w-full h-16 border-b z-[1000] font-ld-sans transition-[top,background-color,border-color,backdrop-filter] duration-300 ease-out ${
           onBlue
             ? 'bg-transparent border-transparent'
             : `bg-ld-canvas/90 backdrop-blur-md ${resting ? 'border-transparent' : 'border-ld-frost'}`
@@ -295,7 +300,7 @@ const LightdashNavbar: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="hidden lg:block fixed inset-0 top-16 bg-ld-onyx/20 z-[999]"
+            className="hidden lg:block fixed inset-0 top-[calc(4rem+var(--top-banner-offset,0px))] bg-ld-onyx/20 z-[999]"
             aria-hidden="true"
           />
         )}
@@ -311,7 +316,7 @@ const LightdashNavbar: React.FC = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 top-16 bg-black/50 z-[1001] lg:hidden"
+              className="fixed inset-0 top-[calc(4rem+var(--top-banner-offset,0px))] bg-black/50 z-[1001] lg:hidden"
               onClick={closeMenu}
             />
 
@@ -321,7 +326,7 @@ const LightdashNavbar: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
-              className="fixed top-16 left-0 w-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain bg-ld-canvas border-b border-ld-ash z-[1002] lg:hidden"
+              className="fixed top-[calc(4rem+var(--top-banner-offset,0px))] left-0 w-full max-h-[calc(100dvh-4rem-var(--top-banner-offset,0px))] overflow-y-auto overscroll-contain bg-ld-canvas border-b border-ld-ash z-[1002] lg:hidden"
             >
               <div className="border-b border-ld-ash py-2">
                 <p className="m-0 px-6 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-widest text-ld-fog">Program</p>
