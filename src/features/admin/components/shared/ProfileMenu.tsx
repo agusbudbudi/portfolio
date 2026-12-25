@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Check, ChevronDown, ClipboardCheck, LogOut, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Check, ChevronDown, CircleUserRound, ClipboardCheck, LogOut, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
 import { useDashboardViewStore, type DashboardView } from '../../../../store/useDashboardViewStore';
+
+// Own account page; shared by every dashboard view (no view switch).
+export const PROFILE_PATH = '/dashboard/profil';
 
 const ROLE_BADGE_OUTLINE = 'text-ld-violet bg-ld-lilac rounded-full px-1.5 py-0 text-[10px] font-medium';
 
@@ -36,10 +40,12 @@ const VIEW_OPTIONS: { id: DashboardView; label: string; hint: string; icon: Luci
 // identical; only `roleLabel` differs per dashboard.
 const ProfileMenu: React.FC<ProfileMenuProps> = ({ user, roleLabel, onLogout, showViewSwitch = false, views = ['admin', 'user'], currentView = 'user' }) => {
   const [open, setOpen] = useState(false);
+  const reduce = useReducedMotion();
   const view = currentView;
   const setView = useDashboardViewStore((s) => s.setView);
   const resetView = useDashboardViewStore((s) => s.reset);
   const navigate = useNavigate();
+  const onProfile = useLocation().pathname.replace(/\/+$/, '') === PROFILE_PATH;
 
   const switchView = (next: DashboardView) => {
     setOpen(false);
@@ -83,8 +89,14 @@ const ProfileMenu: React.FC<ProfileMenuProps> = ({ user, roleLabel, onLogout, sh
         <ChevronDown size={16} className={`text-ld-fog shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
-      {open && (
-        <div className="absolute right-0 top-full mt-2 w-64 rounded-xl border border-ld-frost bg-white shadow-[rgba(39,40,53,0.1)_0px_0px_0px_1px,rgba(39,40,53,0.08)_0px_24px_24px_-12px] z-50 overflow-hidden">
+      <AnimatePresence>
+        {open && (
+        <motion.div
+          key="profile-menu"
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+          animate={reduce ? { opacity: 1, transition: { duration: 0.12 } } : { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', damping: 28, stiffness: 420, mass: 0.7 } }}
+          exit={reduce ? { opacity: 0, transition: { duration: 0.1 } } : { opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }}
+          className="origin-top-right absolute right-0 top-full mt-2 w-64 rounded-xl border border-ld-frost bg-white shadow-[rgba(39,40,53,0.1)_0px_0px_0px_1px,rgba(39,40,53,0.08)_0px_24px_24px_-12px] z-50 overflow-hidden">
           <div className="p-4 flex items-start gap-3 border-b border-ld-frost/60">
             {user.avatarUrl ? (
               <img src={user.avatarUrl} alt={user.name} width={40} height={40} className="w-10 h-10 rounded-full object-cover shrink-0" referrerPolicy="no-referrer" />
@@ -98,6 +110,20 @@ const ProfileMenu: React.FC<ProfileMenuProps> = ({ user, roleLabel, onLogout, sh
               <p className="m-0 text-xs text-ld-fog leading-tight truncate mt-0.5">{user.email}</p>
               {roleLabel && <span className={`inline-block mt-1.5 ${ROLE_BADGE_OUTLINE}`}>{roleLabel}</span>}
             </div>
+          </div>
+          <div className="p-2 border-b border-ld-frost/60">
+            <Link
+              to={PROFILE_PATH}
+              onClick={() => setOpen(false)}
+              aria-current={onProfile ? 'page' : undefined}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg no-underline transition-colors ${onProfile ? 'bg-ld-lilac/60' : 'hover:bg-ld-cloud'}`}
+            >
+              <CircleUserRound size={17} className={`shrink-0 ${onProfile ? 'text-ld-violet' : 'text-ld-slate'}`} />
+              <span className="min-w-0 flex-1">
+                <span className={`block text-sm leading-tight ${onProfile ? 'font-semibold text-ld-violet' : 'font-medium text-ld-slate'}`}>Lihat Profil</span>
+                <span className="block text-[11px] text-ld-fog leading-tight mt-0.5 truncate">Identitas dan pencapaian kamu</span>
+              </span>
+            </Link>
           </div>
           {showViewSwitch && (
             <div className="p-2 border-b border-ld-frost/60">
@@ -131,8 +157,9 @@ const ProfileMenu: React.FC<ProfileMenuProps> = ({ user, roleLabel, onLogout, sh
               <LogOut size={17} className="shrink-0" /> Logout
             </button>
           </div>
-        </div>
-      )}
+        </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -7,6 +7,7 @@ import {
   createPortfolio, deletePortfolio, isSlugTaken, readPortfolioByOwnerId, readPortfolioBySlug, updatePortfolio,
 } from '../_lib/portfolioStore.js';
 import { listPublicForOwner } from '../_lib/simulatorStore.js';
+import { readUserById } from '../_lib/userStore.js';
 import { isValidSlug, validatePortfolioData, validatePortfolioStatus } from '../../src/lib/portfolioValidation.js';
 
 // Public, no auth — the admin form live-checks slug availability as the
@@ -113,7 +114,16 @@ async function handleByOwner(req: VercelRequest, res: VercelResponse, userId: st
   if (!session) return res.status(401).json({ error: 'unauthorized' });
 
   const portfolio = await readPortfolioByOwnerId(userId);
-  if (!portfolio) return res.status(404).json({ error: 'not_found' });
+  if (!portfolio) {
+    // No portfolio, but a CV on the account (uploaded from Profile): show it to
+    // staff only. A user id is a guessable 5-digit number, so this new path
+    // isn't opened to every signed-in account.
+    const staff = session.roles.includes('admin') || session.roles.includes('mentor');
+    const cvUrl = staff ? (await readUserById(userId))?.cvUrl ?? null : null;
+    if (!cvUrl) return res.status(404).json({ error: 'not_found' });
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.status(200).json({ slug: null, cvUrl });
+  }
 
   res.setHeader('Cache-Control', 'private, max-age=0, s-maxage=60');
   return res.status(200).json({
