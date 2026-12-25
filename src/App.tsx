@@ -10,6 +10,7 @@ import PublicPortfolioScrollBanner from './features/saas-portfolio/components/Pu
 import PublicPortfolioFooter from './features/saas-portfolio/components/PublicPortfolioFooter';
 import { pageSeo } from './lib/pageSeo';
 import Seo from './components/common/Seo';
+import AnnouncementBanner from './features/announcement-banner/AnnouncementBanner';
 import LoadingState from './components/common/LoadingState';
 import { loadedHomePage, preloadHomePage } from './features/home/homePageLoader';
 import { homeVideoJsonLd } from './features/home/data/homeVideo';
@@ -224,6 +225,7 @@ function App() {
       <ScrollToTop />
       <OnboardingGate />
       <OnboardingClaimSync />
+      <AnnouncementBanner />
       <Routes>
         <Route
           path="/"

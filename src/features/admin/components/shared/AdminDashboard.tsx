@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   RefreshCw,
   Users, BookOpen, SlidersHorizontal, CalendarCheck, Menu, X,
-  UserSquare2, Wrench, ClipboardCheck, LayoutDashboard, UserCog, Sparkles, Newspaper, Tag, GraduationCap, MessageSquareText, Mail, Award, HelpCircle,
+  UserSquare2, Wrench, ClipboardCheck, LayoutDashboard, UserCog, Sparkles, Newspaper, Tag, GraduationCap, MessageSquareText, Mail, Award, HelpCircle, Megaphone,
   type LucideIcon,
 } from 'lucide-react';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
@@ -31,11 +31,12 @@ import CertificatesTab from '../superadmin/CertificatesTab';
 import EmailCampaignsTab from '../superadmin/email/EmailCampaignsTab';
 import FaqTab from '../superadmin/faq/FaqTab';
 import PortfolioReviewsTab from '../superadmin/reviews/PortfolioReviewsTab';
+import AnnouncementBannerTab from '../superadmin/banner/AnnouncementBannerTab';
 import ProfileMenu from './ProfileMenu';
 
 type NavId =
   | 'home' | 'bookings' | 'mentors' | 'users' | 'topics' | 'rules' | 'portfolios' | 'tools' | 'skills'
-  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'certificates' | 'email-campaigns' | 'faq' | 'portfolio-reviews';
+  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'certificates' | 'email-campaigns' | 'faq' | 'portfolio-reviews' | 'top-banner';
 
 interface NavSubItem {
   /** Path segment after the item's own path ('' = the item's main page). */
@@ -102,6 +103,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Marketing',
     items: [
       { id: 'email-campaigns', label: 'Email Campaign', description: 'Kirim info dan pengingat ke user terdaftar', icon: Mail },
+      { id: 'top-banner', label: 'Top Banner', description: 'Banner event di atas header semua halaman', icon: Megaphone },
     ],
   },
   {
@@ -148,7 +150,7 @@ const AdminDashboard: React.FC = () => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
     const validIds: NavId[] = [
       'bookings', 'mentors', 'users', 'topics', 'rules', 'portfolios', 'tools', 'skills',
-      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'certificates', 'email-campaigns', 'faq', 'portfolio-reviews',
+      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'certificates', 'email-campaigns', 'faq', 'portfolio-reviews', 'top-banner',
     ];
     return (validIds as string[]).includes(seg) ? (seg as NavId) : 'home';
   })();
@@ -332,6 +334,7 @@ const AdminDashboard: React.FC = () => {
           {activeNav === 'certificates' && <CertificatesTab />}
           {activeNav === 'email-campaigns' && <EmailCampaignsTab />}
           {activeNav === 'faq' && <FaqTab />}
+          {activeNav === 'top-banner' && <AnnouncementBannerTab />}
           {activeNav === 'portfolio-reviews' && (
             <PortfolioReviewsTab key={subSlug} view={subSlug === 'pengaturan' ? 'settings' : subSlug === 'rekap-fee' ? 'fees' : 'queue'} />
           )}

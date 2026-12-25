@@ -46,6 +46,7 @@ const FOLDER_BY_FEATURE = {
   topics: 'Topics',
   email: 'Email',
   payment: 'PaymentMethods',
+  banner: 'Banner',
 } as const;
 type UploadFeature = keyof typeof FOLDER_BY_FEATURE;
 
@@ -82,6 +83,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (feature === 'payment' && !session.roles.includes('admin')) {
     return res.status(403).json({ error: 'forbidden', message: 'Upload QRIS hanya untuk admin.' });
   }
+  if (feature === 'banner' && !session.roles.includes('admin')) {
+    return res.status(403).json({ error: 'forbidden', message: 'Upload ikon banner hanya untuk admin.' });
+  }
   if (feature === 'email' && !session.roles.includes('admin')) {
     return res.status(403).json({ error: 'forbidden', message: 'Upload gambar email hanya untuk admin.' });
   }
@@ -117,7 +121,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const folder = FOLDER_BY_FEATURE[feature as UploadFeature];
   const key =
-    folder === 'Tools' || folder === 'Topics' || folder === 'Email' || folder === 'PaymentMethods'
+    folder === 'Tools' || folder === 'Topics' || folder === 'Email' || folder === 'PaymentMethods' || folder === 'Banner'
       ? `${folder}/${Date.now()}-${filename}`
       : `${folder}/${session.email ?? session.userId}/${Date.now()}-${filename}`;
 

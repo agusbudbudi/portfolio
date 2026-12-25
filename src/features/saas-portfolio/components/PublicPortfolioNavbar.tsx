@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 
 const PublicPortfolioNavbar: React.FC = () => {
   return (
-    <header className="fixed top-0 left-0 w-full h-16 bg-ld-canvas/90 backdrop-blur-md border-b border-ld-ash z-[1000] font-ld-sans">
+    <header className="fixed top-[var(--top-banner-offset,0px)] left-0 w-full h-16 bg-ld-canvas/90 backdrop-blur-md border-b border-ld-ash z-[1000] font-ld-sans">
       <nav className="max-w-[1200px] mx-auto px-4 sm:px-6 h-full flex justify-between items-center">
         <Link to="/" className="flex flex-col justify-center gap-0.5 no-underline">
           <span className="text-[10px] leading-none text-ld-fog">Powered by:</span>
