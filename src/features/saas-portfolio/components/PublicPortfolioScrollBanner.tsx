@@ -27,7 +27,7 @@ const PublicPortfolioScrollBanner: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -16 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="fixed top-[calc(4rem+var(--top-banner-offset,0px))] left-0 w-full z-[999] bg-gradient-to-r from-ld-lilac/90 to-ld-canvas/90 backdrop-blur-md border-b border-ld-ash/20"
+          className="fixed top-[calc(4rem+var(--top-banner-offset,0px))] transition-[top] duration-300 ease-out left-0 w-full z-[999] bg-gradient-to-r from-ld-lilac/90 to-ld-canvas/90 backdrop-blur-md border-b border-ld-ash/20"
         >
           <Link
             to="/portfolio"

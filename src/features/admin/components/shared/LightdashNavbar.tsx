@@ -127,8 +127,8 @@ const LightdashNavbar: React.FC = () => {
   const path = pathname.replace(/\/+$/, '') || '/';
   const hasBlueHero = path === '/mentoring' || path === '/kerjasama' || path === '/' || path === '/qa-simulator' || path === '/courses' || path === '/career-path';
   // With the site top banner shown, the header slides up with it first and
-  // only turns white once it has reached the top, so the colour change and
-  // the movement don't happen at the same time.
+  // turns white a little later, so the colour change doesn't land on top of
+  // the movement.
   const bannerHeight = useAnnouncementBannerStore((s) => s.height);
   const [atTop, setAtTop] = useState(() => typeof window === 'undefined' || window.scrollY < 8);
   useEffect(() => {
@@ -148,7 +148,7 @@ const LightdashNavbar: React.FC = () => {
   return (
     <>
       <header
-        className={`fixed top-[var(--top-banner-offset,0px)] left-0 w-full h-16 border-b z-[1000] font-ld-sans transition-[background-color,border-color,backdrop-filter] duration-300 ${
+        className={`fixed top-[var(--top-banner-offset,0px)] left-0 w-full h-16 border-b z-[1000] font-ld-sans transition-[top,background-color,border-color,backdrop-filter] duration-300 ease-out ${
           onBlue
             ? 'bg-transparent border-transparent'
             : `bg-ld-canvas/90 backdrop-blur-md ${resting ? 'border-transparent' : 'border-ld-frost'}`

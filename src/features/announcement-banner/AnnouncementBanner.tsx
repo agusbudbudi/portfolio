@@ -7,12 +7,16 @@ import { bannerVersion, useAnnouncementBannerStore } from './announcementBannerS
 
 // Site-wide top banner, mounted once in App above every layout.
 //
-// Placement: the strip sits in normal flow at the very top of the page, so it
-// pushes the content down and scrolls away with it. Fixed headers can't see
-// it, so this component publishes how much of it is still on screen as the
-// CSS variable --top-banner-offset (max(0, height - scrollY)); fixed headers
-// use `top-[var(--top-banner-offset,0px)]`. Sticky headers (dashboards,
-// course/simulator shells) need nothing: they stick at 0 once it is gone.
+// Placement: the strip is fixed at the top, with an in-flow spacer of the
+// same height so the page starts below it. As soon as the page scrolls it
+// slides up (CSS transform transition) and comes back at the very top.
+// Fixed headers sit under it via the CSS variable --top-banner-offset (strip
+// height while shown, 0 once slid away) and animate `top` with the same
+// 300ms. A state change + CSS transition instead of following every scroll
+// event: on phones scroll events lag the compositor during momentum scrolling,
+// so a scroll-linked header visibly trailed the page. Sticky headers
+// (dashboards, course/simulator shells) need nothing: the strip is gone by
+// the time they stick.
 //
 // Data: GET /api/admin-config/announcement-banner (edge-cached ~60s), read
 // once per page load. The last response is kept in localStorage so a return
@@ -24,6 +28,9 @@ const OFFSET_VAR = '--top-banner-offset';
 // apps under test.
 const HIDDEN_PREFIXES = ['/qa-simulator/sandbox/'];
 
+// Scrolled further than this = strip slides away.
+const COLLAPSE_AT = 4;
+
 function setOffset(px: number) {
   document.documentElement.style.setProperty(OFFSET_VAR, `${Math.max(0, Math.round(px))}px`);
 }
@@ -32,6 +39,8 @@ const AnnouncementBanner: React.FC = () => {
   const { doc, dismissed, load, dismiss, setHeight } = useAnnouncementBannerStore();
   const { pathname } = useLocation();
   const ref = useRef<HTMLDivElement>(null);
+  const [height, setLocalHeight] = useState(0);
+  const [collapsed, setCollapsed] = useState(() => typeof window !== 'undefined' && window.scrollY > COLLAPSE_AT);
   // Re-check the schedule now and then so a banner that starts or ends while
   // the tab is open appears / disappears without a reload.
   const [now, setNow] = useState(() => new Date());
@@ -47,44 +56,60 @@ const AnnouncementBanner: React.FC = () => {
     && dismissed !== bannerVersion(doc)
     && !HIDDEN_PREFIXES.some((p) => pathname.startsWith(p));
 
-  // Keep --top-banner-offset in step with the strip's height and the scroll.
+  // Measure the strip (before paint, so the spacer never flashes at 0) and
+  // follow the scroll position only to flip `collapsed`.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!visible || !el) {
-      setOffset(0);
       setHeight(0);
       return;
     }
-    let height = el.offsetHeight;
-    // Written straight from the scroll event (not deferred to the next frame)
-    // so the header moves in the same frame as the page.
-    const update = () => setOffset(height - window.scrollY);
-    const observer = new ResizeObserver(() => { height = el.offsetHeight; setHeight(height); update(); });
+    const measure = () => {
+      setLocalHeight(el.offsetHeight);
+      setHeight(el.offsetHeight);
+    };
+    const observer = new ResizeObserver(measure);
     observer.observe(el);
-    setHeight(height);
-    update();
-    window.addEventListener('scroll', update, { passive: true });
+    measure();
+    const onScroll = () => setCollapsed(window.scrollY > COLLAPSE_AT);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       observer.disconnect();
-      window.removeEventListener('scroll', update);
-      setOffset(0);
+      window.removeEventListener('scroll', onScroll);
       setHeight(0);
     };
   }, [visible, setHeight]);
+
+  const shown = visible && !collapsed;
+  useLayoutEffect(() => {
+    setOffset(shown ? height : 0);
+  }, [shown, height]);
+  useEffect(() => () => setOffset(0), []);
 
   if (!visible || !doc) return null;
   const props = { id: bannerVersion(doc), title: doc.banner.title };
 
   return (
-    <AnnouncementBannerView
-      ref={ref}
-      banner={doc.banner}
-      onCtaClick={() => track('announcement_banner_clicked', { ...props, url: doc.banner.ctaUrl ?? '', path: pathname })}
-      onClose={() => {
-        track('announcement_banner_dismissed', { ...props, path: pathname });
-        dismiss(bannerVersion(doc));
-      }}
-    />
+    <>
+      <div aria-hidden="true" className="print:hidden" style={{ height }} />
+      <div
+        inert={collapsed}
+        className={`fixed inset-x-0 top-0 z-[1001] print:hidden transition-transform duration-300 ease-out motion-reduce:transition-none ${
+          collapsed ? '-translate-y-full' : 'translate-y-0'
+        }`}
+      >
+        <AnnouncementBannerView
+          ref={ref}
+          banner={doc.banner}
+          onCtaClick={() => track('announcement_banner_clicked', { ...props, url: doc.banner.ctaUrl ?? '', path: pathname })}
+          onClose={() => {
+            track('announcement_banner_dismissed', { ...props, path: pathname });
+            dismiss(bannerVersion(doc));
+          }}
+        />
+      </div>
+    </>
   );
 };
 

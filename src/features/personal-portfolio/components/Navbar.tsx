@@ -24,7 +24,7 @@ const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="fixed top-[var(--top-banner-offset,0px)] left-0 w-full h-[70px] bg-ld-canvas/80 backdrop-blur-xl border-b border-ld-ash z-[1000]">
+      <header className="fixed top-[var(--top-banner-offset,0px)] transition-[top] duration-300 ease-out left-0 w-full h-[70px] bg-ld-canvas/80 backdrop-blur-xl border-b border-ld-ash z-[1000]">
         <nav className="max-w-[1200px] mx-auto px-4 h-full flex justify-between items-center">
           {/* Logo */}
           <Link
