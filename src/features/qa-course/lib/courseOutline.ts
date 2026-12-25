@@ -30,6 +30,8 @@ export interface Lesson {
   isNext: boolean;
   /** Missions only: the simulator product name, e.g. "SplitBill". */
   product?: string;
+  /** Articles only: the article thumbnail, when it has one. */
+  thumbnailUrl?: string;
 }
 
 export interface CourseOutlineInput {
@@ -64,6 +66,7 @@ export function buildLessons({ course, projects, simulatorProgress, completedArt
           item, index, moduleIndex, moduleTitle: mod.title, kind: 'article',
           title: ref?.title ?? 'Artikel tidak tersedia',
           meta: ref ? `${ref.readingTimeMinutes} menit baca` : '',
+          thumbnailUrl: ref?.thumbnailUrl,
           href: ref ? articleLessonHref(course.slug, ref.slug) : '#',
           done: completedArticleIds.has(item.articleId),
           available: Boolean(ref?.available),

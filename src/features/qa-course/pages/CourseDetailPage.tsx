@@ -1,18 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Award, ChevronRight } from 'lucide-react';
+import { ArrowRight, Award, ChevronRight, RotateCw } from 'lucide-react';
+import StatusState, { STATUS_PRIMARY, STATUS_SECONDARY } from '../../../components/common/StatusState';
+import LoadErrorIllustration from '../../../components/illustration/LoadErrorIllustration';
 import DifficultyBadge from '../../../components/common/DifficultyBadge';
 import { GlassBookIcon, GlassClockIcon, GlassLayersIcon, GlassSimulatorIcon } from '../../../components/illustration/GlassProgramIcons';
 import PixelMosaic from '../../../components/illustration/PixelMosaic';
 import MentorMark from '../../../components/illustration/MentorMark';
 import { QaLibraryIcon, QaPortfolioIcon, QaSimulatorIcon } from '../../../components/illustration/ProductIcons';
 import Seo from '../../../components/common/Seo';
-import LoadingState from '../../../components/common/LoadingState';
-import NotFoundState from '../../../components/common/NotFoundState';
 import { useCourse } from '../hooks/useCourse';
 import { nextLesson, type Lesson } from '../lib/courseOutline';
 import CourseFeedbackSection from '../components/CourseFeedbackSection';
 import CourseOutline from '../components/CourseOutline';
+import CourseNotFound from '../components/CourseNotFound';
+import CourseStickyCta from '../components/CourseStickyCta';
+import CourseDetailSkeleton from '../components/CourseDetailSkeleton';
 import CourseLoginModal from '../components/CourseLoginModal';
 import CourseSequenceLockModal from '../components/CourseSequenceLockModal';
 import { courseHeroImage } from '../data/courseHeroImages';
@@ -28,8 +31,11 @@ const OUTCOMES = [
 const CourseDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { state, course, lessons, completion, loggedIn, progressLoaded } = useCourse(slug);
+  const { state, retry, course, lessons, completion, loggedIn, progressLoaded } = useCourse(slug);
   const [lockedLesson, setLockedLesson] = useState<Lesson | null>(null);
+  // The hero button, watched by the mobile sticky bar.
+  const [heroCta, setHeroCta] = useState<HTMLAnchorElement | null>(null);
+  const [pageEnd, setPageEnd] = useState<HTMLDivElement | null>(null);
 
   // #lesson-<articleSlug>: came from that article's library preview. Open its
   // module, scroll to it and ring it for 2 seconds.
@@ -55,22 +61,26 @@ const CourseDetailPage: React.FC = () => {
     };
   }, [highlightIndex]);
 
-  if (state.status === 'loading') return <LoadingState className="min-h-[60vh] pt-16" />;
-  if (state.status === 'error') return <p className="pt-28 px-4 text-center text-sm text-ld-slate">{state.message}</p>;
-  if (!course) {
+  if (state.status === 'loading') return <CourseDetailSkeleton />;
+  if (state.status === 'error') {
     return (
-      <div className="flex items-center justify-center min-h-[60vh] px-4 font-ld-sans">
-        <NotFoundState
-          illustrationLabel="?"
-          title="Course tidak ditemukan"
-          description="Course yang kamu cari tidak tersedia atau belum dipublikasikan."
-          actionTo="/courses"
-          actionLabel="Lihat semua course"
-          actionIcon={<ArrowLeft size={16} />}
+      <div className="max-w-2xl mx-auto px-4 pt-24 md:pt-28 pb-16">
+        <StatusState
+          role="alert"
+          illustration={<LoadErrorIllustration className="w-full h-auto" />}
+          title="Course belum bisa dimuat"
+          message="Koneksi ke server sedang bermasalah. Cek internetmu lalu coba lagi. Progress belajarmu tetap aman."
+          actions={(
+            <>
+              <button type="button" onClick={retry} className={STATUS_PRIMARY}><RotateCw size={15} /> Coba lagi</button>
+              <Link to="/courses" className={STATUS_SECONDARY}>Lihat semua course</Link>
+            </>
+          )}
         />
       </div>
     );
   }
+  if (!course) return <CourseNotFound slug={slug ?? ''} />;
   const hero = courseHeroImage(course.slug);
 
   const target = nextLesson(lessons);
@@ -104,6 +114,7 @@ const CourseDetailPage: React.FC = () => {
       <div className="mt-7 flex flex-col sm:flex-row sm:items-center gap-4">
         {ctaHref && (
           <Link
+            ref={setHeroCta}
             to={ctaHref}
             className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-semibold no-underline transition-colors"
           >
@@ -204,6 +215,19 @@ const CourseDetailPage: React.FC = () => {
       </div>
 
       <CourseFeedbackSection slug={course.slug} />
+
+      <div ref={setPageEnd} aria-hidden="true" />
+      {ctaHref && (
+        <CourseStickyCta
+          anchor={heroCta}
+          end={pageEnd}
+          title={course.title}
+          href={ctaHref}
+          label={completion.allDone ? 'Lihat kelulusan' : started ? 'Lanjutkan' : 'Mulai belajar'}
+          finished={completion.allDone}
+          progress={loggedIn && progressLoaded ? { done: completion.done, total: completion.total, percent: completion.percent } : undefined}
+        />
+      )}
 
       {lockedLesson?.lock === 'sequence' && (() => {
         const required = lessons.find((l) => l.isNext);

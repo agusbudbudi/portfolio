@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, X } from 'lucide-react';
 import LockIllustration from '../../qa-simulator/components/LockIllustration';
 import { useSheetMotion } from '../../../hooks/useSheetMotion';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 interface CourseSequenceLockModalProps {
   courseTitle: string;
@@ -20,6 +21,8 @@ interface CourseSequenceLockModalProps {
 // points them at the lesson to finish first.
 const CourseSequenceLockModal: React.FC<CourseSequenceLockModalProps> = ({ courseTitle, lessonTitle, requiredTitle, onGo, onClose }) => {
   const { close, closeWith, overlay, panel } = useSheetMotion(onClose);
+  // Tab stays in the dialog; focus goes back to the lesson row/button on close.
+  const dialogRef = useFocusTrap<HTMLDivElement>();
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -36,6 +39,7 @@ const CourseSequenceLockModal: React.FC<CourseSequenceLockModalProps> = ({ cours
     >
       <motion.div
         {...panel}
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="course-sequence-lock-title"

@@ -11,6 +11,7 @@ import PublicPortfolioFooter from './features/saas-portfolio/components/PublicPo
 import { pageSeo } from './lib/pageSeo';
 import Seo from './components/common/Seo';
 import AnnouncementBanner from './features/announcement-banner/AnnouncementBanner';
+import RouteFallback from './components/common/RouteFallback';
 import LoadingState from './components/common/LoadingState';
 import { loadedHomePage, preloadHomePage } from './features/home/homePageLoader';
 import { homeVideoJsonLd } from './features/home/data/homeVideo';
@@ -169,7 +170,7 @@ const PortfolioLayout: React.FC<LayoutProps> = ({ children }) => {
     <div className="min-h-screen flex flex-col bg-ld-canvas">
       <PortfolioNavbar />
       <main className="flex-grow pt-[70px]">
-        <Suspense fallback={<LoadingState className="min-h-[60vh]" />}>
+        <Suspense fallback={<RouteFallback className="min-h-[60vh]" />}>
           {children}
         </Suspense>
       </main>
@@ -183,7 +184,7 @@ const LightdashLayout: React.FC<LayoutProps> = ({ children, hideFooter }) => {
     <div className="min-h-screen flex flex-col bg-ld-canvas">
       <LightdashNavbar />
       <main className="flex-grow">
-        <Suspense fallback={<LoadingState className="min-h-screen pt-16" />}>
+        <Suspense fallback={<RouteFallback />}>
           {children}
         </Suspense>
       </main>
@@ -210,7 +211,7 @@ const PublicPortfolioLayout: React.FC<LayoutProps> = ({ children }) => {
       <PublicPortfolioNavbar />
       <PublicPortfolioScrollBanner />
       <main className="flex-grow">
-        <Suspense fallback={<LoadingState className="min-h-[60vh] pt-16" />}>
+        <Suspense fallback={<RouteFallback className="min-h-[60vh]" />}>
           {children}
         </Suspense>
       </main>
@@ -580,7 +581,7 @@ function App() {
         <Route
           path="/dashboard/*"
           element={
-            <Suspense fallback={<LoadingState className="min-h-screen" />}>
+            <Suspense fallback={<RouteFallback />}>
               {/* Seo lives in AdminPage: title depends on the user's role. */}
               <AdminPage />
             </Suspense>

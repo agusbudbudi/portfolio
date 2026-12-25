@@ -40,6 +40,9 @@ const EMPTY_FEEDBACK: Record<string, FeedbackCheckpointState> = {};
 export function useCourse(slug: string | null | undefined) {
   const token = useAdminAuthStore((s) => s.token);
   const [courseResult, setCourseResult] = useState<{ key: string; result: CourseResult } | null>(null);
+  // Bumped by retry() after a failed load; part of the result key so the page shows loading again.
+  const [attempt, setAttempt] = useState(0);
+  const resultKey = slug ? `${slug}#${attempt}` : '';
   const [projects, setProjects] = useState<Record<string, SimulatorProject>>({});
   const [progress, setProgress] = useState<ProgressResult | null>(null);
 
@@ -48,17 +51,18 @@ export function useCourse(slug: string | null | undefined) {
     let cancelled = false;
     fetchCourse(slug)
       .then((course) => {
-        if (!cancelled) setCourseResult({ key: slug, result: course ? { status: 'ready', course } : { status: 'not-found' } });
+        if (!cancelled) setCourseResult({ key: resultKey, result: course ? { status: 'ready', course } : { status: 'not-found' } });
       })
       .catch((e: unknown) => {
-        if (!cancelled) setCourseResult({ key: slug, result: { status: 'error', message: e instanceof Error ? e.message : 'Gagal memuat course.' } });
+        if (!cancelled) setCourseResult({ key: resultKey, result: { status: 'error', message: e instanceof Error ? e.message : 'Gagal memuat course.' } });
       });
     return () => { cancelled = true; };
-  }, [slug]);
+  }, [slug, resultKey]);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   const state: CourseState = !slug
     ? { status: 'not-found' }
-    : courseResult?.key === slug ? courseResult.result : { status: 'loading' };
+    : courseResult?.key === resultKey ? courseResult.result : { status: 'loading' };
   const course = state.status === 'ready' ? state.course : null;
 
   const projectIds = useMemo(() => {
@@ -159,6 +163,7 @@ export function useCourse(slug: string | null | undefined) {
 
   return {
     state,
+    retry,
     course,
     lessons,
     completion: courseCompletion(lessons),

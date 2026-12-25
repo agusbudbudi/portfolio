@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock, FlaskConical, Layers, Route, X } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock, FlaskConical, Layers, Route, RotateCw, X } from 'lucide-react';
+import StatusState, { STATUS_PRIMARY } from '../../../../components/common/StatusState';
+import LoadErrorIllustration from '../../../../components/illustration/LoadErrorIllustration';
 import LandingFaqSection from '../../../faq/components/LandingFaqSection';
 import { CourseLevelIcon } from '../../../../components/illustration/CourseLevelIcons';
 import { QaCourseIcon } from '../../../../components/illustration/ProductIcons';
@@ -253,17 +255,26 @@ export const CourseListSection: React.FC<{
         </div>
       )}
       {error && (
-        <div className="text-center py-16 rounded-2xl border border-ld-frost bg-white">
-          <p className="m-0 mb-4 text-sm text-ld-slate">{error}</p>
-          <button type="button" onClick={onRetry} className="px-5 py-2.5 rounded-lg bg-ld-violet text-white text-sm font-medium cursor-pointer border-none hover:bg-[#1f87e6] transition-colors">Coba lagi</button>
+        <div className="rounded-2xl border border-ld-frost bg-white px-6 py-12">
+          <StatusState
+            heading="h3"
+            role="alert"
+            illustration={<LoadErrorIllustration className="w-full h-auto" />}
+            title="Daftar course belum bisa dimuat"
+            message="Koneksi ke server sedang bermasalah. Cek internetmu lalu coba lagi."
+            actions={<button type="button" onClick={onRetry} className={STATUS_PRIMARY}><RotateCw size={15} aria-hidden="true" /> Coba lagi</button>}
+          />
         </div>
       )}
       {courses && courses.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-ld-ash bg-white px-6 py-12 text-center">
-          <p className="m-0 text-base font-semibold text-ld-graphite">Course pertama sedang disiapkan</p>
-          <p className="m-0 mt-2 text-sm text-ld-slate">
-            Sambil menunggu, coba praktik langsung di <Link to="/qa-simulator" className="text-ld-violet font-medium">QA Simulator</Link>.
-          </p>
+        <div className="rounded-2xl border border-dashed border-ld-ash bg-white px-6 py-12">
+          <StatusState
+            heading="h3"
+            illustration={<QaCourseIcon size={64} className="mx-auto" />}
+            title="Course pertama sedang disiapkan"
+            message="Sambil menunggu, coba praktik langsung di QA Simulator: PRD, tim, dan aplikasi yang bisa kamu tes."
+            actions={<Link to="/qa-simulator" className={STATUS_PRIMARY}>Coba QA Simulator <ArrowRight size={15} aria-hidden="true" /></Link>}
+          />
         </div>
       )}
       {courses && courses.length > 0 && (

@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Copy, Download, ExternalLink, Image as ImageIcon, Loader2, Maximize2, Share2, ShieldX } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, Image as ImageIcon, Loader2, Maximize2, RotateCw, Share2, ShieldX } from 'lucide-react';
+import StatusState from '../../components/common/StatusState';
+import LoadErrorIllustration from '../../components/illustration/LoadErrorIllustration';
 import { useIsMobileSheet } from '../../hooks/useMediaQuery';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import LinkedInLogo from '../../components/common/LinkedInLogo';
@@ -118,11 +120,17 @@ const CertificatePanel: React.FC<{ program: CertificateProgram }> = ({ program }
 
   if (state.status === 'error') {
     return (
-      <section className={`${CARD} text-center py-10`} role="alert">
-        <p className="m-0 text-sm text-ld-graphite">{state.message}</p>
-        {token && (
-          <button type="button" onClick={() => { setLoaded(null); fetchCertificate(); }} className={`${BTN_SECONDARY} mt-4`}>Coba lagi</button>
-        )}
+      <section className={`${CARD} py-8 sm:py-10`}>
+        <StatusState
+          compact
+          role="alert"
+          illustration={<LoadErrorIllustration className="w-full h-auto" />}
+          title="Sertifikat belum bisa disiapkan"
+          message={<>Progress dan kelulusanmu tetap aman, sertifikatnya saja yang belum siap. Coba lagi sebentar.<span className="block mt-1.5 text-ld-steel">{state.message}</span></>}
+          actions={token ? (
+            <button type="button" onClick={() => { setLoaded(null); fetchCertificate(); }} className={BTN_SECONDARY}><RotateCw size={15} /> Coba lagi</button>
+          ) : undefined}
+        />
       </section>
     );
   }
