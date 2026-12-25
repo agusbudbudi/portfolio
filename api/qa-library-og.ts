@@ -21,6 +21,7 @@ import { lowestReviewPrice } from '../src/lib/portfolioReview.js';
 import { listPublishedFaqs } from './_lib/faqStore.js';
 import { faqsForLanding } from '../src/lib/faqValidation.js';
 import { absoluteImageUrl, pageImages, type BotImage } from './_lib/pageImages.js';
+import { HOME_VIDEO, homeVideoJsonLd } from '../src/features/home/data/homeVideo.js';
 
 // Bot-only HTML shell for /qa-library/:slug — vercel.json rewrites requests
 // whose User-Agent matches a known crawler (social preview bots + search
@@ -181,6 +182,11 @@ async function handleShare(req: VercelRequest, res: VercelResponse, shareId: str
 const CACHE_PUBLIC = 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600';
 const clip = (s: string, n = 200) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
+function homeVideoHtml(): string {
+  return `<section><h2>${escapeHtml(HOME_VIDEO.title)}</h2><p>${escapeHtml(HOME_VIDEO.description)}</p>`
+    + `<video controls preload="none" src="${escapeHtml(absoluteImageUrl(HOME_VIDEO.src))}" poster="${escapeHtml(absoluteImageUrl(HOME_VIDEO.poster))}"></video></section>`;
+}
+
 // Static public pages (/, /courses, /mentoring, ...): copy + image from
 // src/lib/pageSeo.ts, the same map the SPA's <Seo> reads.
 function handlePage(res: VercelResponse, path: string) {
@@ -198,6 +204,9 @@ function handlePage(res: VercelResponse, path: string) {
     // /kerjasama: full offer list + FAQ and its structured data (Googlebot reads this HTML).
     ...(seo.path === '/kerjasama'
       ? { jsonLd: partnershipJsonLd(seo.title, seo.description), bodyHtml: partnershipBotHtml(seo.title, seo.description) + imagesHtml(pageImages(seo.path)) }
+      : seo.path === '/'
+      // home: the "Cara belajar" video as a VideoObject + a <video> Google can find
+      ? { jsonLd: homeVideoJsonLd, bodyHtml: `<main><h1>${escapeHtml(seo.title)}</h1><p>${escapeHtml(seo.description)}</p>${homeVideoHtml()}${imagesHtml(pageImages(seo.path))}</main>` }
       : { bodyHtml: `<main><h1>${escapeHtml(seo.title)}</h1><p>${escapeHtml(seo.description)}</p>${imagesHtml(pageImages(seo.path))}</main>` }),
   }), CACHE_PUBLIC);
 }

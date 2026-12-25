@@ -11,7 +11,7 @@ const PERKS = ['4 pertanyaan singkat, kurang dari 1 menit', 'Rekomendasi tampil 
 // and draft as /onboarding), embedded in this section. A lead form sits under
 // the result, followed by the same Google claim card guests get there.
 const CareerPathQuiz: React.FC = () => (
-  <section id="quiz" className="relative scroll-mt-16 bg-ld-cloud py-16 md:py-24">
+  <section id="quiz" className="relative scroll-mt-16 bg-white py-16 md:py-24">
       <PixelMosaic variant="blue" className="absolute bottom-6 left-6 hidden opacity-25 lg:grid" style={{ width: 'min(28vw, 320px)', transform: 'scale(-1, -1)' }} />
       <div className="relative mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12">
         {/* intro: stays in view while the result + lead form grow on the right */}

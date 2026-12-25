@@ -124,7 +124,7 @@ const LightdashNavbar: React.FC = () => {
   // midnight; "/": blue) also get a transparent, white-text header while at the top.
   // trailing slash ignored (/qa-simulator/ still matches the route)
   const path = pathname.replace(/\/+$/, '') || '/';
-  const hasBlueHero = path === '/mentoring' || path === '/kerjasama' || path === '/' || path === '/qa-simulator' || path === '/courses';
+  const hasBlueHero = path === '/mentoring' || path === '/kerjasama' || path === '/' || path === '/qa-simulator' || path === '/courses' || path === '/career-path';
   const [atTop, setAtTop] = useState(() => typeof window === 'undefined' || window.scrollY < 8);
   useEffect(() => {
     const onScroll = () => setAtTop(window.scrollY < 8);

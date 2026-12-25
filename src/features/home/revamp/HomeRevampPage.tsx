@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { useHashAlign } from '../useHashAlign';
 import RevampHero from './components/RevampHero';
 import SkillTiles from './components/SkillTiles';
+import HomeVideoSection from './components/HomeVideoSection';
 import ProductSlider from './components/ProductSlider';
 import StepSlideshow from './components/StepSlideshow';
 import ProjectSlider from './components/ProjectSlider';
@@ -22,6 +23,7 @@ const HomeRevampPage: React.FC = () => {
   <div ref={pageRef} className="w-full bg-ld-canvas">
     <RevampHero />
     <SkillTiles />
+    <HomeVideoSection />
     <ProductSlider />
     <StepSlideshow />
     <ProjectSlider />

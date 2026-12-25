@@ -12,6 +12,7 @@ import { pageSeo } from './lib/pageSeo';
 import Seo from './components/common/Seo';
 import LoadingState from './components/common/LoadingState';
 import { loadedHomePage, preloadHomePage } from './features/home/homePageLoader';
+import { homeVideoJsonLd } from './features/home/data/homeVideo';
 import { loadedProgramsPage, preloadProgramsPage } from './features/programs/programsPageLoader';
 
 // Code-split, but preloaded by main.tsx on "/" so the first render uses the
@@ -230,7 +231,7 @@ function App() {
             <LightdashLayout>
               <Seo
                 {...pageSeo('/')}
-                jsonLd={homeJsonLd}
+                jsonLd={[homeJsonLd, homeVideoJsonLd]}
               />
               <HomePage />
             </LightdashLayout>

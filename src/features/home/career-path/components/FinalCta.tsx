@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import PixelMosaic from '../../../../components/illustration/PixelMosaic';
+import MentorMark from '../../../../components/illustration/MentorMark';
 import { scrollToId } from '../lib/scroll';
 import { track } from '../../../../lib/analytics';
 
@@ -8,10 +8,10 @@ const FinalCta: React.FC = () => (
   <section className="relative overflow-hidden bg-white pt-16 md:pt-24 lg:pt-0">
     <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-[-10%] h-[560px] w-[560px] rounded-full bg-ld-lilac/60 blur-3xl" />
     <div className="relative mx-auto grid max-w-[1200px] grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-12">
-      <div className="lg:col-span-7 lg:self-center lg:py-24">
-        <h2 className="m-0 max-w-2xl text-3xl font-semibold leading-tight tracking-[-0.025em] text-ld-graphite md:text-[40px]">Siap Level Up?</h2>
-        <p className="m-0 mt-4 max-w-xl text-base leading-relaxed text-ld-slate sm:text-lg">Gabung Mentor.QA dan mulai bangun karier QA-mu hari ini.</p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+      <div className="text-center lg:col-span-7 lg:self-center lg:py-24 lg:text-left">
+        <h2 className="m-0 mx-auto max-w-2xl lg:mx-0 text-3xl font-semibold leading-tight tracking-[-0.025em] text-ld-graphite md:text-[40px]">Siap Level Up?</h2>
+        <p className="m-0 mx-auto mt-4 max-w-xl lg:mx-0 text-base leading-relaxed text-ld-slate sm:text-lg">Gabung Mentor.QA dan mulai bangun karier QA-mu hari ini.</p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
           <button
             type="button"
             onClick={() => { track('hero_cta_click', { cta: 'final_explore_programs' }); scrollToId('ecosystem'); }}
@@ -32,8 +32,9 @@ const FinalCta: React.FC = () => (
       <div className="relative mx-auto w-full max-w-[420px] self-end lg:col-span-5 lg:-ml-[18%] lg:mr-0 lg:w-[118%] lg:max-w-none lg:pt-5">
         {/* Same photo backdrop as the hero. */}
         <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/2 aspect-square w-[85%] -translate-x-1/2 rounded-full bg-ld-violet/15 blur-3xl" />
-        <PixelMosaic variant="blue" className="absolute top-4 -right-2 w-[45%] max-w-[280px] opacity-70 lg:-right-8" />
-        <PixelMosaic variant="blue" className="absolute bottom-0 right-[80%] hidden w-[65%] opacity-70 sm:grid" style={{ transform: 'scaleY(-1)' }} />
+        {/* big Mentor.QA mark behind the pair, tilted right and fading out at the
+            bottom, like the course detail hero and the journey cards */}
+        <MentorMark className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[-6%] w-[90%] max-w-[480px] h-auto rotate-[10deg] origin-center text-ld-violet opacity-[0.2] [mask-image:linear-gradient(180deg,#000_0%,rgba(0,0,0,0.75)_50%,rgba(0,0,0,0.3)_85%,transparent_100%)]" />
         <img
           src="/shared/img/journey/cta.webp"
           alt="Dua QA Engineer, salah satunya menunjukkan portfolio di tablet"
