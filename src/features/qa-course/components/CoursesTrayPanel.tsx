@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CloudOff, RotateCw } from 'lucide-react';
 import { QaCourseIcon } from '../../../components/illustration/ProductIcons';
 import { GlassClockIcon, GlassLayersIcon } from '../../../components/illustration/GlassProgramIcons';
 import type { QaCourseSummary } from '../../../types/qaCourse';
@@ -86,14 +86,22 @@ const CoursesTrayPanel: React.FC<{ id: string; onNavigate: () => void }> = ({ id
         </div>
       )}
       {state.status === 'error' && (
-        <div className="flex items-center justify-center gap-3 py-6 text-sm text-ld-slate">
-          Gagal memuat course.
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3 rounded-xl border border-ld-frost bg-ld-cloud/50 px-4 py-4">
+          <span className="flex items-center gap-3 text-left">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-ld-violet border border-ld-frost">
+              <CloudOff size={17} aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold text-ld-onyx">Daftar course belum bisa dimuat</span>
+              <span className="block text-xs text-ld-slate">Cek koneksi internetmu lalu coba lagi.</span>
+            </span>
+          </span>
           <button
             type="button"
             onClick={() => { setState({ status: 'loading' }); prefetchTrayCourses().then((c) => setState({ status: 'ready', courses: c })).catch(() => setState({ status: 'error' })); }}
-            className="px-3 py-1.5 rounded-lg bg-ld-violet text-white text-sm font-medium border-none cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium border-none cursor-pointer transition-colors"
           >
-            Coba lagi
+            <RotateCw size={14} aria-hidden="true" /> Coba lagi
           </button>
         </div>
       )}

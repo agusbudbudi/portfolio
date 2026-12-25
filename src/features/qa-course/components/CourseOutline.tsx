@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, ChevronDown, Lock } from 'lucide-react';
+import { CheckCircle2, ChevronDown, EyeOff, Lock } from 'lucide-react';
 import { QaLibraryIcon, QaSimulatorIcon, FeedbackIcon } from '../../../components/illustration/ProductIcons';
 import type { QaCourseDetail } from '../../../types/qaCourse';
 import type { Checkpoint, Lesson } from '../lib/courseOutline';
@@ -201,11 +201,15 @@ const CourseOutline: React.FC<CourseOutlineProps> = ({
                       <>
                         <LessonTile lesson={lesson} compact={compact} />
                         <span className="flex-1 min-w-0">
-                          <span className={`block leading-snug ${compact ? 'text-[13px]' : 'text-[15px]'} ${active || lesson.kind === 'mission' ? 'font-semibold' : ''} ${lesson.lock ? 'text-ld-slate' : 'text-ld-graphite'}`}>
+                          <span className={`block leading-snug ${compact ? 'text-[13px]' : 'text-[15px]'} ${active || lesson.kind === 'mission' ? 'font-semibold' : ''} ${!lesson.available ? 'text-ld-fog' : lesson.lock ? 'text-ld-slate' : 'text-ld-graphite'}`}>
                             {lesson.title}
                           </span>
                           {lesson.meta && <span className={`block mt-0.5 text-ld-steel ${compact ? 'text-[11px]' : 'text-xs'}`}>{lesson.meta}</span>}
-                          {!lesson.available && <span className="block mt-0.5 text-xs text-amber-700">Sedang tidak tersedia</span>}
+                          {!lesson.available && (
+                            <span className={`mt-1 inline-flex items-center gap-1 rounded-md bg-ld-cloud px-1.5 py-0.5 font-medium text-ld-steel ${compact ? 'text-[10px]' : 'text-[11px]'}`}>
+                              <EyeOff size={compact ? 10 : 11} aria-hidden="true" /> Sedang diperbarui · dilewati
+                            </span>
+                          )}
                         </span>
                         {lesson.index === highlightIndex && !compact && (
                           <span className="hidden sm:inline shrink-0 text-xs font-medium text-ld-graphite">Kamu baca preview ini</span>
@@ -217,7 +221,11 @@ const CourseOutline: React.FC<CourseOutlineProps> = ({
                     if (!lesson.available) {
                       return (
                         <li key={lesson.item.id} {...highlightProps(lesson)}>
-                          <div className={`${row} cursor-not-allowed`} aria-disabled="true">
+                          <div
+                            className={`${row} cursor-not-allowed [&>*:first-child]:opacity-40 [&>*:first-child]:grayscale`}
+                            aria-disabled="true"
+                            title="Lesson ini sedang diperbarui dan tidak menghalangi progress-mu."
+                          >
                             {body}
                           </div>
                         </li>

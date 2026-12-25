@@ -4,12 +4,9 @@ import { Check, X } from 'lucide-react';
 import GoogleSignInButton from '../../../components/common/GoogleSignInButton';
 import LockIllustration from '../../qa-simulator/components/LockIllustration';
 import { useSheetMotion } from '../../../hooks/useSheetMotion';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
+import { COURSE_LOGIN_BENEFITS } from '../lib/loginBenefits';
 
-const BENEFITS = [
-  'Progress course tersimpan, lanjutkan dari device mana pun.',
-  'Misi QA Simulator tercatat otomatis di course.',
-  'Gratis. Cukup login pakai akun Google.',
-];
 
 interface CourseLoginModalProps {
   courseTitle: string;
@@ -24,6 +21,8 @@ interface CourseLoginModalProps {
 const CourseLoginModal: React.FC<CourseLoginModalProps> = ({ courseTitle, lessonTitle, onLoggedIn, onClose }) => {
   const [error, setError] = useState<string | null>(null);
   const { close, overlay, panel } = useSheetMotion(onClose);
+  // Tab stays in the dialog; focus goes back to the lesson row/button on close.
+  const dialogRef = useFocusTrap<HTMLDivElement>();
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -38,7 +37,7 @@ const CourseLoginModal: React.FC<CourseLoginModalProps> = ({ courseTitle, lesson
       onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}
       {...overlay}
     >
-      <motion.div {...panel} role="dialog" aria-modal="true" aria-labelledby="course-login-title" className="relative w-full sm:max-w-md h-dvh sm:h-auto flex flex-col justify-center sm:block overflow-y-auto sm:overflow-hidden bg-white sm:rounded-lg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0">
+      <motion.div {...panel} ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="course-login-title" className="relative w-full sm:max-w-md h-dvh sm:h-auto flex flex-col justify-center sm:block overflow-y-auto sm:overflow-hidden bg-white sm:rounded-lg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0">
         <button
           type="button"
           onClick={close}
@@ -53,7 +52,7 @@ const CourseLoginModal: React.FC<CourseLoginModalProps> = ({ courseTitle, lesson
           <h3 id="course-login-title" className="m-0 mt-1 text-xl font-semibold text-ld-onyx">Login untuk lanjut belajar</h3>
           {lessonTitle && <p className="m-0 mt-2 text-sm text-ld-slate">Berikutnya: {lessonTitle}</p>}
           <ul className="m-0 mt-5 p-0 list-none space-y-2 text-left">
-            {BENEFITS.map((b) => (
+            {COURSE_LOGIN_BENEFITS.map((b) => (
               <li key={b} className="flex items-start gap-2.5 text-sm text-ld-graphite">
                 <span className="mt-0.5 flex items-center justify-center w-4 h-4 rounded-full bg-emerald-100 text-emerald-600 shrink-0">
                   <Check size={11} strokeWidth={3} />

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Circle, Clock, Copy, Globe, Lock } from 'lucide-react';
+import StatusState, { STATUS_PRIMARY, STATUS_SECONDARY } from '../../../components/common/StatusState';
 import { LearningListSkeleton } from '../../admin/components/shared/DashboardSkeletons';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
@@ -359,9 +360,19 @@ const CourseDashboardTab: React.FC = () => {
         actions={<span className="text-sm text-ld-slate">{rows.length} course tersedia</span>}
       >
         {rows.length === 0 ? (
-          <p className="text-sm text-ld-fog m-0">
-            Belum ada course yang tersedia. <Link target="_blank" rel="noopener noreferrer" to="/courses" className="text-ld-violet">Lihat QA Course</Link>.
-          </p>
+          <StatusState
+            compact
+            className="py-6"
+            illustration={<QaCourseIcon size={56} className="mx-auto" />}
+            title="Course pertama sedang disiapkan"
+            message="Sambil menunggu, lihat dulu QA Course atau langsung praktik di QA Simulator."
+            actions={(
+              <>
+                <Link target="_blank" rel="noopener noreferrer" to="/courses" className={STATUS_PRIMARY}>Lihat QA Course</Link>
+                <Link target="_blank" rel="noopener noreferrer" to="/qa-simulator" className={STATUS_SECONDARY}>Coba QA Simulator</Link>
+              </>
+            )}
+          />
         ) : (
           <div className="flex flex-col gap-3">
             {active.map((row) => <CourseCard key={row.course.id} row={row} suggested={row.course.id === suggestedId} />)}

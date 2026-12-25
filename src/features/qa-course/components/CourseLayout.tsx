@@ -2,7 +2,8 @@ import React, { Suspense, useCallback, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { GraduationCap, LogIn, TrendingUp } from 'lucide-react';
 import CoursesDrawer from './CoursesDrawer';
-import LoadingState from '../../../components/common/LoadingState';
+import RouteFallback from '../../../components/common/RouteFallback';
+import LessonDoneToast from './LessonDoneToast';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 
 // Focused shell for reading a course lesson (/qa-library/:slug?course=…).
@@ -29,7 +30,7 @@ const CourseHeader: React.FC = () => {
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-white/60 hover:text-white no-underline transition-colors shrink-0"
-            aria-label="Mentor.QA — halaman utama"
+            aria-label="Mentor.QA, halaman utama"
           >
             <img src="/shared/img/mentor-logo-96.webp" alt="" width={20} height={20} className="w-5 h-5 object-contain" />
             <span className="hidden sm:inline">Mentor.QA</span>
@@ -108,7 +109,8 @@ const CourseLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   <div className="min-h-screen flex flex-col bg-ld-canvas">
     <CourseHeader />
     <main className="flex-grow">
-      <Suspense fallback={<LoadingState className="min-h-[60vh]" />}>{children}</Suspense>
+      <Suspense fallback={<RouteFallback className="min-h-[60vh]" />}>{children}</Suspense>
+      <LessonDoneToast />
     </main>
     <CourseFooter />
   </div>

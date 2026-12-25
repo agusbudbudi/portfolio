@@ -11,6 +11,8 @@ import Seo from '../../../components/common/Seo';
 import LoadingState from '../../../components/common/LoadingState';
 import NotFoundState from '../../../components/common/NotFoundState';
 import CourseLessonMode from '../../qa-course/components/CourseLessonMode';
+import CourseLessonSkeleton from '../../qa-course/components/CourseLessonSkeleton';
+import CourseLessonUnavailable from '../../qa-course/components/CourseLessonUnavailable';
 import CourseMembershipBanner from '../../qa-course/components/CourseMembershipBanner';
 import ArticlePreviewLock from '../../qa-course/components/ArticlePreviewLock';
 import { MARKDOWN_COMPONENTS } from '../../../lib/markdownComponents';
@@ -34,10 +36,14 @@ const QaLibraryArticleDetailPage: React.FC = () => {
   const { articles: allArticles } = useQaLibraryArticles();
 
   if (loading) {
+    // Lesson mode: the same skeleton CourseLessonMode shows next, so the
+    // page doesn't jump from a spinner to the two-column lesson.
+    if (courseSlug) return <div className="font-ld-sans pb-16"><CourseLessonSkeleton /></div>;
     return <LoadingState className="min-h-[60vh] pt-16" />;
   }
 
   if (notFound || error || !article) {
+    if (courseSlug && slug) return <CourseLessonUnavailable courseSlug={courseSlug} articleSlug={slug} failed={!notFound && Boolean(error)} />;
     return (
       <div className="flex items-center justify-center min-h-[60vh] px-4 font-ld-sans">
         <NotFoundState

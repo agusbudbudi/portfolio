@@ -1,7 +1,8 @@
 import React, { Suspense, useCallback, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { FolderKanban, LogIn, TrendingUp } from 'lucide-react';
-import LoadingState from '../../../components/common/LoadingState';
+import LessonDoneToast from '../../qa-course/components/LessonDoneToast';
+import RouteFallback from '../../../components/common/RouteFallback';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 import ProjectsDrawer from './ProjectsDrawer';
 
@@ -107,7 +108,9 @@ const SimulatorLayout: React.FC<{ children: React.ReactNode }> = ({ children }) 
   <div className="min-h-screen flex flex-col bg-ld-cloud print:bg-white print:min-h-0">
     <SimulatorHeader />
     <main className="flex-grow">
-      <Suspense fallback={<LoadingState className="min-h-[60vh]" />}>{children}</Suspense>
+      <Suspense fallback={<RouteFallback className="min-h-[60vh]" />}>{children}</Suspense>
+      {/* "Lesson selesai" from a QA Course lesson whose next step is a mission */}
+      <LessonDoneToast />
     </main>
     <SimulatorFooter />
   </div>
