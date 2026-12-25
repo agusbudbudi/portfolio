@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  RefreshCw,
+  RefreshCw, CircleUserRound,
   Users, BookOpen, SlidersHorizontal, CalendarCheck, Menu, X,
   UserSquare2, Wrench, ClipboardCheck, LayoutDashboard, UserCog, Sparkles, Newspaper, Tag, GraduationCap, MessageSquareText, Mail, Award, HelpCircle, Megaphone,
   type LucideIcon,
@@ -33,10 +33,11 @@ import FaqTab from '../superadmin/faq/FaqTab';
 import PortfolioReviewsTab from '../superadmin/reviews/PortfolioReviewsTab';
 import AnnouncementBannerTab from '../superadmin/banner/AnnouncementBannerTab';
 import ProfileMenu from './ProfileMenu';
+import ProfilePage from '../../../profile/ProfilePage';
 
 type NavId =
   | 'home' | 'bookings' | 'mentors' | 'users' | 'topics' | 'rules' | 'portfolios' | 'tools' | 'skills'
-  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'certificates' | 'email-campaigns' | 'faq' | 'portfolio-reviews' | 'top-banner';
+  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'certificates' | 'email-campaigns' | 'faq' | 'portfolio-reviews' | 'profil' | 'top-banner';
 
 interface NavSubItem {
   /** Path segment after the item's own path ('' = the item's main page). */
@@ -150,7 +151,7 @@ const AdminDashboard: React.FC = () => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
     const validIds: NavId[] = [
       'bookings', 'mentors', 'users', 'topics', 'rules', 'portfolios', 'tools', 'skills',
-      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'certificates', 'email-campaigns', 'faq', 'portfolio-reviews', 'top-banner',
+      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'certificates', 'email-campaigns', 'faq', 'portfolio-reviews', 'profil', 'top-banner',
     ];
     return (validIds as string[]).includes(seg) ? (seg as NavId) : 'home';
   })();
@@ -190,7 +191,10 @@ const AdminDashboard: React.FC = () => {
     );
   }
 
-  const activeItem = NAV_ITEMS.find((item) => item.id === activeNav) ?? NAV_ITEMS[0];
+  // Profile is reached from the profile menu, not the sidebar.
+  const activeItem: NavItem = activeNav === 'profil'
+    ? { id: 'profil', label: 'Profil', description: 'Identitas dan pencapaian akun kamu', icon: CircleUserRound }
+    : NAV_ITEMS.find((item) => item.id === activeNav) ?? NAV_ITEMS[0];
   const activeSub = activeItem.subItems?.find((sub) => sub.slug === subSlug) ?? activeItem.subItems?.[0];
 
   // Admin-only shell: the sidebar is brand blue (members get the white one in
@@ -318,6 +322,7 @@ const AdminDashboard: React.FC = () => {
         </header>
 
         <main className="flex-1 p-2 md:p-6 w-full bg-white/70">
+          {activeNav === 'profil' && <ProfilePage view="admin" />}
           {activeNav === 'home' && <AdminHomeTab onNavigate={(id) => navigate(navPath(id))} />}
           {activeNav === 'bookings' && <BookingsTab />}
           {activeNav === 'mentors' && <MentorsTab />}

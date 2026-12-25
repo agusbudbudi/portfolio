@@ -14,6 +14,12 @@ export interface UserRecord {
   avatarUrl: string | null;
   roles: string[];
   onboardingStatus: OnboardingStatus;
+  /** Latest name from Google (null for rows not logged in since Profile shipped). */
+  googleName: string | null;
+  /** True once the user chose their own name; login then keeps it. */
+  nameEdited: boolean;
+  /** CV (public Blob URL), shared with the portfolio. */
+  cvUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -33,6 +39,9 @@ function rowToUser(row: Row): UserRecord {
     avatarUrl: (row.avatar_url as string | null) ?? null,
     roles: JSON.parse(row.roles as string) as string[],
     onboardingStatus: toOnboardingStatus(row.onboarding_status),
+    googleName: (row.google_name as string | null) ?? null,
+    nameEdited: row.name_edited_at != null,
+    cvUrl: (row.cv_url as string | null) ?? null,
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
   };
@@ -66,22 +75,25 @@ export interface UpsertUserInput {
 // Creates a user on first login, or refreshes identity fields (name/email/
 // avatar can change on Google's side) on every subsequent login. Never
 // touches `roles` on conflict — role grants are a manual admin action and
-// must survive re-logins untouched.
+// must survive re-logins untouched. `name` follows Google only while the
+// user hasn't edited it (`name_edited_at` NULL); `google_name` always does,
+// so "Pakai nama dari Google" can switch back without a re-login.
 export async function upsertUserByGoogleSub(input: UpsertUserInput): Promise<UserRecord> {
   await migrate();
   const db = getClient();
   const now = new Date().toISOString();
   const id = await generateUniqueUserId(db);
   const result = await db.execute({
-    sql: `INSERT INTO users (id, google_sub, email, name, avatar_url, roles, onboarding_status, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, '["mentee"]', 'pending', ?, ?)
+    sql: `INSERT INTO users (id, google_sub, email, name, google_name, avatar_url, roles, onboarding_status, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, '["mentee"]', 'pending', ?, ?)
           ON CONFLICT(google_sub) DO UPDATE SET
             email = excluded.email,
-            name = excluded.name,
+            name = CASE WHEN users.name_edited_at IS NULL THEN excluded.name ELSE users.name END,
+            google_name = excluded.google_name,
             avatar_url = excluded.avatar_url,
             updated_at = excluded.updated_at
           RETURNING *`,
-    args: [id, input.googleSub, input.email, input.name, input.avatarUrl ?? null, now, now],
+    args: [id, input.googleSub, input.email, input.name, input.name, input.avatarUrl ?? null, now, now],
   });
   return rowToUser(result.rows[0]);
 }
@@ -102,4 +114,55 @@ export async function grantRole(userId: string, role: string): Promise<void> {
     sql: 'UPDATE users SET roles = ?, updated_at = ? WHERE id = ?',
     args: [JSON.stringify([...roles, role]), now, userId],
   });
+}
+
+export async function readUserById(userId: string): Promise<UserRecord | null> {
+  await migrate();
+  const db = getClient();
+  const result = await db.execute({ sql: 'SELECT * FROM users WHERE id = ?', args: [userId] });
+  return result.rows[0] ? rowToUser(result.rows[0]) : null;
+}
+
+/** Sets a user-chosen name (already validated); login stops overwriting it. */
+export async function updateUserName(userId: string, name: string): Promise<UserRecord | null> {
+  await migrate();
+  const db = getClient();
+  const now = new Date().toISOString();
+  const result = await db.execute({
+    sql: 'UPDATE users SET name = ?, name_edited_at = ?, updated_at = ? WHERE id = ? RETURNING *',
+    args: [name, now, now, userId],
+  });
+  return result.rows[0] ? rowToUser(result.rows[0]) : null;
+}
+
+/**
+ * Back to the Google name: `name` = the last `google_name` (unchanged when
+ * that isn't known yet, i.e. no login since Profile shipped; the next login
+ * syncs it) and login follows Google again.
+ */
+export async function resetUserName(userId: string): Promise<UserRecord | null> {
+  await migrate();
+  const db = getClient();
+  const now = new Date().toISOString();
+  const result = await db.execute({
+    sql: 'UPDATE users SET name = COALESCE(google_name, name), name_edited_at = NULL, updated_at = ? WHERE id = ? RETURNING *',
+    args: [now, userId],
+  });
+  return result.rows[0] ? rowToUser(result.rows[0]) : null;
+}
+
+/**
+ * Sets or clears the account CV and drops any older copy kept in the owner's
+ * portfolio JSON (before cv_url existed), so a removed CV can't come back
+ * through portfolioStore's fallback. One batch: both or neither.
+ */
+export async function setUserCv(userId: string, cvUrl: string | null): Promise<UserRecord | null> {
+  await migrate();
+  const db = getClient();
+  const now = new Date().toISOString();
+  const [updated] = await db.batch([
+    { sql: 'UPDATE users SET cv_url = ?, updated_at = ? WHERE id = ? RETURNING *', args: [cvUrl, now, userId] },
+    { sql: "UPDATE portfolios SET data = json_remove(data, '$.profile.cvUrl') WHERE owner_id = ? AND json_extract(data, '$.profile.cvUrl') IS NOT NULL", args: [userId] },
+  ], 'write');
+  return updated.rows[0] ? rowToUser(updated.rows[0]) : null;
 }

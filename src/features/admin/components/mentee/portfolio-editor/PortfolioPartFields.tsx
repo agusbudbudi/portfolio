@@ -132,6 +132,7 @@ const PortfolioPartFields: React.FC<PortfolioPartFieldsProps> = ({
               label="CV (PDF)"
               value={data.profile.cvUrl}
               onChange={(cvUrl) => setData({ ...data, profile: { ...data.profile, cvUrl } })}
+              hint="CV yang sama tampil di halaman Profil akunmu."
             />
           </div>
         </div>

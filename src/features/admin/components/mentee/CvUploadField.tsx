@@ -1,11 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { ExternalLink, FileText, Loader2, Trash2, Upload } from 'lucide-react';
+import { ExternalLink, Loader2, Trash2, Upload } from 'lucide-react';
+import { GlassCvIcon } from '../../../../components/illustration/GlassProgramIcons';
 import { apiUploadImage, ApiError } from '../../../../lib/adminApi';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { fileNameFromUrl } from '../../../../lib/fileNameFromUrl';
 
-// CV upload field for the portfolio profile — same /api/upload flow as
-// ImageUploadField, but restricted to PDF only.
+// CV upload field (portfolio profile, Profile page) — same /api/upload flow as
+// ImageUploadField, but restricted to PDF only. The CV is one file per
+// account: the portfolio and the Profile page show the same one.
 const MAX_BYTES = 2 * 1024 * 1024;
 const ALLOWED_TYPE = 'application/pdf';
 
@@ -25,9 +27,13 @@ interface CvUploadFieldProps {
   label: string;
   value: string | undefined;
   onChange: (url: string | undefined) => void;
+  /** Line under the field (e.g. where else this CV shows). */
+  hint?: string;
+  /** Parent still saving the new value: keeps the buttons busy. */
+  saving?: boolean;
 }
 
-const CvUploadField: React.FC<CvUploadFieldProps> = ({ label, value, onChange }) => {
+const CvUploadField: React.FC<CvUploadFieldProps> = ({ label, value, onChange, hint, saving = false }) => {
   const token = useAdminAuthStore((s) => s.token);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +64,8 @@ const CvUploadField: React.FC<CvUploadFieldProps> = ({ label, value, onChange })
   };
 
   const [dragOver, setDragOver] = useState(false);
-  const pick = () => { if (!uploading) inputRef.current?.click(); };
+  const busy = uploading || saving;
+  const pick = () => { if (!busy) inputRef.current?.click(); };
 
   return (
     <div className="block">
@@ -77,8 +84,8 @@ const CvUploadField: React.FC<CvUploadFieldProps> = ({ label, value, onChange })
             value ? 'border-ld-frost bg-ld-lilac/50 text-ld-violet' : 'border-dashed border-ld-ash bg-ld-cloud text-ld-fog hover:border-ld-violet hover:text-ld-violet'
           }`}
         >
-          {uploading ? <Loader2 size={20} className="animate-spin text-ld-violet" /> : <FileText size={22} />}
-          {value && !uploading && <span className="absolute bottom-1.5 px-1 rounded bg-ld-violet text-[9px] font-bold leading-[14px] text-white">PDF</span>}
+          {busy ? <Loader2 size={20} className="animate-spin text-ld-violet" /> : <GlassCvIcon size={value ? 44 : 38} className={value ? '-mt-2' : 'opacity-50 grayscale'} />}
+          {value && !busy && <span className="absolute bottom-1.5 px-1 rounded bg-ld-violet text-[9px] font-bold leading-[14px] text-white">PDF</span>}
         </button>
         <div className="flex flex-col gap-1.5 min-w-0">
           {value ? (
@@ -90,16 +97,17 @@ const CvUploadField: React.FC<CvUploadFieldProps> = ({ label, value, onChange })
             <button
               type="button"
               onClick={pick}
-              disabled={uploading}
+              disabled={busy}
               className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-ld-frost bg-white text-xs font-medium text-ld-graphite hover:border-ld-violet hover:text-ld-violet cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
             >
               <Upload size={13} />
-              {uploading ? 'Mengunggah…' : value ? 'Ganti' : 'Unggah CV'}
+              {uploading ? 'Mengunggah…' : saving ? 'Menyimpan…' : value ? 'Ganti' : 'Unggah CV'}
             </button>
             {value && (
               <button
                 type="button"
                 onClick={() => onChange(undefined)}
+                disabled={busy}
                 aria-label="Hapus CV"
                 title="Hapus CV"
                 className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-ld-frost bg-white text-ld-fog hover:text-red-500 hover:border-red-200 cursor-pointer transition-colors"
@@ -108,7 +116,7 @@ const CvUploadField: React.FC<CvUploadFieldProps> = ({ label, value, onChange })
               </button>
             )}
           </div>
-          <span className="text-[11px] leading-snug text-ld-fog">PDF, maksimal {MAX_BYTES / (1024 * 1024)}MB.</span>
+          <span className="text-[11px] leading-snug text-ld-fog">PDF, maksimal {MAX_BYTES / (1024 * 1024)}MB.{hint ? ` ${hint}` : ''}</span>
         </div>
         <input
           ref={inputRef}

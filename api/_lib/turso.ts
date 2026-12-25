@@ -307,6 +307,16 @@ async function runMigrate(): Promise<void> {
   // are inserted with 'pending' explicitly in userStore.
   await ensureColumn(db, 'users', 'onboarding_status', 'TEXT');
   await ensureColumn(db, 'users', 'onboarding_completed_at', 'TEXT');
+  // Editable account name (Profile): google_name = the latest name from
+  // Google, refreshed on every login; name_edited_at set = the user chose
+  // their own `name`, so login stops overwriting it. NULL = follow Google.
+  await ensureColumn(db, 'users', 'google_name', 'TEXT');
+  await ensureColumn(db, 'users', 'name_edited_at', 'TEXT');
+  // The account's CV (public Blob URL): the one source for Profile and the
+  // portfolio. portfolioStore reads it into data.profile.cvUrl and writes it
+  // back here; rows saved before this keep their old copy in the portfolio
+  // JSON as a fallback until the next save.
+  await ensureColumn(db, 'users', 'cv_url', 'TEXT');
   // One /send batch per campaign at a time (see emailStore.acquireSendLock).
   await ensureColumn(db, 'email_campaigns', 'send_lock_until', 'TEXT');
   // Public share link for a finished QA Simulator portfolio. NULL = private
