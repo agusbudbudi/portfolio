@@ -8,6 +8,7 @@ import { SIM_PRODUCT, type SimTask } from './simTasks';
 import ProjectPhoneThumb from '../ProjectPhoneThumb';
 import DifficultyBadge from '../../../../components/common/DifficultyBadge';
 import { useSimulatorIndex } from '../../hooks/useSimulatorData';
+import { trackSimProjectClicked, type SimTaskSource } from './landingAnalytics';
 
 // Detail of one task tile: what it is, the assignments of that kind, and the
 // projects that have it (links). Same motion and sheet behaviour as
@@ -17,7 +18,7 @@ const BACKDROP = { initial: { opacity: 0 }, animate: { opacity: 1, transition: {
 const SPRING = { type: 'spring', damping: 30, stiffness: 340, mass: 0.8 } as const;
 const EXIT = { duration: 0.16, ease: [0.4, 0, 1, 1] } as const;
 
-const SimTaskModal: React.FC<{ task: SimTask; onClose: () => void }> = ({ task, onClose }) => {
+const SimTaskModal: React.FC<{ task: SimTask; source: SimTaskSource; onClose: () => void }> = ({ task, source, onClose }) => {
   const ref = useFocusTrap<HTMLDivElement>();
   const sheet = useIsMobileSheet();
   const reduce = useReducedMotion();
@@ -101,6 +102,7 @@ const SimTaskModal: React.FC<{ task: SimTask; onClose: () => void }> = ({ task, 
                   <li key={id}>
                     <Link
                       to={`/qa-simulator/${id}`}
+                      onClick={() => trackSimProjectClicked({ projectId: id, placement: `task_modal_${source}`, difficulty: info?.difficulty })}
                       className="group flex items-stretch overflow-hidden rounded-xl border border-ld-frost bg-white no-underline transition-[border-color,box-shadow] duration-300 hover:border-ld-lavender hover:shadow-[0_8px_20px_-12px_rgba(16,60,120,0.3)]"
                     >
                       <ProjectPhoneThumb projectId={id} className="w-[84px] self-stretch min-h-[76px]" scaleClassName="scale-[0.36]" topClassName="top-2.5" />

@@ -5,7 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { readQaLibraryArticleBySlug } from './_lib/qaLibraryStore.js';
 import { publicArticleView } from './_lib/qaLibraryPublic.js';
-import { readQaCourseBySlug } from './_lib/qaCourseStore.js';
+import { listQaCourses, readQaCourseBySlug } from './_lib/qaCourseStore.js';
 import { readPublicByShareId, SHARE_ID_PATTERN } from './_lib/simulatorStore.js';
 import { listMentors } from './_lib/mentorStore.js';
 import { readPortfolioBySlug } from './_lib/portfolioStore.js';
@@ -14,6 +14,8 @@ import { certificateFileUrl, credentialId, normalizeCertificateCode } from '../s
 import { DEFAULT_OG_IMAGE, SITE_URL, findPageSeo, ogImageUrl } from '../src/lib/pageSeo.js';
 import { partnershipBotHtml, partnershipJsonLd } from '../src/features/partnership/data/partnershipSeo.js';
 import { simulatorBotHtml, simulatorJsonLd, validSeoProjects, type SimSeoProject } from '../src/features/qa-simulator/data/simulatorSeo.js';
+import { coursesBotHtml, coursesJsonLd } from '../src/features/qa-course/data/coursesSeo.js';
+import { courseHeroImage } from '../src/features/qa-course/data/courseHeroImages.js';
 import { readReviewSettings } from './_lib/portfolioReviewStore.js';
 import { lowestReviewPrice } from '../src/lib/portfolioReview.js';
 import { listPublishedFaqs } from './_lib/faqStore.js';
@@ -134,6 +136,8 @@ async function handleCourse(res: VercelResponse, slug: string) {
     },
     bodyHtml: `<main><h1>${escapeHtml(course.title)}</h1>${imagesHtml([
       course.thumbnailUrl && { src: course.thumbnailUrl, alt: `Thumbnail ${course.title}` },
+      // the page's hero cut-out (per course, else the default photo)
+      { src: courseHeroImage(course.slug).src, alt: courseHeroImage(course.slug).alt },
     ])}<p>${escapeHtml(description)}</p><ol>${course.modules
       .map((m) => `<li>${escapeHtml(m.title)}</li>`)
       .join('')}</ol></main>`,
@@ -289,6 +293,36 @@ async function handleSimulatorLanding(req: VercelRequest, res: VercelResponse, k
   }), CACHE_PUBLIC);
 }
 
+// /courses landing: hero, the published courses in learning-path order (with
+// links), how it works, the comparison, FAQ, plus Course ItemList / breadcrumb
+// / FAQPage structured data, from the same copy the SPA renders
+// (qa-course/data/landingContent.ts via coursesSeo.ts). A part that can't load
+// (course list, FAQ DB) is left out, never the whole page.
+async function handleCoursesLanding(res: VercelResponse) {
+  const seo = findPageSeo('/courses');
+  if (!seo) return sendHtml(res, 404, notFoundHtml(), 'no-store');
+  const [courses, faqs] = await Promise.all([
+    listQaCourses({ publishedOnly: true }).catch(() => []),
+    listPublishedFaqs().then((all) => faqsForLanding(all, 'courses')).catch(() => []),
+  ]);
+  return sendHtml(res, 200, renderOgHtml({
+    url: `${SITE_URL}${seo.path}`,
+    title: seo.title,
+    description: seo.description,
+    shareTitle: seo.shareTitle,
+    shareDescription: seo.shareDescription,
+    image: seo.image,
+    noindex: seo.noindex,
+    type: 'website',
+    jsonLd: coursesJsonLd(seo.description, courses, faqs),
+    bodyHtml: coursesBotHtml(courses, faqs) + imagesHtml([
+      ...pageImages(seo.path),
+      // course thumbnails, like the course pages' own bot HTML
+      ...courses.map((c) => c.thumbnailUrl && { src: c.thumbnailUrl, alt: `Thumbnail ${c.title}` }),
+    ]),
+  }), CACHE_PUBLIC);
+}
+
 // /qa-simulator/:projectId
 async function handleProject(req: VercelRequest, res: VercelResponse, projectId: string) {
   const projects = await fetchSimulatorProjects(req);
@@ -383,7 +417,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (type === 'share') return handleShare(req, res, firstParam(req.query.shareId));
   if (type === 'page') {
     const path = firstParam(req.query.path);
-    if (path.replace(/^\/+|\/+$/g, '') === 'qa-simulator') return handleSimulatorLanding(req, res);
+    const page = path.replace(/^\/+|\/+$/g, '');
+    if (page === 'qa-simulator') return handleSimulatorLanding(req, res);
+    if (page === 'courses') return handleCoursesLanding(res);
     return handlePage(res, path);
   }
   if (type === 'mentor') return handleMentor(res, firstParam(req.query.slug));

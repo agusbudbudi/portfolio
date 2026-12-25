@@ -3,6 +3,7 @@ import LandingFaqSection from '../../../faq/components/LandingFaqSection';
 import WhatsAppIcon from '../../../../components/illustration/WhatsAppIcon';
 import { GlassMentoringIcon } from '../../../../components/illustration/GlassProgramIcons';
 import { adminWhatsAppUrl } from '../../../../lib/contact';
+import { trackSimLandingCta } from './landingAnalytics';
 
 // Same layout as the Home FAQ (RevampFaq): title, description and a "still
 // have questions?" card on the left (sticky on desktop), the accordion on the
@@ -41,6 +42,7 @@ const SimFaqSection: React.FC = () => (
             <a
               href={adminWhatsAppUrl('Halo, saya mau tanya soal QA Simulator')}
               target="_blank"
+              onClick={() => trackSimLandingCta('faq', 'whatsapp')}
               rel="noopener noreferrer"
               className="mt-4 inline-flex items-center gap-2 min-h-11 px-4 rounded-lg border border-ld-ash bg-white text-sm font-medium text-ld-graphite no-underline hover:border-ld-steel hover:text-ld-onyx transition-colors"
             >

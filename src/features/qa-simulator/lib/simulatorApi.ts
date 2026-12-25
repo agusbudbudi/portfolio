@@ -3,6 +3,7 @@ import type {
   ProjectProgress, ProjectProgressRecord, PublicSimulatorPortfolio, SimulatorIndex, SimulatorProject,
 } from '../../../types/qaSimulator';
 import { invalidateLearnerData } from '../../../lib/learnerDataCache';
+import type { ProjectAnswerKeys } from '../../../lib/answerKey';
 
 const CONFIG_BASE = '/qa-simulator/config';
 
@@ -83,3 +84,13 @@ export async function apiGetPublicSimulatorPortfolio(shareId: string): Promise<P
 
 export const simulatorShareUrl = (projectId: string, shareId: string) =>
   `${window.location.origin}/qa-simulator/${projectId}/portfolio/${shareId}`;
+
+/** Full answer keys of a project; null when the learner has no paid Portfolio Review of it (403). */
+export async function apiGetAnswerKeys(projectId: string, token: string): Promise<ProjectAnswerKeys | null> {
+  const res = await fetch(`/api/simulator/answer-key/${encodeURIComponent(projectId)}`, { cache: 'no-store', headers: authHeaders(token) });
+  if (res.status === 401) throw new UnauthorizedError();
+  if (res.status === 403) return null;
+  if (!res.ok) throw new ApiError(res.status, `Gagal memuat kunci jawaban (HTTP ${res.status}).`);
+  const body = (await res.json()) as { keys: ProjectAnswerKeys };
+  return body.keys;
+}

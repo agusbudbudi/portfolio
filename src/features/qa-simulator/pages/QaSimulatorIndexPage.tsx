@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { GLASS_SURFACE } from '../../../components/common/glass';
 import { GlassClockIcon, GlassFlagIcon, GlassGiftIcon, GlassLayersIcon } from '../../../components/illustration/GlassProgramIcons';
 import { GREEN_HUE } from '../../portfolio-review/lib/reviewHues';
@@ -21,6 +21,7 @@ import CoursePromoStrip from '../../qa-course/components/CoursePromoStrip';
 import { PROJECT_MOCKUPS } from '../components/landing/projectMockupMap';
 import { pageSeo } from '../../../lib/pageSeo';
 import { simulatorJsonLd } from '../data/simulatorSeo';
+import { trackSimProjectClicked } from '../components/landing/landingAnalytics';
 
 const SEO = pageSeo('/qa-simulator');
 const SEO_DESCRIPTION = SEO.description;
@@ -35,7 +36,7 @@ const HOVER_EASE = 'duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]';
 // enough that a carousel only hid them). Each card: the product's phone mockup
 // on its tinted panel, then level, title, summary and effort (hours, phase count).
 // Available cards are the link; coming-soon ones are dashed and muted.
-const ProjectCard: React.FC<{ project: SimulatorProjectSummary; recommended: boolean }> = ({ project, recommended }) => {
+const ProjectCard: React.FC<{ project: SimulatorProjectSummary; recommended: boolean; position: number }> = ({ project, recommended, position }) => {
   const available = project.status === 'available';
   const mock = PROJECT_MOCKUPS[project.id];
   const content = (
@@ -74,6 +75,21 @@ const ProjectCard: React.FC<{ project: SimulatorProjectSummary; recommended: boo
           <span className="inline-flex items-center gap-1.5"><GlassClockIcon size={20} /> ±{project.estimatedHours} jam</span>
           <span className="inline-flex items-center gap-1.5"><GlassLayersIcon size={20} /> {project.phaseTitles.length} phase</span>
         </div>
+        {/* the phases in order, so a visitor can pick by skill, not only by level;
+            same as the home ProjectSlider: readable text with a light chevron between */}
+        {project.phaseTitles.length > 0 && (
+          <ol
+            aria-label="Tahapan project"
+            className={`m-0 p-0 list-none flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm ${available ? 'text-ld-slate' : 'text-ld-fog'}`}
+          >
+            {project.phaseTitles.map((title, i) => (
+              <li key={title} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                {i > 0 && <ChevronRight size={14} aria-hidden="true" className="text-ld-mist" />}
+                {title}
+              </li>
+            ))}
+          </ol>
+        )}
         <div className="mt-2 pt-4 border-t border-ld-frost flex items-center justify-between gap-3">
           {available ? (
             <>
@@ -97,6 +113,7 @@ const ProjectCard: React.FC<{ project: SimulatorProjectSummary; recommended: boo
   return available ? (
     <Link
       to={`/qa-simulator/${project.id}`}
+      onClick={() => trackSimProjectClicked({ projectId: project.id, placement: 'project_card', difficulty: project.difficulty, position, recommended })}
       className={`${cls} bg-white border-ld-frost shadow-[0_1px_2px_rgba(26,27,37,0.04)] transition-[translate,box-shadow,border-color] ${HOVER_EASE} hover:-translate-y-1 motion-reduce:transition-[box-shadow,border-color] hover:border-ld-lavender hover:shadow-[0_16px_36px_-16px_rgba(16,60,120,0.28)] motion-reduce:hover:translate-y-0`}
     >
       {content}
@@ -148,8 +165,8 @@ const ProjectsSection: React.FC = () => {
           </div>
         ) : (
           <ul className="m-0 p-0 list-none grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-label="Daftar project">
-            {projects.map((p) => (
-              <li key={p.id} className="min-w-0"><ProjectCard project={p} recommended={p.id === recommendedId} /></li>
+            {projects.map((p, i) => (
+              <li key={p.id} className="min-w-0"><ProjectCard project={p} recommended={p.id === recommendedId} position={i + 1} /></li>
             ))}
           </ul>
         )}

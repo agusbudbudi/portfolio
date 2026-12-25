@@ -1,0 +1,442 @@
+{
+  "rq-gaps": {
+    "intro": "Ini gap yang sengaja ditanam di PRD v1.0. Temuan lain di luar daftar ini juga bisa valid.",
+    "items": [
+      {
+        "tag": "US-01",
+        "title": "Nominal maksimal top up tidak ada",
+        "detail": "Hanya ada minimal Rp 10.000. Berapa maksimal sekali top up? Apakah batas minimal inklusif?"
+      },
+      {
+        "tag": "US-01",
+        "title": "Batas saldo akun belum verifikasi",
+        "detail": "Regulasi e-wallet membatasi saldo akun yang belum KYC. Berapa batasnya, dan apa yang terjadi kalau top up membuat saldo melewati batas?"
+      },
+      {
+        "tag": "US-01",
+        "title": "Masa berlaku VA & pembayaran telat",
+        "detail": "Berapa lama nomor VA berlaku? Bagaimana kalau user membayar setelah kedaluwarsa, atau notifikasi bank datang terlambat (status pending)?"
+      },
+      {
+        "tag": "US-01",
+        "title": "Biaya top up tidak disebut",
+        "detail": "Apakah top up via VA/kartu dikenai biaya? Siapa yang menanggung?"
+      },
+      {
+        "tag": "US-02",
+        "title": "Nama penerima tidak di-mask",
+        "detail": "Menampilkan nama lengkap dari nomor HP siapa pun membuka celah pengumpulan data pribadi. Perlu masking, misalnya \"Bu** Sa*****\"."
+      },
+      {
+        "tag": "US-02",
+        "title": "Nomor tidak terdaftar vs format salah",
+        "detail": "AC3 hanya bilang \"tidak valid\". Apakah nomor yang formatnya benar tapi bukan user DompetKu dibedakan? Format +62 dan 08 sama-sama diterima?"
+      },
+      {
+        "tag": "US-02/03",
+        "title": "Transfer ke nomor sendiri",
+        "detail": "Tidak disebut apakah user boleh transfer ke nomornya sendiri."
+      },
+      {
+        "tag": "US-03",
+        "title": "Maksimal per transaksi tidak ada",
+        "detail": "Hanya ada batas harian Rp 20.000.000. Apakah satu transaksi boleh Rp 20.000.000? Batas harian reset jam berapa, dan apakah biaya admin ikut dihitung?"
+      },
+      {
+        "tag": "US-03",
+        "title": "Besaran biaya admin & definisi 'bulan'",
+        "detail": "Biaya setelah 5 transfer gratis tidak disebut. 'Setiap bulan' itu bulan kalender atau 30 hari? Transfer gagal mengurangi kuota gratis atau tidak?"
+      },
+      {
+        "tag": "US-03",
+        "title": "Saldo tidak cukup",
+        "detail": "Perilaku saat saldo kurang (termasuk biaya admin) tidak didefinisikan."
+      },
+      {
+        "tag": "US-03",
+        "title": "PIN salah berkali-kali",
+        "detail": "Berapa kali boleh salah sebelum akun dikunci, dan berapa lama? Tanpa ini, PIN rawan brute force."
+      },
+      {
+        "tag": "US-03",
+        "title": "Panjang & isi catatan",
+        "detail": "Catatan opsional tanpa batas panjang dan karakter. Emoji? Maksimal berapa karakter?"
+      },
+      {
+        "tag": "Non-functional",
+        "title": "\"Tidak boleh terduplikasi\" belum operasional",
+        "detail": "Bagaimana mencegah transfer dobel saat tombol ditekan 2x atau jaringan retry? Perlu idempotency key dan aturan masa berlakunya."
+      },
+      {
+        "tag": "US-04",
+        "title": "Urutan, paginasi, dan status riwayat",
+        "detail": "Urutan riwayat (terbaru dulu?), jumlah per halaman, dan apakah transaksi pending/gagal ikut tampil tidak disebut."
+      },
+      {
+        "tag": "US-01/03",
+        "title": "Isi & waktu notifikasi",
+        "detail": "Notifikasi berisi apa, dikirim kapan, dan lewat kanal apa (push/in-app/email)?"
+      }
+    ]
+  },
+  "rq-summary": {
+    "intro": "Contoh ringkasan yang baik. Kalimatmu tidak harus sama, yang penting isinya mencakup poin-poin ini.",
+    "items": [
+      {
+        "tag": "Masalah",
+        "title": "Saldo hanya bisa ke merchant",
+        "detail": "46% user ingin kirim saldo ke teman. Ticket top up gagal juga tinggi, jadi alur top up dirapikan."
+      },
+      {
+        "tag": "Alur",
+        "title": "Top up",
+        "detail": "Pilih metode (VA BCA/Mandiri/kartu debit) → isi nominal ≥ Rp 10.000 → bayar → saldo bertambah + notifikasi."
+      },
+      {
+        "tag": "Alur",
+        "title": "Transfer",
+        "detail": "Isi nomor HP → cek nama penerima → isi nominal ≥ Rp 1.000 (+ catatan) → konfirmasi PIN → saldo pindah, keduanya dapat notifikasi."
+      },
+      {
+        "tag": "Risiko",
+        "title": "Uang & biaya",
+        "detail": "Saldo kurang, batas harian, biaya admin setelah 5 transfer gratis. Salah hitung = kerugian."
+      },
+      {
+        "tag": "Risiko",
+        "title": "Duplikasi & keamanan",
+        "detail": "Transfer dobel, brute force PIN, nama penerima bocor."
+      }
+    ]
+  },
+  "tp-scope": {
+    "intro": "Elemen yang diharapkan ada di test plan fitur ini.",
+    "items": [
+      {
+        "tag": "Scope",
+        "title": "In / out of scope",
+        "detail": "In: top up (VA BCA, VA Mandiri, kartu debit), cek penerima, transfer, biaya admin, riwayat, notifikasi. Out: transfer ke bank, QRIS, request money."
+      },
+      {
+        "tag": "Pendekatan",
+        "title": "API dulu untuk aturan bisnis",
+        "detail": "Validasi nominal, batas, biaya, saldo, PIN, idempotency diuji di level API. UI untuk alur end-to-end dan pesan error."
+      },
+      {
+        "tag": "Data uji",
+        "title": "Akun dengan kondisi berbeda",
+        "detail": "Akun basic (batas saldo Rp 2 jt) vs verified, saldo pas untuk nominal + biaya, akun yang sudah 5x transfer bulan ini, akun dengan PIN terkunci, nomor tidak terdaftar."
+      },
+      {
+        "tag": "Environment",
+        "title": "Staging + simulator pembayaran",
+        "detail": "Staging dengan simulator callback VA (sukses, telat, kedaluwarsa) agar status pending dapat diuji."
+      },
+      {
+        "tag": "Entry",
+        "title": "Syarat mulai",
+        "detail": "Build ter-deploy di staging, kontrak API final, data uji tersedia, smoke test lolos."
+      },
+      {
+        "tag": "Exit",
+        "title": "Syarat rilis",
+        "detail": "0 bug Critical/Major open, semua test P1 pass, regression area uang pass, tidak ada transaksi dobel di uji idempotency."
+      }
+    ]
+  },
+  "tp-risks": {
+    "intro": "Risiko utama yang seharusnya masuk daftar. Penilaian likelihood bisa berbeda, tapi impact area uang & keamanan semestinya High.",
+    "items": [
+      {
+        "tag": "High × High",
+        "title": "Transfer dobel (idempotency)",
+        "detail": "Retry jaringan / double tap memotong saldo 2x. Mitigasi: API test Idempotency-Key sama 2x, uji double tap di UI."
+      },
+      {
+        "tag": "High × High",
+        "title": "Saldo minus / kurang dari nominal + biaya",
+        "detail": "Mitigasi: API test saldo pas, kurang Rp 1, dan transfer ke-6 (dengan biaya)."
+      },
+      {
+        "tag": "High × High",
+        "title": "Endpoint tanpa autentikasi",
+        "detail": "Saldo/riwayat bisa diakses tanpa token. Mitigasi: panggil setiap endpoint tanpa token & dengan token kedaluwarsa."
+      },
+      {
+        "tag": "Medium × High",
+        "title": "Validasi nominal top up/transfer",
+        "detail": "Nilai negatif, nol, desimal, di bawah minimal, di atas maksimal. Mitigasi: boundary value di API."
+      },
+      {
+        "tag": "Medium × High",
+        "title": "Biaya admin salah hitung",
+        "detail": "Kuota 5 gratis per bulan kalender, transfer gagal tidak mengurangi kuota. Mitigasi: test transfer ke-5, ke-6, dan setelah gagal."
+      },
+      {
+        "tag": "Medium × High",
+        "title": "Brute force PIN",
+        "detail": "Mitigasi: 3x PIN salah → PIN_LOCKED selama 1 jam, dan error PIN tidak membocorkan detail sistem."
+      },
+      {
+        "tag": "Medium × Medium",
+        "title": "Data pribadi penerima bocor",
+        "detail": "Nama tidak di-mask di cek penerima. Mitigasi: cek response inquiry & tampilan UI."
+      },
+      {
+        "tag": "Medium × Medium",
+        "title": "Top up pending / kedaluwarsa",
+        "detail": "Saldo bertambah padahal VA expired, atau callback telat. Mitigasi: simulasi callback."
+      }
+    ]
+  },
+  "api-cases": {
+    "intro": "Test penting yang sebaiknya ada. Yang bertanda ✗ akan Fail di api-rc1 karena ada bug yang ditanam.",
+    "items": [
+      {
+        "tag": "Security ✗",
+        "title": "Saldo tanpa token",
+        "detail": "GET /v1/wallet/balance tanpa Authorization → expected 401 UNAUTHORIZED."
+      },
+      {
+        "tag": "Boundary",
+        "title": "Top up tepat Rp 10.000 dan Rp 10.000.000",
+        "detail": "Expected 201 (inklusif). Saldo bertambah tepat sebesar nominal (perhatikan batas akun basic)."
+      },
+      {
+        "tag": "Boundary ✗",
+        "title": "Top up Rp 9.999",
+        "detail": "Expected 422 INVALID_AMOUNT."
+      },
+      {
+        "tag": "Negative ✗",
+        "title": "Top up nominal negatif / nol",
+        "detail": "Expected 422 INVALID_AMOUNT, saldo tidak berubah."
+      },
+      {
+        "tag": "Negative",
+        "title": "Top up melewati batas saldo basic",
+        "detail": "Saldo akhir > Rp 2.000.000 → expected 422 BALANCE_LIMIT_EXCEEDED."
+      },
+      {
+        "tag": "Security ✗",
+        "title": "Inquiry: nama di-mask",
+        "detail": "POST /v1/transfer/inquiry ke 081234567890 → recipient_name \"Bu** Sa*****\"."
+      },
+      {
+        "tag": "Negative ✗",
+        "title": "Transfer ke nomor sendiri",
+        "detail": "Expected 422 SELF_TRANSFER."
+      },
+      {
+        "tag": "Negative ✗",
+        "title": "Saldo tidak cukup",
+        "detail": "Transfer > saldo → expected 422 INSUFFICIENT_BALANCE, saldo tidak berubah."
+      },
+      {
+        "tag": "Negative ✗",
+        "title": "PIN salah",
+        "detail": "Expected 401 INVALID_PIN (bukan 500). 3x berturut-turut → 423 PIN_LOCKED."
+      },
+      {
+        "tag": "Idempotency ✗",
+        "title": "Idempotency-Key sama dikirim 2x",
+        "detail": "Request kedua mengembalikan hasil pertama, saldo terpotong satu kali saja."
+      },
+      {
+        "tag": "Positive ✗",
+        "title": "Biaya admin transfer pertama",
+        "detail": "Inquiry/transfer pertama bulan ini → fee 0 (gratis)."
+      },
+      {
+        "tag": "Boundary ✗",
+        "title": "Riwayat limit di atas maksimal",
+        "detail": "GET /v1/transactions?limit=200 → maksimal 50 item, meta.limit = 50."
+      }
+    ]
+  },
+  "api-bugs": {
+    "intro": "Bug yang ditanam di api-rc1. Severity bisa sedikit berbeda, asal alasannya masuk akal.",
+    "items": [
+      {
+        "tag": "Critical",
+        "title": "API-01 Saldo bisa diakses tanpa token",
+        "detail": "GET /v1/wallet/balance tanpa Authorization mengembalikan 200 + saldo. Seharusnya 401 UNAUTHORIZED."
+      },
+      {
+        "tag": "Critical",
+        "title": "API-02 Top up nominal negatif mengurangi saldo",
+        "detail": "amount -50000 → 201 dan saldo berkurang. Seharusnya 422 INVALID_AMOUNT."
+      },
+      {
+        "tag": "Major",
+        "title": "API-03 Minimal top up salah (Rp 1.000)",
+        "detail": "Top up Rp 1.000–9.999 diterima. Minimal di PRD Rp 10.000."
+      },
+      {
+        "tag": "Critical",
+        "title": "API-04 Transfer melebihi saldo membuat saldo minus",
+        "detail": "Tidak ada cek INSUFFICIENT_BALANCE. Saldo pengirim menjadi negatif."
+      },
+      {
+        "tag": "Major",
+        "title": "API-05 PIN salah menghasilkan 500",
+        "detail": "Seharusnya 401 INVALID_PIN. Response 500 juga membocorkan detail internal dan lock 3x tidak berjalan."
+      },
+      {
+        "tag": "Critical",
+        "title": "API-06 Idempotency-Key diabaikan",
+        "detail": "Key yang sama dikirim 2x → dua transaksi, saldo terpotong 2x."
+      },
+      {
+        "tag": "Major",
+        "title": "API-07 Transfer ke nomor sendiri diizinkan",
+        "detail": "Inquiry & transfer ke 081200001111 sukses. Seharusnya 422 SELF_TRANSFER."
+      },
+      {
+        "tag": "Major",
+        "title": "API-08 Nama penerima tidak di-mask",
+        "detail": "Inquiry mengembalikan \"Budi Santoso\". Seharusnya \"Bu** Sa*****\"."
+      },
+      {
+        "tag": "Major",
+        "title": "API-09 Biaya admin dikenakan sejak transfer pertama",
+        "detail": "Fee 2.500 sudah muncul di transfer pertama bulan ini. Seharusnya gratis untuk 5 transfer pertama."
+      },
+      {
+        "tag": "Minor",
+        "title": "API-10 Limit riwayat tidak dibatasi",
+        "detail": "limit=200 diterima apa adanya. Maksimal seharusnya 50."
+      },
+      {
+        "tag": "Minor",
+        "title": "API-11 Format error top up tidak konsisten",
+        "detail": "INVALID_METHOD mengembalikan {\"message\": …}, bukan {\"error\": {code, message}}."
+      }
+    ]
+  },
+  "rg-suite": {
+    "intro": "Cakupan yang diharapkan. Test bertanda ✗ akan Fail di rc2.",
+    "items": [
+      {
+        "tag": "Retest",
+        "title": "Top up negatif / di bawah minimal ditolak",
+        "detail": "Pass di rc2 (API-02 & API-03 fixed)."
+      },
+      {
+        "tag": "Retest",
+        "title": "Transfer melebihi saldo ditolak",
+        "detail": "Pass di rc2 (API-04 fixed)."
+      },
+      {
+        "tag": "Retest",
+        "title": "Transfer ke nomor sendiri diblokir & nama di-mask",
+        "detail": "Pass di rc2 (API-07 & API-08 fixed)."
+      },
+      {
+        "tag": "Retest",
+        "title": "PIN salah 3x → terkunci",
+        "detail": "Pass di rc2 (API-05 fixed)."
+      },
+      {
+        "tag": "Regression ✗",
+        "title": "Top up tepat Rp 10.000",
+        "detail": "Nominal cepat maupun ketik manual Rp 10.000 ditolak. Batas minimal tidak lagi inklusif."
+      },
+      {
+        "tag": "Regression ✗",
+        "title": "Transfer nominal jutaan dengan pemisah ribuan",
+        "detail": "Ketik 1.500.000 → layar konfirmasi dan saldo menunjukkan yang terkirim Rp 1.500. Nominal di bawah sejuta (mis. 50.000) tampak normal."
+      },
+      {
+        "tag": "Regression ✗",
+        "title": "Urutan riwayat",
+        "detail": "Riwayat tampil terlama di atas, padahal PRD v1.1 meminta terbaru di atas."
+      },
+      {
+        "tag": "Regression ✗",
+        "title": "Saldo beranda setelah transaksi",
+        "detail": "Saldo di beranda tidak berubah setelah transfer sampai halaman di-reload."
+      },
+      {
+        "tag": "Regression ✗",
+        "title": "Metode top up lengkap",
+        "detail": "Kartu debit hilang dari pilihan metode."
+      },
+      {
+        "tag": "Fitur baru ✗",
+        "title": "Penerima favorit",
+        "detail": "Memilih favorit → \"Nomor belum terdaftar\"."
+      },
+      {
+        "tag": "Fitur baru ✗",
+        "title": "Catatan transfer",
+        "detail": "Catatan > 50 karakter tetap tersimpan (tanpa batas/counter), dan layar sukses transfer kedua tanpa catatan menampilkan catatan transfer sebelumnya."
+      }
+    ]
+  },
+  "rg-bugs": {
+    "intro": "Bug yang ditanam di rc2.",
+    "items": [
+      {
+        "tag": "Critical · Regresi",
+        "title": "REG-01 Nominal transfer \"1.500.000\" terkirim Rp 1.500",
+        "detail": "Hanya titik pemisah pertama yang dihapus saat parsing. Nominal ≥ Rp 1.000.000 terkirim jauh lebih kecil dari yang dimaksud user. Perlu top up dulu agar saldo cukup."
+      },
+      {
+        "tag": "Major · Regresi",
+        "title": "REG-02 Top up Rp 10.000 ditolak",
+        "detail": "Batas minimal berubah jadi eksklusif setelah fix API-03. Nominal cepat Rp 10.000 juga gagal."
+      },
+      {
+        "tag": "Major · Regresi",
+        "title": "REG-03 Kartu debit hilang dari metode top up",
+        "detail": "Hanya VA BCA & VA Mandiri yang tersedia."
+      },
+      {
+        "tag": "Major · Regresi",
+        "title": "REG-04 Saldo beranda tidak ter-update",
+        "detail": "Setelah transfer/top up, saldo di beranda tetap nilai lama sampai reload."
+      },
+      {
+        "tag": "Minor · Regresi",
+        "title": "REG-05 Riwayat terlama di atas",
+        "detail": "PRD v1.1: terbaru di atas."
+      },
+      {
+        "tag": "Major · Fitur baru",
+        "title": "REG-06 Penerima favorit gagal",
+        "detail": "Favorit mengisi nomor format +62…, tanpa normalisasi → \"Nomor belum terdaftar\"."
+      },
+      {
+        "tag": "Minor · Fitur baru",
+        "title": "REG-07 Catatan > 50 karakter diterima",
+        "detail": "Tidak ada batas maupun counter di input catatan."
+      },
+      {
+        "tag": "Minor · Fitur baru",
+        "title": "REG-08 Layar sukses menampilkan catatan lama",
+        "detail": "Transfer kedua tanpa catatan menampilkan catatan transfer sebelumnya."
+      }
+    ]
+  },
+  "rg-signoff": {
+    "intro": "Contoh kesimpulan yang diharapkan.",
+    "items": [
+      {
+        "tag": "Rekomendasi",
+        "title": "NO-GO untuk rilis Jumat",
+        "detail": "REG-01 (nominal transfer salah baca) adalah bug Critical di alur uang: user bisa mengirim jumlah yang berbeda dari yang dimaksud. Ditambah REG-02/03/04/06 (Major) dan API-09 biaya admin yang belum di-fix."
+      },
+      {
+        "tag": "Syarat Go",
+        "title": "Yang harus beres dulu",
+        "detail": "Fix REG-01, REG-02, REG-03, REG-04, REG-06 dan API-09. Retest bug tersebut, lalu regression ulang alur top up → transfer → riwayat. Bug Minor (REG-05/07/08) boleh masuk backlog dengan persetujuan PM."
+      },
+      {
+        "tag": "Komunikasi",
+        "title": "Tawarkan opsi",
+        "detail": "Misalnya rilis top up dulu (setelah REG-02/03 fixed) dan tahan transfer sampai REG-01 & API-09 beres, jika bisnis butuh rilis bertahap."
+      }
+    ]
+  }
+}

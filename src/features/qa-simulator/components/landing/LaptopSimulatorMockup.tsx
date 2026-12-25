@@ -8,8 +8,8 @@ import { Check, ChevronDown, Clock, FileText, FolderKanban, GraduationCap, Messa
 // reads like an actual screenshot but stays crisp at any size. Decorative
 // (aria-hidden); sample data mirrors the SplitBill project config.
 
-const SCREEN_W = 1180;
-const SCREEN_H = 738; // 16:10
+export const SCREEN_W = 1180;
+export const SCREEN_H = 738; // 16:10
 
 const TEAM = ['rani-prameswari', 'dimas-arya', 'sari-wulandari'];
 const PHASES = ['Requirement', 'Test Design', 'Bug Hunting'];
@@ -160,7 +160,9 @@ const Screen: React.FC = () => (
 
 // `flush`: the base sits on the parent's bottom edge, so drop its drop shadow.
 // The base keeps the MacBook's curved front corners either way.
-const LaptopSimulatorMockup: React.FC<{ className?: string; flush?: boolean }> = ({ className = '', flush = false }) => {
+// `screen`: other content laid out at SCREEN_W x SCREEN_H (16:10), e.g. a
+// screenshot (the /courses final CTA); defaults to the Labs workspace.
+const LaptopSimulatorMockup: React.FC<{ className?: string; flush?: boolean; screen?: React.ReactNode }> = ({ className = '', flush = false, screen }) => {
   const reduce = useReducedMotion();
   const fitRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.4);
@@ -190,7 +192,7 @@ const LaptopSimulatorMockup: React.FC<{ className?: string; flush?: boolean }> =
         <span className="absolute top-[0.7%] left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-white/25" />
         <div ref={fitRef} className="relative overflow-hidden rounded-[3px] bg-ld-cloud" style={{ aspectRatio: `${SCREEN_W} / ${SCREEN_H}` }}>
           <div className="absolute top-0 left-0 origin-top-left" style={{ transform: `scale(${scale})` }}>
-            <Screen />
+            {screen ?? <Screen />}
           </div>
         </div>
       </div>

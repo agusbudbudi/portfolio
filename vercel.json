@@ -5,7 +5,7 @@
   "devCommand": "npm run dev -- --port $PORT",
   "outputDirectory": "dist",
   "functions": {
-    "api/[...path].ts": { "includeFiles": "public/qa-simulator/config/*.json" },
+    "api/[...path].ts": { "includeFiles": "{public/qa-simulator/config/*.json,content/qa-simulator/answer-keys/*.json}" },
     "api/qa-library-og.ts": { "includeFiles": "api/_assets/{fonts/*.ttf,mentor-logo.png}" }
   },
   "redirects": [

@@ -10,8 +10,12 @@ import AssignmentInput from './AssignmentInput';
 import Markdown from './Markdown';
 import NumberedTable from './NumberedTable';
 import SelfAssessmentModal, { type AssessmentStep } from './SelfAssessmentModal';
+import type { PhaseProgress } from './AnswerKeyView';
 
 interface AssignmentCardProps {
+  projectId: string;
+  /** Phases finished in the project (for the answer key lock). */
+  phases: PhaseProgress;
   number: number;
   assignment: SimulatorAssignment;
   progress: AssignmentProgress | undefined;
@@ -25,7 +29,7 @@ const SECONDARY_BTN =
 
 const scoreTone = (pct: number) => (pct >= 80 ? 'text-emerald-600' : pct >= 50 ? 'text-amber-600' : 'text-red-500');
 
-const AssignmentCard: React.FC<AssignmentCardProps> = ({ number, assignment, progress, onUpdate, highlight }) => {
+const AssignmentCard: React.FC<AssignmentCardProps> = ({ projectId, phases, number, assignment, progress, onUpdate, highlight }) => {
   const current = progress ?? blankAssignment();
   const submitted = current.status === 'submitted';
   const blocker = submitBlocker(assignment.input, current.content);
@@ -157,6 +161,8 @@ const AssignmentCard: React.FC<AssignmentCardProps> = ({ number, assignment, pro
         <AnimatePresence>
           {assessStep && (
             <SelfAssessmentModal
+              projectId={projectId}
+              phases={phases}
               assignment={assignment}
               checkedRubric={current.checkedRubric}
               previouslyAssessed={!!current.assessedAt}

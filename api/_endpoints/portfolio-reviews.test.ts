@@ -33,6 +33,7 @@ vi.mock('@vercel/blob', () => ({
 }));
 
 const { default: handler } = await import('./portfolio-reviews');
+const { default: simulatorHandler } = await import('./simulator');
 const { getClient, migrate } = await import('../_lib/turso');
 const { signSession } = await import('../_lib/auth');
 const { expireUnpaid } = await import('../_lib/portfolioReviewStore');
@@ -41,7 +42,9 @@ const { loadSimulatorProject } = await import('../_lib/simulatorProjects');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- response bodies are asserted field by field
 interface Result { status: number; json: any; sent?: unknown }
 
-async function call(method: string, route: string, opts: { token?: string; body?: unknown; query?: Record<string, string> } = {}): Promise<Result> {
+type Handler = (req: VercelRequest, res: VercelResponse) => unknown;
+
+async function call(method: string, route: string, opts: { token?: string; body?: unknown; query?: Record<string, string>; handler?: Handler } = {}): Promise<Result> {
   const req = {
     method,
     query: { path: route.split('/').filter(Boolean), ...(opts.query ?? {}) },
@@ -55,9 +58,12 @@ async function call(method: string, route: string, opts: { token?: string; body?
     send(body: unknown) { out.sent = body; return res; },
     setHeader() { return res; },
   } as unknown as VercelResponse;
-  await handler(req, res);
+  await (opts.handler ?? handler)(req, res);
   return out;
 }
+
+/** GET /api/simulator/answer-key/ewallet */
+const answerKeys = (token?: string) => call('GET', 'answer-key/ewallet', { token, handler: simulatorHandler });
 
 const now = new Date().toISOString();
 let mentee = '';
@@ -165,6 +171,8 @@ describe('portfolio review flow', () => {
     const ok = await call('PUT', `${reviewId}/payment`, { token: mentee, body: { methodId: 'qris00001', filename: 'b.png', contentType: 'image/png', dataBase64: PNG.toString('base64'), sender: 'Rani Putri' } });
     expect(ok.status).toBe(200);
     expect(ok.json).toMatchObject({ status: 'payment_submitted', hasPaymentProof: true, paymentMethod: { id: 'qris00001', kind: 'qris', name: 'QRIS Mentor.QA' } });
+    // A proof alone doesn't unlock the full answer keys.
+    expect((await answerKeys(mentee)).json.error).toBe('not_paid');
 
     expect((await call('GET', `${reviewId}/payment-proof`, { token: mentor })).status).toBe(404);
     const asAdmin = await call('GET', `${reviewId}/payment-proof`, { token: admin });
@@ -184,6 +192,14 @@ describe('portfolio review flow', () => {
     const confirmed = await call('GET', reviewId, { token: mentee });
     expect(confirmed.json.status).toBe('submitted');
     expect(Date.parse(confirmed.json.slaDueAt)).toBeGreaterThan(Date.now());
+    // Payment confirmed: the full answer keys of this project open (and only for its owner).
+    const keys = await answerKeys(mentee);
+    expect(keys.status).toBe(200);
+    const items = Object.values(keys.json.keys as Record<string, { items: unknown[] }>).map((k) => k.items.length);
+    expect(Math.max(...items)).toBeGreaterThan(3);
+    expect((await answerKeys(other)).status).toBe(403);
+    expect((await answerKeys()).status).toBe(401);
+    expect((await answerKeys(admin)).status).toBe(200);
     // The mentee can no longer cancel.
     expect((await call('POST', `${reviewId}/cancel`, { token: mentee })).status).toBe(409);
   });
