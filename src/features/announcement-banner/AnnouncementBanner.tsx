@@ -29,7 +29,7 @@ function setOffset(px: number) {
 }
 
 const AnnouncementBanner: React.FC = () => {
-  const { doc, dismissed, load, dismiss } = useAnnouncementBannerStore();
+  const { doc, dismissed, load, dismiss, setHeight } = useAnnouncementBannerStore();
   const { pathname } = useLocation();
   const ref = useRef<HTMLDivElement>(null);
   // Re-check the schedule now and then so a banner that starts or ends while
@@ -52,26 +52,25 @@ const AnnouncementBanner: React.FC = () => {
     const el = ref.current;
     if (!visible || !el) {
       setOffset(0);
+      setHeight(0);
       return;
     }
     let height = el.offsetHeight;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      setOffset(height - window.scrollY);
-    };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    const observer = new ResizeObserver(() => { height = el.offsetHeight; schedule(); });
+    // Written straight from the scroll event (not deferred to the next frame)
+    // so the header moves in the same frame as the page.
+    const update = () => setOffset(height - window.scrollY);
+    const observer = new ResizeObserver(() => { height = el.offsetHeight; setHeight(height); update(); });
     observer.observe(el);
+    setHeight(height);
     update();
-    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('scroll', update, { passive: true });
     return () => {
       observer.disconnect();
-      window.removeEventListener('scroll', schedule);
-      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', update);
       setOffset(0);
+      setHeight(0);
     };
-  }, [visible]);
+  }, [visible, setHeight]);
 
   if (!visible || !doc) return null;
   const props = { id: bannerVersion(doc), title: doc.banner.title };

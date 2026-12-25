@@ -25,6 +25,9 @@ interface BannerStore {
   doc: AnnouncementBannerDocument | null;
   dismissed: string | null;
   loaded: boolean;
+  /** Rendered strip height in px (0 when not shown), for headers that react to scroll. */
+  height: number;
+  setHeight: (height: number) => void;
   load: () => void;
   dismiss: (version: string) => void;
   /** Admin save: show the new version right away on this tab. */
@@ -35,6 +38,8 @@ export const useAnnouncementBannerStore = create<BannerStore>((set, get) => ({
   doc: readCache(),
   dismissed: readDismissed(),
   loaded: false,
+  height: 0,
+  setHeight: (height) => { if (get().height !== height) set({ height }); },
   load: () => {
     if (get().loaded) return;
     set({ loaded: true });

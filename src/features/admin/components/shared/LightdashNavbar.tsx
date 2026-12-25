@@ -8,6 +8,7 @@ import { ProductsMobileList, ProductsTrayPanel } from './ProductsTray';
 import CoursesTrayPanel from '../../../qa-course/components/CoursesTrayPanel';
 import { prefetchTrayCourses } from '../../../qa-course/lib/trayCourses';
 import OnboardingBanner, { OnboardingBannerSpacer } from '../../../onboarding/components/OnboardingBanner';
+import { useAnnouncementBannerStore } from '../../../announcement-banner/announcementBannerStore';
 
 // Blue gradient heroes that make room for the onboarding strip themselves
 // (a solid spacer colour can't match a gradient).
@@ -125,13 +126,17 @@ const LightdashNavbar: React.FC = () => {
   // trailing slash ignored (/qa-simulator/ still matches the route)
   const path = pathname.replace(/\/+$/, '') || '/';
   const hasBlueHero = path === '/mentoring' || path === '/kerjasama' || path === '/' || path === '/qa-simulator' || path === '/courses' || path === '/career-path';
+  // With the site top banner shown, the header slides up with it first and
+  // only turns white once it has reached the top, so the colour change and
+  // the movement don't happen at the same time.
+  const bannerHeight = useAnnouncementBannerStore((s) => s.height);
   const [atTop, setAtTop] = useState(() => typeof window === 'undefined' || window.scrollY < 8);
   useEffect(() => {
-    const onScroll = () => setAtTop(window.scrollY < 8);
+    const onScroll = () => setAtTop(window.scrollY < bannerHeight + 8);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [pathname]);
+  }, [pathname, bannerHeight]);
   const resting = atTop && !trayOpen && !isMenuOpen;
   const onBlue = hasBlueHero && resting;
 
