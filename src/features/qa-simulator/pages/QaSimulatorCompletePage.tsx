@@ -1,21 +1,74 @@
 import React from 'react';
-import { useParams } from 'react-router-dom';
-import LoadingState from '../../../components/common/LoadingState';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowRight, RotateCw } from 'lucide-react';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 import type { SimulatorProject } from '../../../types/qaSimulator';
-import { useSimulatorProject } from '../hooks/useSimulatorData';
+import { useSimulatorIndex, useSimulatorProject } from '../hooks/useSimulatorData';
 import { useSimulatorProgress } from '../hooks/useSimulatorProgress';
 import { isPortfolioReady, projectCompletion } from '../lib/progress';
-import CompletionView, { CompletionPending } from '../../certificate/CompletionView';
+import CompletionView, { CompletionPending, CompletionPendingSkeleton, CompletionSkeleton } from '../../certificate/CompletionView';
+import Seo from '../../../components/common/Seo';
+import StatusState, { STATUS_PRIMARY, STATUS_SECONDARY } from '../../../components/common/StatusState';
+import LoadErrorIllustration from '../../../components/illustration/LoadErrorIllustration';
+import NotFoundSearchIllustration from '../../../components/illustration/NotFoundSearchIllustration';
+import { closestSlug } from '../../../lib/closestSlug';
 
 // QA Simulator "hasil" page (/qa-simulator/:projectId/selesai): the same
 // CompletionView as a course's /selesai, so every finished program leads to
 // one familiar page with the certificate and the portfolio.
+// A static project JSON that isn't there comes back as 404, or as the SPA's
+// HTML (JSON parse error); anything else is a real load failure.
+const looksMissing = (error: string) => /404|tidak ditemukan|unexpected token|json/i.test(error);
+
+const ProjectUnavailable: React.FC<{ projectId: string; error: string; onRetry: () => void }> = ({ projectId, error, onRetry }) => {
+  const { index } = useSimulatorIndex();
+  if (!looksMissing(error)) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 pt-12 md:pt-16 pb-16">
+        <StatusState
+          role="alert"
+          illustration={<LoadErrorIllustration className="w-full h-auto" />}
+          title="Halaman hasil belum bisa dimuat"
+          message="Koneksi ke server sedang bermasalah. Cek internetmu lalu coba lagi. Progress simulasimu tetap aman."
+          actions={(
+            <>
+              <button type="button" onClick={onRetry} className={STATUS_PRIMARY}><RotateCw size={15} /> Coba lagi</button>
+              <Link to="/qa-simulator" className={STATUS_SECONDARY}>Lihat semua project</Link>
+            </>
+          )}
+        />
+      </div>
+    );
+  }
+  const available = (index?.projects ?? []).filter((p) => p.status === 'available');
+  const suggestion = closestSlug(projectId, available.map((p) => ({ ...p, slug: p.id })));
+  return (
+    <div className="max-w-2xl mx-auto px-4 pt-12 md:pt-16 pb-16">
+      <Seo path={`/qa-simulator/${projectId}/selesai`} title="Project tidak ditemukan | Mentor.QA" description="Project QA Simulator ini tidak tersedia." noindex />
+      <StatusState
+        illustration={<NotFoundSearchIllustration className="w-full h-auto" />}
+        title="Project tidak ditemukan"
+        message={suggestion
+          ? <>Mungkin maksudmu <strong className="font-semibold text-ld-graphite">{suggestion.product}</strong>? Link yang kamu buka salah ketik atau sudah tidak dipakai.</>
+          : 'Project simulasi ini tidak tersedia. Pilih project lain di QA Simulator.'}
+        actions={(
+          <>
+            {suggestion && <Link to={`/qa-simulator/${suggestion.id}/selesai`} className={STATUS_PRIMARY}>Buka hasil {suggestion.product} <ArrowRight size={15} /></Link>}
+            <Link to="/qa-simulator" className={suggestion ? STATUS_SECONDARY : STATUS_PRIMARY}>Lihat semua project</Link>
+          </>
+        )}
+      />
+    </div>
+  );
+};
+
 const QaSimulatorCompletePage: React.FC = () => {
   const { projectId = '' } = useParams<{ projectId: string }>();
-  const { project, loading, error } = useSimulatorProject(projectId);
-  if (loading) return <LoadingState className="min-h-[60vh]" />;
-  if (error || !project) return <p className="p-10 text-center text-sm text-ld-slate">{error ?? 'Project tidak ditemukan.'}</p>;
+  const { project, loading, error, retry } = useSimulatorProject(projectId);
+  // Static JSON, usually instant: hold the space; the right skeleton follows
+  // once the project (and the learner's local progress) is known.
+  if (loading) return <div className="min-h-[60vh]" aria-busy="true" />;
+  if (error || !project) return <ProjectUnavailable projectId={projectId} error={error ?? '404'} onRetry={retry} />;
   return <Completion project={project} />;
 };
 
@@ -23,7 +76,8 @@ const Completion: React.FC<{ project: SimulatorProject }> = ({ project }) => {
   const token = useAdminAuthStore((s) => s.token);
   const { progress, status } = useSimulatorProgress(project.id);
 
-  if (status === 'loading') return <LoadingState className="min-h-[60vh]" />;
+  // While the server copy loads, the local copy says which layout is coming.
+  if (status === 'loading') return isPortfolioReady(project, progress) ? <CompletionSkeleton /> : <CompletionPendingSkeleton />;
 
   const backTo = `/qa-simulator/${project.id}`;
   if (!token) {
@@ -45,7 +99,9 @@ const Completion: React.FC<{ project: SimulatorProject }> = ({ project }) => {
     const { done, total } = projectCompletion(project, progress);
     return (
       <CompletionPending
-        message={`Kamu sudah mengumpulkan ${done} dari ${total} assignment di ${project.product}. Selesaikan semua phase untuk membuka sertifikat dan portfolio.`}
+        eyebrow={`QA Simulator · ${project.product}`}
+        message="Selesaikan semua phase untuk membuka sertifikat dan portfolio."
+        progress={{ done, total, unit: 'assignment' }}
         backTo={backTo}
         backLabel="Lanjutkan simulasi"
       />

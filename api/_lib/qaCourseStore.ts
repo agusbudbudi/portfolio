@@ -187,7 +187,7 @@ export async function resolveCourseArticles(ids: string[]): Promise<Record<strin
   await migrate();
   const placeholders = ids.map(() => '?').join(', ');
   const result = await getClient().execute({
-    sql: `SELECT id, slug, title, excerpt, reading_time_minutes, status FROM qa_library_articles WHERE id IN (${placeholders})`,
+    sql: `SELECT id, slug, title, excerpt, thumbnail_url, reading_time_minutes, status FROM qa_library_articles WHERE id IN (${placeholders})`,
     args: ids,
   });
   const refs: Record<string, QaCourseArticleRef> = {};
@@ -198,6 +198,7 @@ export async function resolveCourseArticles(ids: string[]): Promise<Record<strin
       title: row.title as string,
       excerpt: row.excerpt as string,
       readingTimeMinutes: row.reading_time_minutes as number,
+      thumbnailUrl: (row.thumbnail_url as string | null) ?? undefined,
       available: row.status === 'published',
     };
   }

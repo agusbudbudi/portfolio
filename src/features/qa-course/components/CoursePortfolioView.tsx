@@ -6,7 +6,7 @@ import { QaLibraryIcon, QaSimulatorIcon } from '../../../components/illustration
 import type { CompletedCourse } from '../lib/completedCourses';
 
 const formatDate = (iso?: string) =>
-  iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+  iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-';
 
 const Eyebrow: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <h2 className="m-0 mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ld-steel">{children}</h2>

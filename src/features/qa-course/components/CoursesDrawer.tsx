@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import SideDrawer from '../../../components/common/SideDrawer';
-import { ArrowRight, Clock, Layers } from 'lucide-react';
+import { ArrowRight, Clock, Layers, RotateCw } from 'lucide-react';
+import StatusState, { STATUS_PRIMARY } from '../../../components/common/StatusState';
+import LoadErrorIllustration from '../../../components/illustration/LoadErrorIllustration';
 import { QaCourseIcon } from '../../../components/illustration/ProductIcons';
 import type { QaCourseSummary } from '../../../types/qaCourse';
 import { QA_COURSE_LEVEL_LABEL } from '../../../types/qaCourse';
@@ -96,10 +98,19 @@ const CoursesDrawer: React.FC<{ open: boolean; onClose: () => void; currentSlug:
     >
               {state.status === 'loading' && [0, 1, 2].map((i) => <div key={i} className="h-[96px] rounded-lg bg-ld-cloud animate-pulse" />)}
               {state.status === 'error' && (
-                <div className="text-center py-10">
-                  <p className="m-0 mb-3 text-sm text-ld-slate">Gagal memuat course.</p>
-                  <button onClick={() => setState({ status: 'loading' })} className="px-4 py-2 rounded-lg bg-ld-violet text-white text-sm font-medium border-none cursor-pointer">Coba lagi</button>
-                </div>
+                <StatusState
+                  compact
+                  role="alert"
+                  className="py-8"
+                  illustration={<LoadErrorIllustration className="w-full h-auto" />}
+                  title="Daftar course belum bisa dimuat"
+                  message="Cek koneksi internetmu lalu coba lagi."
+                  actions={(
+                    <button type="button" onClick={() => setState({ status: 'loading' })} className={STATUS_PRIMARY}>
+                      <RotateCw size={15} aria-hidden="true" /> Coba lagi
+                    </button>
+                  )}
+                />
               )}
               {state.status === 'ready' && (
                 <>

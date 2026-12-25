@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Download, Info, Loader2, Maximize2, ShieldX } from 'lucide-react';
+import { Download, Info, Loader2, Maximize2, RotateCw, ShieldX } from 'lucide-react';
 import Seo from '../../../components/common/Seo';
-import LoadingState from '../../../components/common/LoadingState';
+import StatusState, { STATUS_PRIMARY, STATUS_SECONDARY } from '../../../components/common/StatusState';
+import LoadErrorIllustration from '../../../components/illustration/LoadErrorIllustration';
 import NotFoundState from '../../../components/common/NotFoundState';
 import { track } from '../../../lib/analytics';
 import type { PublicCertificate } from '../../../types/certificate';
@@ -42,6 +43,41 @@ const NotFound: React.FC = () => (
   </div>
 );
 
+// Loading state in the page's own two-column layout (details left,
+// certificate preview right), so a recruiter opening the link from LinkedIn
+// sees the page take shape instead of a spinner.
+const VerifySkeleton: React.FC = () => {
+  const bar = 'block rounded-full bg-ld-frost';
+  return (
+    <div role="status" aria-label="Mengecek sertifikat…" className="font-ld-sans max-w-[1200px] mx-auto px-4 sm:px-6 pt-24 md:pt-28 pb-16">
+      <div aria-hidden="true" className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-start animate-pulse motion-reduce:animate-none">
+        <div className="flex flex-col gap-4">
+          <span className="block h-7 w-40 rounded-full bg-emerald-50" />
+          <span className={`${bar} h-9 w-11/12`} />
+          <span className={`${bar} h-9 w-2/3`} />
+          <span className={`${bar} h-3.5 w-full bg-ld-cloud`} />
+          <span className={`${bar} h-3.5 w-4/5 bg-ld-cloud`} />
+          <span className="mt-2 block rounded-xl border border-ld-frost overflow-hidden">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <span key={i} className="grid grid-cols-[150px_1fr] gap-3 px-4 py-3.5 border-b border-ld-frost last:border-b-0">
+                <span className={`${bar} h-3 w-20 bg-ld-cloud`} />
+                <span className={`${bar} h-3.5 ${i % 2 ? 'w-1/2' : 'w-3/4'}`} />
+              </span>
+            ))}
+          </span>
+          <span className="flex gap-2">
+            <span className="block h-11 w-40 rounded-lg bg-ld-lilac" />
+            <span className="block h-11 w-32 rounded-lg bg-ld-cloud" />
+          </span>
+        </div>
+        <span className="block rounded-xl bg-ld-cloud p-3 sm:p-4">
+          <span className="block w-full aspect-[1123/794] rounded bg-white/70" />
+        </span>
+      </div>
+    </div>
+  );
+};
+
 const Row: React.FC<{ label: string; children: React.ReactNode; mono?: boolean }> = ({ label, children, mono }) => (
   <div className="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-0.5 sm:gap-3 px-4 py-3 border-b border-ld-frost last:border-b-0">
     <dt className="text-[13px] text-ld-steel">{label}</dt>
@@ -59,6 +95,7 @@ const CertificateVerifyPage: React.FC = () => {
   const [state, setState] = useState<State>(() =>
     handedOver && handedOver.code === code ? { status: 'ready', certificate: handedOver } : { status: 'loading' },
   );
+  const [attempt, setAttempt] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
   const closePreview = useCallback(() => setPreviewOpen(false), []);
   const { busy, error: downloadError, download } = useFileDownload();
@@ -101,14 +138,32 @@ const CertificateVerifyPage: React.FC = () => {
     return () => { cancelled = true; };
     // handedOver only seeds the first render; a new code always fetches.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code]);
+  }, [code, attempt]);
 
   if (!code) return <NotFound />;
   // Canonical URL: upper case, no separators (a typed "7k2-p9x" still works).
   if (rawCode !== code) return <Navigate to={`/c/${code}`} replace />;
-  if (state.status === 'loading') return <LoadingState label="Mengecek sertifikat…" className="min-h-[60vh]" />;
+  if (state.status === 'loading') return <VerifySkeleton />;
   if (state.status === 'not-found') return <NotFound />;
-  if (state.status === 'error') return <p className="p-10 text-center text-sm text-ld-slate font-ld-sans">{state.message}</p>;
+  if (state.status === 'error') {
+    return (
+      <div className="max-w-2xl mx-auto px-4 pt-24 md:pt-28 pb-16">
+        <Seo path={`/c/${code}`} title="Sertifikat belum bisa dicek | Mentor.QA" description="Koneksi ke server sedang bermasalah." noindex />
+        <StatusState
+          role="alert"
+          illustration={<LoadErrorIllustration className="w-full h-auto" />}
+          title="Sertifikat belum bisa dicek"
+          message={<>Koneksi ke server Mentor.QA sedang bermasalah, bukan karena sertifikatnya. Coba lagi sebentar, atau cek kode <span className="font-ld-mono text-ld-graphite">{code}</span> lewat halaman verifikasi.</>}
+          actions={(
+            <>
+              <button type="button" onClick={() => { setState({ status: 'loading' }); setAttempt((n) => n + 1); }} className={STATUS_PRIMARY}><RotateCw size={15} /> Coba lagi</button>
+              <Link to={`/c?kode=${code}`} className={STATUS_SECONDARY}>Halaman verifikasi</Link>
+            </>
+          )}
+        />
+      </div>
+    );
+  }
 
   const cert = state.certificate;
   if (cert.revoked) {

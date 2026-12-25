@@ -105,6 +105,7 @@ export interface QaCourseArticleRef {
   title: string;
   excerpt: string;
   readingTimeMinutes: number;
+  thumbnailUrl?: string;
   available: boolean;
 }
 
