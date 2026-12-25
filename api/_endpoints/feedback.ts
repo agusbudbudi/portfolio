@@ -3,9 +3,10 @@ import { resolveAdminSession, resolveSession } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
 import {
   contextResponses, createFlow, createQuestion, deleteFlow, deleteQuestion, flowUsage, listFlows, listQuestions,
-  questionAnswerCount, readFlow, readQuestion, readQuestionBank, resolvePublicFlows, updateFlow, updateQuestion,
-  upsertResponse,
+  questionAnswerCount, readFlow, readQuestion, readQuestionBank, resolvePublicFlows, submittedAnswers, updateFlow,
+  updateQuestion, upsertResponse,
 } from '../_lib/feedbackStore.js';
+import { buildFeedbackSummary } from '../../src/lib/feedbackSummary.js';
 import { readQaCourseBySlug } from '../_lib/qaCourseStore.js';
 import {
   CONSENT_QUESTION_ID, consentGiven, firstRating, lockedQuestionChange, validateFeedbackAnswers, validateFeedbackFlow,
@@ -31,6 +32,7 @@ function cleanDuration(v: unknown): number | null {
 //   DELETE /api/feedback/flows/:id                 admin: 409 while a course checkpoint uses it
 //   POST   /api/feedback/responses                 user: submit or skip one course checkpoint
 //   GET    /api/feedback/results?course=<slug>     admin: { flows, responses } for the course
+//   GET    /api/feedback/summary?course=<slug>     public: CourseFeedbackSummary (published course, edge-cached)
 
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const UPDATED_AT_HEADER = 'x-feedback-updated-at';
@@ -246,6 +248,29 @@ async function handleResults(req: VercelRequest, res: VercelResponse) {
   return res.status(200).json({ flows, responses, consentQuestionId: CONSENT_QUESTION_ID });
 }
 
+/**
+ * Public "Kata peserta" cards: questions with a public statement, one answer
+ * per learner, options nobody picked left out (rules in feedbackSummary).
+ * No names, no text answers.
+ */
+async function handleSummary(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
+  const slug = req.query.course;
+  if (typeof slug !== 'string' || !slug) return res.status(400).json({ error: 'invalid_query', errors: ['course wajib.'] });
+  const course = await readQaCourseBySlug(slug);
+  if (!course || course.status !== 'published') return res.status(404).json({ error: 'not_found' });
+  const [responses, bank, flows] = await Promise.all([
+    submittedAnswers('course', course.id),
+    readQuestionBank(),
+    resolvePublicFlows(courseFlowIds(course), true),
+  ]);
+  // Card order follows the course's checkpoints, first appearance wins.
+  const order = [...new Set(courseFlowIds(course).flatMap((id) => flows[id]?.questions.map((q) => q.id) ?? []))];
+  const summary = buildFeedbackSummary(responses, Object.values(bank), order);
+  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+  return res.status(200).json(summary);
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const segments = req.query.path;
   const path = Array.isArray(segments) ? segments : typeof segments === 'string' ? [segments] : [];
@@ -257,5 +282,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (first === 'flows' && second && ID_RE.test(second) && path.length === 2) return handleFlow(req, res, second);
   if (first === 'responses' && path.length === 1) return handleResponses(req, res);
   if (first === 'results' && path.length === 1) return handleResults(req, res);
+  if (first === 'summary' && path.length === 1) return handleSummary(req, res);
   return res.status(404).json({ error: 'not_found' });
 }

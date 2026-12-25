@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, Copy, Plus, Trash2 } from 'lucide-react';
 import { useAdminFeedbackStore } from '../../../../../store/useAdminFeedbackStore';
 import {
-  CREATABLE_FEEDBACK_TYPES, FEEDBACK_LIMITS, FEEDBACK_TYPE_LABEL,
+  CREATABLE_FEEDBACK_TYPES, FEEDBACK_LIMITS, FEEDBACK_TYPE_LABEL, PUBLIC_SUMMARY_TYPES,
   type FeedbackOption, type FeedbackQuestionConfig, type FeedbackQuestionData, type FeedbackQuestionType,
 } from '../../../../../types/feedback';
 import { lockedQuestionChange, validateFeedbackQuestion } from '../../../../../lib/feedbackValidation';
@@ -38,7 +38,7 @@ const FeedbackQuestionForm: React.FC<Props> = ({ questionId, onClose, onCreated,
   const isSystem = Boolean(existing?.isSystem);
 
   const [data, setData] = useState<FeedbackQuestionData>(() => existing
-    ? { type: existing.type, prompt: existing.prompt, helpText: existing.helpText, config: existing.config, status: existing.status }
+    ? { type: existing.type, prompt: existing.prompt, helpText: existing.helpText, publicLabel: existing.publicLabel, config: existing.config, status: existing.status }
     : { type: 'scale', prompt: '', config: defaultConfig('scale'), status: 'active' });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -134,6 +134,25 @@ const FeedbackQuestionForm: React.FC<Props> = ({ questionId, onClose, onCreated,
                   onChange={(e) => setData((d) => ({ ...d, helpText: e.target.value || undefined }))}
                   maxLength={FEEDBACK_LIMITS.helpLength}
                   placeholder="Opsional, tampil kecil di bawah pertanyaan"
+                  className={inputClass}
+                />
+              </FormField>
+            )}
+
+            {PUBLIC_SUMMARY_TYPES.includes(data.type) && (
+              <FormField
+                label="Pernyataan publik"
+                hint={
+                  <span className="block text-[11px] text-ld-steel mt-1">
+                    Opsional. Kalau diisi, rangkuman jawaban (persen per {data.type === 'rating' ? 'bintang' : optionWord.toLowerCase()}) tampil di section Kata peserta halaman course, setelah minimal {FEEDBACK_LIMITS.publicMinAnswers} peserta menjawab. Tulis sebagai pernyataan, bukan pertanyaan.
+                  </span>
+                }
+              >
+                <input
+                  value={data.publicLabel ?? ''}
+                  onChange={(e) => setData((d) => ({ ...d, publicLabel: e.target.value || undefined }))}
+                  maxLength={FEEDBACK_LIMITS.publicLabelLength}
+                  placeholder={data.type === 'rating' ? 'Misal: Rating keseluruhan course' : 'Misal: Keyakinan menerapkan materi di pekerjaan nyata'}
                   className={inputClass}
                 />
               </FormField>

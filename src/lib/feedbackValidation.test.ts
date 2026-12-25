@@ -46,6 +46,23 @@ describe('validateFeedbackQuestion', () => {
   });
 });
 
+describe('validateFeedbackQuestion publicLabel', () => {
+  const scale = { type: 'scale', prompt: 'Yakin?', config: { options: opts('Belum', 'Bisa') }, status: 'active' };
+  it('keeps a trimmed statement on summarisable types', () => {
+    const r = validateFeedbackQuestion({ ...scale, publicLabel: '  Keyakinan menerapkan materi  ' });
+    expect(r.ok && r.question.publicLabel).toBe('Keyakinan menerapkan materi');
+  });
+  it('drops it on other types and when blank', () => {
+    const text = validateFeedbackQuestion({ type: 'text', prompt: 'Apa?', config: {}, status: 'active', publicLabel: 'x' });
+    expect(text.ok && 'publicLabel' in text.question).toBe(false);
+    const blank = validateFeedbackQuestion({ ...scale, publicLabel: '   ' });
+    expect(blank.ok && 'publicLabel' in blank.question).toBe(false);
+  });
+  it('rejects one that is too long', () => {
+    expect(validateFeedbackQuestion({ ...scale, publicLabel: 'a'.repeat(121) }).ok).toBe(false);
+  });
+});
+
 describe('lockedQuestionChange', () => {
   const before = bank.scale;
   it('allows rewording labels', () => {

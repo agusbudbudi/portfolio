@@ -45,6 +45,12 @@ export interface FeedbackQuestionData {
   type: FeedbackQuestionType;
   prompt: string;
   helpText?: string;
+  /**
+   * Statement shown with the answer summary on the public course page
+   * ("Keyakinan menerapkan materi di pekerjaan nyata"). Absent = never public.
+   * Only for PUBLIC_SUMMARY_TYPES.
+   */
+  publicLabel?: string;
   config: FeedbackQuestionConfig;
   status: FeedbackQuestionStatus;
 }
@@ -152,4 +158,42 @@ export const FEEDBACK_LIMITS = {
   nameLength: 120,
   titleLength: 120,
   introLength: 400,
+  publicLabelLength: 120,
+  /**
+   * A question is summarised publicly only from this many learners up.
+   * 1 while there are few responses; raise (e.g. 5) once courses have more.
+   */
+  publicMinAnswers: 1,
 } as const;
+
+/** Types whose answers can be summarised on the course page (percent per option). */
+export const PUBLIC_SUMMARY_TYPES: readonly FeedbackQuestionType[] = ['scale', 'single_choice', 'rating'];
+
+/** One option row of a public summary card. Options nobody picked are left out. */
+export interface FeedbackSummaryOption {
+  label: string;
+  count: number;
+  /** Whole percent; the rows of one card add up to 100. */
+  percent: number;
+  /** The most picked option (ties: every one of them). */
+  top: boolean;
+}
+
+/** One public summary card: a question with a public statement and enough answers. */
+export interface FeedbackSummaryItem {
+  questionId: string;
+  type: FeedbackQuestionType;
+  statement: string;
+  /** Learners who answered (one answer per learner: their latest). */
+  total: number;
+  options: FeedbackSummaryOption[];
+  /** rating only: mean of 1-5. */
+  average?: number;
+}
+
+/** GET /api/feedback/summary?course=<slug>: what learners said, for the course page. */
+export interface CourseFeedbackSummary {
+  /** Learners counted in at least one card. */
+  respondents: number;
+  items: FeedbackSummaryItem[];
+}

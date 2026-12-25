@@ -2,7 +2,7 @@ import { ApiError, UnauthorizedError } from '../../../lib/adminApi';
 import type {
   QaCourseDetail, QaCourseMembership, QaCourseProgress, QaCourseSummary, QaCourseWithProgress,
 } from '../../../types/qaCourse';
-import type { FeedbackAnswers, FeedbackCheckpointState, FeedbackResponseStatus } from '../../../types/feedback';
+import type { CourseFeedbackSummary, FeedbackAnswers, FeedbackCheckpointState, FeedbackResponseStatus } from '../../../types/feedback';
 import { invalidateLearnerData } from '../../../lib/learnerDataCache';
 
 export async function fetchCourses(): Promise<QaCourseSummary[]> {
@@ -18,6 +18,17 @@ export async function fetchCourse(slug: string): Promise<QaCourseDetail | null> 
   if (res.status === 404) return null;
   if (!res.ok) throw new ApiError(res.status, `Gagal memuat course (HTTP ${res.status}).`);
   return res.json();
+}
+
+/** "Kata peserta" cards for the course page; an empty summary on any failure (the section just hides). */
+export async function fetchCourseFeedbackSummary(slug: string): Promise<CourseFeedbackSummary> {
+  try {
+    const res = await fetch(`/api/feedback/summary?course=${encodeURIComponent(slug)}`);
+    if (!res.ok) return { respondents: 0, items: [] };
+    return (await res.json()) as CourseFeedbackSummary;
+  } catch {
+    return { respondents: 0, items: [] };
+  }
 }
 
 export async function fetchCourseProgress(slug: string, token: string): Promise<QaCourseProgress> {

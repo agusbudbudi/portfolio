@@ -11,6 +11,7 @@ import { QaLibraryIcon, QaPortfolioIcon, QaSimulatorIcon } from '../../../compon
 import Seo from '../../../components/common/Seo';
 import { useCourse } from '../hooks/useCourse';
 import { nextLesson, type Lesson } from '../lib/courseOutline';
+import CourseFeedbackSection from '../components/CourseFeedbackSection';
 import CourseOutline from '../components/CourseOutline';
 import CourseNotFound from '../components/CourseNotFound';
 import CourseStickyCta from '../components/CourseStickyCta';
@@ -212,6 +213,8 @@ const CourseDetailPage: React.FC = () => {
           </div>
         </aside>
       </div>
+
+      <CourseFeedbackSection slug={course.slug} />
 
       <div ref={setPageEnd} aria-hidden="true" />
       {ctaHref && (
