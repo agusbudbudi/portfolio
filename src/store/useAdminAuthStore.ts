@@ -37,6 +37,8 @@ interface AdminAuthState {
   /** Keeps the stored session in sync after onboarding is completed/skipped,
    *  so OnboardingGate stops redirecting without a re-login. */
   setOnboardingStatus: (status: OnboardingStatus) => void;
+  /** Keeps the stored session's name in sync after Profile → Ubah nama. */
+  setUserName: (name: string) => void;
 }
 
 export const useAdminAuthStore = create<AdminAuthState>((set, get) => {
@@ -71,6 +73,14 @@ export const useAdminAuthStore = create<AdminAuthState>((set, get) => {
       if (!token || !expiresAt || !user) return;
       const nextUser = { ...user, onboardingStatus: status };
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ token, expiresAt, user: nextUser }));
+      set({ user: nextUser });
+    },
+
+    setUserName: (name) => {
+      const { token, expiresAt, user } = get();
+      if (!token || !expiresAt || !user || user.name === name) return;
+      const nextUser = { ...user, name };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ token, expiresAt, user: nextUser })); } catch { /* this tab only */ }
       set({ user: nextUser });
     },
   };

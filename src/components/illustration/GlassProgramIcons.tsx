@@ -163,6 +163,23 @@ export const GlassDocIcon: React.FC<GlassIconProps> = (p) => (
   </Duo>
 );
 
+/** CV / resume: a page with the person's photo and text lines. */
+export const GlassCvIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <path d="M11 5h18l9 9v27a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" {...LIGHT} />
+        <path d="M29 5v6a3 3 0 0 0 3 3h6z" fill={g} />
+        <circle cx="18.5" cy="17.5" r="4.6" fill={g} />
+        <path d="M11.5 29a7 7 0 0 1 14 0z" fill={g} />
+        <rect x="28" y="20" width="6" height="2.8" rx="1.4" fill={g} fillOpacity="0.55" />
+        <rect x="13" y="33" width="20" height="2.8" rx="1.4" fill={g} />
+        <rect x="13" y="38" width="13" height="2.8" rx="1.4" fill={g} fillOpacity="0.55" />
+      </>
+    )}
+  </Duo>
+);
+
 /** Test case checklist on a clipboard. */
 export const GlassChecklistIcon: React.FC<GlassIconProps> = (p) => (
   <Duo {...p}>

@@ -22,6 +22,7 @@ import LoadingState from '../../../../components/common/LoadingState';
 import MentorForm from '../mentor/MentorForm';
 import { clearPortfolioClaim, readPortfolioClaim } from '../../../../lib/portfolioClaim';
 import ProfileMenu from './ProfileMenu';
+import ProfilePage from '../../../profile/ProfilePage';
 import SimulatorDashboardTab from '../../../qa-simulator/components/SimulatorDashboardTab';
 import ReviewsDashboardTab from '../../../portfolio-review/ReviewsDashboardTab';
 import { prefetchReviewData } from '../../../portfolio-review/lib/reviewCache';
@@ -105,7 +106,7 @@ function formatMonth(value?: string): string {
   return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
 }
 
-type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses' | 'reviews';
+type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses' | 'reviews' | 'profil';
 
 const SIDEBAR_COLLAPSED_KEY = 'dashboard-sidebar-collapsed';
 
@@ -165,7 +166,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
   const navigate = useNavigate();
   const activeNav: NavId = (() => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
-    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'reviews' ? seg : 'home';
+    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'reviews' || seg === 'profil' ? seg : 'home';
   })();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -1154,7 +1155,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
               <Menu size={20} />
             </button>
             <div className="min-w-0">
-              <h1 className="m-0 text-base font-semibold text-ld-onyx leading-tight truncate">{activeItem.label}</h1>
+              <h1 className="m-0 text-base font-semibold text-ld-onyx leading-tight truncate">{activeNav === 'profil' ? 'Profil' : activeItem.label}</h1>
             </div>
           </div>
 
@@ -1308,6 +1309,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
             )
           )}
 
+          {activeNav === 'profil' && <ProfilePage view={isMentorMode ? 'mentor' : 'user'} />}
           {activeNav === 'courses' && <CourseDashboardTab />}
           {activeNav === 'simulator' && <SimulatorDashboardTab />}
           {activeNav === 'reviews' && <ReviewsDashboardTab audience={isMentorMode ? 'mentor' : 'user'} />}
