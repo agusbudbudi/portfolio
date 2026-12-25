@@ -25,6 +25,7 @@ function rowToQuestion(row: Row): FeedbackQuestion {
     type: row.type as FeedbackQuestion['type'],
     prompt: row.prompt as string,
     ...((row.help_text as string | null) ? { helpText: row.help_text as string } : {}),
+    ...((row.public_label as string | null) ? { publicLabel: row.public_label as string } : {}),
     config: JSON.parse((row.config as string) || '{}'),
     status: row.status as FeedbackQuestion['status'],
     isSystem: Number(row.is_system) === 1,
@@ -99,9 +100,9 @@ export async function createQuestion(data: FeedbackQuestionData): Promise<Feedba
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
   await getClient().execute({
-    sql: `INSERT INTO feedback_questions (id, type, prompt, help_text, config, is_system, status, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)`,
-    args: [id, data.type, data.prompt, data.helpText ?? null, JSON.stringify(data.config), data.status, now, now],
+    sql: `INSERT INTO feedback_questions (id, type, prompt, help_text, public_label, config, is_system, status, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+    args: [id, data.type, data.prompt, data.helpText ?? null, data.publicLabel ?? null, JSON.stringify(data.config), data.status, now, now],
   });
   return { id, ...data, isSystem: false, createdAt: now, updatedAt: now };
 }
@@ -110,9 +111,9 @@ export async function updateQuestion(id: string, data: FeedbackQuestionData, exp
   await ready();
   const updatedAt = new Date().toISOString();
   const result = await getClient().execute({
-    sql: `UPDATE feedback_questions SET type = ?, prompt = ?, help_text = ?, config = ?, status = ?, updated_at = ?
+    sql: `UPDATE feedback_questions SET type = ?, prompt = ?, help_text = ?, public_label = ?, config = ?, status = ?, updated_at = ?
           WHERE id = ? AND updated_at IS ? RETURNING *`,
-    args: [data.type, data.prompt, data.helpText ?? null, JSON.stringify(data.config), data.status, updatedAt, id, expectedUpdatedAt],
+    args: [data.type, data.prompt, data.helpText ?? null, data.publicLabel ?? null, JSON.stringify(data.config), data.status, updatedAt, id, expectedUpdatedAt],
   });
   if (result.rows[0]) return { ok: true, value: rowToQuestion(result.rows[0]) };
   const current = await readQuestion(id);
@@ -325,6 +326,18 @@ export async function contextResponses(contextType: FeedbackContextType, context
       updatedAt: r.updated_at as string,
     };
   });
+}
+
+/** Submitted answers in a course/project for the public summary (no names, newest first). */
+export async function submittedAnswers(contextType: FeedbackContextType, contextId: string): Promise<{ userId: string; updatedAt: string; answers: FeedbackAnswers }[]> {
+  await ready();
+  const result = await getClient().execute({
+    sql: `SELECT user_id, answers, updated_at FROM feedback_responses
+          WHERE context_type = ? AND context_id = ? AND status = 'submitted'
+          ORDER BY updated_at DESC`,
+    args: [contextType, contextId],
+  });
+  return result.rows.map((r) => ({ userId: r.user_id as string, updatedAt: r.updated_at as string, answers: JSON.parse(r.answers as string) }));
 }
 
 /** Drop a course's/project's responses (the course itself was deleted). */

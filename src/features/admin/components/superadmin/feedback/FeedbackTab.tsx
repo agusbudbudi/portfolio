@@ -47,7 +47,7 @@ const FeedbackTab: React.FC = () => {
   };
 
   const setQuestionStatus = (q: FeedbackQuestionSummary, status: FeedbackQuestionSummary['status']) =>
-    run(q.id, () => saveQuestion(q.id, { type: q.type, prompt: q.prompt, helpText: q.helpText, config: q.config, status }));
+    run(q.id, () => saveQuestion(q.id, { type: q.type, prompt: q.prompt, helpText: q.helpText, publicLabel: q.publicLabel, config: q.config, status }));
 
   // Every destructive or copying action asks first (brand ConfirmationDialog, not window.confirm).
   const short = (text: string) => (text.length > 70 ? `${text.slice(0, 70)}…` : text);
@@ -64,7 +64,7 @@ const FeedbackTab: React.FC = () => {
     openConfirm({
       mode: 'cta', variant: 'warning', icon: 'archive', confirmLabel: 'Arsipkan',
       title: 'Arsipkan pertanyaan ini?',
-      description: `"${short(q.prompt)}" tidak muncul lagi di pilihan flow baru. Flow yang sudah memakainya dan jawaban lama tetap aman.`,
+      description: `"${short(q.prompt)}" tidak muncul lagi di pilihan flow baru. Flow yang sudah memakainya dan jawaban lama tetap aman.${q.publicLabel ? ' Rangkumannya tidak tampil lagi di Kata peserta halaman course.' : ''}`,
       onConfirm: () => setQuestionStatus(q, 'archived'),
     });
   };
@@ -228,6 +228,9 @@ const FeedbackTab: React.FC = () => {
                         <button type="button" onClick={() => setEditing({ kind: 'question', id: x.id })} className="text-sm font-medium text-ld-onyx hover:text-ld-violet hover:underline cursor-pointer border-none bg-transparent p-0 text-left">
                           {x.prompt}
                         </button>
+                        {x.publicLabel && (
+                          <p className="m-0 mt-1 text-xs text-ld-steel" title="Tampil di Kata peserta halaman course">Publik: {x.publicLabel}</p>
+                        )}
                       </td>
                       <td className="px-4 py-3"><TypeTag type={x.type} /></td>
                       <td className="px-4 py-3 text-xs whitespace-nowrap">

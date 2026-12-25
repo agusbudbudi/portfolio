@@ -4,7 +4,8 @@
 //
 // Idempotent: a question whose prompt already exists in the bank is reused, a
 // flow whose name already exists is reused (neither is overwritten; edit those
-// in /dashboard/feedback), and a module that already has a checkpoint for the
+// in /dashboard/feedback; the one exception: a `publicLabel` from the file fills
+// an existing question that has none), and a module that already has a checkpoint for the
 // same flow is left alone.
 //
 // Usage (dry run by default, prints what would be written):
@@ -18,7 +19,7 @@
 // Reads TURSO_DATABASE_URL / TURSO_AUTH_TOKEN from .env.local.
 import fs from 'node:fs';
 import path from 'node:path';
-import { createFlow, createQuestion, listFlows, listQuestions } from '../api/_lib/feedbackStore.js';
+import { createFlow, createQuestion, listFlows, listQuestions, updateQuestion } from '../api/_lib/feedbackStore.js';
 import { readQaCourseBySlug, updateQaCourse } from '../api/_lib/qaCourseStore.js';
 import { validateFeedbackFlow, validateFeedbackQuestion } from '../src/lib/feedbackValidation.js';
 import { validateQaCourseData } from '../src/lib/qaCourseValidation.js';
@@ -27,7 +28,7 @@ import type { QaCourseData, QaCourseModule } from '../src/types/qaCourse.js';
 import { parseCliArgs } from './lib/courseContent.js';
 
 interface SeedFile {
-  questions: { key: string; type: FeedbackQuestionType; prompt: string; helpText?: string; config: FeedbackQuestionConfig }[];
+  questions: { key: string; type: FeedbackQuestionType; prompt: string; helpText?: string; publicLabel?: string; config: FeedbackQuestionConfig }[];
   flows: { key: string; name: string; title: string; intro?: string; askConsent: boolean; items: { question: string; required: boolean }[] }[];
   checkpoints?: { course: string; moduleEnd: (string | null)[] };
 }
@@ -49,13 +50,25 @@ async function main() {
   const questionIds = new Map<string, string>();
   console.log('Bank pertanyaan:');
   for (const q of seed.questions) {
-    const check = validateFeedbackQuestion({ type: q.type, prompt: q.prompt, helpText: q.helpText, config: q.config, status: 'active' });
+    const check = validateFeedbackQuestion({ type: q.type, prompt: q.prompt, helpText: q.helpText, publicLabel: q.publicLabel, config: q.config, status: 'active' });
     if (!check.ok) throw new Error(`Pertanyaan "${q.key}": ${check.errors.join(' ')}`);
     const existing = bank.find((b) => !b.isSystem && b.prompt.trim() === q.prompt.trim());
     if (existing) {
       questionIds.set(q.key, existing.id);
       const same = existing.type === q.type && JSON.stringify(existing.config) === JSON.stringify(check.question.config);
       console.log(`  = ${q.key}: sudah ada (${existing.id})${same ? '' : ' [beda tipe/config dari feedback.json, tidak diubah]'}`);
+      // Public statement (course page "Kata peserta"): fill it when the bank has none, never overwrite.
+      const label = check.question.publicLabel;
+      if (label && !existing.publicLabel && existing.type === q.type) {
+        if (apply) {
+          const { id, isSystem, createdAt, updatedAt, flowCount, answerCount, ...data } = existing;
+          void isSystem; void createdAt; void flowCount; void answerCount;
+          const write = await updateQuestion(id, { ...data, publicLabel: label }, updatedAt);
+          console.log(write.ok ? `    pernyataan publik diisi: ${label}` : '    pernyataan publik gagal diisi (versi berubah), coba lagi');
+        } else {
+          console.log(`    pernyataan publik akan diisi: ${label}`);
+        }
+      }
     } else if (apply) {
       const created = await createQuestion(check.question);
       questionIds.set(q.key, created.id);

@@ -296,6 +296,8 @@ async function runMigrate(): Promise<void> {
   await ensureColumn(db, 'portfolios', 'owner_id', 'TEXT');
   // Visible time from the first question to Kirim (first submission only).
   await ensureColumn(db, 'feedback_responses', 'duration_ms', 'INTEGER');
+  // Statement for the public answer summary on the course page (NULL = not public).
+  await ensureColumn(db, 'feedback_questions', 'public_label', 'TEXT');
   await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS portfolios_owner_id_unique ON portfolios(owner_id)');
   await ensureColumn(db, 'bookings', 'mentee_user_id', 'TEXT');
   await ensureColumn(db, 'qa_library_articles', 'author_user_id', 'TEXT');

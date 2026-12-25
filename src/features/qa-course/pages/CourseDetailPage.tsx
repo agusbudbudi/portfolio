@@ -11,6 +11,7 @@ import LoadingState from '../../../components/common/LoadingState';
 import NotFoundState from '../../../components/common/NotFoundState';
 import { useCourse } from '../hooks/useCourse';
 import { nextLesson, type Lesson } from '../lib/courseOutline';
+import CourseFeedbackSection from '../components/CourseFeedbackSection';
 import CourseOutline from '../components/CourseOutline';
 import CourseLoginModal from '../components/CourseLoginModal';
 import CourseSequenceLockModal from '../components/CourseSequenceLockModal';
@@ -201,6 +202,8 @@ const CourseDetailPage: React.FC = () => {
           </div>
         </aside>
       </div>
+
+      <CourseFeedbackSection slug={course.slug} />
 
       {lockedLesson?.lock === 'sequence' && (() => {
         const required = lessons.find((l) => l.isNext);

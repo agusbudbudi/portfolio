@@ -13,6 +13,7 @@ import {
   type FeedbackQuestionData,
   type FeedbackQuestionPublic,
   type FeedbackQuestionType,
+  PUBLIC_SUMMARY_TYPES,
 } from '../types/feedback.js';
 
 /** Fixed id of the one built-in consent question (seeded by the API). */
@@ -46,6 +47,9 @@ export function validateFeedbackQuestion(data: unknown): FeedbackQuestionValidat
   if (!nonEmpty(data.prompt, L.promptLength)) errors.push(`Pertanyaan wajib diisi (maks. ${L.promptLength} karakter).`);
   if (!optionalString(data.helpText, L.helpLength)) errors.push(`Teks bantuan maks. ${L.helpLength} karakter.`);
   if (data.status !== 'active' && data.status !== 'archived') errors.push('status: wajib active atau archived.');
+  if (!optionalString(data.publicLabel, L.publicLabelLength)) errors.push(`Pernyataan publik maks. ${L.publicLabelLength} karakter.`);
+  // Only summarisable types keep it; another type silently drops it (type switch in the form).
+  const publicLabel = PUBLIC_SUMMARY_TYPES.includes(type) && typeof data.publicLabel === 'string' ? data.publicLabel.trim() : '';
 
   const config: FeedbackQuestionConfig = {};
   const raw = isRecord(data.config) ? data.config : {};
@@ -101,6 +105,7 @@ export function validateFeedbackQuestion(data: unknown): FeedbackQuestionValidat
       type,
       prompt: (data.prompt as string).trim(),
       ...(typeof data.helpText === 'string' && data.helpText.trim() ? { helpText: data.helpText.trim() } : {}),
+      ...(publicLabel ? { publicLabel } : {}),
       config,
       status: data.status as FeedbackQuestionData['status'],
     },

@@ -4,6 +4,7 @@
       "key": "confidence",
       "type": "scale",
       "prompt": "Seberapa yakin kamu bisa menerapkan materi modul ini di pekerjaan nyata?",
+      "publicLabel": "Keyakinan menerapkan materi di pekerjaan nyata",
       "helpText": "Jawab jujur, ini membantu kami tahu bagian mana yang perlu diperkuat.",
       "config": {
         "options": [
@@ -18,6 +19,7 @@
       "key": "difficulty",
       "type": "single_choice",
       "prompt": "Bagaimana tingkat kesulitan materi modul ini?",
+      "publicLabel": "Tingkat kesulitan materi menurut peserta",
       "config": {
         "options": [
           { "id": "terlalu-mudah", "label": "Terlalu mudah" },
@@ -31,6 +33,7 @@
       "key": "mission",
       "type": "single_choice",
       "prompt": "Seberapa membantu misi praktik di QA Simulator untuk modul ini?",
+      "publicLabel": "Manfaat misi praktik di QA Simulator",
       "config": {
         "options": [
           { "id": "sangat-membantu", "label": "Sangat membantu" },
@@ -53,6 +56,7 @@
       "key": "rating",
       "type": "rating",
       "prompt": "Secara keseluruhan, berapa rating kamu untuk course ini?",
+      "publicLabel": "Rating keseluruhan course",
       "config": { "lowLabel": "Kurang", "highLabel": "Sangat bagus" }
     },
     {
