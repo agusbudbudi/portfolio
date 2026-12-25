@@ -25,6 +25,8 @@ const JOURNEY_CTA: BotImage = {
 
 const PAGE_IMAGES: Record<string, BotImage[]> = {
   '/': [
+    // alt = HOME_VIDEO.posterAlt (src/features/home/data/homeVideo.ts)
+    { src: '/shared/img/home/cara-belajar-poster.webp', alt: 'Cuplikan video cara belajar di Mentor.QA: lesson QA Course Junior QA Ready dengan progres modul' },
     { src: '/shared/img/home/course-lesson-screen-1200.webp', alt: 'Halaman lesson QA Course Junior QA Ready di layar MacBook Pro' },
     { src: '/shared/img/home/certificate-casestudy-concave-800.webp', alt: 'Contoh studi kasus QA Course Junior QA Ready: kurikulum yang diselesaikan dan status lulus' },
     { src: '/shared/img/home/certificate-course-concave-800.webp', alt: 'Contoh sertifikat QA Course Junior QA Ready dari Mentor.QA' },
