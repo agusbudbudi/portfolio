@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowLeft, UserCircle2, Tags, Share2, CalendarClock, Briefcase } from 'lucide-react';
 import type { MentorConfig, TopicConfig } from '../../../../types/mentoring';
 import ScheduleEditor from './ScheduleEditor';
@@ -273,6 +274,13 @@ const MentorForm: React.FC<MentorFormProps> = ({
           />
         </AccordionSection>
 
+        {isMember && (
+          <p className="m-0 mt-6 text-xs text-ld-slate leading-relaxed">
+            Dengan mengirim, kamu menyetujui{' '}
+            <Link to="/syarat-ketentuan#mentor" target="_blank" rel="noopener noreferrer" className="text-ld-violet">Ketentuan untuk Mentor</Link>,
+            termasuk kewajiban menjaga kerahasiaan data peserta. Profilmu tampil publik setelah diverifikasi.
+          </p>
+        )}
         {error && <p className="text-sm text-red-500 m-0 mt-3">{error}</p>}
 
         <div className={`mt-8 ${isMember ? FORM_FOOTER_STICKY_MOBILE : ADMIN_FORM_FOOTER}`}>

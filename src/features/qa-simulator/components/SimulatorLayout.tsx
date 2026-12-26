@@ -94,11 +94,13 @@ const SimulatorFooter: React.FC = () => (
       <p className="m-0 font-ld-mono">
         QA Simulator <span className="text-ld-mist">·</span> a Mentor.QA Labs project <span className="text-ld-mist">·</span> © {new Date().getFullYear()}
       </p>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
         <Link to="/" className="text-ld-slate hover:text-ld-violet no-underline">Mentor.QA</Link>
         <Link to="/courses" className="text-ld-slate hover:text-ld-violet no-underline">QA Course</Link>
         <Link to="/qa-library" className="text-ld-slate hover:text-ld-violet no-underline">QA Library</Link>
         <Link to="/mentoring/booking" className="text-ld-slate hover:text-ld-violet no-underline">Booking mentor</Link>
+        <Link to="/syarat-ketentuan" className="text-ld-slate hover:text-ld-violet no-underline">Syarat &amp; Ketentuan</Link>
+        <Link to="/kebijakan-privasi" className="text-ld-slate hover:text-ld-violet no-underline">Kebijakan Privasi</Link>
       </div>
     </div>
   </footer>

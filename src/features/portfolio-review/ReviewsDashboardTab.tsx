@@ -324,6 +324,13 @@ const RequestWizard: React.FC<{ token: string }> = ({ token }) => {
               <span className="block mt-1 text-xs text-ld-slate text-right">{note.length}/{MENTEE_NOTE_MAX}</span>
             </label>
           )}
+          {step === 2 && (
+            <p className="m-0 mt-4 text-xs text-ld-slate leading-relaxed">
+              Dengan lanjut ke pembayaran, kamu menyetujui{' '}
+              <Link to="/syarat-ketentuan#review-portfolio" target="_blank" rel="noopener noreferrer" className="text-ld-violet">Syarat &amp; Ketentuan</Link>,
+              termasuk aturan pembatalan dan pengembalian dana.
+            </p>
+          )}
           <div className="flex justify-between gap-3 mt-5">
             <button type="button" className={CARD_ACTION_SECONDARY} onClick={back}>Kembali</button>
             {step === 1 ? (
@@ -426,6 +433,10 @@ const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDo
         />
         <span className="block mt-1.5 text-xs text-ld-slate">Sesuai nama di rekening atau e-wallet yang kamu pakai, supaya admin mudah mencocokkan transfer.</span>
       </label>
+      <p className="m-0 text-xs text-ld-slate leading-relaxed">
+        Pengajuan bisa dibatalkan sebelum pembayaran dikonfirmasi admin. Kalau kamu sudah transfer, dana dikembalikan penuh.{' '}
+        <Link to="/syarat-ketentuan#pembatalan" target="_blank" rel="noopener noreferrer" className="text-ld-violet">Aturan pembatalan</Link>
+      </p>
       <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-4 border-t border-ld-frost">
         <button type="button" className={`${CARD_ACTION_DANGER} justify-center`} onClick={onCancel}>Batalkan pengajuan</button>
         <button type="submit" className={`${CARD_ACTION_PRIMARY} justify-center`} disabled={busy || !methodId}>{busy ? 'Mengirim…' : 'Kirim bukti transfer'}</button>
