@@ -18,7 +18,7 @@ const SITE_URL = 'https://www.mentorqa.com';
 
 interface UrlEntry {
   loc: string;
-  changefreq: 'daily' | 'weekly' | 'monthly';
+  changefreq: 'daily' | 'weekly' | 'monthly' | 'yearly';
   priority: string;
   lastmod?: string;
 }
@@ -38,6 +38,8 @@ const STATIC_ROUTES: UrlEntry[] = [
   { loc: '/programs', changefreq: 'weekly', priority: '0.7' },
   { loc: '/faq', changefreq: 'weekly', priority: '0.6' },
   { loc: '/kerjasama', changefreq: 'monthly', priority: '0.5' },
+  { loc: '/syarat-ketentuan', changefreq: 'yearly', priority: '0.3' },
+  { loc: '/kebijakan-privasi', changefreq: 'yearly', priority: '0.3' },
 ];
 
 function toXml(entries: UrlEntry[]): string {

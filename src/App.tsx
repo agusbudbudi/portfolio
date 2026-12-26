@@ -75,6 +75,7 @@ import OnboardingGate from './features/onboarding/components/OnboardingGate';
 import OnboardingClaimSync from './features/onboarding/components/OnboardingClaimSync';
 const Snackbar = lazy(() => import('./features/admin/components/shared/Snackbar').then((m) => ({ default: m.Snackbar })));
 const PrivacyPolicyPage = lazy(() => import('./features/legal/PrivacyPolicyPage'));
+const TermsPage = lazy(() => import('./features/legal/TermsPage'));
 const EmailUnsubscribePage = lazy(() => import('./features/email/EmailUnsubscribePage'));
 const NotFound = lazy(() => import('./components/NotFound'));
 
@@ -528,9 +529,22 @@ function App() {
               <Seo
                 path="/kebijakan-privasi"
                 title="Kebijakan Privasi | Mentor.QA"
-                description="Data apa yang dikumpulkan Mentor.QA, untuk apa dipakai, siapa yang bisa melihatnya, dan cara meminta penghapusan."
+                description="Data pribadi yang dikumpulkan Mentor.QA, tujuan dan dasar pemrosesannya, siapa yang bisa melihatnya, masa simpan, dan hak kamu sesuai UU PDP."
               />
               <PrivacyPolicyPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/syarat-ketentuan"
+          element={
+            <LightdashLayout>
+              <Seo
+                path="/syarat-ketentuan"
+                title="Syarat & Ketentuan | Mentor.QA"
+                description="Aturan pemakaian Mentor.QA: akun, layanan gratis dan berbayar, pembayaran, pembatalan dan pengembalian dana, sertifikat, hak cipta, dan penyelesaian sengketa."
+              />
+              <TermsPage />
             </LightdashLayout>
           }
         />

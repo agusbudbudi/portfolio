@@ -148,7 +148,7 @@ const LightdashNavbar: React.FC = () => {
   return (
     <>
       <header
-        className={`fixed top-[var(--top-banner-offset,0px)] left-0 w-full h-16 border-b z-[1000] font-ld-sans transition-[top,background-color,border-color,backdrop-filter] duration-300 ease-out ${
+        className={`print:hidden fixed top-[var(--top-banner-offset,0px)] left-0 w-full h-16 border-b z-[1000] font-ld-sans transition-[top,background-color,border-color,backdrop-filter] duration-300 ease-out ${
           onBlue
             ? 'bg-transparent border-transparent'
             : `bg-ld-canvas/90 backdrop-blur-md ${resting ? 'border-transparent' : 'border-ld-frost'}`

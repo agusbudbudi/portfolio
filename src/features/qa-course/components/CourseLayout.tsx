@@ -96,10 +96,12 @@ const CourseFooter: React.FC = () => (
       <p className="m-0 font-ld-mono">
         QA Course <span className="text-ld-mist">·</span> a Mentor.QA Learn project <span className="text-ld-mist">·</span> © {new Date().getFullYear()}
       </p>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
         <Link to="/" className="text-ld-slate hover:text-ld-violet no-underline">Mentor.QA</Link>
         <Link to="/qa-simulator" className="text-ld-slate hover:text-ld-violet no-underline">QA Simulator</Link>
         <Link to="/mentoring/booking" className="text-ld-slate hover:text-ld-violet no-underline">Booking mentor</Link>
+        <Link to="/syarat-ketentuan" className="text-ld-slate hover:text-ld-violet no-underline">Syarat &amp; Ketentuan</Link>
+        <Link to="/kebijakan-privasi" className="text-ld-slate hover:text-ld-violet no-underline">Kebijakan Privasi</Link>
       </div>
     </div>
   </footer>

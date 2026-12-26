@@ -65,7 +65,9 @@ const PublicPortfolioFooter: React.FC = () => {
 
         <div className="mt-10">
           <p className="text-xs text-ld-fog text-center">
-            &copy; {new Date().getFullYear()} Mentor.QA &middot; Platform Mentoring QA Engineer
+            &copy; {new Date().getFullYear()} Mentor.QA &middot; Platform Mentoring QA Engineer &middot;{' '}
+            <Link to="/syarat-ketentuan" className="text-ld-fog hover:text-ld-violet no-underline transition-colors">Syarat &amp; Ketentuan</Link> &middot;{' '}
+            <Link to="/kebijakan-privasi" className="text-ld-fog hover:text-ld-violet no-underline transition-colors">Kebijakan Privasi</Link>
           </p>
         </div>
       </div>

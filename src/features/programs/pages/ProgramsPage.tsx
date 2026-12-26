@@ -245,7 +245,9 @@ const ProgramsPage: React.FC = () => {
       </main>
 
       <footer className="bg-ld-canvas pb-8 text-center text-xs text-ld-steel">
-        © {new Date().getFullYear()} Mentor.QA
+        © {new Date().getFullYear()} Mentor.QA &middot;{' '}
+        <Link to="/syarat-ketentuan" className="text-ld-steel hover:text-ld-violet no-underline">Syarat &amp; Ketentuan</Link> &middot;{' '}
+        <Link to="/kebijakan-privasi" className="text-ld-steel hover:text-ld-violet no-underline">Kebijakan Privasi</Link>
       </footer>
     </div>
   );

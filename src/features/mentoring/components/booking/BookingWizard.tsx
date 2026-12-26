@@ -7,7 +7,7 @@
 // before it are valid.
 import React, { useEffect, useRef, useState } from 'react';
 import Stepper from '../../../../components/common/Stepper';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Calendar, CalendarCheck, Check, Clock, Loader2, Pencil, User as UserIcon } from 'lucide-react';
 import { track } from '../../../../lib/analytics';
 import type { MentoringConfig, MentorConfig } from '../../../../hooks/useConfig';
@@ -481,6 +481,11 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
       <ul className="m-0 mt-1.5 pl-4 flex flex-col gap-1 text-[12px] text-ld-slate leading-relaxed list-disc marker:text-ld-fog">
         <li>Mentor mengonfirmasi jadwal dan menghubungi kamu lewat WhatsApp di nomor yang kamu isi.</li>
         <li>Status booking bisa dipantau di dashboard. Booking bisa dibatalkan dari dashboard sebelum sesi berlangsung.</li>
+        <li>
+          Dengan booking, kamu menyetujui{' '}
+          <Link to="/syarat-ketentuan#mentoring" target="_blank" rel="noopener noreferrer" className="text-ld-violet">Syarat &amp; Ketentuan</Link>,
+          termasuk aturan pembatalan.
+        </li>
       </ul>
     </section>
   );

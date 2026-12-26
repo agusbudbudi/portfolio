@@ -56,7 +56,7 @@ const LINK_GROUPS: { title: string; links: { label: string; to: string; external
 
 const LightdashFooter: React.FC = () => {
   return (
-    <footer className="bg-ld-canvas border-t border-ld-frost font-ld-sans">
+    <footer className="bg-ld-canvas border-t border-ld-frost font-ld-sans print:hidden">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-8">
         <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10">
           {/* brand */}
@@ -115,7 +115,10 @@ const LightdashFooter: React.FC = () => {
 
         <div className="mt-12 pt-6 border-t border-ld-frost flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ld-fog">
           <p className="m-0">&copy; {new Date().getFullYear()} Mentor.QA &middot; Platform karier QA Engineer Indonesia</p>
-          <Link to="/kebijakan-privasi" className="text-ld-fog hover:text-ld-violet no-underline transition-colors">Kebijakan Privasi</Link>
+          <span className="flex items-center gap-4">
+            <Link to="/syarat-ketentuan" className="text-ld-fog hover:text-ld-violet no-underline transition-colors">Syarat &amp; Ketentuan</Link>
+            <Link to="/kebijakan-privasi" className="text-ld-fog hover:text-ld-violet no-underline transition-colors">Kebijakan Privasi</Link>
+          </span>
           <a href="/personal-portfolio" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ld-fog hover:text-ld-violet no-underline transition-colors">
             Dibuat oleh Agus Budiman <ExternalLink size={11} />
           </a>
