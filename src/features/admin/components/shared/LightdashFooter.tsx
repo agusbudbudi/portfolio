@@ -56,7 +56,7 @@ const LINK_GROUPS: { title: string; links: { label: string; to: string; external
 
 const LightdashFooter: React.FC = () => {
   return (
-    <footer className="bg-ld-canvas border-t border-ld-frost font-ld-sans">
+    <footer className="bg-ld-canvas border-t border-ld-frost font-ld-sans print:hidden">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-8">
         <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10">
           {/* brand */}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import LegalDocument, { type LegalSection } from './components/LegalDocument';
+import LegalDocument, { type LegalChange, type LegalSection } from './components/LegalDocument';
 import { LEGAL_CONTACT_EMAIL, LEGAL_DOMICILE } from './legalContact';
 import { ADMIN_WHATSAPP_NUMBER, adminWhatsAppUrl } from '../../lib/contact';
 
@@ -22,6 +22,11 @@ const SUMMARY: string[] = [
   'Kamu bisa membatalkan pesanan dan mendapat pengembalian dana sesuai aturan di bagian Pembatalan dan pengembalian dana.',
   'Isi yang kamu buat tetap milikmu. Materi Mentor.QA hanya untuk dipakai belajar sendiri, bukan untuk disebarkan atau dijual ulang.',
   'Sertifikat Mentor.QA adalah sertifikat penyelesaian program, bukan ijazah atau sertifikasi kompetensi resmi.',
+];
+
+// Newest first. Add an entry (and bump UPDATED_AT) on every change.
+const CHANGELOG: LegalChange[] = [
+  { date: '26 Desember 2026', changes: ['Versi pertama Syarat & Ketentuan.'] },
 ];
 
 const SECTIONS: LegalSection[] = [
@@ -315,6 +320,7 @@ const TermsPage: React.FC = () => (
   <LegalDocument
     title="Syarat & Ketentuan"
     updatedAt={UPDATED_AT}
+    changelog={CHANGELOG}
     intro={
       <p className="m-0">
         Syarat & Ketentuan ini mengatur hak dan kewajiban kamu dan Mentor.QA saat memakai mentorqa.com, termasuk layanan gratis, mentoring 1:1,

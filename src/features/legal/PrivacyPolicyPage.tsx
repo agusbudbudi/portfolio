@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import LegalDocument, { type LegalSection } from './components/LegalDocument';
+import LegalDocument, { type LegalChange, type LegalSection } from './components/LegalDocument';
 import { LEGAL_CONTACT_EMAIL, LEGAL_DOMICILE } from './legalContact';
 
 // Public privacy policy (/kebijakan-privasi), written against UU No. 27 Tahun
@@ -17,6 +17,19 @@ const SUMMARY: string[] = [
   'Data dipakai untuk menjalankan layanan, menjaga keamanan, mengirim info dan pengingat belajar, serta memperbaiki produk. Kami tidak menjual data pribadi kamu.',
   'Yang tampil publik hanya yang kamu pilih untuk dipublikasikan: portfolio, link hasil QA Simulator yang kamu bagikan, dan sertifikat yang bisa diverifikasi.',
   'Kamu bisa mengakses, memperbaiki, menghapus, dan menarik persetujuan kapan saja. Kirim permintaan ke email di bagian Kontak.',
+];
+
+// Newest first. Add an entry (and bump UPDATED_AT) on every change.
+const CHANGELOG: LegalChange[] = [
+  {
+    date: '26 Desember 2026',
+    changes: [
+      'Kebijakan ditulis ulang agar sesuai dengan seluruh fitur Mentor.QA dan UU Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi.',
+      'Ditambahkan rincian data per fitur, tujuan dan dasar pemrosesan, pihak ketiga, transfer data ke luar negeri, masa simpan, serta cara memakai hak kamu.',
+      'Alamat IP tidak lagi disimpan oleh layanan analitik.',
+    ],
+  },
+  { date: '9 Desember 2026', changes: ['Versi pertama Kebijakan Privasi.'] },
 ];
 
 const SECTIONS: LegalSection[] = [
@@ -295,6 +308,7 @@ const PrivacyPolicyPage: React.FC = () => (
   <LegalDocument
     title="Kebijakan Privasi"
     updatedAt={UPDATED_AT}
+    changelog={CHANGELOG}
     intro={
       <p className="m-0">
         Kebijakan ini menjelaskan data pribadi apa yang dikumpulkan Mentor.QA, untuk apa dipakai, dengan siapa dibagikan, berapa lama disimpan,
