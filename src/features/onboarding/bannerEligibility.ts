@@ -9,7 +9,7 @@ import { readParkedClaim } from './claimStore';
 
 const DISMISS_KEY = 'onboarding-banner-dismissed';
 
-const BANNER_HIDDEN_PATHS = new Set(['/', '/career-path', '/kerjasama']);
+const BANNER_HIDDEN_PATHS = new Set(['/', '/career-path', '/kerjasama', '/testimoni']);
 
 function readDismissed(): boolean {
   try { return localStorage.getItem(DISMISS_KEY) === '1'; } catch { return false; }
@@ -35,7 +35,7 @@ export function useBannerEligible(): boolean {
   const answered = readParkedClaim() !== null;
   // /career-path embeds the same questionnaire and the home page has its own
   // invite card (RevampPersonalizeCard), so no strip there. /kerjasama talks to
-  // partners, not learners.
+  // partners, not learners. /testimoni is a form for people who already know us.
   const path = pathname.replace(/\/+$/, '') || '/';
   return !signedIn && !dismissed && !answered && !BANNER_HIDDEN_PATHS.has(path);
 }

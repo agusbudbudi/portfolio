@@ -49,6 +49,7 @@ const MentorDetailPage = lazy(() => import('./features/mentoring/pages/MentorDet
 const QaPortfolioLandingPage = lazy(() => import('./features/saas-portfolio/pages/QaPortfolioLandingPage'));
 const PublicPortfolioPage = lazy(() => import('./features/saas-portfolio/pages/PublicPortfolioPage'));
 const QaLibraryIndexPage = lazy(() => import('./features/qa-library/pages/QaLibraryIndexPage'));
+const TestimonialPage = lazy(() => import('./features/testimonial/TestimonialPage'));
 const FaqPage = lazy(() => import('./features/faq/pages/FaqPage'));
 const QaLibraryArticleDetailPage = lazy(() => import('./features/qa-library/pages/QaLibraryArticleDetailPage'));
 const CoursesIndexPage = lazy(() => import('./features/qa-course/pages/CoursesIndexPage'));
@@ -367,6 +368,15 @@ function App() {
             <LightdashLayout>
               {/* Seo rendered inside the page */}
               <PartnershipPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/testimoni"
+          element={
+            <LightdashLayout hideFooter>
+              <Seo {...pageSeo('/testimoni')} />
+              <TestimonialPage />
             </LightdashLayout>
           }
         />

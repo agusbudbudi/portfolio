@@ -8,6 +8,7 @@ import type {
   FeedbackQuestionSummary, FeedbackResponseRow,
 } from '../types/feedback';
 import type { Faq, FaqCategory, FaqData, FaqPatch } from '../types/faq';
+import type { Testimonial, TestimonialPatch } from '../types/testimonial';
 import type { AnnouncementBannerDocument, AnnouncementBanner } from '../types/announcementBanner';
 import type { OnboardingAnswers, OnboardingConfig, OnboardingMeResponse, OnboardingResultRecord, OnboardingStatus } from '../types/onboarding';
 
@@ -591,4 +592,35 @@ export function apiReorderFaqs(category: FaqCategory, ids: string[], token: stri
 
 export function apiDeleteFaq(id: string, token: string): Promise<void> {
   return apiDeleteAuth(`/api/faqs/admin/${encodeURIComponent(id)}`, token);
+}
+
+// ---------- Testimoni (Admin > Marketing > Testimoni) ----------
+
+export function apiListTestimonials(token: string): Promise<{ testimonials: Testimonial[] }> {
+  return apiGetAuth<{ testimonials: Testimonial[] }>('/api/testimonials/admin', token);
+}
+
+/** Throws ConflictError when the testimonial was sent again after it was loaded. */
+export async function apiPatchTestimonial(item: Testimonial, patch: TestimonialPatch, token: string): Promise<Testimonial> {
+  const res = await fetch(`/api/testimonials/admin/${encodeURIComponent(item.id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ ...patch, updatedAt: item.updatedAt }),
+  });
+  if (res.status === 401) throw new UnauthorizedError();
+  const body = await res.json().catch(() => null);
+  if (res.status === 409) throw new ConflictError<Testimonial>(body?.current as Testimonial);
+  if (!res.ok) throw new ApiError(res.status, body?.errors?.join(' ') ?? `Gagal menyimpan (HTTP ${res.status}).`);
+  return body as Testimonial;
+}
+
+/** Throws ConflictError when the testimonial was sent again after it was loaded. */
+export async function apiDeleteTestimonial(item: Testimonial, token: string): Promise<void> {
+  const res = await fetch(`/api/testimonials/admin/${encodeURIComponent(item.id)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}`, 'x-testimonial-updated-at': item.updatedAt },
+  });
+  if (res.status === 401) throw new UnauthorizedError();
+  if (res.status === 409) throw new ConflictError<null>(null);
+  if (!res.ok && res.status !== 404) throw new ApiError(res.status, `Gagal menghapus (HTTP ${res.status}).`);
 }

@@ -37,6 +37,7 @@ export type OgImageName =
   | 'career-path'
   | 'faq'
   | 'kerjasama'
+  | 'testimoni'
   | 'personal-portfolio'
   | 'personal-about'
   | 'personal-projects'
@@ -71,6 +72,7 @@ export type PageSeoPath =
   | '/career-path'
   | '/faq'
   | '/kerjasama'
+  | '/testimoni'
   | '/personal-portfolio'
   | '/personal-portfolio/about'
   | '/personal-portfolio/projects'
@@ -170,6 +172,15 @@ export const PAGE_SEO: Record<PageSeoPath, PageSeo> = {
     shareTitle: 'Kolaborasi untuk talenta QA yang siap kerja',
     shareDescription:
       'Training tim QA, hiring partner, jadi mentor, kampus, dan komunitas. Pilih bentuk kerjasamanya, ngobrol langsung dengan tim Mentor.QA.',
+  }),
+  '/testimoni': page('/testimoni', 'testimoni', {
+    // a form reached from emails and banners, nothing to find in search
+    noindex: true,
+    title: 'Tulis Testimoni | Mentor.QA',
+    description:
+      'Ceritakan pengalamanmu belajar di Mentor.QA: beri rating dan tulis testimoni singkat. Bisa tanpa login.',
+    shareTitle: 'Gimana pengalamanmu di Mentor.QA?',
+    shareDescription: 'Beri rating dan ceritakan singkat. Sekitar 1 menit, bisa tanpa login.',
   }),
   '/personal-portfolio': page('/personal-portfolio', 'personal-portfolio', {
     title: 'Agus Budiman | Portfolio QA Engineer & Automation Testing',
