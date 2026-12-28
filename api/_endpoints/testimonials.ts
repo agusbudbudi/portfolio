@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHmac } from 'node:crypto';
 import { resolveAdminSession, resolveSession } from '../_lib/auth.js';
-import { checkRateLimit } from '../_lib/rateLimit.js';
+import { checkRateLimit, ipNetwork } from '../_lib/rateLimit.js';
 import { deleteTestimonial, listLandingTestimonials, listTestimonials, patchTestimonial, saveTestimonial } from '../_lib/testimonialStore.js';
 import { readUserById } from '../_lib/userStore.js';
 import { isTestimonialStatus, validateTestimonial } from '../../src/lib/testimonialValidation.js';
@@ -15,6 +15,13 @@ import { isTestimonialStatus, validateTestimonial } from '../../src/lib/testimon
 
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+// Guests behind one office or campus network share these.
+const GUEST_PER_HOUR = 5;
+const GUEST_PER_DAY = 15;
+// All guests together, for a sender that keeps changing networks. Accounts are not affected.
+const ALL_GUESTS_PER_HOUR = 300;
 
 function readBody(req: VercelRequest): Record<string, unknown> {
   return typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {};
@@ -25,11 +32,20 @@ function methodNotAllowed(res: VercelResponse, allow: string) {
   return res.status(405).json({ error: 'method_not_allowed' });
 }
 
-/** Rate-limit key for a guest: a keyed hash, so the IP address itself is never stored. */
+/** Rate-limit key for a guest's network: a keyed hash, so the IP address itself is never stored. */
 function guestKey(req: VercelRequest): string {
   const header = req.headers['x-real-ip'] ?? req.headers['x-forwarded-for'];
   const ip = (Array.isArray(header) ? header[0] : header)?.split(',')[0].trim() || 'unknown';
-  return createHmac('sha256', process.env.SESSION_SECRET ?? '').update(ip).digest('hex').slice(0, 32);
+  return createHmac('sha256', process.env.SESSION_SECRET ?? '').update(ipNetwork(ip)).digest('hex').slice(0, 32);
+}
+
+/** Which guest limit is used up, or null. The shared one comes last, so refused senders don't use it up. */
+async function guestLimitHit(req: VercelRequest): Promise<'hour' | 'day' | 'busy' | null> {
+  const key = guestKey(req);
+  if (!(await checkRateLimit(`testimonial:guest:${key}`, GUEST_PER_HOUR, HOUR))) return 'hour';
+  if (!(await checkRateLimit(`testimonial:guest-day:${key}`, GUEST_PER_DAY, DAY))) return 'day';
+  if (!(await checkRateLimit('testimonial:guests', ALL_GUESTS_PER_HOUR, HOUR))) return 'busy';
+  return null;
 }
 
 async function handleLanding(res: VercelResponse) {
@@ -56,11 +72,10 @@ async function handleSubmit(req: VercelRequest, res: VercelResponse) {
   const user = session ? await readUserById(session.userId) : null;
   if (session && !user) return res.status(401).json({ error: 'unauthorized' });
 
-  // Guests behind one office or campus network share an IP, so their limit is higher.
-  const allowed = user
-    ? await checkRateLimit(`testimonial:user:${user.id}`, 5, HOUR)
-    : await checkRateLimit(`testimonial:guest:${guestKey(req)}`, 10, HOUR);
-  if (!allowed) return res.status(429).json({ error: 'rate_limited' });
+  const limit = user
+    ? (await checkRateLimit(`testimonial:user:${user.id}`, 5, HOUR)) ? null : 'hour'
+    : await guestLimitHit(req);
+  if (limit) return res.status(429).json({ error: 'rate_limited', limit });
 
   await saveTestimonial(result.value, user
     ? { userId: user.id, name: user.name, email: user.email }

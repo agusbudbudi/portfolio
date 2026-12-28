@@ -150,12 +150,37 @@ describe('testimonials', () => {
   });
 
   it('limits guests per IP without storing the IP', async () => {
-    const statuses: number[] = [];
-    for (let i = 0; i < 11; i++) statuses.push((await call('POST', '', { ip: '203.0.113.9', body: { ...valid, name: 'Dina' } })).status);
-    expect(statuses.slice(0, 10).every((s) => s === 201)).toBe(true);
-    expect(statuses[10]).toBe(429);
+    const send = (ip: string) => call('POST', '', { ip, body: { ...valid, name: 'Dina' } });
+    for (let i = 0; i < 5; i++) expect((await send('203.0.113.9')).status).toBe(201);
+    expect(await send('203.0.113.9')).toEqual({ status: 429, json: { error: 'rate_limited', limit: 'hour' } });
     const keys = (await getClient().execute('SELECT key FROM rate_limits')).rows.map((r) => r.key as string);
     expect(keys.some((k) => k.includes('203.0.113.9'))).toBe(false);
+  });
+
+  it('counts an IPv6 /64 as one guest', async () => {
+    const send = (ip: string) => call('POST', '', { ip, body: { ...valid, name: 'Dina' } });
+    for (let i = 1; i <= 5; i++) expect((await send(`2001:db8:1:2::${i}`)).status).toBe(201);
+    expect((await send('2001:db8:1:2:aaaa::6')).status).toBe(429);
+    expect((await send('2001:db8:1:3::1')).status).toBe(201);
+  });
+
+  it('caps a network at 15 a day', async () => {
+    const send = () => call('POST', '', { ip: '203.0.113.20', body: { ...valid, name: 'Dina' } });
+    const nextHour = () => getClient().execute("DELETE FROM rate_limits WHERE key LIKE 'testimonial:guest:%'");
+    for (let i = 0; i < 15; i++) {
+      if (i % 5 === 0) await nextHour();
+      expect((await send()).status).toBe(201);
+    }
+    await nextHour();
+    expect((await send()).json.limit).toBe('day');
+  });
+
+  it('caps all guests together, while accounts can still send', async () => {
+    const send = (ip: string) => call('POST', '', { ip, body: { ...valid, name: 'Dina' } });
+    await getClient().execute("UPDATE rate_limits SET count = 299 WHERE key = 'testimonial:guests'");
+    expect((await send('198.51.100.1')).status).toBe(201);
+    expect((await send('198.51.100.2')).json.limit).toBe('busy');
+    expect((await call('POST', '', { token: member, body: valid })).status).toBe(201);
   });
 
   it('deletes only the version the admin saw', async () => {

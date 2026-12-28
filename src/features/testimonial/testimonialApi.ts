@@ -7,6 +7,12 @@ export type SubmitResult =
   | { ok: false; reason: 'fields'; fields: TestimonialErrors }
   | { ok: false; reason: 'error'; message: string };
 
+const LIMIT_MESSAGES: Record<string, string> = {
+  hour: 'Terlalu banyak kiriman dari sini. Coba lagi sekitar satu jam lagi.',
+  day: 'Batas kiriman hari ini dari jaringanmu sudah tercapai. Coba lagi besok, atau masuk dengan akunmu untuk mengirim sekarang.',
+  busy: 'Sedang banyak testimoni masuk. Coba lagi sekitar satu jam lagi, atau masuk dengan akunmu untuk mengirim sekarang.',
+};
+
 /** `trap` is the bot trap: a hidden field people never fill in. */
 export async function submitTestimonial(input: TestimonialInput & { trap: string }, token: string | null): Promise<SubmitResult> {
   try {
@@ -17,8 +23,8 @@ export async function submitTestimonial(input: TestimonialInput & { trap: string
     });
     if (res.ok) return { ok: true };
     if (res.status === 401) return { ok: false, reason: 'session' };
-    if (res.status === 429) return { ok: false, reason: 'error', message: 'Terlalu banyak kiriman dari sini. Coba lagi sekitar satu jam lagi.' };
     const body = await res.json().catch(() => null);
+    if (res.status === 429) return { ok: false, reason: 'error', message: LIMIT_MESSAGES[body?.limit] ?? LIMIT_MESSAGES.hour };
     if (res.status === 400 && body?.fields) return { ok: false, reason: 'fields', fields: body.fields };
     return { ok: false, reason: 'error', message: 'Testimoni belum terkirim karena gangguan di server. Coba lagi sebentar lagi.' };
   } catch {
