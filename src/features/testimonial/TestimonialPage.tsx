@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CircleCheck, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import Checkbox from '../../components/common/Checkbox';
 import GoogleSignInButton from '../../components/common/GoogleSignInButton';
 import RatingStar from '../../components/illustration/RatingStar';
-import StatusState, { STATUS_PRIMARY, STATUS_SECONDARY } from '../../components/common/StatusState';
+import { STATUS_PRIMARY } from '../../components/common/StatusState';
 import PersonAvatar from '../portfolio-review/components/PersonAvatar';
 import { track } from '../../lib/analytics';
 import { ACCOUNT_NAME_MAX } from '../../lib/accountName';
@@ -12,6 +12,7 @@ import { validateTestimonial, type TestimonialErrors, type TestimonialField } fr
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import { TESTIMONIAL_LIMITS } from '../../types/testimonial';
 import { EMPTY_DRAFT, readDraft, writeDraft, type TestimonialDraft } from './testimonialDraft';
+import TestimonialSent from './TestimonialSent';
 import { submitTestimonial } from './testimonialApi';
 
 // /testimoni: the page behind "tulis testimoni" links in emails and banners.
@@ -69,7 +70,7 @@ const TestimonialPage: React.FC = () => {
   const [errors, setErrors] = useState<TestimonialErrors>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<{ consent: boolean } | null>(null);
   const trap = useRef<HTMLInputElement>(null);
 
   const source = params.get('utm_source') ?? undefined;
@@ -105,7 +106,7 @@ const TestimonialPage: React.FC = () => {
     if (result.ok) {
       track('testimonial_submitted', { rating: draft.rating, guest: !loggedIn, consent: draft.consent, source: check.value.source });
       writeDraft(null);
-      setSent(true);
+      setSent({ consent: draft.consent });
       setDraft(EMPTY_DRAFT);
       window.scrollTo(0, 0);
     } else if (result.reason === 'session') {
@@ -118,24 +119,7 @@ const TestimonialPage: React.FC = () => {
     }
   };
 
-  if (sent) {
-    return (
-      <section className="max-w-[560px] mx-auto px-4 sm:px-6 pt-28 sm:pt-36 pb-20">
-        <StatusState
-          role="status"
-          illustration={<CircleCheck size={56} strokeWidth={1.5} className="mx-auto block text-emerald-500" aria-hidden="true" />}
-          title="Terima kasih, testimonimu terkirim"
-          message="Ceritamu membantu kami memperbaiki Mentor.QA, dan membantu calon QA lain yang masih ragu untuk mulai."
-          actions={
-            <>
-              {loggedIn && <Link to="/dashboard" className={STATUS_PRIMARY}>Lanjut belajar</Link>}
-              <Link to="/courses" className={loggedIn ? STATUS_SECONDARY : STATUS_PRIMARY}>Lihat QA Course</Link>
-            </>
-          }
-        />
-      </section>
-    );
-  }
+  if (sent) return <TestimonialSent loggedIn={loggedIn} consent={sent.consent} />;
 
   const length = [...draft.text.trim()].length;
 
