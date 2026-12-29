@@ -18,6 +18,7 @@ import {
   DashboardIcon, MentoringIcon, QaCourseIcon, QaLibraryIcon, QaPortfolioIcon, QaSimulatorIcon,
 } from '../../src/components/illustration/ProductIcons';
 import CartoonAvatar from '../../src/components/illustration/CartoonAvatar';
+import RatingStar from '../../src/components/illustration/RatingStar';
 import type { OgImageName } from '../../src/lib/pageSeo';
 import { LOWEST_MENTORING_PRICE } from '../../src/lib/pageSeo';
 import experience from '../../src/features/personal-portfolio/data/experience.json';
@@ -661,6 +662,18 @@ const KerjasamaVisual = () => {
   );
 };
 
+const TestimoniVisual = () => (
+  <div style={card({ width: 460, padding: 28 })}>
+    <div style={row({ gap: 10, justifyContent: 'center' })}>
+      {[1, 2, 3, 4, 5].map((n) => <RatingStar key={n} size={62} on mood={5} />)}
+    </div>
+    <div style={{ marginTop: 24, border: `1px solid ${T.frost}`, borderRadius: 12, background: T.cloud, padding: 20, height: 130, fontSize: 18, color: T.slate }}>
+      Ceritakan pengalamanmu…
+    </div>
+    <div style={{ marginTop: 20, borderRadius: 10, background: T.violet, color: T.white, padding: '14px 0', textAlign: 'center', fontSize: 18, fontWeight: 600 }}>Kirim testimoni</div>
+  </div>
+);
+
 // ── Specs ───────────────────────────────────────────────────────────────────
 
 const SPECS: Spec[] = [
@@ -674,6 +687,7 @@ const SPECS: Spec[] = [
   { name: 'career-path', icon: DashboardIcon, label: 'Find Your QA Journey', badge: FREE, headline: ['Level Up Karier QA\u2011mu, ', ['Mulai\u00a0dari\u00a0Sini.']], sub: '4 pertanyaan singkat. Dapatkan program yang cocok dengan tujuanmu.', path: '/career-path', visual: <CareerPathVisual /> },
   { name: 'faq', icon: QaLibraryIcon, label: 'FAQ', headline: ['Pertanyaan seputar belajar ', ['QA Engineer']], sub: 'Biaya, login, sertifikat, sampai cara booking mentoring.', path: '/faq', visual: <FaqVisual /> },
   { name: 'kerjasama', icon: DashboardIcon, label: 'Kerjasama', headline: ['Kolaborasi untuk talenta QA yang ', ['siap kerja']], sub: 'Training tim QA, hiring partner, jadi mentor, kampus, dan komunitas.', path: '/kerjasama', visual: <KerjasamaVisual /> },
+  { name: 'testimoni', icon: DashboardIcon, label: 'Testimoni', headline: ['Gimana pengalamanmu di ', ['Mentor.QA?']], sub: 'Beri rating dan ceritakan singkat. Bisa tanpa login.', path: '/testimoni', visual: <TestimoniVisual /> },
   { name: 'mentoring-booking', icon: MentoringIcon, label: 'Booking mentoring', badge: PAID, headline: ['Pilih mentor, topik, dan ', ['jadwalmu']], sub: 'Sesi 60 menit, termasuk akhir pekan. Konfirmasi lewat WhatsApp.', path: '/mentoring/booking', visual: <BookingVisual /> },
   { name: 'personal-portfolio', icon: QaPortfolioIcon, label: 'Portfolio pribadi', headline: ['Agus Budiman, ', ['QA Engineer']], sub: '6+ tahun di automation, manual, dan API testing.', path: '/personal-portfolio', visual: <PersonalVisual v="base" /> },
   { name: 'personal-about', icon: QaPortfolioIcon, label: 'Tentang', headline: ['Perjalanan karier sebagai ', ['QA Engineer']], sub: 'Pengalaman kerja, pendidikan, dan cerita di baliknya.', path: '/personal-portfolio/about', visual: <PersonalVisual v="about" /> },

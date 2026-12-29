@@ -9,18 +9,22 @@ import { LEGAL_CONTACT_EMAIL, LEGAL_DOMICILE } from './legalContact';
 // handling changes: new third party, new data collected, different retention,
 // new public surface.
 
-const UPDATED_AT = '26 Desember 2026';
+const UPDATED_AT = '28 Desember 2026';
 const CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
 
 const SUMMARY: string[] = [
   'Kami mengumpulkan data yang kamu berikan saat memakai Mentor.QA, data dari akun Google saat kamu masuk, dan data pemakaian situs.',
   'Data dipakai untuk menjalankan layanan, menjaga keamanan, mengirim info dan pengingat belajar, serta memperbaiki produk. Kami tidak menjual data pribadi kamu.',
-  'Yang tampil publik hanya yang kamu pilih untuk dipublikasikan: portfolio, link hasil QA Simulator yang kamu bagikan, dan sertifikat yang bisa diverifikasi.',
+  'Yang tampil publik hanya yang kamu pilih untuk dipublikasikan: portfolio, link hasil QA Simulator yang kamu bagikan, testimoni yang kamu izinkan tampil, dan sertifikat yang bisa diverifikasi.',
   'Kamu bisa mengakses, memperbaiki, menghapus, dan menarik persetujuan kapan saja. Kirim permintaan ke email di bagian Kontak.',
 ];
 
 // Newest first. Add an entry (and bump UPDATED_AT) on every change.
 const CHANGELOG: LegalChange[] = [
+  {
+    date: '28 Desember 2026',
+    changes: ['Ditambahkan data dari halaman Testimoni (/testimoni), yang bisa diisi dengan atau tanpa akun.'],
+  },
   {
     date: '26 Desember 2026',
     changes: [
@@ -64,6 +68,13 @@ const SECTIONS: LegalSection[] = [
           'Progres dan hasil kerja di QA Simulator, termasuk test case, laporan bug, dan jawaban lain yang kamu tulis.',
           'Jawaban feedback di checkpoint course, lama waktu pengisian, dan pilihan izin testimoni.',
           'Sertifikat: nama penerima, program, tanggal terbit, kode verifikasi, dan riwayat perubahan nama (maksimal 3 kali).',
+        ],
+      },
+      {
+        title: 'Testimoni',
+        items: [
+          'Yang kamu kirim di halaman /testimoni: rating, isi testimoni, pekerjaan atau posisi (jika diisi), pilihan izin tampil, dan sumber kunjungan (misalnya email). Jika kamu masuk, nama dan email akunmu ikut tersimpan; jika tidak, hanya nama yang kamu tulis.',
+          'Untuk pengiriman tanpa akun, kode tersamar (hash) dari alamat IP dipakai untuk membatasi jumlah kiriman. Alamat IP-nya sendiri tidak kami simpan.',
         ],
       },
       {
@@ -125,7 +136,7 @@ const SECTIONS: LegalSection[] = [
         { term: 'Mengirim email layanan, misalnya status pembayaran, review selesai, atau revisi.', detail: 'Pemenuhan perjanjian layanan.' },
         { term: 'Mengirim email info fitur baru dan pengingat belajar.', detail: 'Kepentingan yang sah untuk membantu kamu menyelesaikan program. Kamu bisa berhenti kapan saja lewat link di setiap email.' },
         { term: 'Memberi rekomendasi program dari jawaban onboarding.', detail: 'Pemenuhan perjanjian layanan.' },
-        { term: 'Menampilkan jawaban feedback sebagai testimoni atau kutipan.', detail: 'Persetujuan kamu, yang ditanyakan terpisah dan bisa ditarik.' },
+        { term: 'Menampilkan jawaban feedback atau testimoni yang kamu kirim, beserta nama, foto profil akun, pekerjaan, dan rating, di halaman Mentor.QA.', detail: 'Persetujuan kamu, yang ditanyakan terpisah dan bisa ditarik.' },
         { term: 'Menyusun ringkasan feedback tanpa nama ("Kata peserta") di halaman course.', detail: 'Kepentingan yang sah. Yang ditampilkan hanya persentase dan rata-rata, tanpa nama dan tanpa jawaban teks.' },
         { term: 'Memahami fitur mana yang dipakai atau bermasalah, termasuk lewat rekaman sesi dan laporan error.', detail: 'Kepentingan yang sah untuk memperbaiki layanan. Kamu bisa mengajukan keberatan.' },
         { term: 'Mengkurasi mentor, mencegah kecurangan, membatasi permintaan berlebihan, dan menangani penyalahgunaan.', detail: 'Kepentingan yang sah untuk menjaga keamanan layanan.' },
@@ -151,6 +162,7 @@ const SECTIONS: LegalSection[] = [
           'Hasil QA Simulator yang kamu bagikan lewat link. Mematikan berbagi langsung membuat link lama tidak berlaku.',
           'Sertifikat di halaman verifikasi (/c/kode): nama penerima, program, tanggal terbit, dan status. Halaman ini tidak diindeks mesin pencari, tetapi bisa dibuka siapa saja yang punya kodenya.',
           'Lencana "Direview mentor" (nama mentor dan bulan) di portfolio dan sertifikat, kecuali kamu menyembunyikannya. Isi review tidak pernah dipublikasikan.',
+          'Testimoni yang kamu izinkan untuk ditampilkan: nama, foto profil akun (jika dikirim dengan akun), pekerjaan, rating, dan isinya. Email tidak pernah ditampilkan.',
           'Profil mentor yang sudah diverifikasi.',
           'File yang diunggah ke penyimpanan publik (foto, logo, gambar portfolio, CV) punya URL acak yang bisa dibuka siapa saja yang mengetahui URL-nya. Bukti transfer tidak termasuk; file itu disimpan di penyimpanan privat.',
         ],
@@ -215,6 +227,7 @@ const SECTIONS: LegalSection[] = [
     title: 'Berapa lama data disimpan',
     items: [
       'Akun, profil, portfolio, progres belajar, sertifikat, booking, dan feedback: selama akunmu aktif, atau sampai kamu meminta penghapusan.',
+      'Testimoni, termasuk yang dikirim tanpa akun: sampai kamu meminta penghapusan atau kami tidak lagi membutuhkannya.',
       'Sertifikat yang pernah terbit tetap tercatat supaya verifikasinya bisa dipertanggungjawabkan. Jika akun dihapus, sertifikatmu ikut dihapus sehingga kodenya tidak bisa diverifikasi lagi.',
       'Bukti transfer dan catatan transaksi Review Portfolio: selama diperlukan untuk pembukuan dan kewajiban perpajakan sesuai peraturan perundang-undangan.',
       'Riwayat pengiriman email dan daftar alamat yang tidak boleh dikirimi lagi: selama diperlukan untuk memastikan kami menghormati pilihan berhenti berlangganan.',

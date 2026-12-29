@@ -20,6 +20,10 @@ export const C = {
   cream: '#fff6dc',
 };
 
+/** The brand rating star (48x48 box): RatingStar and the testimonial mascot. */
+export const STAR_BODY =
+  'M21.2 6.9a3.1 3.1 0 0 1 5.6 0l3.9 8a3.1 3.1 0 0 0 2.3 1.7l8.8 1.3a3.1 3.1 0 0 1 1.7 5.3l-6.3 6.2a3.1 3.1 0 0 0-.9 2.7l1.5 8.8a3.1 3.1 0 0 1-4.5 3.3l-7.9-4.1a3.1 3.1 0 0 0-2.8 0l-7.9 4.1a3.1 3.1 0 0 1-4.5-3.3l1.5-8.8a3.1 3.1 0 0 0-.9-2.7l-6.3-6.2a3.1 3.1 0 0 1 1.7-5.3l8.8-1.3a3.1 3.1 0 0 0 2.3-1.7z';
+
 const EASE = [0.4, 0, 0.2, 1] as const;
 
 export const fadeUp = (delay: number): Variants => ({

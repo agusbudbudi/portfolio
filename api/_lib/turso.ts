@@ -247,6 +247,24 @@ async function runMigrate(): Promise<void> {
         updated_at TEXT NOT NULL
       )`,
       `CREATE INDEX IF NOT EXISTS faqs_category_order ON faqs(category, sort_order)`,
+      // Testimonials from /testimoni (guests and accounts), reviewed by an
+      // admin before a landing page may show them. user_id NULL = guest;
+      // UNIQUE allows many NULLs but one row per account.
+      `CREATE TABLE IF NOT EXISTS testimonials (
+        id TEXT PRIMARY KEY,
+        user_id TEXT UNIQUE,
+        name TEXT NOT NULL,
+        email TEXT,
+        role TEXT,
+        rating INTEGER NOT NULL,
+        text TEXT NOT NULL,
+        consent INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'pending',
+        show_on_landing INTEGER NOT NULL DEFAULT 0,
+        source TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
       // Portfolio Review: a mentor reviews one finished QA Simulator project
       // (see src/lib/portfolioReview.ts). `snapshot` freezes the learner's
       // work at request time; `review` is the mentor-owned JSON (stage 2).
@@ -298,6 +316,8 @@ async function runMigrate(): Promise<void> {
   await ensureColumn(db, 'feedback_responses', 'duration_ms', 'INTEGER');
   // Statement for the public answer summary on the course page (NULL = not public).
   await ensureColumn(db, 'feedback_questions', 'public_label', 'TEXT');
+  // A database that ran an early version of the branch has the table without it.
+  await ensureColumn(db, 'testimonials', 'show_on_landing', 'INTEGER NOT NULL DEFAULT 0');
   await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS portfolios_owner_id_unique ON portfolios(owner_id)');
   await ensureColumn(db, 'bookings', 'mentee_user_id', 'TEXT');
   await ensureColumn(db, 'qa_library_articles', 'author_user_id', 'TEXT');
