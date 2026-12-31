@@ -321,11 +321,11 @@ const KitReaderBody: React.FC<{
             })}
           </nav>
 
-          <div className="flex items-start gap-3.5">
+          <div className="flex items-center gap-3.5">
             {React.createElement(KIND_ICON[current.kind], { size: 48, className: 'shrink-0' })}
             <div className="min-w-0">
               <p className="m-0 text-[13px] font-medium text-ld-steel">Bagian {idx + 1} dari {outline.sections.length} · {KIT_SECTION_LABELS[current.kind]}</p>
-              <h3 className="m-0 mt-0.5 text-2xl font-semibold tracking-[-0.02em] text-ld-onyx">{current.title}</h3>
+              <h3 className="m-0 mt-0.5 text-xl font-semibold leading-snug tracking-[-0.015em] text-ld-onyx">{current.title}</h3>
               {current.intro && <p className="m-0 mt-1.5 max-w-3xl text-[15px] leading-relaxed text-ld-slate">{current.intro}</p>}
             </div>
           </div>
