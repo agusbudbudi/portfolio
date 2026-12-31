@@ -26,7 +26,7 @@ type Of<K extends KitSectionView['kind']> = Extract<KitSectionView, { kind: K }>
 
 const LEVEL_LABEL: Record<KitQaLevel, string> = { junior: 'Junior', mid: 'Mid', senior: 'Senior' };
 
-const CARD = 'rounded-2xl border border-ld-frost bg-white';
+const CARD = 'rounded-xl border border-ld-frost bg-white';
 const LABEL = 'm-0 text-[13px] font-medium text-ld-steel';
 
 const DoneToggle: React.FC<{ done: boolean; onChange: (v: boolean) => void; label?: string }> = ({ done, onChange, label = 'Tandai sudah dipelajari' }) => (
@@ -85,7 +85,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
     : null;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       {/* Project brief */}
       <div className={`${CARD} flex flex-wrap items-center gap-4 p-5 md:p-6 bg-gradient-to-br from-white to-ld-cloud/70`}>
         <div className="flex-1 min-w-[220px]">
@@ -395,7 +395,7 @@ const AppBugView: React.FC<{
           </div>
         </div>
 
-        <article className="min-w-0 rounded-2xl border border-ld-frost bg-white p-5">
+        <article className="min-w-0 rounded-xl border border-ld-frost bg-white p-5">
           <div className="flex items-start gap-2.5">
             <NumberBadge n={sel + 1} active />
             <div className="min-w-0">
@@ -450,7 +450,7 @@ const PrdCommentView: React.FC<{
           <div className="grid gap-2 md:grid-cols-2">{unplaced.map(comment)}</div>
         </div>
       )}
-      <div className="overflow-hidden rounded-2xl border border-ld-frost">
+      <div className="overflow-hidden rounded-xl border border-ld-frost">
         {sections.map((section) => {
           const has = section.items.length > 0;
           const active = focus !== null && section.items.includes(focus);
@@ -495,7 +495,7 @@ const QaView: React.FC<{ section: Of<'qa'>; progress: KitProgress }> = ({ sectio
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       {/* Header card, same as the worked project's case study card. */}
       <div className={`${CARD} flex flex-wrap items-center gap-4 p-5 md:p-6 bg-gradient-to-br from-white to-ld-cloud/70`}>
         <div className="flex-1 min-w-[220px]">

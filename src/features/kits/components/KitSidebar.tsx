@@ -39,7 +39,7 @@ export const KitSidebarLayout: React.FC<{
     <div id={anchorId} className={`scroll-mt-[132px] grid gap-4 ${navOpen ? 'lg:grid-cols-[240px_minmax(0,1fr)]' : 'lg:grid-cols-[44px_minmax(0,1fr)]'}`}>
       <aside className="self-start lg:sticky lg:top-[132px]" aria-label={label}>
         {navOpen ? (
-          <nav className="rounded-2xl border border-ld-frost bg-white p-1.5 lg:max-h-[calc(100dvh-160px)] lg:overflow-y-auto">
+          <nav className="rounded-xl border border-ld-frost bg-white p-1.5 lg:max-h-[calc(100dvh-160px)] lg:overflow-y-auto">
             <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-0.5">
               <span className="text-xs font-medium text-ld-steel">{title}</span>
               <button type="button" onClick={() => setNavOpen(false)} aria-label="Sembunyikan menu" className="hidden lg:inline-flex rounded-md p-1.5 text-ld-fog hover:bg-ld-cloud hover:text-ld-graphite cursor-pointer border-none bg-transparent">

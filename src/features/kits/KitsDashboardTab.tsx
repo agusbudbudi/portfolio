@@ -71,7 +71,7 @@ const KitList: React.FC<{ token: string }> = ({ token }) => {
         <ul className="m-0 p-0 list-none grid gap-4 md:grid-cols-2">
           {kits.map((k) => (
             <li key={k.slug}>
-              <Link to={`${BASE}/${k.slug}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-ld-frost bg-white no-underline transition-shadow hover:shadow-[0_12px_32px_rgba(30,27,75,0.10)]">
+              <Link to={`${BASE}/${k.slug}`} className="group flex h-full flex-col overflow-hidden rounded-xl border border-ld-frost bg-white no-underline transition-shadow hover:shadow-[0_12px_32px_rgba(30,27,75,0.10)]">
                 <div className={`${HERO} p-5`}>
                   <div className="flex items-center justify-between gap-3">
                     <PremiumChip><ShieldCheck size={12} aria-hidden="true" /> Akses pribadi</PremiumChip>
@@ -218,7 +218,7 @@ const KitOverview: React.FC<{ outline: KitOutline; progress: KitProgress; onOpen
           const cta = complete ? 'Buka lagi' : p.done > 0 ? 'Lanjutkan' : 'Mulai';
           return (
             <li key={s.id}>
-              <button type="button" onClick={() => onOpen(s.id)} className="group flex h-full w-full flex-col gap-5 rounded-2xl border border-ld-frost bg-white p-5 md:p-6 text-left cursor-pointer transition-shadow hover:shadow-[0_12px_32px_rgba(30,27,75,0.08)]">
+              <button type="button" onClick={() => onOpen(s.id)} className="group flex h-full w-full flex-col gap-5 rounded-xl border border-ld-frost bg-white p-5 md:p-6 text-left cursor-pointer transition-shadow hover:shadow-[0_12px_32px_rgba(30,27,75,0.08)]">
                 <div className="flex items-start gap-3.5">
                   <Icon size={48} className="shrink-0" />
                   <div className="flex-1 min-w-0">
@@ -297,7 +297,7 @@ const KitReaderBody: React.FC<{
   const block = (e: React.SyntheticEvent) => e.preventDefault();
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <KitHero
         outline={outline}
         progress={progress}
@@ -317,7 +317,7 @@ const KitReaderBody: React.FC<{
       )}
 
       {current && (
-        <section className="flex flex-col gap-5">
+        <section className="flex flex-col gap-4">
           {/* Section switcher */}
           <nav aria-label="Bagian kit" className="sticky top-16 z-20 -mx-3 md:-mx-4 -mt-5 flex items-stretch overflow-x-auto border-b border-ld-frost/70 bg-white/95 px-3 md:px-6 backdrop-blur">
             <button type="button" onClick={() => open(null)} className="shrink-0 inline-flex items-center gap-2 border-b-2 border-transparent px-3 py-3 text-sm font-medium text-ld-slate cursor-pointer bg-transparent hover:text-ld-onyx">
