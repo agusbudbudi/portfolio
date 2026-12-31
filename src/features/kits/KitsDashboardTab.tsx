@@ -12,7 +12,7 @@ import { KitIcon } from '../../components/illustration/ProductIcons';
 import Markdown from '../qa-simulator/components/Markdown';
 import { track } from '../../lib/analytics';
 import { formatDateWib } from '../../lib/orders';
-import { formatFileSize, KIT_SECTION_LABELS } from '../../lib/kitValidation';
+import { formatFileSize, KIT_COUNT_UNITS } from '../../lib/kitValidation';
 import { fetchKitFileLink, fetchKitOutline, fetchKitSection, fetchMyKits, KitLockedError } from './lib/kitsApi';
 import type { KitLockedInfo, KitOutline, KitSectionView, KitWorkedProject, MyKit } from '../../types/kit';
 
@@ -329,7 +329,7 @@ const KitReader: React.FC<{ slug: string; token: string }> = ({ slug, token }) =
                   className={`w-full rounded-lg px-3 py-2 text-left text-sm cursor-pointer border-none transition-colors ${s.id === activeId ? 'bg-ld-lilac font-semibold text-ld-violet' : 'bg-transparent text-ld-graphite hover:bg-ld-cloud'}`}
                 >
                   <span className="block">{s.title}</span>
-                  <span className="block text-xs font-normal text-ld-steel">{KIT_SECTION_LABELS[s.kind]} · {s.count}</span>
+                  <span className="block text-xs font-normal text-ld-steel">{s.count} {KIT_COUNT_UNITS[s.kind]}</span>
                 </button>
               </li>
             ))}

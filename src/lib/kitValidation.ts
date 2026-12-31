@@ -193,6 +193,11 @@ export function validateKitEdit(input: unknown): KitValidation {
   return { ok: true, value: { slug, title, description, status: status!, sections } };
 }
 
+/** "12 pertanyaan", "3 phase": the count shown next to a section. */
+export const KIT_COUNT_UNITS: Record<KitSectionKind, string> = {
+  qa: 'pertanyaan', links: 'link', files: 'file', guide: 'langkah', worked_project: 'phase',
+};
+
 /** Items (or steps) in a section; a worked project counts as 1 here, the API fills phases. */
 export function kitSectionCount(s: KitSection): number {
   if (s.kind === 'guide') return s.steps.length;
