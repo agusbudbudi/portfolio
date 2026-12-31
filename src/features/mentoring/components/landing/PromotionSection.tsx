@@ -14,7 +14,7 @@ const PromotionSection: React.FC = () => {
               Diskon 34% untuk Single Session Pertamamu
             </h2>
             <p className="text-white/80 text-base sm:text-lg leading-relaxed mb-8 max-w-md">
-              Booking sekarang dan mulai transformasi karier QA-mu bersama mentor berpengalaman. Kuota promo terbatas tiap bulan.
+              Booking sekarang dan mulai transformasi karier QA-mu bersama mentor berpengalaman.
             </p>
             <Link
               to="/mentoring/booking"

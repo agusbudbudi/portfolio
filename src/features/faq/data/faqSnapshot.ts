@@ -21,7 +21,7 @@ export const FAQ_SNAPSHOT: PublicFaq[] = [
     slug: 'apakah-mentor-qa-gratis',
     category: 'umum',
     question: 'Apakah Mentor.QA gratis?',
-    answer: 'QA Course, QA Simulator, QA Library, dan Portfolio QA bisa dipakai gratis. Mentoring 1-on-1 bersama praktisi QA adalah layanan berbayar.',
+    answer: 'QA Course, QA Simulator, QA Library, dan Portfolio QA bisa dipakai gratis. Layanan berbayar ada dua, keduanya opsional: Review Portfolio (mentor praktisi membaca hasil project QA Simulator-mu dan menulis catatan) dan Mentoring 1-on-1 lewat video call.',
     landings: ['home', 'programs'],
   },
   {
@@ -35,7 +35,7 @@ export const FAQ_SNAPSHOT: PublicFaq[] = [
     slug: 'apakah-harus-login-untuk-mencoba',
     category: 'umum',
     question: 'Apakah harus login untuk mencoba?',
-    answer: 'Tidak. Lesson pertama QA Course, phase pertama QA Simulator, dan semua artikel QA Library bisa diakses tanpa login. Login gratis dengan Google dibutuhkan untuk menyimpan progress course dan simulasi, serta membuat portfolio.',
+    answer: 'Tidak. Lesson pertama QA Course, phase pertama QA Simulator, dan artikel umum QA Library bisa diakses tanpa login. Artikel yang menjadi bagian QA Course tampil sebagai pratinjau di QA Library dan dibaca lengkap di dalam course-nya. Login gratis dengan Google dibutuhkan untuk menyimpan progress course dan simulasi, serta membuat portfolio.',
     landings: ['home', 'programs'],
   },
   {
@@ -274,7 +274,7 @@ export const FAQ_SNAPSHOT: PublicFaq[] = [
     slug: 'apakah-mentoring-berbayar',
     category: 'mentoring',
     question: 'Apakah mentoring ini berbayar?',
-    answer: 'Ya, berbayar. Single session Rp99.000 (promo dari Rp150.000) dan paket 3 sesi Rp400.000. Lihat detail lengkap di bagian Harga Mentoring. Konfirmasi pembayaran dilakukan via WhatsApp setelah booking.',
+    answer: 'Ya, berbayar. Single session Rp99.000 (promo dari Rp150.000) dan paket 3 sesi Rp375.000. Lihat detail lengkap di bagian Harga Mentoring. Konfirmasi pembayaran dilakukan via WhatsApp setelah booking.',
     landings: ['mentoring'],
   },
   {

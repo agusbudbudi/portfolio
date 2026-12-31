@@ -3,6 +3,7 @@ import { ArrowRight, BadgeCheck, Building2, ChevronLeft, ChevronRight } from 'lu
 import { Link } from 'react-router-dom';
 import { useConfig } from '../../../../hooks/useConfig';
 import LoadingState from '../../../../components/common/LoadingState';
+import { scheduleRangeLabel } from '../../lib/scheduleLabel';
 
 const DEFAULT_AVATAR = '/admin/img/default-avatar-mentor.webp';
 // Same for every mentor for now (MentorConfig has no quote field yet).
@@ -16,17 +17,11 @@ const mentorPlatforms = [
 const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
 const weekend = ['saturday', 'sunday'];
 
-function deriveSchedule(schedule: Record<string, string[]>) {
-  const weekdaySlots = weekdays.flatMap(d => schedule[d] ?? []);
-  const weekendSlots = weekend.flatMap(d => schedule[d] ?? []);
-
-  const fmt = (slots: string[]) => {
-    if (!slots.length) return null;
-    const sorted = [...new Set(slots)].sort();
-    return `${sorted[0]} - ${sorted[sorted.length - 1]} WIB`;
+function deriveSchedule(schedule: Record<string, string[]>, sessionMinutes?: number) {
+  return {
+    weekday: scheduleRangeLabel(weekdays.flatMap(d => schedule[d] ?? []), sessionMinutes),
+    weekend: scheduleRangeLabel(weekend.flatMap(d => schedule[d] ?? []), sessionMinutes),
   };
-
-  return { weekday: fmt(weekdaySlots), weekend: fmt(weekendSlots) };
 }
 
 const InfoLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -88,7 +83,7 @@ const MentorProfileSection: React.FC = () => {
             className={isSlider ? 'relative flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory scroll-smooth scrollbar-none' : ''}
           >
             {mentors.map((mentor, index) => {
-              const sched = deriveSchedule(mentor.schedule);
+              const sched = deriveSchedule(mentor.schedule, config?.bookingRules?.sessionDurationMinutes);
               const workExperience = mentor.workExperience ?? [];
               const activePlatforms = mentorPlatforms.filter(p => mentor.platforms?.[p.key]);
 

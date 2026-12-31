@@ -60,7 +60,7 @@ const PartnershipEcosystemSection: React.FC = () => (
           Bukan Mulai dari Nol
         </h2>
         <p className="m-0 text-ld-fog text-base sm:text-lg leading-relaxed">
-          Kerjasama berjalan di atas ekosistem yang sudah dipakai learner setiap hari. Tinggal pilih bagian yang kamu butuhkan.
+          Kerjasama berjalan di atas ekosistem yang sudah jalan: course, simulator, portfolio dan sertifikat. Tinggal pilih bagian yang kamu butuhkan.
         </p>
       </div>
 

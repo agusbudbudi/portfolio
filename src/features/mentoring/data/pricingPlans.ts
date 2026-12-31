@@ -31,9 +31,10 @@ export const MENTORING_PLANS: MentoringPlan[] = [
   },
   {
     name: 'Paket 3 Sesi',
-    price: 'Rp400.000',
+    // Must stay below 1 promo session + 2 regular ones (Rp99.000 + 2 × Rp150.000 = Rp399.000).
+    price: 'Rp375.000',
     unit: '/ paket',
-    description: 'Hemat buat progres belajar berkelanjutan.',
+    description: 'Lebih hemat Rp24.000 dibanding beli 3 sesi satuan. Cocok buat progres berkelanjutan.',
     features: [
       '3x sesi 60 menit',
       '1-on-1 dengan mentor',

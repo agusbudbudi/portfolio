@@ -1,5 +1,5 @@
 import type { TestimonialErrors } from '../../lib/testimonialValidation';
-import type { TestimonialInput } from '../../types/testimonial';
+import type { PublicTestimonial, TestimonialInput } from '../../types/testimonial';
 
 export type SubmitResult =
   | { ok: true }
@@ -29,5 +29,17 @@ export async function submitTestimonial(input: TestimonialInput & { trap: string
     return { ok: false, reason: 'error', message: 'Testimoni belum terkirim karena gangguan di server. Coba lagi sebentar lagi.' };
   } catch {
     return { ok: false, reason: 'error', message: 'Testimoni belum terkirim. Cek koneksi internetmu, lalu coba lagi.' };
+  }
+}
+
+/** Approved testimonials the admin switched on for landing pages. Empty on any error: the section then hides. */
+export async function fetchLandingTestimonials(): Promise<PublicTestimonial[]> {
+  try {
+    const res = await fetch('/api/testimonials');
+    if (!res.ok) return [];
+    const body = (await res.json()) as { testimonials?: PublicTestimonial[] };
+    return Array.isArray(body.testimonials) ? body.testimonials : [];
+  } catch {
+    return [];
   }
 }
