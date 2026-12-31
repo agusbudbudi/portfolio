@@ -99,7 +99,7 @@ const KitList: React.FC<{ token: string }> = ({ token }) => {
 const Watermark: React.FC<{ text: string }> = ({ text }) => {
   const url = useMemo(() => {
     const safe = text.replace(/[<>&"']/g, '');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="210"><text x="20" y="125" transform="rotate(-24 190 105)" font-family="Inter, sans-serif" font-size="13" fill="rgba(36,41,51,0.065)">${safe}</text></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="440" height="260"><text x="20" y="150" transform="rotate(-24 220 130)" font-family="Inter, sans-serif" font-size="12" fill="rgba(36,41,51,0.035)">${safe}</text></svg>`;
     return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
   }, [text]);
   return <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 print:hidden" style={{ backgroundImage: url, backgroundRepeat: 'repeat' }} />;
