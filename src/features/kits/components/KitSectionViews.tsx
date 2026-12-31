@@ -1,9 +1,9 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Download, ExternalLink, Eye, FileText, PanelLeftClose, PanelLeftOpen, RotateCcw, Smartphone } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Download, ExternalLink, Eye, FileText, RotateCcw, Smartphone } from 'lucide-react';
 import TabToggle from '../../../components/common/TabToggle';
 import SideDrawer from '../../../components/common/SideDrawer';
 import {
-  GlassApiIcon, GlassBugIcon, GlassDocIcon, GlassLinkIcon, GlassRegressionIcon, GlassReleaseIcon, GlassSearchIcon, GlassTestPlanIcon, type GlassIconProps,
+  GlassApiIcon, GlassBookIcon, GlassBugIcon, GlassChatIcon, GlassDocIcon, GlassLinkIcon, GlassRegressionIcon, GlassReleaseIcon, GlassSearchIcon, GlassTestPlanIcon, type GlassIconProps,
 } from '../../../components/illustration/GlassProgramIcons';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import Markdown from '../../qa-simulator/components/Markdown';
@@ -16,6 +16,7 @@ import type { KitQaLevel, KitSectionView, KitWorkedProject } from '../../../type
 import type { SandboxPreset, SimulatorAnswerKeyItem } from '../../../types/qaSimulator';
 import LoadingState from '../../../components/common/LoadingState';
 import InfoButton from './InfoButton';
+import { Collapse, DoneMark, KitSidebarLayout, SidebarGroup, SidebarItem } from './KitSidebar';
 
 // The kit reader's section views. Each one guides the reader through its
 // content (one assignment, one question, one step at a time) and lets them
@@ -27,24 +28,6 @@ const LEVEL_LABEL: Record<KitQaLevel, string> = { junior: 'Junior', mid: 'Mid', 
 
 const CARD = 'rounded-2xl border border-ld-frost bg-white';
 const LABEL = 'm-0 text-[13px] font-medium text-ld-steel';
-
-/** Smooth open/close (grid rows 0fr → 1fr, same as FaqAccordion). Closed content stays mounted but inert. */
-const Collapse: React.FC<{ open: boolean; children: React.ReactNode }> = ({ open, children }) => (
-  <div className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`} inert={!open}>
-    <div className={`min-h-0 overflow-hidden transition-opacity duration-300 motion-reduce:transition-none ${open ? 'opacity-100' : 'opacity-0'}`}>{children}</div>
-  </div>
-);
-
-/** Round tick: done / not done. */
-export const DoneMark: React.FC<{ done: boolean; size?: number }> = ({ done, size = 20 }) => (
-  <span
-    aria-hidden="true"
-    style={{ width: size, height: size }}
-    className={`inline-flex shrink-0 items-center justify-center rounded-full border transition-colors ${done ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-ld-ash bg-white text-transparent'}`}
-  >
-    <Check size={size * 0.62} strokeWidth={3} />
-  </span>
-);
 
 const DoneToggle: React.FC<{ done: boolean; onChange: (v: boolean) => void; label?: string }> = ({ done, onChange, label = 'Tandai sudah dipelajari' }) => (
   <button
@@ -78,8 +61,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
   const [assignmentIdx, setAssignmentIdx] = useState(0);
   const [prdOpen, setPrdOpen] = useState(false);
   const [taskOpen, setTaskOpen] = useState(true);
-  // Left menu: phases as an accordion with their tasks; collapsible on desktop to widen the content.
-  const [navOpen, setNavOpen] = useState(true);
+  // Left menu: phases as an accordion with their tasks (KitSidebarLayout collapses it on desktop).
   const [openPhases, setOpenPhases] = useState<Set<number>>(() => new Set([0]));
   if (!project || project.phases.length === 0) return <p className="m-0 text-sm text-ld-slate">Project ini belum tersedia.</p>;
 
@@ -121,69 +103,28 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
         )}
       </div>
 
-      <div id="kit-worked-top" className={`scroll-mt-[132px] grid gap-4 ${navOpen ? 'lg:grid-cols-[240px_minmax(0,1fr)]' : 'lg:grid-cols-[44px_minmax(0,1fr)]'}`}>
-        <aside className="self-start lg:sticky lg:top-[132px]" aria-label="Phase dan tugas">
-          {navOpen ? (
-            <nav className="rounded-2xl border border-ld-frost bg-white p-1.5 lg:max-h-[calc(100dvh-160px)] lg:overflow-y-auto">
-              <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-0.5">
-                <span className="text-xs font-medium text-ld-steel">Isi project</span>
-                <button type="button" onClick={() => setNavOpen(false)} aria-label="Sembunyikan menu" className="hidden lg:inline-flex rounded-md p-1.5 text-ld-fog hover:bg-ld-cloud hover:text-ld-graphite cursor-pointer border-none bg-transparent">
-                  <PanelLeftClose size={16} />
-                </button>
-              </div>
-              <ol className="m-0 p-0 list-none flex flex-col gap-0.5">
-                {project.phases.map((p, pi) => {
-                  const expanded = openPhases.has(pi);
-                  const complete = phaseDone(pi);
-                  const current = pi === phaseIdx;
-                  return (
-                    <li key={p.id}>
-                      <button
-                        type="button"
-                        aria-expanded={expanded}
-                        onClick={() => setOpenPhases((prev) => { const next = new Set(prev); if (next.has(pi)) next.delete(pi); else next.add(pi); return next; })}
-                        className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left cursor-pointer border-none transition-colors ${current ? 'bg-ld-cloud' : 'bg-transparent hover:bg-ld-cloud/70'}`}
-                      >
-                        {React.createElement(phaseIcon(p.id, pi), { size: 24, className: 'shrink-0' })}
-                        <span className="flex-1 min-w-0 leading-tight">
-                          <span className="block text-[11px] text-ld-steel">Phase {pi + 1}{complete && <span className="text-emerald-600"> · Selesai</span>}</span>
-                          <span className="block text-[13px] leading-snug text-ld-onyx">{p.title}</span>
-                        </span>
-                        <ChevronDown size={15} className={`shrink-0 text-ld-fog transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
-                      </button>
-                      <Collapse open={expanded}>
-                        <ul className="m-0 mt-0.5 mb-1 ml-[19px] p-0 list-none flex flex-col">
-                          {p.assignments.map((a, ai) => {
-                            const active = pi === phaseIdx && a.id === assignment.id;
-                            return (
-                              <li key={a.id}>
-                                <button
-                                  type="button"
-                                  onClick={() => { setPhaseIdx(pi); setAssignmentIdx(ai); setTaskOpen(true); }}
-                                  aria-current={active ? 'true' : undefined}
-                                  className={`w-full flex items-start gap-2 border-l-2 border-y-0 border-r-0 rounded-r-md px-2.5 py-1.5 text-left text-[12.5px] cursor-pointer transition-colors ${active ? 'border-l-ld-violet bg-ld-lilac/40' : 'border-l-ld-frost bg-transparent hover:bg-ld-cloud'}`}
-                                >
-                                  <span className="mt-[1px]"><DoneMark done={progress.has(`wp:${a.id}`)} size={14} /></span>
-                                  <span className={`leading-snug ${active ? 'font-medium text-ld-onyx' : 'text-ld-graphite'}`}>{a.title}</span>
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </Collapse>
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
-          ) : (
-            <button type="button" onClick={() => setNavOpen(true)} aria-label="Tampilkan menu phase dan tugas" className="hidden lg:flex h-11 w-11 items-center justify-center rounded-xl border border-ld-frost bg-white text-ld-graphite hover:border-ld-ash cursor-pointer">
-              <PanelLeftOpen size={18} />
-            </button>
-          )}
-        </aside>
-
-        <div className="min-w-0 flex flex-col gap-4">
+      <KitSidebarLayout
+        anchorId="kit-worked-top"
+        title="Isi project"
+        label="Phase dan tugas"
+        nav={project.phases.map((p, pi) => (
+          <SidebarGroup
+            key={p.id}
+            icon={phaseIcon(p.id, pi)}
+            eyebrow={<>Phase {pi + 1}{phaseDone(pi) && <span className="text-emerald-600"> · Selesai</span>}</>}
+            title={p.title}
+            current={pi === phaseIdx}
+            expanded={openPhases.has(pi)}
+            onClick={() => setOpenPhases((prev) => { const next = new Set(prev); if (next.has(pi)) next.delete(pi); else next.add(pi); return next; })}
+          >
+            {p.assignments.map((a, ai) => (
+              <SidebarItem key={a.id} active={pi === phaseIdx && a.id === assignment.id} done={progress.has(`wp:${a.id}`)} onClick={() => { setPhaseIdx(pi); setAssignmentIdx(ai); setTaskOpen(true); }}>
+                {a.title}
+              </SidebarItem>
+            ))}
+          </SidebarGroup>
+        ))}
+      >
         {/* Assignment */}
         <article className={`${CARD} p-5 md:p-7 flex flex-col gap-6`}>
           <div>
@@ -239,8 +180,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
             )}
           </div>
         </article>
-        </div>
-      </div>
+      </KitSidebarLayout>
 
       {project.prd && (
         <SideDrawer open={prdOpen} onClose={() => setPrdOpen(false)} eyebrow={`PRD ${project.prd.version}`} title={project.prd.title} widthClassName="max-w-2xl">
@@ -543,39 +483,80 @@ type QaMode = 'read' | 'practice';
 const QaView: React.FC<{ section: Of<'qa'>; progress: KitProgress }> = ({ section, progress }) => {
   const [mode, setMode] = useState<QaMode>('read');
   const [level, setLevel] = useState<KitQaLevel | 'all'>('all');
+  const [openId, setOpenId] = useState<string | null>(section.items[0]?.id ?? null);
+  const [listOpen, setListOpen] = useState(true);
   const levels = useMemo(() => (['junior', 'mid', 'senior'] as const).filter((l) => section.items.some((q) => q.level === l)), [section.items]);
   const items = level === 'all' ? section.items : section.items.filter((q) => q.level === level);
   const doneCount = progress.count(section.items.map((q) => `qa:${q.id}`));
+  const jumpTo = (id: string) => {
+    setMode('read');
+    setOpenId(id);
+    requestAnimationFrame(() => document.getElementById(`kit-qa-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <TabToggle<QaMode> value={mode} onChange={setMode} animate={false} label="Mode" options={[{ value: 'read', label: 'Baca semua' }, { value: 'practice', label: 'Latihan' }]} />
-        {levels.length > 1 && (
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Level">
-            {(['all', ...levels] as const).map((l) => (
-              <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)} className={`rounded-full border px-3 py-1 text-xs font-medium cursor-pointer ${level === l ? 'border-ld-violet bg-ld-lilac/50 text-ld-violet' : 'border-ld-frost bg-white text-ld-graphite'}`}>
-                {l === 'all' ? 'Semua' : LEVEL_LABEL[l]}
-              </button>
+    <KitSidebarLayout
+      anchorId="kit-qa-top"
+      title="Pertanyaan interview"
+      label="Mode dan daftar pertanyaan"
+      nav={
+        <>
+          {levels.length > 1 && (
+            <li className="px-2 pb-1.5">
+              <div className="flex flex-wrap gap-1" role="group" aria-label="Level">
+                {(['all', ...levels] as const).map((l) => (
+                  <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)} className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium cursor-pointer ${level === l ? 'border-ld-violet bg-ld-lilac/50 text-ld-violet' : 'border-ld-frost bg-white text-ld-graphite'}`}>
+                    {l === 'all' ? 'Semua' : LEVEL_LABEL[l]}
+                  </button>
+                ))}
+              </div>
+            </li>
+          )}
+          <SidebarGroup
+            icon={GlassBookIcon}
+            eyebrow={<>{doneCount} dari {section.items.length} dipelajari</>}
+            title="Baca semua"
+            current={mode === 'read'}
+            expanded={listOpen}
+            onClick={() => { if (mode !== 'read') { setMode('read'); setListOpen(true); } else setListOpen((v) => !v); }}
+          >
+            {items.map((q, i) => (
+              <SidebarItem key={q.id} active={mode === 'read' && openId === q.id} done={progress.has(`qa:${q.id}`)} onClick={() => jumpTo(q.id)}>
+                <span className="tabular-nums text-ld-steel">{i + 1}.</span> {q.question}
+              </SidebarItem>
             ))}
-          </div>
-        )}
-        <span className="ml-auto text-sm text-ld-slate"><span className="font-semibold text-ld-onyx">{doneCount}</span> dari {section.items.length} dipelajari</span>
+          </SidebarGroup>
+          <SidebarGroup icon={GlassChatIcon} eyebrow="Satu pertanyaan per layar" title="Latihan" current={mode === 'practice'} onClick={() => setMode('practice')} />
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="m-0 flex items-center gap-1.5 text-base font-semibold text-ld-onyx">
+          {mode === 'read' ? 'Baca semua' : 'Latihan'}
+          <InfoButton
+            title={mode === 'read' ? 'Mode baca semua' : 'Mode latihan'}
+            body={mode === 'read'
+              ? 'Buka setiap pertanyaan untuk melihat contoh jawaban dan alasan pertanyaan itu ditanyakan. Tandai yang sudah kamu pelajari.'
+              : 'Satu pertanyaan per layar. Jawab dulu dengan kata-katamu sendiri, lalu buka contoh jawaban dan pilih Sudah paham atau Ulangi nanti.'}
+          />
+        </p>
+        <span className="text-sm text-ld-slate"><span className="font-semibold text-ld-onyx">{doneCount}</span> dari {section.items.length} dipelajari</span>
       </div>
-      {mode === 'read' ? <QaReadList items={items} progress={progress} /> : <QaPractice key={level} items={items} progress={progress} />}
-    </div>
+      {mode === 'read'
+        ? <QaReadList items={items} progress={progress} open={openId} setOpen={setOpenId} />
+        : <QaPractice key={level} items={items} progress={progress} />}
+    </KitSidebarLayout>
   );
 };
 
-const QaReadList: React.FC<{ items: Of<'qa'>['items']; progress: KitProgress }> = ({ items, progress }) => {
-  const [open, setOpen] = useState<string | null>(items[0]?.id ?? null);
+const QaReadList: React.FC<{ items: Of<'qa'>['items']; progress: KitProgress; open: string | null; setOpen: (id: string | null) => void }> = ({ items, progress, open, setOpen }) => {
   return (
     <ol className="m-0 p-0 list-none flex flex-col gap-2.5">
       {items.map((q, i) => {
         const isOpen = open === q.id;
         const done = progress.has(`qa:${q.id}`);
         return (
-          <li key={q.id} className={`${CARD} overflow-hidden ${isOpen ? 'shadow-[0_6px_20px_rgba(30,27,75,0.06)]' : ''}`}>
+          <li key={q.id} id={`kit-qa-${q.id}`} className={`${CARD} scroll-mt-[140px] overflow-hidden ${isOpen ? 'shadow-[0_6px_20px_rgba(30,27,75,0.06)]' : ''}`}>
             <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : q.id)} className="w-full flex items-center gap-3 px-4 py-4 text-left cursor-pointer border-none bg-transparent">
               <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${done ? 'bg-emerald-500 text-white' : 'bg-ld-cloud text-ld-steel'}`}>{done ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
               <span className="flex-1 text-[15px] font-semibold leading-snug text-ld-onyx">{q.question}</span>
