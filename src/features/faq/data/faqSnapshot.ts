@@ -131,7 +131,7 @@ export const FAQ_SNAPSHOT: PublicFaq[] = [
     category: 'qa-simulator',
     question: 'Siapa yang menilai jawaban saya? Apakah ada kunci jawaban?',
     answer: 'Kamu menilai jawabanmu sendiri. Setelah submit setiap tugas, cek hasilmu dengan rubrik QA Lead, rubrik yang sama seperti saat review di kantor.\n\nKunci jawaban juga ada: 3 poin pertama tiap tugas terbuka gratis, sisanya terbuka setelah kamu memesan Review Portfolio untuk project itu. Di Review Portfolio, mentor praktisi membaca hasil kerjamu dan menulis catatan per tugas.',
-    landings: ['qa-simulator'],
+    landings: ['qa-simulator', 'product:portfolio-review'],
   },
   {
     slug: 'portfolio-setelah-simulasi',
@@ -261,28 +261,28 @@ export const FAQ_SNAPSHOT: PublicFaq[] = [
     category: 'mentoring',
     question: 'Bagaimana cara booking mentoring 1-on-1?',
     answer: 'Buka halaman Mentoring, pilih topik, mentor, tanggal, dan jam yang tersedia, lalu kirim booking. Sesi berlangsung personal satu lawan satu, dan detailnya dikonfirmasi lewat WhatsApp.',
-    landings: ['home'],
+    landings: ['home', 'product:mentoring-single', 'product:mentoring-pack-3', 'product:mentoring-interview-prep'],
   },
   {
     slug: 'durasi-sesi-mentoring',
     category: 'mentoring',
     question: 'Berapa lama durasi satu sesi mentoring?',
     answer: 'Setiap sesi berlangsung selama 60 menit. Waktu ini mencakup diskusi topik, tanya jawab, dan review kode/test case jika diperlukan.',
-    landings: ['mentoring'],
+    landings: ['mentoring', 'product:mentoring-single', 'product:mentoring-pack-3', 'product:mentoring-interview-prep'],
   },
   {
     slug: 'apakah-mentoring-berbayar',
     category: 'mentoring',
     question: 'Apakah mentoring ini berbayar?',
     answer: 'Ya, berbayar. Single session Rp99.000 (promo dari Rp150.000) dan paket 3 sesi Rp375.000. Lihat detail lengkap di bagian Harga Mentoring. Konfirmasi pembayaran dilakukan via WhatsApp setelah booking.',
-    landings: ['mentoring'],
+    landings: ['mentoring', 'product:mentoring-single', 'product:mentoring-pack-3', 'product:mentoring-interview-prep'],
   },
   {
     slug: 'platform-sesi-mentoring',
     category: 'mentoring',
     question: 'Platform apa yang digunakan untuk sesi?',
     answer: 'Sesi mentoring dilakukan via video call (Google Meet atau platform lain sesuai kesepakatan). Koordinasi booking dan konfirmasi jadwal dilakukan via WhatsApp.',
-    landings: ['mentoring'],
+    landings: ['mentoring', 'product:mentoring-single', 'product:mentoring-pack-3', 'product:mentoring-interview-prep'],
   },
   {
     slug: 'memilih-lebih-dari-satu-topik',
@@ -296,14 +296,14 @@ export const FAQ_SNAPSHOT: PublicFaq[] = [
     category: 'mentoring',
     question: 'Bagaimana jika saya perlu reschedule?',
     answer: 'Reschedule bisa dilakukan dengan menghubungi mentor langsung via WhatsApp minimal 24 jam sebelum sesi dijadwalkan. Mentor akan membantu mencari waktu pengganti yang sesuai.',
-    landings: ['mentoring'],
+    landings: ['mentoring', 'product:mentoring-single', 'product:mentoring-pack-3', 'product:mentoring-interview-prep'],
   },
   {
     slug: 'persiapan-sebelum-mentoring',
     category: 'mentoring',
     question: 'Apakah ada persiapan yang perlu saya lakukan?',
     answer: 'Disarankan untuk menyiapkan pertanyaan spesifik atau kasus nyata yang ingin didiskusikan. Semakin spesifik pertanyaanmu, semakin efektif sesinya. Untuk topik coding, siapkan environment lokal yang sudah terinstall.',
-    landings: ['mentoring'],
+    landings: ['mentoring', 'product:mentoring-single', 'product:mentoring-pack-3', 'product:mentoring-interview-prep'],
   },
   // ---- Produk & pembelian (QA Interview Kit page: landing product:interview-kit) ----
   {
@@ -326,5 +326,27 @@ export const FAQ_SNAPSHOT: PublicFaq[] = [
     question: 'Bagaimana cara membayar QA Interview Kit?',
     answer: 'Transfer ke rekening atau QRIS yang tertera, lalu upload bukti di halaman pesanan. Admin mengecek dalam 12 jam, dan status pesanan bisa kamu pantau di menu Pesanan.',
     landings: ['product:interview-kit'],
+  },
+  // ---- Produk & pembelian (Review Portfolio page: landing product:portfolio-review) ----
+  {
+    slug: 'apa-yang-didapat-dari-review-portfolio',
+    category: 'produk',
+    question: 'Apa yang saya dapat dari Review Portfolio?',
+    answer: 'Mentor praktisi membaca hasil satu project QA Simulator-mu dan menulis catatan per tugas, sampai per baris test case dan bug report. Kamu juga mendapat skor rubric dari mentor, daftar perbaikan prioritas, satu kali pengecekan revisi, kunci jawaban lengkap project itu, dan badge "Direview mentor" di portfolio dan sertifikat.',
+    landings: ['product:portfolio-review'],
+  },
+  {
+    slug: 'berapa-lama-review-portfolio-selesai',
+    category: 'produk',
+    question: 'Berapa lama Review Portfolio selesai?',
+    answer: 'Setelah pembayaranmu dikonfirmasi, mentor mengirim review paling lambat 3 hari kerja (WIB). Kalau kamu mengajukan revisi dalam 14 hari setelah review dikirim, mentor mengeceknya paling lambat 2 hari kerja.',
+    landings: ['product:portfolio-review'],
+  },
+  {
+    slug: 'project-yang-bisa-direview',
+    category: 'produk',
+    question: 'Project apa yang bisa diajukan untuk Review Portfolio?',
+    answer: 'Satu project QA Simulator yang semua fasenya sudah kamu selesaikan. Satu project hanya bisa punya satu pengajuan aktif dalam satu waktu, dan harga tiap project tertera di halaman Review Portfolio.',
+    landings: ['product:portfolio-review'],
   },
 ];

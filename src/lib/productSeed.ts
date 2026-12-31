@@ -71,7 +71,26 @@ const PORTFOLIO_REVIEW: Seed = {
   price: 49000,
   unit: '/ project',
   sortOrder: 20,
-  content: { subheadline: 'Mentor praktisi membaca hasil project QA Simulator-mu dan menulis catatan per tugas.' },
+  seoTitle: 'Review Portfolio QA oleh Mentor Praktisi | Mentor.QA',
+  seoDescription: 'Mentor praktisi membaca hasil project QA Simulator-mu dan menulis catatan per tugas, skor rubric, dan daftar perbaikan. Termasuk 1x revisi.',
+  ogImageUrl: 'https://www.mentorqa.com/shared/img/og/portfolio.png',
+  content: {
+    headline: 'Hasil project QA Simulator-mu dibaca mentor praktisi',
+    subheadline: 'Mentor membaca test case, bug report, dan hasil kerjamu, lalu menulis catatan per tugas. Tanpa jadwal sesi, termasuk 1x revisi.',
+    includes: [
+      'Catatan per tugas, sampai per baris test case dan bug report',
+      'Skor rubric dari mentor, dibandingkan dengan penilaianmu sendiri',
+      'Daftar perbaikan prioritas, lalu mentor mengecek 1x revisimu',
+      'Kunci jawaban lengkap untuk project yang direview',
+      'Badge "Direview mentor" di portfolio dan sertifikatmu',
+    ],
+    notes: [
+      'Mentor mengirim review paling lambat 3 hari kerja setelah pembayaran dikonfirmasi.',
+      'Revisi bisa diajukan sekali dalam 14 hari setelah review dikirim.',
+      'Pengajuan bisa dibatalkan sebelum pembayaran dikonfirmasi, dan dana dikembalikan penuh.',
+    ],
+    ctaLabel: 'Minta review',
+  },
 };
 
 const MENTORING: Seed[] = [
@@ -86,8 +105,13 @@ const MENTORING: Seed[] = [
     compareAtPrice: 150000,
     unit: '/ sesi',
     sortOrder: 30,
+    seoTitle: 'Mentoring QA 1-on-1, Single Session | Mentor.QA',
+    seoDescription: 'Sesi 60 menit 1-on-1 dengan praktisi QA lewat video call. Bahas test case, bug report, API testing, atau karier QA. Promo Rp99.000 dari Rp150.000.',
+    ogImageUrl: 'https://www.mentorqa.com/shared/img/og/mentoring.png',
     content: {
+      headline: 'Satu sesi 1-on-1 untuk masalah QA yang sedang kamu hadapi',
       subheadline: 'Cocok buat coba dulu atau bahas 1 topik spesifik.',
+      notes: ['Pilih mentor, topik, dan jadwal di halaman booking. Detail sesi dikonfirmasi lewat WhatsApp.', 'Batal paling lambat 24 jam sebelum jadwal: dana dikembalikan penuh, atau sesi dijadwalkan ulang.'],
       features: ['1x sesi 60 menit', '1-on-1 dengan mentor', 'Pilih 1-2 topik per sesi', 'Konfirmasi via WhatsApp'],
       ctaLabel: 'Booking Single Session',
     },
@@ -103,7 +127,12 @@ const MENTORING: Seed[] = [
     price: 375000,
     unit: '/ paket',
     sortOrder: 31,
+    seoTitle: 'Paket Mentoring QA 3 Sesi | Mentor.QA',
+    seoDescription: 'Tiga sesi 1-on-1 masing-masing 60 menit dengan praktisi QA. Lebih hemat dibanding beli satuan, dan bebas ganti topik di tiap sesi.',
+    ogImageUrl: 'https://www.mentorqa.com/shared/img/og/mentoring.png',
     content: {
+      headline: 'Tiga sesi mentoring untuk progres belajar QA yang terarah',
+      notes: ['Pilih mentor, topik, dan jadwal di halaman booking. Detail sesi dikonfirmasi lewat WhatsApp.', 'Batal paling lambat 24 jam sebelum jadwal: dana dikembalikan penuh, atau sesi dijadwalkan ulang.'],
       subheadline: 'Lebih hemat Rp24.000 dibanding beli 3 sesi satuan. Cocok buat progres berkelanjutan.',
       features: ['3x sesi 60 menit', '1-on-1 dengan mentor', 'Prioritas pilih jadwal', 'Bebas ganti topik tiap sesi', 'Konfirmasi via WhatsApp'],
       ctaLabel: 'Booking Paket 3 Sesi',
@@ -120,7 +149,12 @@ const MENTORING: Seed[] = [
     price: 150000,
     unit: '/ sesi',
     sortOrder: 32,
+    seoTitle: 'Persiapan Interview QA: Mock Interview 1-on-1 | Mentor.QA',
+    seoDescription: 'Mock interview teknikal QA 60 menit dengan praktisi, plus review CV dan portfolio. Tahu yang perlu diperbaiki sebelum bertemu recruiter.',
+    ogImageUrl: 'https://www.mentorqa.com/shared/img/og/mentoring.png',
     content: {
+      headline: 'Latihan interview QA bareng praktisi sebelum hari H',
+      notes: ['Tulis posisi yang kamu lamar dan tempel link CV atau portfolio di catatan booking, supaya mentor bisa membacanya dulu.', 'Batal paling lambat 24 jam sebelum jadwal: dana dikembalikan penuh, atau sesi dijadwalkan ulang.'],
       subheadline: 'Fokus persiapan interview: mock interview & review CV/portfolio QA.',
       features: ['1x sesi 60 menit', '1-on-1 dengan mentor', 'Mock interview teknikal QA', 'Review CV & portfolio', 'Konfirmasi via WhatsApp'],
       ctaLabel: 'Booking Interview Prep',
