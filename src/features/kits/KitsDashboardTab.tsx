@@ -142,7 +142,11 @@ const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: ()
   const parts = outline.sections.map((s) => sectionProgress(s, progress));
   const done = parts.reduce((n, p) => n + p.done, 0);
   const total = parts.reduce((n, p) => n + p.total, 0) || 1;
-  const stats = outline.sections.map((s) => `${s.count} ${KIT_COUNT_UNITS[s.kind]}`);
+  // Added up per kind: "30 pertanyaan · 6 tugas · 20 langkah panduan · 2 template".
+  const totals = new Map<KitSectionKind, number>();
+  outline.sections.forEach((s) => totals.set(s.kind, (totals.get(s.kind) ?? 0) + s.count));
+  const STAT_UNIT: Record<KitSectionKind, string> = { qa: 'pertanyaan', worked_project: 'tugas project', guide: 'langkah panduan', links: 'template', files: 'file PDF' };
+  const stats = [...totals].map(([kind, n]) => `${n} ${STAT_UNIT[kind]}`);
   const who = [outline.licensee.name, outline.licensee.email].filter(Boolean).join(' · ');
   return (
     // Flush under the dashboard header, full width of the main column (cancels main's p-3 md:p-4, like DashboardBanner).
