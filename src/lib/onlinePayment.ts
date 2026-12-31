@@ -1,10 +1,12 @@
 // Pure rules for online payments through the gateway (Mayar), shared by the
 // API and the dashboard. Gateway client: api/_lib/mayar.ts.
-// Phase 1 = Portfolio Review only; the `payments` table is generic so the
-// mentoring booking can reuse it later (purpose 'mentoring_booking').
+// Portfolio Review pays online through purpose 'portfolio_review'; every other
+// product goes through an order (purpose 'order', ref_id = order id), which also
+// holds manual transfer attempts (provider 'manual_transfer').
 
-export type PaymentPurpose = 'portfolio_review';
-export type PaymentStatus = 'pending' | 'paid' | 'expired' | 'cancelled';
+export type PaymentPurpose = 'portfolio_review' | 'order';
+/** Online: pending → paid | expired | cancelled. Manual transfer: submitted → paid | rejected (or cancelled). */
+export type PaymentStatus = 'pending' | 'submitted' | 'paid' | 'rejected' | 'expired' | 'cancelled';
 
 export const PAYMENT_ID_PATTERN = /^pay_[a-z0-9]{16}$/;
 const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';

@@ -59,7 +59,7 @@ const addHours = (iso: string, hours: number) => new Date(Date.parse(iso) + hour
 
 // ---- blocks (tables + inline styles: email clients drop most CSS) -----------
 
-type Tone = 'brand' | 'success' | 'warning';
+export type Tone = 'brand' | 'success' | 'warning';
 
 const TONES: Record<Tone, { fg: string; bg: string; border: string }> = {
   brand: { fg: '#1f6fc2', bg: '#eef6ff', border: '#d4e8ff' },
@@ -72,7 +72,7 @@ const PRIORITY_TONE: Record<ActionPriority, Tone> = { high: 'warning', medium: '
 
 const e = escapeHtml;
 
-function pill(tone: Tone, label: string): string {
+export function pill(tone: Tone, label: string): string {
   const t = TONES[tone];
   return `<span style="display:inline-block;padding:3px 10px;border-radius:99px;background:${t.bg};border:1px solid ${t.border};color:${t.fg};font-size:12px;line-height:1.5;font-weight:600;white-space:nowrap">${e(label)}</span>`;
 }
@@ -82,10 +82,10 @@ function chip(tone: Tone, label: string): string {
   return `<span style="display:inline-block;padding:1px 8px;border-radius:6px;background:${t.bg};color:${t.fg};font-size:11px;line-height:1.6;font-weight:600;white-space:nowrap">${e(label)}</span>`;
 }
 
-const p = (html: string, mb = 16) => `<p style="margin:0 0 ${mb}px;font-size:15px;line-height:1.65;color:${COLORS.body}">${html}</p>`;
-const h1 = (text: string) => `<h1 style="margin:12px 0 12px;font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-0.01em;color:${COLORS.ink}">${e(text)}</h1>`;
+export const p = (html: string, mb = 16) => `<p style="margin:0 0 ${mb}px;font-size:15px;line-height:1.65;color:${COLORS.body}">${html}</p>`;
+export const h1 = (text: string) => `<h1 style="margin:12px 0 12px;font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-0.01em;color:${COLORS.ink}">${e(text)}</h1>`;
 const sectionTitle = (text: string) => `<p style="margin:24px 0 10px;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${COLORS.muted}">${e(text)}</p>`;
-const b = (text: string) => `<strong style="color:${COLORS.ink}">${e(text)}</strong>`;
+export const b = (text: string) => `<strong style="color:${COLORS.ink}">${e(text)}</strong>`;
 
 function card(inner: string, mb = 16): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.canvas}" style="margin:0 0 ${mb}px;background:${COLORS.canvas};border:1px solid ${COLORS.border};border-radius:12px;border-collapse:separate">
@@ -94,7 +94,7 @@ function card(inner: string, mb = 16): string {
 }
 
 /** Label / value rows, separated by hairlines. Values are HTML (already escaped). */
-function details(rows: [string, string][]): string {
+export function details(rows: [string, string][]): string {
   const body = rows.map(([label, value], i) => `<tr>
       <td valign="top" width="128" style="width:128px;padding:10px 12px 10px 0;font-size:13px;line-height:1.5;color:${COLORS.muted};${i > 0 ? `border-top:1px solid ${COLORS.border};` : ''}">${e(label)}</td>
       <td valign="top" style="padding:10px 0;font-size:14px;line-height:1.5;font-weight:600;color:${COLORS.ink};${i > 0 ? `border-top:1px solid ${COLORS.border};` : ''}">${value}</td>
@@ -102,7 +102,7 @@ function details(rows: [string, string][]): string {
   return card(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${body}</table>`);
 }
 
-function callout(tone: Tone, title: string, bodyHtml: string): string {
+export function callout(tone: Tone, title: string, bodyHtml: string): string {
   const t = TONES[tone];
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${t.bg}" style="margin:0 0 16px;background:${t.bg};border:1px solid ${t.border};border-radius:12px;border-collapse:separate">
   <tr><td style="padding:14px 16px">

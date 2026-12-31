@@ -13,6 +13,7 @@ import {
 } from '../_lib/portfolioReviewStore.js';
 import { notifyReview } from '../_lib/portfolioReviewEmail.js';
 import { captureServerEvent } from '../_lib/analytics.js';
+import { matchesType } from '../_lib/paymentProof.js';
 import { mayarConfigured, MayarError } from '../_lib/mayar.js';
 import { listPaidPayments } from '../_lib/paymentStore.js';
 import { openReviewCheckout, retireReviewCheckouts, startReviewCheckout, syncReviewPayments } from '../_lib/reviewPayments.js';
@@ -72,17 +73,6 @@ function methodNotAllowed(res: VercelResponse, allow: string) {
 }
 
 /** First bytes of each accepted proof type: the declared type has to match the file. */
-function matchesType(buffer: Buffer, contentType: string): boolean {
-  const head = buffer.subarray(0, 12);
-  switch (contentType) {
-    case 'image/jpeg': return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
-    case 'image/png': return head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-    case 'image/webp': return head.subarray(0, 4).toString('latin1') === 'RIFF' && head.subarray(8, 12).toString('latin1') === 'WEBP';
-    case 'application/pdf': return head.subarray(0, 5).toString('latin1') === '%PDF-';
-    default: return false;
-  }
-}
-
 async function verifiedMentorsById() {
   const mentors = await listMentors({ verifiedOnly: true });
   return new Map(mentors.map((m) => [m.id, m]));

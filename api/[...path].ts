@@ -24,6 +24,8 @@ import portfolioReviewsHandler from './_endpoints/portfolio-reviews.js';
 import profileHandler from './_endpoints/profile.js';
 import testimonialsHandler from './_endpoints/testimonials.js';
 import paymentsHandler from './_endpoints/payments.js';
+import ordersHandler from './_endpoints/orders.js';
+import productsHandler from './_endpoints/products.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const segments = req.query.path;
@@ -78,6 +80,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return testimonialsHandler(req, res);
     case 'payments':
       return paymentsHandler(req, res);
+    case 'orders':
+      return ordersHandler(req, res);
+    case 'products':
+      return productsHandler(req, res);
     case 'admin-config': {
       // Map the resource parameter from path for the admin-config sub-handler
       const subPath = req.query.path;
