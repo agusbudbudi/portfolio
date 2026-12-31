@@ -37,7 +37,7 @@ const KIND_ICON: Record<KitSectionKind, React.FC<GlassIconProps>> = {
 const HERO = 'relative overflow-hidden bg-ld-midnight text-white bg-[radial-gradient(ellipse_80%_120%_at_100%_0%,rgba(59,158,255,0.38),transparent_60%),radial-gradient(ellipse_60%_80%_at_0%_100%,rgba(99,102,241,0.25),transparent_65%)]';
 
 const PremiumChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/90 backdrop-blur">
+  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-medium text-white/90 backdrop-blur">
     {children}
   </span>
 );
@@ -157,7 +157,8 @@ const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: ()
         </div>
         <KitIcon size={compact ? 40 : 56} className="hidden sm:block shrink-0" />
       </div>
-      <div className={`${compact ? 'mt-3' : 'mt-6'} flex flex-wrap items-center gap-x-6 gap-y-3`}>
+      {/* Indented to line up with the title (back button width + gap). */}
+      <div className={`${compact ? 'mt-3' : 'mt-6'} pl-[38px] flex flex-wrap items-center gap-x-6 gap-y-3`}>
         <div className="flex-1 min-w-[200px]">
           <div className="mb-1.5 flex items-baseline justify-between text-xs text-white/70">
             <span>Progres belajar</span>
@@ -180,7 +181,7 @@ const KitOverview: React.FC<{ outline: KitOutline; progress: KitProgress; onOpen
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="m-0 text-lg font-semibold text-ld-onyx">Isi kit</h3>
+          <h3 className="m-0 text-xl font-semibold tracking-[-0.01em] text-ld-onyx">Isi kit</h3>
           <p className="m-0 mt-0.5 text-sm text-ld-slate">Kerjakan berurutan atau pilih yang kamu butuhkan dulu. Progres tersimpan di browser ini.</p>
         </div>
         {firstUnfinished && (
@@ -197,12 +198,12 @@ const KitOverview: React.FC<{ outline: KitOutline; progress: KitProgress; onOpen
           const cta = complete ? 'Buka lagi' : p.done > 0 ? 'Lanjutkan' : 'Mulai';
           return (
             <li key={s.id}>
-              <button type="button" onClick={() => onOpen(s.id)} className="group flex h-full w-full flex-col gap-4 rounded-2xl border border-ld-frost bg-white p-5 text-left cursor-pointer transition-shadow hover:shadow-[0_12px_32px_rgba(30,27,75,0.08)]">
+              <button type="button" onClick={() => onOpen(s.id)} className="group flex h-full w-full flex-col gap-5 rounded-2xl border border-ld-frost bg-white p-5 md:p-6 text-left cursor-pointer transition-shadow hover:shadow-[0_12px_32px_rgba(30,27,75,0.08)]">
                 <div className="flex items-start gap-3.5">
                   <Icon size={48} className="shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-ld-steel">Bagian {i + 1} · {KIT_SECTION_LABELS[s.kind]}</p>
-                    <p className="m-0 mt-1 text-base font-semibold leading-snug text-ld-onyx">{s.title}</p>
+                    <p className="m-0 text-[13px] font-medium text-ld-steel">Bagian {i + 1} · {KIT_SECTION_LABELS[s.kind]}</p>
+                    <p className="m-0 mt-0.5 text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ld-onyx">{s.title}</p>
                     {s.intro && <p className="m-0 mt-1 text-sm leading-relaxed text-ld-slate line-clamp-2">{s.intro}</p>}
                   </div>
                   {complete && <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white"><Check size={15} strokeWidth={3} aria-label="Selesai" /></span>}
@@ -323,9 +324,9 @@ const KitReaderBody: React.FC<{
           <div className="flex items-start gap-3.5">
             {React.createElement(KIND_ICON[current.kind], { size: 48, className: 'shrink-0' })}
             <div className="min-w-0">
-              <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-ld-steel">Bagian {idx + 1} dari {outline.sections.length} · {KIT_SECTION_LABELS[current.kind]}</p>
-              <h3 className="m-0 mt-1 text-xl font-semibold tracking-[-0.01em] text-ld-onyx">{current.title}</h3>
-              {current.intro && <p className="m-0 mt-1 text-sm leading-relaxed text-ld-slate">{current.intro}</p>}
+              <p className="m-0 text-[13px] font-medium text-ld-steel">Bagian {idx + 1} dari {outline.sections.length} · {KIT_SECTION_LABELS[current.kind]}</p>
+              <h3 className="m-0 mt-0.5 text-2xl font-semibold tracking-[-0.02em] text-ld-onyx">{current.title}</h3>
+              {current.intro && <p className="m-0 mt-1.5 max-w-3xl text-[15px] leading-relaxed text-ld-slate">{current.intro}</p>}
             </div>
           </div>
 

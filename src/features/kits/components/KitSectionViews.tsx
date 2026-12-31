@@ -20,7 +20,7 @@ type Of<K extends KitSectionView['kind']> = Extract<KitSectionView, { kind: K }>
 const LEVEL_LABEL: Record<KitQaLevel, string> = { junior: 'Junior', mid: 'Mid', senior: 'Senior' };
 
 const CARD = 'rounded-2xl border border-ld-frost bg-white';
-const LABEL = 'm-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-ld-steel';
+const LABEL = 'm-0 text-[13px] font-medium text-ld-steel';
 
 /** Round tick: done / not done. */
 export const DoneMark: React.FC<{ done: boolean; size?: number }> = ({ done, size = 20 }) => (
@@ -70,11 +70,11 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
   return (
     <div className="flex flex-col gap-5">
       {/* Project brief */}
-      <div className={`${CARD} flex flex-wrap items-center gap-4 p-5 bg-gradient-to-br from-white to-ld-cloud/70`}>
+      <div className={`${CARD} flex flex-wrap items-center gap-4 p-5 md:p-6 bg-gradient-to-br from-white to-ld-cloud/70`}>
         <div className="flex-1 min-w-[220px]">
           <p className={LABEL}>Studi kasus · {project.product}</p>
-          <p className="m-0 mt-1 text-base font-semibold text-ld-onyx">{project.title}</p>
-          <p className="m-0 mt-1 text-sm leading-relaxed text-ld-slate">{project.summary}</p>
+          <p className="m-0 mt-1 text-[17px] font-semibold tracking-[-0.01em] text-ld-onyx">{project.title}</p>
+          <p className="m-0 mt-1.5 max-w-3xl text-[15px] leading-relaxed text-ld-slate">{project.summary}</p>
         </div>
         {project.prd && (
           <button type="button" onClick={() => setPrdOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-ld-frost bg-white px-3.5 py-2 text-sm font-medium text-ld-graphite cursor-pointer hover:border-ld-ash">
@@ -111,7 +111,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
         </ol>
       </div>
 
-      <p className="m-0 -mt-1 text-sm leading-relaxed text-ld-slate">{phase.summary}</p>
+      <p className="m-0 -mt-1 text-[15px] leading-relaxed text-ld-slate">{phase.summary}</p>
 
       <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
         {/* Assignments of this phase */}
@@ -135,15 +135,15 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
         </ul>
 
         {/* Assignment */}
-        <article className={`${CARD} p-5 md:p-6 flex flex-col gap-5`}>
+        <article className={`${CARD} p-5 md:p-7 flex flex-col gap-6`}>
           <div>
             <p className={LABEL}>Tugas {assignmentIdx + 1} dari {phase.assignments.length} · Phase {phaseIdx + 1}</p>
-            <h4 className="m-0 mt-1 text-lg font-semibold tracking-[-0.01em] text-ld-onyx">{assignment.title}</h4>
+            <h4 className="m-0 mt-1 text-xl font-semibold tracking-[-0.015em] text-ld-onyx">{assignment.title}</h4>
           </div>
 
-          <div className="rounded-xl bg-ld-cloud/60 p-4">
+          <div className="rounded-xl bg-ld-cloud/60 p-4 md:p-5">
             <button type="button" onClick={() => setTaskOpen((v) => !v)} aria-expanded={taskOpen} className="flex w-full items-center gap-2 p-0 text-left cursor-pointer border-none bg-transparent">
-              <span className="flex-1 text-sm font-semibold text-ld-onyx">Yang diminta di tugas ini</span>
+              <span className="flex-1 text-[15px] font-semibold text-ld-onyx">Yang diminta di tugas ini</span>
               <ChevronDown size={17} className={`text-ld-fog transition-transform ${taskOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
             {taskOpen && (
@@ -151,7 +151,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
                 <Markdown>{assignment.instructions}</Markdown>
                 {assignment.expectedOutput.length > 0 && (
                   <div>
-                    <p className="m-0 mb-1.5 text-xs font-semibold text-ld-graphite">Hasil yang diharapkan</p>
+                    <p className="m-0 mb-2 text-sm font-semibold text-ld-graphite">Hasil yang diharapkan</p>
                     <ul className="m-0 p-0 list-none flex flex-col gap-1.5 text-sm text-ld-graphite">
                       {assignment.expectedOutput.map((o) => (
                         <li key={o} className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-ld-violet" aria-hidden="true" />{o}</li>
@@ -166,18 +166,18 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
           {assignment.answerKey ? (
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-baseline gap-2">
-                <p className="m-0 text-sm font-semibold text-ld-onyx">Jawaban lengkap</p>
-                <span className="text-xs text-ld-steel">{assignment.answerKey.items.length} poin</span>
+                <p className="m-0 text-base font-semibold text-ld-onyx">Jawaban lengkap</p>
+                <span className="text-sm text-ld-steel">{assignment.answerKey.items.length} poin</span>
               </div>
               {assignment.answerKey.intro && <Markdown className="text-ld-slate">{assignment.answerKey.intro}</Markdown>}
               <ol className="m-0 p-0 list-none grid gap-2.5 md:grid-cols-2">
                 {assignment.answerKey.items.map((item, ii) => (
-                  <li key={ii} className="flex gap-3 rounded-xl border border-ld-frost p-3.5">
+                  <li key={ii} className="flex gap-3 rounded-xl border border-ld-frost p-4">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-ld-lilac text-xs font-semibold text-ld-violet">{ii + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="m-0 text-sm font-semibold leading-snug text-ld-onyx">{item.title}</p>
+                      <p className="m-0 text-[15px] font-semibold leading-snug text-ld-onyx">{item.title}</p>
                       {item.tag && <span className="mt-1 inline-block rounded-md bg-ld-cloud px-1.5 py-0.5 text-[11px] font-medium text-ld-steel">{item.tag}</span>}
-                      <Markdown className="mt-1.5 text-[13px]">{item.detail}</Markdown>
+                      <Markdown className="mt-1.5">{item.detail}</Markdown>
                     </div>
                   </li>
                 ))}
@@ -257,14 +257,14 @@ const QaReadList: React.FC<{ items: Of<'qa'>['items']; progress: KitProgress }> 
         const done = progress.has(`qa:${q.id}`);
         return (
           <li key={q.id} className={`${CARD} overflow-hidden ${isOpen ? 'shadow-[0_6px_20px_rgba(30,27,75,0.06)]' : ''}`}>
-            <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : q.id)} className="w-full flex items-center gap-3 px-4 py-3.5 text-left cursor-pointer border-none bg-transparent">
+            <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : q.id)} className="w-full flex items-center gap-3 px-4 py-4 text-left cursor-pointer border-none bg-transparent">
               <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${done ? 'bg-emerald-500 text-white' : 'bg-ld-cloud text-ld-steel'}`}>{done ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
               <span className="flex-1 text-[15px] font-semibold leading-snug text-ld-onyx">{q.question}</span>
               {q.level && <span className="hidden sm:inline rounded-md bg-ld-cloud px-2 py-0.5 text-[11px] font-medium text-ld-steel">{LEVEL_LABEL[q.level]}</span>}
               <ChevronDown size={18} className={`shrink-0 text-ld-fog transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
             {isOpen && (
-              <div className="flex flex-col gap-3 border-t border-ld-frost px-4 py-4 sm:pl-14">
+              <div className="flex flex-col gap-3 border-t border-ld-frost px-4 py-5 sm:pl-14 sm:pr-6">
                 <p className={LABEL}>Contoh jawaban</p>
                 <Markdown>{q.answer}</Markdown>
                 {q.why && <p className="m-0 rounded-xl bg-ld-cloud px-3.5 py-2.5 text-[13px] leading-relaxed text-ld-slate"><span className="font-semibold text-ld-graphite">Kenapa ditanya: </span>{q.why}</p>}
@@ -368,9 +368,9 @@ const GuideView: React.FC<{ section: Of<'guide'>; progress: KitProgress }> = ({ 
           <span className={`relative z-[1] flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ring-4 ring-white ${done ? 'bg-emerald-500 text-white' : 'bg-ld-violet text-white'}`}>
             {done ? <Check size={16} strokeWidth={3} /> : i + 1}
           </span>
-          <div className={`${CARD} flex-1 min-w-0 p-4 md:p-5`}>
+          <div className={`${CARD} flex-1 min-w-0 p-5 md:p-6`}>
             <p className={LABEL}>Langkah {i + 1}</p>
-            <p className="m-0 mt-1 text-base font-semibold text-ld-onyx">{s.title}</p>
+            <p className="m-0 mt-0.5 text-[17px] font-semibold tracking-[-0.01em] text-ld-onyx">{s.title}</p>
             <Markdown className="mt-2">{s.body}</Markdown>
             <div className="mt-3"><DoneToggle done={done} onChange={(v) => progress.set(`guide:${s.id}`, v)} label="Tandai selesai" /></div>
           </div>
