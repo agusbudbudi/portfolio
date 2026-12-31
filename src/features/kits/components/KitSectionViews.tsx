@@ -281,27 +281,9 @@ const NumberBadge: React.FC<{ n: number; active?: boolean }> = ({ n, active }) =
 
 const TagChip: React.FC<{ tag?: string }> = ({ tag }) => (tag ? <span className={`mt-1 inline-block rounded-md px-1.5 py-0.5 text-[11px] font-medium ${SEVERITY_TONE[tag] ?? 'bg-ld-cloud text-ld-steel'}`}>{tag}</span> : null);
 
-/** Long answers (test cases, bug reports) as an expandable list; short ones as a two-column grid. */
+/** Every answer list (gaps, scenarios, test cases, bugs, report) as one expandable column, first item open. */
 const AnswerList: React.FC<{ items: AnswerItem[]; actions: (i: number) => React.ReactNode }> = ({ items, actions }) => {
-  const long = items.some((it) => it.detail.length > 360);
-  const [open, setOpen] = useState<number | null>(long ? 0 : null);
-  if (!long) {
-    return (
-      <ol className="m-0 p-0 list-none grid gap-2.5 md:grid-cols-2">
-        {items.map((item, ii) => (
-          <li key={ii} className="flex gap-3 rounded-xl border border-ld-frost p-4">
-            <NumberBadge n={ii + 1} />
-            <div className="min-w-0 flex-1">
-              <p className="m-0 text-[15px] font-semibold leading-snug text-ld-onyx">{item.title}</p>
-              <TagChip tag={item.tag} />
-              <Markdown className="mt-1.5">{item.detail}</Markdown>
-              {actions(ii)}
-            </div>
-          </li>
-        ))}
-      </ol>
-    );
-  }
+  const [open, setOpen] = useState<number | null>(0);
   return (
     <ol className="m-0 p-0 list-none flex flex-col gap-2">
       {items.map((item, ii) => {
