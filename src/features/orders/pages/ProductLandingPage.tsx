@@ -462,7 +462,7 @@ const ProductLandingPage: React.FC = () => {
             {isDigital && (product.saleState === 'preorder' || (product.saleState === 'draft' && product.preorderUntil)) && (
               <HeroBadge className="mb-5">
                 <span className="font-semibold">Pre-order</span>
-                {product.deliveryDate && <span className="text-ld-graphite">{' · '}Dikirim paling lambat {formatDateWib(product.deliveryDate)}</span>}
+                {product.deliveryDate && <span className="text-ld-graphite">{' · '}{product.kitId ? 'Dibuka' : 'Dikirim paling lambat'} {formatDateWib(product.deliveryDate)}</span>}
               </HeroBadge>
             )}
             <h1 className="m-0 font-ld-display font-semibold text-3xl sm:text-[42px] leading-[1.1] tracking-[-0.03em] text-ld-onyx">{c.headline ?? product.name}</h1>
