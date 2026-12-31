@@ -121,17 +121,17 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
         )}
       </div>
 
-      <div id="kit-worked-top" className={`scroll-mt-[132px] grid gap-4 ${navOpen ? 'lg:grid-cols-[264px_minmax(0,1fr)]' : 'lg:grid-cols-[48px_minmax(0,1fr)]'}`}>
+      <div id="kit-worked-top" className={`scroll-mt-[132px] grid gap-4 ${navOpen ? 'lg:grid-cols-[240px_minmax(0,1fr)]' : 'lg:grid-cols-[44px_minmax(0,1fr)]'}`}>
         <aside className="self-start lg:sticky lg:top-[132px]" aria-label="Phase dan tugas">
           {navOpen ? (
-            <nav className="rounded-2xl border border-ld-frost bg-white p-2 lg:max-h-[calc(100dvh-160px)] lg:overflow-y-auto">
-              <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-1">
-                <span className="text-[13px] font-medium text-ld-steel">Isi project</span>
+            <nav className="rounded-2xl border border-ld-frost bg-white p-1.5 lg:max-h-[calc(100dvh-160px)] lg:overflow-y-auto">
+              <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-0.5">
+                <span className="text-xs font-medium text-ld-steel">Isi project</span>
                 <button type="button" onClick={() => setNavOpen(false)} aria-label="Sembunyikan menu" className="hidden lg:inline-flex rounded-md p-1.5 text-ld-fog hover:bg-ld-cloud hover:text-ld-graphite cursor-pointer border-none bg-transparent">
                   <PanelLeftClose size={16} />
                 </button>
               </div>
-              <ol className="m-0 p-0 list-none flex flex-col gap-1">
+              <ol className="m-0 p-0 list-none flex flex-col gap-0.5">
                 {project.phases.map((p, pi) => {
                   const expanded = openPhases.has(pi);
                   const complete = phaseDone(pi);
@@ -142,17 +142,17 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
                         type="button"
                         aria-expanded={expanded}
                         onClick={() => setOpenPhases((prev) => { const next = new Set(prev); if (next.has(pi)) next.delete(pi); else next.add(pi); return next; })}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left cursor-pointer border-none transition-colors ${current ? 'bg-ld-cloud' : 'bg-transparent hover:bg-ld-cloud/70'}`}
+                        className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left cursor-pointer border-none transition-colors ${current ? 'bg-ld-cloud' : 'bg-transparent hover:bg-ld-cloud/70'}`}
                       >
-                        {React.createElement(phaseIcon(p.id, pi), { size: 32, className: 'shrink-0' })}
+                        {React.createElement(phaseIcon(p.id, pi), { size: 24, className: 'shrink-0' })}
                         <span className="flex-1 min-w-0 leading-tight">
-                          <span className="block text-[11px] font-medium text-ld-steel">Phase {pi + 1}{complete && <span className="text-emerald-600"> · Selesai</span>}</span>
-                          <span className="block text-sm font-semibold text-ld-onyx">{p.title}</span>
+                          <span className="block text-[11px] text-ld-steel">Phase {pi + 1}{complete && <span className="text-emerald-600"> · Selesai</span>}</span>
+                          <span className="block text-[13px] leading-snug text-ld-onyx">{p.title}</span>
                         </span>
-                        <ChevronDown size={16} className={`shrink-0 text-ld-fog transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
+                        <ChevronDown size={15} className={`shrink-0 text-ld-fog transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
                       </button>
                       <Collapse open={expanded}>
-                        <ul className="m-0 mt-1 mb-1.5 ml-[22px] p-0 list-none flex flex-col">
+                        <ul className="m-0 mt-0.5 mb-1 ml-[19px] p-0 list-none flex flex-col">
                           {p.assignments.map((a, ai) => {
                             const active = pi === phaseIdx && a.id === assignment.id;
                             return (
@@ -161,10 +161,10 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
                                   type="button"
                                   onClick={() => { setPhaseIdx(pi); setAssignmentIdx(ai); setTaskOpen(true); }}
                                   aria-current={active ? 'true' : undefined}
-                                  className={`w-full flex items-start gap-2 border-l-[3px] border-y-0 border-r-0 rounded-r-lg px-3 py-2 text-left text-[13px] cursor-pointer transition-colors ${active ? 'border-l-ld-violet bg-ld-lilac/40' : 'border-l-ld-frost bg-transparent hover:bg-ld-cloud'}`}
+                                  className={`w-full flex items-start gap-2 border-l-2 border-y-0 border-r-0 rounded-r-md px-2.5 py-1.5 text-left text-[12.5px] cursor-pointer transition-colors ${active ? 'border-l-ld-violet bg-ld-lilac/40' : 'border-l-ld-frost bg-transparent hover:bg-ld-cloud'}`}
                                 >
-                                  <DoneMark done={progress.has(`wp:${a.id}`)} size={16} />
-                                  <span className={`leading-snug ${active ? 'font-semibold text-ld-onyx' : 'text-ld-graphite'}`}>{a.title}</span>
+                                  <span className="mt-[1px]"><DoneMark done={progress.has(`wp:${a.id}`)} size={14} /></span>
+                                  <span className={`leading-snug ${active ? 'font-medium text-ld-onyx' : 'text-ld-graphite'}`}>{a.title}</span>
                                 </button>
                               </li>
                             );
