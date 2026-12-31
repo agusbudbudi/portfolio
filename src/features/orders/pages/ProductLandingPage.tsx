@@ -6,6 +6,7 @@ import { FAQ_LANDINGS, type FaqLanding } from '../../../types/faq';
 import { GlassCareerIcon, GlassChatIcon, GlassChecklistIcon, GlassSimulatorIcon } from '../../../components/illustration/GlassProgramIcons';
 import { CARD_ACTION_SECONDARY } from '../../admin/components/shared/DashboardCardHeader';
 import LoadingState from '../../../components/common/LoadingState';
+import HeroBadge from '../../../components/common/HeroBadge';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import GoogleSignInButton from '../../../components/common/GoogleSignInButton';
@@ -198,7 +199,10 @@ const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => 
         <div className="flex flex-col gap-10">
           <header>
             {(product.saleState === 'preorder' || (product.saleState === 'draft' && product.preorderUntil)) && (
-              <span className="inline-block mb-4 px-2.5 py-1 rounded-full bg-ld-lilac text-[12px] font-semibold text-ld-violet">Pre-order</span>
+              <HeroBadge className="mb-5">
+                <span className="font-semibold">Pre-order</span>
+                {product.deliveryDate && <span className="text-ld-graphite">{' · '}Dikirim paling lambat {formatDateWib(product.deliveryDate)}</span>}
+              </HeroBadge>
             )}
             <h1 className="m-0 font-ld-display font-semibold text-3xl sm:text-[42px] leading-[1.1] tracking-[-0.03em] text-ld-onyx">{c.headline ?? product.name}</h1>
             {c.subheadline && <p className="m-0 mt-4 text-base sm:text-lg leading-relaxed text-ld-slate max-w-[620px]">{c.subheadline}</p>}
@@ -206,11 +210,8 @@ const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => 
 
           {(c.includes ?? []).length > 0 && (
             <section aria-labelledby="yang-kamu-dapat" className="relative overflow-hidden rounded-3xl border border-ld-violet/15 bg-gradient-to-br from-ld-lilac via-[#f5faff] to-white p-5 sm:p-7">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <p className="m-0 text-xs font-semibold uppercase tracking-wider text-ld-violet">Isi kit</p>
-                  <h2 id="yang-kamu-dapat" className="m-0 mt-1 font-semibold text-xl sm:text-2xl tracking-[-0.02em] text-ld-onyx">Yang kamu dapat</h2>
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="yang-kamu-dapat" className="m-0 font-semibold text-xl sm:text-2xl tracking-[-0.02em] text-ld-onyx">Yang kamu dapat</h2>
                 <span className="px-2.5 py-1 rounded-full bg-white/80 ring-1 ring-ld-violet/15 text-xs font-medium text-ld-graphite">{c.includes!.length} materi, sekali bayar</span>
               </div>
               <ul className="m-0 mt-5 p-0 list-none grid gap-3 sm:grid-cols-2">
