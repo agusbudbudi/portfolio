@@ -457,8 +457,8 @@ const ProductLandingPage: React.FC = () => {
         noindex={product.saleState === 'draft'}
         jsonLd={productJsonLd(product, path)}
       />
-      <div className="max-w-[1120px] mx-auto px-4 sm:px-6 pt-24 md:pt-28 pb-16 md:pb-24 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
-        <div className="flex flex-col gap-10">
+      <div className={`max-w-[1120px] mx-auto px-4 sm:px-6 ${c.images?.length ? 'pt-16' : 'pt-24'} sm:pt-24 md:pt-28 pb-16 md:pb-24 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_380px] items-start`}>
+        <div className="min-w-0 flex flex-col gap-8 sm:gap-10">
           {c.images && c.images.length > 0 && <ProductGallery images={c.images} productId={product.id} />}
           <header>
             {isDigital && (product.saleState === 'preorder' || (product.saleState === 'draft' && product.preorderUntil)) && (

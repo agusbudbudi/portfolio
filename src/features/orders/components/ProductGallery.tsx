@@ -76,9 +76,9 @@ const ProductGallery: React.FC<{ images: ProductImage[]; productId: string }> = 
   const im = images[index];
 
   return (
-    <section aria-roledescription="carousel" aria-label="Gambar produk" className="flex flex-col gap-3">
+    <section aria-roledescription="carousel" aria-label="Gambar produk" className="-mx-4 sm:mx-0 flex flex-col gap-3">
       <div
-        className="group relative aspect-video overflow-hidden rounded-2xl bg-ld-cloud ring-1 ring-ld-frost touch-pan-y"
+        className="group relative aspect-video overflow-hidden sm:rounded-2xl bg-ld-cloud sm:ring-1 sm:ring-ld-frost touch-pan-y"
         onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(index - 1); if (e.key === 'ArrowRight') go(index + 1); }}
         {...swipe}
       >
@@ -112,7 +112,7 @@ const ProductGallery: React.FC<{ images: ProductImage[]; productId: string }> = 
         )}
       </div>
       {many && (
-        <ul className="m-0 p-0 list-none flex gap-2 overflow-x-auto [scrollbar-width:thin]" aria-label="Pilih gambar">
+        <ul className="m-0 px-4 sm:px-0 py-0 list-none flex gap-2 overflow-x-auto [scrollbar-width:thin]" aria-label="Pilih gambar">
           {images.map((x, i) => (
             <li key={x.url} className="shrink-0">
               <button
