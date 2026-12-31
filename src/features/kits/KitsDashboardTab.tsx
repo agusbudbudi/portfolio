@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Eye, Lock, ShieldCheck } from 'lucide-react';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import DashboardCard from '../admin/components/shared/DashboardCard';
 import EmptyState from '../admin/components/shared/EmptyState';
@@ -148,7 +148,7 @@ const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: ()
         </button>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <PremiumChip><ShieldCheck size={12} aria-hidden="true" /> {outline.preview ? 'Pratinjau admin' : 'Akses pribadi'}</PremiumChip>
+            <PremiumChip><ShieldCheck size={12} aria-hidden="true" /> Akses pribadi</PremiumChip>
           </div>
           <h2 className={`m-0 mt-3 font-semibold tracking-[-0.02em] text-white ${compact ? 'text-xl' : 'text-2xl md:text-[32px] leading-tight'}`}>{outline.title}</h2>
           {!compact && outline.description && <p className="m-0 mt-2 max-w-2xl text-[15px] leading-relaxed text-white/75">{outline.description}</p>}
@@ -283,6 +283,15 @@ const KitReaderBody: React.FC<{
       <KitHero outline={outline} progress={progress} onBack={() => (current ? open(null) : navigate(BASE))} compact={!!current} />
 
       {!current && <KitOverview outline={outline} progress={progress} onOpen={open} />}
+
+      {/* Admin preview: a floating note, so the page itself looks exactly like the buyer's. */}
+      {outline.preview && (
+        <div role="status" className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 print:hidden">
+          <span className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-ld-onyx/90 px-4 py-2 text-[13px] font-medium text-white shadow-[0_8px_24px_rgba(15,23,42,0.25)] backdrop-blur">
+            <Eye size={14} aria-hidden="true" /> Pratinjau admin · tampilan sama seperti pembeli, akses tidak dicatat
+          </span>
+        </div>
+      )}
 
       {current && (
         <section className="flex flex-col gap-5">
