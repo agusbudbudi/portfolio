@@ -34,6 +34,15 @@ describe('validateProductEdit', () => {
   });
 });
 
+describe('pre-order and delivery date', () => {
+  it('needs the product ready by the time the pre-order ends', () => {
+    const ok = validateProductEdit({ ...kit, preorderUntil: '2027-01-31T16:59:59.999Z', deliveryDate: '2027-02-01' });
+    expect(ok).toMatchObject({ ok: true });
+    const late = validateProductEdit({ ...kit, preorderUntil: '2027-01-10T16:59:59.999Z', deliveryDate: '2027-01-20' });
+    expect(late).toMatchObject({ ok: false });
+  });
+});
+
 describe('product gallery images', () => {
   const img = (n: number) => ({ url: `https://abc.public.blob.vercel-storage.com/Products/${n}.webp`, alt: `Gambar ${n}` });
   it('keeps up to 10 images from our public store, in order', () => {

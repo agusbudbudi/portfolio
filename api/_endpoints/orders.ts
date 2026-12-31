@@ -28,7 +28,7 @@ import { readKit } from '../_lib/kitStore.js';
 import { siteUrlFromEnv } from '../_lib/email/compose.js';
 import { readReviewSettings } from '../_lib/portfolioReviewStore.js';
 import {
-  cancelOrder, confirmOrderPayment, createOrder, listAdminOrders, listOrdersForUser, markOrderFulfilled, readHoldingOrder,
+  cancelOrder, confirmOrderPayment, createOrder, listAdminOrders, listOrdersForUser, markOrderFulfilled, revertOrderFulfilled, readHoldingOrder,
   readOrderDetail, readPaymentProofRef, refundOrder, rejectOrderPayment, submitManualPayment,
 } from '../_lib/orderStore.js';
 import { notifyOrder } from '../_lib/orderEmail.js';
@@ -293,10 +293,18 @@ async function handleAdminAction(req: VercelRequest, res: VercelResponse, id: st
       const message = product?.kitId ? 'Kit produk ini masih draft. Aktifkan kit-nya dulu.' : 'Isi link pengiriman atau pilih kit di menu Produk dulu.';
       return res.status(409).json({ error: 'no_delivery_url', message });
     }
-    const sent = await notifyOrder('delivered', id, { deliveryUrl, kitPage: !!kit });
-    if (!sent) return res.status(502).json({ error: 'email_failed', message: 'Email gagal dikirim. Pesanan belum ditandai terkirim.' });
-    ok = await markOrderFulfilled(id);
-    if (ok) await captureServerEvent({ event: 'order_fulfilled', distinctId: before.userId, properties: orderEventProps(before) });
+    // Mark first (conditional on paid), so a double click or a second admin sends no second email;
+    // undo the mark when the email fails, so an order is never marked sent without one.
+    const fulfilledAt = new Date().toISOString();
+    ok = await markOrderFulfilled(id, fulfilledAt);
+    if (ok) {
+      const sent = await notifyOrder('delivered', id, { deliveryUrl, kitPage: !!kit });
+      if (!sent) {
+        await revertOrderFulfilled(id, fulfilledAt);
+        return res.status(502).json({ error: 'email_failed', message: 'Email gagal dikirim. Pesanan belum ditandai terkirim.' });
+      }
+      await captureServerEvent({ event: 'order_fulfilled', distinctId: before.userId, properties: orderEventProps(before) });
+    }
   } else {
     return res.status(404).json({ error: 'not_found' });
   }

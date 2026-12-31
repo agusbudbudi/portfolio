@@ -25,14 +25,19 @@ export async function resolveKitAccess(kit: Kit, userId: string, isAdmin: boolea
           FROM products p
           JOIN entitlements e ON e.kind = 'product:' || p.id AND e.user_id = ? AND e.revoked_at IS NULL
           WHERE p.kit_id = ?
-          ORDER BY e.granted_at LIMIT 1`,
+          ORDER BY e.granted_at`,
     args: [userId, kit.id],
   });
-  const row = owned.rows[0] as Row | undefined;
-  if (row && kit.status !== 'draft') {
-    const from = kitAvailableFrom((row.delivery_date as string | null) ?? null, nowMs);
-    if (from && !isAdmin) return { ok: false, reason: 'not_yet', availableFrom: from };
-    return { ok: true, preview: false, orderId: row.order_id as string, productName: row.name as string };
+  const rows = owned.rows as Row[];
+  if (rows.length > 0 && kit.status !== 'draft') {
+    // Several products may open one kit: any one that is already open is enough.
+    let earliest: string | null = null;
+    for (const row of rows) {
+      const from = kitAvailableFrom((row.delivery_date as string | null) ?? null, nowMs);
+      if (!from || isAdmin) return { ok: true, preview: false, orderId: row.order_id as string, productName: row.name as string };
+      if (!earliest || from < earliest) earliest = from;
+    }
+    return { ok: false, reason: 'not_yet', availableFrom: earliest as string };
   }
   if (isAdmin) return { ok: true, preview: true, orderId: null, productName: null };
   const product = await getClient().execute({

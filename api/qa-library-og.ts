@@ -18,6 +18,7 @@ import { coursesBotHtml, coursesJsonLd } from '../src/features/qa-course/data/co
 import { courseHeroImage } from '../src/features/qa-course/data/courseHeroImages.js';
 import { readReviewSettings } from './_lib/portfolioReviewStore.js';
 import { lowestReviewPrice } from '../src/lib/portfolioReview.js';
+import { mayarConfigured } from './_lib/mayar.js';
 import { listPublishedFaqs } from './_lib/faqStore.js';
 import { faqAnswerToPlainText, faqPageJsonLd, faqsForLanding } from '../src/lib/faqValidation.js';
 import { readProductBySlug } from './_lib/productStore.js';
@@ -315,7 +316,8 @@ async function handleSimulatorLanding(req: VercelRequest, res: VercelResponse, k
     known ?? fetchSimulatorProjects(req),
     listPublishedFaqs().then((all) => faqsForLanding(all, 'qa-simulator')).catch(() => []),
     // same rule as the SPA's "Setelah simulasi" (public pricing endpoint)
-    readReviewSettings().then(({ settings }) => lowestReviewPrice(settings) !== null).catch(() => false),
+    // online payment counts only when the gateway is configured here (offerSettings in the API)
+    readReviewSettings().then(({ settings }) => lowestReviewPrice({ ...settings, onlinePayment: settings.onlinePayment && mayarConfigured() }) !== null).catch(() => false),
   ]);
   return sendHtml(res, 200, renderOgHtml({
     url: `${SITE_URL}${seo.path}`,

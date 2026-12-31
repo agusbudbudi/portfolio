@@ -11,8 +11,9 @@ import { closePaymentRequest, createPaymentRequest, readPaymentRequest } from '.
 import {
   claimCheck, insertPayment, listPaymentsFor, markFulfilled, markPaid, readPayment, retirePending, type PaymentRecord,
 } from './paymentStore.js';
-import { confirmOnlinePayment, readReviewForViewer, readReviewPaymentContext } from './portfolioReviewStore.js';
+import { confirmOnlinePayment, readPurchaseFacts, readReviewForViewer, readReviewPaymentContext } from './portfolioReviewStore.js';
 import { notifyReview } from './portfolioReviewEmail.js';
+import { captureServerEvent } from './analytics.js';
 
 const PROVIDER = 'mayar';
 const PURPOSE = 'portfolio_review' as const;
@@ -55,9 +56,11 @@ export async function startReviewCheckout(reviewId: string, userId: string, orig
     id, userId, purpose: PURPOSE, refId: reviewId, amount: ctx.price, provider: PROVIDER,
     providerPaymentId: created.id, providerTxId: created.transactionId, checkoutUrl: created.url, expiresAt: deadline,
   });
-  const retired = await retirePending(PURPOSE, reviewId, 'cancelled', payment.id);
+  const retired = await retirePending(PURPOSE, reviewId, 'cancelled', payment.id, payment.createdAt);
   await Promise.all(retired.filter((p) => p.providerPaymentId).map((p) => closePaymentRequest(p.providerPaymentId!)));
-  return { ok: true, checkout: { url: payment.checkoutUrl!, expiresAt: payment.expiresAt } };
+  // A checkout started at the same moment (double click, two tabs) may be newer: hand out the newest open one.
+  const newest = (await listPaymentsFor(PURPOSE, reviewId)).find((p) => canReuseCheckout(p, ctx.price, nowMs)) ?? payment;
+  return { ok: true, checkout: { url: newest.checkoutUrl!, expiresAt: newest.expiresAt } };
 }
 
 /** The open checkout the learner can still pay (detail page), or null. */
@@ -88,6 +91,15 @@ export async function settleReviewPayment(payment: PaymentRecord, method: string
   if (await confirmOnlinePayment(fresh.refId, choice)) {
     await markFulfilled(fresh.id);
     await notifyReview('payment_confirmed', fresh.refId);
+    // Server-side purchase event, once: only the run that moved the review gets here.
+    const facts = await readPurchaseFacts(fresh.refId).catch(() => null);
+    if (facts) {
+      await captureServerEvent({
+        event: 'purchase_confirmed',
+        distinctId: facts.menteeUserId,
+        properties: { offer: 'portfolio_review', amount: facts.price, currency: 'IDR', project_id: facts.projectId, channel: 'online' },
+      });
+    }
     return 'fulfilled';
   }
   // Already moved on by this very payment (a run that stopped before markFulfilled)?

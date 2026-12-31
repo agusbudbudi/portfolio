@@ -79,6 +79,10 @@ async function handleAdminUpdate(req: VercelRequest, res: VercelResponse, id: st
   if (!result.ok) return res.status(400).json({ error: 'invalid_product', errors: result.errors });
   const current = await readProduct(id);
   if (!current) return res.status(404).json({ error: 'not_found' });
+  // The product page's order card has no variant picker yet, so a digital product with variants could not be bought.
+  if (current.fulfillment === 'digital_delivery' && result.value.variants.length > 0) {
+    return res.status(400).json({ error: 'invalid_product', errors: ['Varian belum bisa dipakai untuk produk digital: halaman produk belum punya pilihan varian.'] });
+  }
   // A published page's address is shared: the slug is fixed once the product went live or was ordered.
   if (result.value.slug !== current.slug && (current.publishedAt || (await productHasOrders(id)))) {
     return res.status(409).json({ error: 'slug_locked', message: 'Slug tidak bisa diubah setelah produk pernah aktif atau dipesan.' });

@@ -143,7 +143,7 @@ export async function syncReviewOrders(userId?: string): Promise<void> {
  */
 export async function syncBookingOrders(userId?: string): Promise<void> {
   await migrate();
-  await getClient().execute({
+  await getClient().batch([{
     sql: `INSERT INTO orders
             (id, user_id, product_id, variant_key, offer, fulfillment, snapshot, amount, status, active_key, ref_type, ref_id,
              source, details, expires_at, reject_reason, paid_at, fulfilled_at, cancelled_at, created_at, updated_at)
@@ -161,10 +161,19 @@ export async function syncBookingOrders(userId?: string): Promise<void> {
           ON CONFLICT(ref_type, ref_id) WHERE ref_id IS NOT NULL DO UPDATE SET
             status = excluded.status, paid_at = COALESCE(orders.paid_at, excluded.paid_at),
             fulfilled_at = COALESCE(orders.fulfilled_at, excluded.fulfilled_at),
-            cancelled_at = excluded.cancelled_at, updated_at = excluded.updated_at
-          WHERE orders.updated_at <> excluded.updated_at OR orders.status <> excluded.status`,
+            cancelled_at = excluded.cancelled_at, updated_at = excluded.updated_at,
+            -- An admin may change the plan: follow it, and re-freeze name/price only then.
+            product_id = excluded.product_id, offer = excluded.offer,
+            snapshot = CASE WHEN orders.product_id <> excluded.product_id THEN excluded.snapshot ELSE orders.snapshot END,
+            amount = CASE WHEN orders.product_id <> excluded.product_id THEN excluded.amount ELSE orders.amount END
+          WHERE orders.updated_at <> excluded.updated_at OR orders.status <> excluded.status OR orders.product_id <> excluded.product_id`,
     args: [userId ?? null, userId ?? null],
-  });
+  }, {
+    // A booking whose plan was cleared is no longer a purchase: drop its mirror.
+    sql: `DELETE FROM orders WHERE ref_type = 'booking'
+            AND ref_id IN (SELECT id FROM bookings WHERE product_id IS NULL AND (? IS NULL OR mentee_user_id = ?))`,
+    args: [userId ?? null, userId ?? null],
+  }], 'write');
 }
 
 const BOOKING_ORDER_STATUS = `CASE b.status
@@ -403,7 +412,11 @@ export async function refundOrder(orderId: string, note: string, nowIso = new Da
   const [update] = await getClient().batch([
     {
       sql: `UPDATE orders SET status = 'refunded', active_key = NULL, refunded_at = ?, refund_note = ?, expires_at = NULL, updated_at = ?
-            WHERE id = ? AND fulfillment = 'digital_delivery' AND status IN ('payment_submitted','paid','fulfilled','cancelled')`,
+            WHERE id = ? AND fulfillment = 'digital_delivery' AND status IN ('payment_submitted','paid','fulfilled','cancelled')
+              -- A cancelled order is refundable only when money may have been sent (a proof or a payment exists).
+              AND (status <> 'cancelled' OR EXISTS (
+                SELECT 1 FROM payments p WHERE p.purpose = 'order' AND p.ref_id = orders.id
+                  AND (p.submitted_at IS NOT NULL OR p.paid_at IS NOT NULL)))`,
       args: [nowIso, note, nowIso, orderId],
     },
     {
@@ -424,6 +437,16 @@ export async function markOrderFulfilled(orderId: string, nowIso = new Date().to
     args: [nowIso, nowIso, orderId],
   });
   return result.rowsAffected > 0;
+}
+
+/** Undo markOrderFulfilled when the delivery email could not be sent (only that same mark). */
+export async function revertOrderFulfilled(orderId: string, fulfilledAt: string): Promise<void> {
+  await migrate();
+  await getClient().execute({
+    sql: `UPDATE orders SET status = 'paid', fulfilled_at = NULL, updated_at = ?
+          WHERE id = ? AND status = 'fulfilled' AND fulfilled_at = ?`,
+    args: [new Date().toISOString(), orderId, fulfilledAt],
+  });
 }
 
 export async function listEntitlements(userId: string): Promise<Entitlement[]> {

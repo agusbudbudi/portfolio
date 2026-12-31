@@ -179,6 +179,12 @@ export function validateProductEdit(input: unknown): ProductValidation {
 
   const deliveryDate = text(b.deliveryDate) || null;
   if (deliveryDate && !/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate)) errors.push('Tanggal kirim: format YYYY-MM-DD.');
+  // Orders after the pre-order are told the product is ready, so it must be by then
+  // (00:00 WIB of the delivery date at the latest a second after the pre-order ends).
+  else if (deliveryDate && dates.preorderUntil
+    && Date.parse(`${deliveryDate}T00:00:00+07:00`) > Date.parse(dates.preorderUntil) + 1000) {
+    errors.push('Tanggal kirim harus paling lambat saat pre-order berakhir.');
+  }
   const deliveryUrl = text(b.deliveryUrl) || null;
   if (deliveryUrl && (!/^https:\/\/\S+$/.test(deliveryUrl) || deliveryUrl.length > PRODUCT_LIMITS.url)) errors.push('Link pengiriman: harus https:// dan maksimal 500 karakter.');
   const kitId = text(b.kitId) || null;

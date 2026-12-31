@@ -156,10 +156,12 @@ export async function markFulfilled(id: string, nowIso = new Date().toISOString(
 }
 
 /** Retire unpaid checkouts of a thing (replaced by a new one, or the request ended). */
-export async function retirePending(purpose: PaymentPurpose, refId: string, status: 'expired' | 'cancelled', exceptId?: string): Promise<PaymentRecord[]> {
+export async function retirePending(purpose: PaymentPurpose, refId: string, status: 'expired' | 'cancelled', exceptId?: string, createdBefore?: string): Promise<PaymentRecord[]> {
   await migrate();
   const now = new Date().toISOString();
-  const pending = (await listPaymentsFor(purpose, refId)).filter((p) => p.status === 'pending' && p.id !== exceptId);
+  // `createdBefore`: only older attempts, so two checkouts started at once never close each other.
+  const pending = (await listPaymentsFor(purpose, refId))
+    .filter((p) => p.status === 'pending' && p.id !== exceptId && (!createdBefore || p.createdAt < createdBefore));
   if (pending.length === 0) return [];
   await getClient().execute({
     sql: `UPDATE payments SET status = ?, updated_at = ? WHERE id IN (${pending.map(() => '?').join(',')}) AND status = 'pending'`,

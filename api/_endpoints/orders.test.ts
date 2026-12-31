@@ -224,6 +224,8 @@ describe('kit order flow', () => {
     const next = await call(orders, 'POST', '', { token: buyer, body: { productId: 'interview-kit' } });
     expect(next.status).toBe(201);
     expect((await call(orders, 'POST', `${next.json.id}/cancel`, { token: buyer })).json.status).toBe('cancelled');
+    // Cancelled before any proof: no money was sent, so there is nothing to refund.
+    expect((await call(orders, 'POST', `admin/${next.json.id}/refund`, { token: admin, body: { note: 'Tes refund' } })).status).toBe(409);
   });
 
   it('expires an unpaid order after 48 hours', async () => {
@@ -290,5 +292,15 @@ describe('mentoring bookings in Pesanan', () => {
     const done = after.json.orders.find((o: { id: string }) => o.id === 'ord_bk_M20270105ab1');
     expect(done.status).toBe('fulfilled');
     expect(done.paidAt).toBeTruthy();
+
+    // The admin changes the plan: the order follows it and takes the new name and price.
+    const pack = await readProduct('mentoring-pack-3');
+    await db.execute({ sql: "UPDATE bookings SET product_id = 'mentoring-pack-3', updated_at = ? WHERE id = 'M20270105ab1'", args: [new Date(Date.now() + 4000).toISOString()] });
+    const moved = (await call(orders, 'GET', '', { token: buyer })).json.orders.find((o: { id: string }) => o.id === 'ord_bk_M20270105ab1');
+    expect(moved).toMatchObject({ productId: 'mentoring-pack-3', amount: pack!.price, snapshot: { productName: pack!.name } });
+    // The admin clears the plan: no longer a purchase, so no order.
+    await db.execute({ sql: "UPDATE bookings SET product_id = NULL, updated_at = ? WHERE id = 'M20270105ab1'", args: [new Date(Date.now() + 6000).toISOString()] });
+    const cleared = (await call(orders, 'GET', '', { token: buyer })).json.orders.filter((o: { refType: string }) => o.refType === 'booking');
+    expect(cleared).toHaveLength(0);
   });
 });
