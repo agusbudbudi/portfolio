@@ -3,6 +3,9 @@ import type { PublicProduct } from '../../../types/commerce';
 // (Admin › Produk is the source for the pricing cards; see mentoringPlansFrom
 // below). Static copy (SEO, "Mulai Rp…") still reads these, so keep them in step.
 export interface MentoringPlan {
+  /** Product id / slug in the catalog (booking link `?paket=<slug>`). */
+  id: string;
+  slug: string;
   name: string;
   originalPrice?: string;
   price: string;
@@ -16,6 +19,8 @@ export interface MentoringPlan {
 
 export const MENTORING_PLANS: MentoringPlan[] = [
   {
+    id: 'mentoring-single',
+    slug: 'mentoring-single',
     name: 'Single Session',
     originalPrice: 'Rp150.000',
     price: 'Rp99.000',
@@ -32,6 +37,8 @@ export const MENTORING_PLANS: MentoringPlan[] = [
     cta: 'Booking Single Session',
   },
   {
+    id: 'mentoring-pack-3',
+    slug: 'mentoring-pack-3',
     name: 'Paket 3 Sesi',
     // Must stay below 1 promo session + 2 regular ones (Rp99.000 + 2 × Rp150.000 = Rp399.000).
     price: 'Rp375.000',
@@ -48,6 +55,8 @@ export const MENTORING_PLANS: MentoringPlan[] = [
     cta: 'Booking Paket 3 Sesi',
   },
   {
+    id: 'mentoring-interview-prep',
+    slug: 'mentoring-interview-prep',
     name: 'Interview Preparation',
     price: 'Rp150.000',
     unit: '/ sesi',
@@ -87,6 +96,8 @@ const idr = (n: number) => `Rp${n.toLocaleString('id-ID')}`;
 export function planFromProduct(p: PublicProduct): MentoringPlan {
   const discount = p.compareAtPrice && p.compareAtPrice > p.price ? Math.round((1 - p.price / p.compareAtPrice) * 100) : null;
   return {
+    id: p.id,
+    slug: p.slug,
     name: p.name,
     price: idr(p.price),
     originalPrice: p.compareAtPrice ? idr(p.compareAtPrice) : undefined,

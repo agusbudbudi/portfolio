@@ -1,16 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { mentoringPlansFrom, planDiscount } from '../../../mentoring/data/pricingPlans';
 import { useActiveProducts } from '../../../orders/hooks/useActiveProducts';
-import DiscountBadge from '../../../../components/common/DiscountBadge';
-import SolidCheckIcon from '../../../../components/common/SolidCheckIcon';
 import PremiumBadge from '../../../../components/common/PremiumBadge';
-import { GlassChecklistIcon, GlassCourseIcon, GlassMentoringIcon, type GlassIconProps } from '../../../../components/illustration/GlassProgramIcons';
+import PricingPlanCard from '../../../../components/pricing/PricingPlanCard';
+import { GlassChecklistIcon, GlassCourseIcon, GlassMentoringIcon } from '../../../../components/illustration/GlassProgramIcons';
 import { useConfig } from '../../../../hooks/useConfig';
 import { bookingMentorUrl } from '../../../mentoring/lib/bookingPrefill';
 import { formatRupiah } from '../../../../lib/portfolioReview';
 import { fetchReviewPricing } from '../../../portfolio-review/lib/portfolioReviewApi';
-import CtaLink, { PRIMARY_CTA } from './CtaLink';
-import { useOfferViewed } from '../../../../hooks/useOfferViewed';
+import { PRIMARY_CTA } from './CtaLink';
 
 // Free plan, async Portfolio Review and paid mentoring, as cards with the same
 // structure (header, price, note, divider, features, full-width CTA). The
@@ -40,77 +38,6 @@ const mentoringFeatures = (features: string[]) => [
   ...features.filter((f) => !/whatsapp/i.test(f)),
   'Bahas CV, interview, automation',
 ];
-
-interface PlanCardProps {
-  Icon: React.FC<GlassIconProps>;
-  name: string;
-  tagline: string;
-  badge?: React.ReactNode;
-  /** null = still loading (price placeholder). */
-  price: string | null;
-  /** Small line under the price (same row as the struck price), e.g. "Mulai dari, …". */
-  priceHint?: string;
-  unit?: string;
-  originalPrice?: string;
-  /** Discount in %, shown as the shared "Hemat X%" badge. */
-  discount?: number | null;
-  note: string;
-  features: string[];
-  cta: { to: string; label: string; tone: 'blue' | 'dark' | 'ghost' };
-  highlighted?: boolean;
-  /** Paid offer id for the offer_viewed funnel event (the free plan has none). */
-  offer?: 'portfolio_review' | 'mentoring';
-}
-
-const PlanCard: React.FC<PlanCardProps> = ({ Icon, name, tagline, badge, price, priceHint, unit, originalPrice, discount, note, features, cta, highlighted, offer }) => {
-  const offerRef = useOfferViewed<HTMLElement>(offer ?? '', 'home_pricing');
-  return (
-  <article
-    ref={offer ? offerRef : undefined}
-    className={`relative flex flex-col rounded-3xl bg-white p-6 sm:p-8 border ${
-      highlighted ? 'border-ld-violet/40 ring-4 ring-ld-violet/[0.06]' : 'border-ld-frost'
-    }`}
-  >
-    {/* Badge sits on the top edge so the name never shares its row (three narrow columns). */}
-    {badge && <div className="absolute -top-3.5 right-6">{badge}</div>}
-    <div className="flex items-center gap-3">
-      <Icon size={44} className="shrink-0" />
-      <div className="flex flex-col leading-snug min-w-0">
-        <strong className="text-lg font-semibold text-ld-graphite">{name}</strong>
-        <span className="text-sm text-ld-slate">{tagline}</span>
-      </div>
-    </div>
-
-    {/* Price + unit stay on one line; 44px in the three-column layout so "Rp149.000 / project" fits. */}
-    <div className="mt-7 flex items-end gap-x-2 whitespace-nowrap">
-      {price === null
-        ? <span className="block h-[44px] sm:h-[52px] lg:h-[44px] w-40 rounded-lg bg-ld-frost animate-pulse" aria-label="Memuat harga" />
-        : <span className="font-semibold text-[44px] sm:text-[52px] lg:text-[44px] leading-none tracking-[-0.03em] text-ld-graphite">{price}</span>}
-      {unit && <span className="pb-1 text-sm text-ld-slate">{unit}</span>}
-    </div>
-    <div className="mt-2 min-h-[26px] flex flex-wrap items-center gap-2">
-      {priceHint && <span className="text-sm text-ld-steel">{priceHint}</span>}
-      {originalPrice && <s className="text-sm text-ld-steel">{originalPrice}</s>}
-      {discount ? <DiscountBadge percent={discount} size="md" /> : null}
-    </div>
-    {/* Two lines reserved on desktop so the dividers and lists line up across cards. */}
-    <p className="m-0 mt-3 text-base text-ld-slate leading-relaxed lg:min-h-[52px]">{note}</p>
-
-    <div className="my-6 h-px bg-ld-frost" />
-
-    <ul className="m-0 mb-8 p-0 list-none flex flex-col gap-3 text-[15px] text-ld-graphite">
-      {features.map((f) => (
-        <li key={f} className="flex items-start gap-2.5">
-          <SolidCheckIcon size={20} className="mt-0.5" />
-          {f}
-        </li>
-      ))}
-    </ul>
-
-    <CtaLink to={cta.to} tone={cta.tone} size="lg" className="mt-auto w-full">{cta.label}</CtaLink>
-  </article>
-  );
-};
 
 const RevampPricing: React.FC = () => {
   const plan = mentoringPlansFrom(useActiveProducts())[0];
@@ -145,7 +72,7 @@ const RevampPricing: React.FC = () => {
         </div>
 
         <div className={`grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 ${showReview ? 'lg:grid-cols-3' : ''}`}>
-          <PlanCard
+          <PricingPlanCard
             Icon={GlassCourseIcon}
             name="Gratis"
             tagline="Belajar dan praktik mandiri"
@@ -155,11 +82,11 @@ const RevampPricing: React.FC = () => {
             cta={{ to: PRIMARY_CTA.to, label: 'Mulai Gratis', tone: 'blue' }}
           />
           {showReview && (
-            <PlanCard
+            <PricingPlanCard
               Icon={GlassChecklistIcon}
               name="Review Portfolio"
               tagline="Async, tanpa jadwal sesi"
-              badge={<PremiumBadge size="md" className="shrink-0" />}
+              badges={[<PremiumBadge key="premium" size="md" className="shrink-0" />]}
               priceHint="Mulai dari, tergantung project"
               price={reviewFrom === undefined ? null : formatRupiah(reviewFrom)}
               unit="/ project"
@@ -169,11 +96,11 @@ const RevampPricing: React.FC = () => {
               offer="portfolio_review"
             />
           )}
-          <PlanCard
+          <PricingPlanCard
             Icon={GlassMentoringIcon}
             name="Mentoring 1-on-1"
             tagline={plan.name}
-            badge={<PremiumBadge size="md" className="shrink-0" />}
+            badges={[<PremiumBadge key="premium" size="md" className="shrink-0" />]}
             price={plan.price}
             unit={plan.unit}
             originalPrice={plan.originalPrice}
