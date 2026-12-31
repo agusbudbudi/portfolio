@@ -226,7 +226,7 @@ const AnswerKeyBlock: React.FC<{ answerKey: { intro?: string; items: AnswerItem[
         <span className="text-sm text-ld-steel">{answerKey.items.length} poin</span>
         {canShowPrd && (
           <div className="ml-auto">
-            <TabToggle<AnswerView> value={view} onChange={setView} label="Tampilan jawaban" options={[{ value: 'list', label: 'Daftar jawaban' }, { value: 'prd', label: 'Lihat di PRD' }]} />
+            <TabToggle<AnswerView> value={view} onChange={setView} animate={false} label="Tampilan jawaban" options={[{ value: 'list', label: 'Daftar jawaban' }, { value: 'prd', label: 'Lihat di PRD' }]} />
           </div>
         )}
       </div>
@@ -337,7 +337,7 @@ const QaView: React.FC<{ section: Of<'qa'>; progress: KitProgress }> = ({ sectio
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <TabToggle<QaMode> value={mode} onChange={setMode} label="Mode" options={[{ value: 'read', label: 'Baca semua' }, { value: 'practice', label: 'Latihan' }]} />
+        <TabToggle<QaMode> value={mode} onChange={setMode} animate={false} label="Mode" options={[{ value: 'read', label: 'Baca semua' }, { value: 'practice', label: 'Latihan' }]} />
         {levels.length > 1 && (
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Level">
             {(['all', ...levels] as const).map((l) => (
