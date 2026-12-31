@@ -5,6 +5,9 @@ import { SITE_URL } from '../../../lib/pageSeo.js';
 
 export function productJsonLd(product: Pick<PublicProduct, 'name' | 'price' | 'variants' | 'content' | 'ogImageUrl' | 'seoDescription' | 'preorderUntil' | 'fulfillment'>, path: string, nowMs = Date.now()): Record<string, unknown>[] {
   const url = `${SITE_URL}${path}`;
+  // Gallery images first (16:9), then the link preview image; Google may pick any.
+  const images = [...(product.content.images ?? []).map((im) => im.url), ...(product.ogImageUrl ? [product.ogImageUrl] : [])]
+    .filter((u, i, all) => all.indexOf(u) === i);
   const prices = product.variants.length ? product.variants.map((v) => v.price) : [product.price];
   const preorder = product.fulfillment === 'digital_delivery' && !!product.preorderUntil && nowMs < Date.parse(product.preorderUntil);
   const offers = prices.length > 1
@@ -16,7 +19,7 @@ export function productJsonLd(product: Pick<PublicProduct, 'name' | 'price' | 'v
       '@type': 'Product',
       name: product.name,
       description: product.seoDescription ?? product.content.subheadline ?? product.name,
-      ...(product.ogImageUrl ? { image: product.ogImageUrl } : {}),
+      ...(images.length ? { image: images } : {}),
       brand: { '@type': 'Brand', name: 'Mentor.QA' },
       offers,
     },

@@ -462,10 +462,10 @@ async function handleProduct(res: VercelResponse, slug: string) {
     url,
     title: product.seoTitle || `${product.name} | Mentor.QA`,
     description,
-    image: ogImage(product.ogImageUrl ?? undefined, DEFAULT_OG_IMAGE),
+    image: ogImage(product.ogImageUrl ?? c.images?.[0]?.url, DEFAULT_OG_IMAGE),
     type: 'website',
     jsonLd: [...productJsonLd(product, path), ...(faqs.length ? [faqPageJsonLd(faqs)] : [])],
-    bodyHtml: `<main><h1>${escapeHtml(c.headline || product.name)}</h1><p>${escapeHtml(description)}</p>${prices}${
+    bodyHtml: `<main><h1>${escapeHtml(c.headline || product.name)}</h1><p>${escapeHtml(description)}</p>${imagesHtml((c.images ?? []).map((im) => ({ src: im.url, alt: im.alt })))}${prices}${
       bullets.length ? `<h2>Yang kamu dapat</h2><ul>${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>` : ''
     }${c.sample ? `<h2>${escapeHtml(c.sample.title)}</h2><p>${escapeHtml(c.sample.question)}</p>${c.sample.answer.map((a) => `<p>${escapeHtml(a)}</p>`).join('')}` : ''}${
       faqs.length ? `<h2>Pertanyaan umum</h2>${faqs.map((f) => `<h3>${escapeHtml(f.question)}</h3><p>${escapeHtml(faqAnswerToPlainText(f.answer))}</p>`).join('')}` : ''

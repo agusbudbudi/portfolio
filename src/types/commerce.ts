@@ -40,6 +40,14 @@ export interface ProductContent {
   askInterviewWindow?: boolean;
   /** Recommended plan on pricing cards. */
   highlighted?: boolean;
+  /** Gallery at the top of the product page: 16:9 WebP files in the public Blob store, first = cover. Max 10. */
+  images?: ProductImage[];
+}
+
+export interface ProductImage {
+  url: string;
+  /** Describes the image for screen readers and Google Images. */
+  alt: string;
 }
 
 export interface Product {

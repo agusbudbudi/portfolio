@@ -1,6 +1,6 @@
 // Validates an admin edit of a product (Admin › Produk), for the API and the form.
 // `id`, `offer` and `fulfillment` are fixed by code and never read from input.
-import type { Product, ProductContent, ProductStatus, ProductVariant } from '../types/commerce';
+import type { Product, ProductContent, ProductImage, ProductStatus, ProductVariant } from '../types/commerce';
 
 export const PRODUCT_LIMITS = {
   name: 80,
@@ -19,6 +19,8 @@ export const PRODUCT_LIMITS = {
   url: 500,
   seoTitle: 70,
   seoDescription: 170,
+  images: 10,
+  imageAlt: 140,
   maxPrice: 100_000_000,
 } as const;
 
@@ -80,6 +82,8 @@ function validateContent(v: unknown, errors: string[]): ProductContent {
   const cta = optionalText(c.ctaLabel, PRODUCT_LIMITS.ctaLabel, 'Label tombol', errors);
   if (cta) content.ctaLabel = cta;
   if (c.askInterviewWindow === true) content.askInterviewWindow = true;
+  const images = validateImages(c.images, errors);
+  if (images.length) content.images = images;
   if (c.highlighted === true) content.highlighted = true;
 
   if (c.sample !== undefined && c.sample !== null) {
@@ -96,6 +100,31 @@ function validateContent(v: unknown, errors: string[]): ProductContent {
   }
 
   return content;
+}
+
+/** Product gallery images live in our public Blob store only (uploaded with /api/upload feature "product"). */
+export function isProductImageUrl(v: string): boolean {
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' && u.hostname.endsWith('.public.blob.vercel-storage.com');
+  } catch {
+    return false;
+  }
+}
+
+function validateImages(v: unknown, errors: string[]): ProductImage[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v)) { errors.push('Gambar: harus daftar.'); return []; }
+  if (v.length > PRODUCT_LIMITS.images) errors.push(`Gambar: maksimal ${PRODUCT_LIMITS.images}.`);
+  return v.slice(0, PRODUCT_LIMITS.images).map((raw, i) => {
+    const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+    const url = text(r.url);
+    const alt = text(r.alt);
+    if (!isProductImageUrl(url)) errors.push(`Gambar ${i + 1}: upload ulang gambarnya.`);
+    if (!alt) errors.push(`Gambar ${i + 1}: isi teks alternatif (deskripsi gambar).`);
+    else if (alt.length > PRODUCT_LIMITS.imageAlt) errors.push(`Gambar ${i + 1}: teks alternatif maksimal ${PRODUCT_LIMITS.imageAlt} karakter.`);
+    return { url, alt };
+  });
 }
 
 function validateVariants(v: unknown, errors: string[]): ProductVariant[] {

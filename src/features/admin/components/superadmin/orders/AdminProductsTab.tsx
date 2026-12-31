@@ -12,6 +12,7 @@ import {
 import FormField from '../../shared/FormField';
 import StatusBadge from '../../shared/StatusBadge';
 import ProductFaqPicker from './ProductFaqPicker';
+import ProductImagesField from './ProductImagesField';
 import { productFaqLanding } from '../../../../../types/faq';
 import { FULFILLMENT_LABEL, PRODUCT_TYPES, type CreatableProductType } from '../../../../../lib/productTemplates';
 import { productSlugify } from '../../../../../lib/productValidation';
@@ -171,6 +172,11 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
             )}
           </div>
         )}
+
+        <div className={GROUP}>
+          <p className={GROUP_TITLE}>Gambar produk</p>
+          <ProductImagesField images={c.images ?? []} productName={draft.name} onChange={(images) => setContent({ images })} />
+        </div>
 
         <div className={GROUP}>
           <p className={GROUP_TITLE}>Isi halaman</p>

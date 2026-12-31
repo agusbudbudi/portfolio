@@ -33,3 +33,19 @@ describe('validateProductEdit', () => {
     expect(r.ok && r.value.content.includes).toEqual(['satu', 'dua']);
   });
 });
+
+describe('product gallery images', () => {
+  const img = (n: number) => ({ url: `https://abc.public.blob.vercel-storage.com/Products/${n}.webp`, alt: `Gambar ${n}` });
+  it('keeps up to 10 images from our public store, in order', () => {
+    const r = validateProductEdit({ ...kit, content: { ...kit.content, images: [img(1), img(2)] } });
+    expect(r.ok && r.value.content.images).toEqual([img(1), img(2)]);
+  });
+  it('refuses more than 10, outside links and missing alt text', () => {
+    const many = validateProductEdit({ ...kit, content: { ...kit.content, images: Array.from({ length: 11 }, (_, i) => img(i)) } });
+    expect(many.ok).toBe(false);
+    const bad = validateProductEdit({ ...kit, content: { ...kit.content, images: [{ url: 'https://evil.example.com/a.png', alt: '' }] } });
+    expect(!bad.ok && bad.errors.join(' ')).toMatch(/upload ulang.*teks alternatif|teks alternatif.*upload ulang|upload ulang/);
+    if (!bad.ok) expect(bad.errors.join(' ')).toMatch(/teks alternatif/);
+  });
+});
+

@@ -11,6 +11,7 @@ import { productJsonLd } from '../lib/productSeo';
 import { GlassCareerIcon, GlassChatIcon, GlassChecklistIcon, GlassSimulatorIcon } from '../../../components/illustration/GlassProgramIcons';
 import { CARD_ACTION_SECONDARY } from '../../admin/components/shared/DashboardCardHeader';
 import HeroBadge from '../../../components/common/HeroBadge';
+import ProductGallery from '../components/ProductGallery';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import GoogleSignInButton from '../../../components/common/GoogleSignInButton';
@@ -452,12 +453,13 @@ const ProductLandingPage: React.FC = () => {
         title={title}
         description={description}
         path={path}
-        image={product.ogImageUrl ?? undefined}
+        image={product.ogImageUrl ?? c.images?.[0]?.url ?? undefined}
         noindex={product.saleState === 'draft'}
         jsonLd={productJsonLd(product, path)}
       />
       <div className="max-w-[1120px] mx-auto px-4 sm:px-6 pt-24 md:pt-28 pb-16 md:pb-24 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
         <div className="flex flex-col gap-10">
+          {c.images && c.images.length > 0 && <ProductGallery images={c.images} productId={product.id} />}
           <header>
             {isDigital && (product.saleState === 'preorder' || (product.saleState === 'draft' && product.preorderUntil)) && (
               <HeroBadge className="mb-5">
