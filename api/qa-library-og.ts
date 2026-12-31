@@ -19,7 +19,11 @@ import { courseHeroImage } from '../src/features/qa-course/data/courseHeroImages
 import { readReviewSettings } from './_lib/portfolioReviewStore.js';
 import { lowestReviewPrice } from '../src/lib/portfolioReview.js';
 import { listPublishedFaqs } from './_lib/faqStore.js';
-import { faqsForLanding } from '../src/lib/faqValidation.js';
+import { faqAnswerToPlainText, faqPageJsonLd, faqsForLanding } from '../src/lib/faqValidation.js';
+import { readProductBySlug } from './_lib/productStore.js';
+import { productJsonLd } from '../src/features/orders/lib/productSeo.js';
+import { productFaqLanding } from '../src/types/faq.js';
+import { formatRupiah } from '../src/lib/portfolioReview.js';
 import { absoluteImageUrl, pageImages, type BotImage } from './_lib/pageImages.js';
 import { HOME_VIDEO, homeVideoJsonLd } from '../src/features/home/data/homeVideo.js';
 import {
@@ -440,12 +444,41 @@ function notFoundHtml(): string {
   return '<!doctype html><html lang="id"><head><meta charset="UTF-8" /><meta name="robots" content="noindex, nofollow" /><title>Halaman tidak ditemukan | Mentor.QA</title></head><body>Halaman tidak ditemukan.</body></html>';
 }
 
+// Product page (/produk/:slug) for bots: real title, description, price,
+// what's included and its FAQ, plus Product + FAQPage JSON-LD. Active only.
+async function handleProduct(res: VercelResponse, slug: string) {
+  const product = slug ? await readProductBySlug(slug).catch(() => null) : null;
+  if (!product || product.status !== 'active') return sendHtml(res, 404, notFoundHtml(), 'no-store');
+  const path = `/produk/${product.slug}`;
+  const url = `${SITE_URL}${path}`;
+  const c = product.content;
+  const description = product.seoDescription || c.subheadline || product.name;
+  const faqs = await listPublishedFaqs().then((all) => faqsForLanding(all, productFaqLanding(product.id))).catch(() => []);
+  const bullets = c.includes?.length ? c.includes : c.features ?? [];
+  const prices = product.variants.length
+    ? `<ul>${product.variants.map((v) => `<li>${escapeHtml(v.label)}: ${escapeHtml(formatRupiah(v.price))}</li>`).join('')}</ul>`
+    : `<p>Harga: ${escapeHtml(formatRupiah(product.price))}${product.unit ? ` ${escapeHtml(product.unit)}` : ''}</p>`;
+  return sendHtml(res, 200, renderOgHtml({
+    url,
+    title: product.seoTitle || `${product.name} | Mentor.QA`,
+    description,
+    image: ogImage(product.ogImageUrl ?? undefined, DEFAULT_OG_IMAGE),
+    type: 'website',
+    jsonLd: [...productJsonLd(product, path), ...(faqs.length ? [faqPageJsonLd(faqs)] : [])],
+    bodyHtml: `<main><h1>${escapeHtml(c.headline || product.name)}</h1><p>${escapeHtml(description)}</p>${prices}${
+      bullets.length ? `<h2>Yang kamu dapat</h2><ul>${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>` : ''
+    }${c.sample ? `<h2>${escapeHtml(c.sample.title)}</h2><p>${escapeHtml(c.sample.question)}</p>${c.sample.answer.map((a) => `<p>${escapeHtml(a)}</p>`).join('')}` : ''}${
+      faqs.length ? `<h2>Pertanyaan umum</h2>${faqs.map((f) => `<h3>${escapeHtml(f.question)}</h3><p>${escapeHtml(faqAnswerToPlainText(f.answer))}</p>`).join('')}` : ''
+    }</main>`,
+  }), 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // One function serves every bot-only preview (Hobby plan function cap):
   // ?type=course&slug=… · ?type=share&shareId=… · ?type=page&path=… ·
   // ?type=mentor&slug=… · ?type=portfolio&slug=… · ?type=project&id=… ·
   // ?type=certificate&code=… · ?type=certificate-file&code=…&format=og|png|pdf ·
-  // ?type=glossary[&slug=…] · ?type=interview[&slug=…] ·
+  // ?type=glossary[&slug=…] · ?type=interview[&slug=…] · ?type=product&slug=… ·
   // default: library article.
   const type = firstParam(req.query.type);
   if (type === 'course') return handleCourse(res, firstParam(req.query.slug));
@@ -463,6 +496,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (type === 'certificate') return handleCertificate(res, firstParam(req.query.code));
   if (type === 'certificate-file') return handleCertificateFile(req, res);
   if (type === 'glossary' || type === 'interview') return handleReference(res, type, firstParam(req.query.slug));
+  if (type === 'product') return handleProduct(res, firstParam(req.query.slug));
 
   const slugParam = req.query.slug;
   const slug = typeof slugParam === 'string' ? slugParam : Array.isArray(slugParam) ? slugParam[0] : '';

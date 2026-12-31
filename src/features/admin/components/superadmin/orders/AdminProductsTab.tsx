@@ -12,7 +12,11 @@ import {
 import FormField from '../../shared/FormField';
 import StatusBadge from '../../shared/StatusBadge';
 import ProductFaqPicker from './ProductFaqPicker';
-import { FAQ_LANDINGS, type FaqLanding } from '../../../../../types/faq';
+import { productFaqLanding } from '../../../../../types/faq';
+import { FULFILLMENT_LABEL, PRODUCT_TYPES, type CreatableProductType } from '../../../../../lib/productTemplates';
+import { productSlugify } from '../../../../../lib/productValidation';
+import TabToggle from '../../../../../components/common/TabToggle';
+import { createProduct as apiCreateProduct } from '../../../../orders/lib/ordersApi';
 import { fetchAdminProducts, saveProduct } from '../../../../orders/lib/ordersApi';
 import { validateProductEdit } from '../../../../../lib/productValidation';
 import { formatRupiah } from '../../../../../lib/portfolioReview';
@@ -30,11 +34,6 @@ const hint = (text: string) => <span className={ADMIN_FIELD_HINT}>{text}</span>;
 const GROUP = 'flex flex-col gap-3 rounded-xl border border-ld-frost p-4';
 const GROUP_TITLE = 'm-0 text-xs font-semibold uppercase tracking-wider text-ld-steel';
 
-const FULFILLMENT_LABEL: Record<Product['fulfillment'], string> = {
-  digital_delivery: 'Produk digital (dikirim lewat email)',
-  portfolio_review: 'Review Portfolio (dikelola di menu Review)',
-  mentoring_booking: 'Sesi mentoring (booking)',
-};
 
 const SALE_TONE: Record<SaleState, { label: string; tone: 'slate' | 'amber' | 'violet' | 'emerald' }> = {
   draft: { label: 'Draft', tone: 'slate' },
@@ -44,11 +43,7 @@ const SALE_TONE: Record<SaleState, { label: string; tone: 'slate' | 'amber' | 'v
   closed: { label: 'Ditutup', tone: 'slate' },
 };
 
-/** Public page per product, when it has one. */
-const PRODUCT_PAGES: Record<string, string> = { 'interview-kit': '/kit-interview-qa' };
 
-/** Products whose page has a FAQ landing (FAQ_LANDINGS, key = product id). */
-const isFaqLanding = (id: string): id is FaqLanding => (FAQ_LANDINGS as readonly string[]).includes(id);
 
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
@@ -95,15 +90,16 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
     }
   };
 
-  const page = PRODUCT_PAGES[product.id];
+  const page = `/produk/${product.slug}`;
+  const slugLocked = !!product.publishedAt;
   return (
     <div className={ADMIN_CARD}>
       <div className={`${ADMIN_CARD_HEADER} flex-wrap`}>
         <div className="flex-1 min-w-[200px]">
           <h2 className="m-0 text-base font-semibold text-ld-onyx">{product.name}</h2>
-          <p className="m-0 text-xs text-ld-slate">{product.id} · {FULFILLMENT_LABEL[product.fulfillment]}</p>
+          <p className="m-0 text-xs text-ld-slate">{page} · {FULFILLMENT_LABEL[product.fulfillment]}</p>
         </div>
-        {page && (
+        {(
           <a href={page} target="_blank" rel="noopener noreferrer" className={`${ADMIN_BTN_SECONDARY} inline-flex items-center gap-1.5 no-underline`}>
             <ExternalLink size={14} aria-hidden="true" />Lihat halaman{draft.status === 'draft' ? ' (pratinjau)' : ''}
           </a>
@@ -120,6 +116,9 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
           <p className={GROUP_TITLE}>Produk dan harga</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField label="Nama"><input className={FIELD} value={draft.name} onChange={(e) => set('name', e.target.value)} /></FormField>
+            <FormField label="Slug (alamat halaman)" hint={hint(slugLocked ? 'Terkunci: produk sudah pernah aktif, link yang sudah dibagikan tetap jalan.' : `Halaman: /produk/${draft.slug || '…'}. Terkunci setelah produk pertama kali aktif.`)}>
+              <input className={FIELD} value={draft.slug} disabled={slugLocked} onChange={(e) => set('slug', productSlugify(e.target.value))} />
+            </FormField>
             <div>
               <span className="block mb-1.5 text-xs font-medium text-ld-graphite">Status</span>
               <Select className={FIELD} aria-label="Status produk" value={draft.status} onChange={(v) => set('status', v as ProductStatus)} options={[{ value: 'draft', label: 'Draft (tersembunyi)' }, { value: 'active', label: 'Aktif' }, { value: 'archived', label: 'Diarsipkan' }]} />
@@ -190,16 +189,82 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
           </div>
         )}
 
-        {isFaqLanding(product.id) && (
-          <div className={GROUP}>
-            <p className={GROUP_TITLE}>Pertanyaan umum</p>
-            <ProductFaqPicker landing={product.id} />
-          </div>
-        )}
+        <div className={GROUP}>
+          <p className={GROUP_TITLE}>SEO dan preview link</p>
+          <FormField label="Judul SEO" hint={hint('Kosong = nama produk. Maksimal 70 karakter.')}><input className={FIELD} maxLength={70} value={draft.seoTitle ?? ''} onChange={(e) => set('seoTitle', e.target.value || null)} /></FormField>
+          <FormField label="Deskripsi SEO" hint={hint('Kosong = deskripsi singkat. Maksimal 170 karakter.')}><textarea className={AREA} rows={2} maxLength={170} value={draft.seoDescription ?? ''} onChange={(e) => set('seoDescription', e.target.value || null)} /></FormField>
+          <FormField label="Gambar preview (URL https)" hint={hint('Tampil saat link dibagikan di WhatsApp/LinkedIn. Kosong = gambar default Mentor.QA.')}><input className={FIELD} value={draft.ogImageUrl ?? ''} placeholder="https://…" onChange={(e) => set('ogImageUrl', e.target.value || null)} /></FormField>
+        </div>
+
+        <div className={GROUP}>
+          <p className={GROUP_TITLE}>Pertanyaan umum</p>
+          <ProductFaqPicker landing={productFaqLanding(product.id)} productName={draft.name} />
+        </div>
 
         <div className={ADMIN_FORM_FOOTER}>
           <button type="button" className={ADMIN_BTN_SECONDARY} onClick={onCancel}>Batal</button>
           <button type="button" className={ADMIN_BTN_PRIMARY} disabled={busy} onClick={save}>{busy ? 'Menyimpan…' : 'Simpan produk'}</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/** Admin › Produk › Tambah produk: type, name, slug, price → a draft, then the full editor. */
+const NewProductForm: React.FC<{ onCreated: (p: Product) => void; onCancel: () => void }> = ({ onCreated, onCancel }) => {
+  const token = useAdminAuthStore((s) => s.token);
+  const showSnackbar = useSnackbarStore((s) => s.show);
+  const [type, setType] = useState<CreatableProductType>('digital');
+  const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [price, setPrice] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const shownSlug = slugTouched ? slug : productSlugify(name);
+
+  const create = async () => {
+    if (!token) return;
+    setBusy(true);
+    try {
+      const created = await apiCreateProduct({ type, name: name.trim(), slug: shownSlug, price }, token);
+      showSnackbar('Produk dibuat sebagai draft. Lengkapi isinya, lalu ubah status ke Aktif.', 'success');
+      onCreated(created);
+    } catch (err) {
+      showSnackbar(errorText(err, 'Gagal membuat produk.'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={ADMIN_CARD}>
+      <div className={ADMIN_CARD_HEADER}>
+        <div>
+          <h2 className="m-0 text-base font-semibold text-ld-onyx">Tambah produk</h2>
+          <p className="m-0 text-xs text-ld-slate">Dibuat sebagai draft. Halaman /produk/{shownSlug || '…'} tampil setelah status Aktif.</p>
+        </div>
+      </div>
+      <div className={`${ADMIN_CARD_BODY} flex flex-col gap-4`}>
+        <div>
+          <span className="block mb-1.5 text-xs font-medium text-ld-graphite">Tipe produk</span>
+          <TabToggle
+            label="Tipe produk"
+            value={type}
+            onChange={(v) => setType(v as CreatableProductType)}
+            options={(Object.keys(PRODUCT_TYPES) as CreatableProductType[]).map((t) => ({ value: t, label: PRODUCT_TYPES[t].label }))}
+          />
+          <span className={ADMIN_FIELD_HINT}>{PRODUCT_TYPES[type].description} Review Portfolio dikelola di menu Review Portfolio.</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormField label="Nama"><input className={FIELD} value={name} onChange={(e) => setName(e.target.value)} placeholder="Contoh: Ebook Test Case" /></FormField>
+          <FormField label="Slug (alamat halaman)" hint={hint(`/produk/${shownSlug || '…'} · tidak bisa diubah setelah aktif`)}>
+            <input className={FIELD} value={shownSlug} onChange={(e) => { setSlugTouched(true); setSlug(productSlugify(e.target.value)); }} />
+          </FormField>
+          <FormField label="Harga (Rp)"><input className={FIELD} type="number" min={0} step={1000} value={price} onChange={(e) => setPrice(Number(e.target.value))} /></FormField>
+        </div>
+        <div className={ADMIN_FORM_FOOTER}>
+          <button type="button" className={ADMIN_BTN_SECONDARY} onClick={onCancel}>Batal</button>
+          <button type="button" className={ADMIN_BTN_PRIMARY} disabled={busy || name.trim().length < 2 || shownSlug.length < 2} onClick={create}>{busy ? 'Membuat…' : 'Buat draft'}</button>
         </div>
       </div>
     </div>
@@ -211,6 +276,7 @@ const AdminProductsTab: React.FC = () => {
   const [products, setProducts] = useState<Product[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Product | null>(null);
+  const [creating, setCreating] = useState(false);
   const [now] = useState(() => Date.now());
 
   const load = useCallback(() => {
@@ -219,6 +285,9 @@ const AdminProductsTab: React.FC = () => {
   }, [token]);
   useEffect(load, [load]);
 
+  if (creating) {
+    return <NewProductForm onCancel={() => setCreating(false)} onCreated={(p) => { setCreating(false); setEditing(p); load(); }} />;
+  }
   if (editing) {
     return <ProductForm key={editing.id + editing.updatedAt} product={editing} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />;
   }
@@ -229,6 +298,7 @@ const AdminProductsTab: React.FC = () => {
           <h2 className="m-0 text-base font-semibold text-ld-onyx">Produk</h2>
           <p className="m-0 text-xs text-ld-slate">Katalog semua yang dijual. Harga dan isi halaman berubah tanpa deploy.</p>
         </div>
+        <button type="button" className={`${ADMIN_BTN_PRIMARY} ml-auto`} onClick={() => setCreating(true)}>Tambah produk</button>
       </div>
       <div className={ADMIN_CARD_BODY}>
         {!products && !error && <LoadingState label="Memuat produk…" />}
@@ -242,7 +312,7 @@ const AdminProductsTab: React.FC = () => {
                   <button type="button" onClick={() => setEditing(p)} className="w-full text-left flex flex-wrap items-center gap-3 rounded-xl border border-ld-frost bg-white p-3.5 cursor-pointer hover:border-ld-ash">
                     <span className="flex-1 min-w-[180px]">
                       <span className="block text-sm font-semibold text-ld-onyx">{p.name}</span>
-                      <span className="block text-xs text-ld-slate">{FULFILLMENT_LABEL[p.fulfillment]}</span>
+                      <span className="block text-xs text-ld-slate">/produk/{p.slug} · {FULFILLMENT_LABEL[p.fulfillment]}</span>
                     </span>
                     <span className="text-sm tabular-nums text-ld-onyx">{p.variants.length ? `Mulai ${formatRupiah(Math.min(...p.variants.map((v) => v.price)))}` : formatRupiah(p.price)}</span>
                     <StatusBadge tone={state.tone}>{state.label}</StatusBadge>

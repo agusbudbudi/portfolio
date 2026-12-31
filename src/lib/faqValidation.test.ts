@@ -116,3 +116,12 @@ describe('FAQ_SNAPSHOT', () => {
     }
   });
 });
+
+describe('product page landings', () => {
+  it('accepts product:<id> landings and keeps fixed ones first', async () => {
+    const { validateFaqPatch } = await import('./faqValidation');
+    const r = validateFaqPatch({ landings: ['product:zeta', 'home', 'product:interview-kit', 'product:zeta'] });
+    expect(r).toEqual({ ok: true, patch: { landings: ['home', 'product:interview-kit', 'product:zeta'] } });
+    expect(validateFaqPatch({ landings: ['product:Bad Slug'] }).ok).toBe(false);
+  });
+});

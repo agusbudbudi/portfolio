@@ -262,3 +262,17 @@ export async function fetchCertificateReviewBadge(code: string): Promise<PublicR
     return null;
   }
 }
+
+export interface ReviewPriceItem { projectId: string; title: string; difficulty: string; price: number }
+
+/** Review price per simulator project (public; empty while reviews are closed). */
+export async function fetchReviewPriceList(): Promise<ReviewPriceItem[]> {
+  try {
+    const res = await fetch('/api/portfolio-reviews/public/pricing');
+    if (!res.ok) return [];
+    const body = (await res.json()) as { items?: ReviewPriceItem[] };
+    return Array.isArray(body.items) ? body.items : [];
+  } catch {
+    return [];
+  }
+}

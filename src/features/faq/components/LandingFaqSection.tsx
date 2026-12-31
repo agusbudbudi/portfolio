@@ -5,7 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import FaqAccordion, { type FaqItem } from '../../../components/common/FaqAccordion';
 import { faqPageJsonLd } from '../../../lib/faqValidation';
 import { track } from '../../../lib/analytics';
-import { FAQ_LANDING_META, type FaqLanding } from '../../../types/faq';
+import { faqLandingAnchor, type FaqLanding } from '../../../types/faq';
 import { useLandingFaqs } from '../hooks/useFaqs';
 
 interface LandingFaqSectionProps {
@@ -33,7 +33,7 @@ const LandingFaqSection: React.FC<LandingFaqSectionProps> = ({
 }) => {
   const { faqs, state } = useLandingFaqs(landing);
   const items: FaqItem[] = useMemo(() => faqs.map((f) => ({ id: f.slug, q: f.question, a: f.answer })), [faqs]);
-  const anchor = FAQ_LANDING_META[landing].faqAnchor;
+  const anchor = faqLandingAnchor(landing);
 
   if (state !== 'loading' && faqs.length === 0) return null;
 

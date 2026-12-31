@@ -8,11 +8,11 @@ import type { Product } from '../types/commerce';
 
 const SEEDED_AT = '2027-01-01T00:00:00.000Z';
 
-type Seed = Omit<Product, 'createdAt' | 'updatedAt'>;
+type Seed = Omit<Product, 'createdAt' | 'updatedAt' | 'slug' | 'publishedAt'> & { slug?: string };
 
 const base = {
   compareAtPrice: null, unit: null, variants: [], maxPerUser: null, saleStartsAt: null, saleEndsAt: null,
-  preorderUntil: null, deliveryDate: null, deliveryUrl: null,
+  preorderUntil: null, deliveryDate: null, deliveryUrl: null, seoTitle: null, seoDescription: null, ogImageUrl: null,
 } satisfies Partial<Seed>;
 
 /** Interview kit (PRD 1). Seeded as draft: content is a draft for review, the admin publishes it. */
@@ -30,6 +30,9 @@ const INTERVIEW_KIT: Seed = {
   preorderUntil: '2027-01-31T16:59:59.999Z',
   deliveryDate: '2027-02-01',
   sortOrder: 10,
+  seoTitle: 'QA Interview & Portfolio Kit: Contoh Jawaban Interview | Mentor.QA',
+  seoDescription: 'Kit persiapan interview QA junior: 30 pertanyaan dengan contoh jawaban, satu project SplitBill dikerjakan lengkap, template test case dan bug report terisi.',
+  ogImageUrl: 'https://www.mentorqa.com/shared/img/og/kit-interview-qa.png',
   content: {
     headline: 'Siap jawab interview QA dengan contoh kerja nyata',
     subheadline: 'Kumpulan pertanyaan interview, contoh jawaban, dan hasil kerja QA yang bisa kamu pelajari sebelum bertemu recruiter.',
@@ -125,7 +128,9 @@ const MENTORING: Seed[] = [
   },
 ];
 
-export const PRODUCT_SEED: Product[] = [INTERVIEW_KIT, PORTFOLIO_REVIEW, ...MENTORING].map((p) => ({ ...p, createdAt: SEEDED_AT, updatedAt: SEEDED_AT }));
+export const PRODUCT_SEED: Product[] = [INTERVIEW_KIT, PORTFOLIO_REVIEW, ...MENTORING].map((p) => ({
+  ...p, slug: p.slug ?? p.id, publishedAt: p.status === 'active' ? SEEDED_AT : null, createdAt: SEEDED_AT, updatedAt: SEEDED_AT,
+}));
 
 export const MENTORING_PRODUCT_IDS = MENTORING.map((p) => p.id);
 export const INTERVIEW_KIT_ID = INTERVIEW_KIT.id;

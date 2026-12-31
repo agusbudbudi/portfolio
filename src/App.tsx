@@ -412,17 +412,10 @@ function App() {
             </LightdashLayout>
           }
         />
+        {/* Old kit address (shared before product pages were dynamic). */}
+        <Route path="/kit-interview-qa" element={<Navigate to="/produk/interview-kit" replace />} />
         <Route
-          path="/kit-interview-qa"
-          element={
-            <LightdashLayout>
-              <Seo {...pageSeo('/kit-interview-qa')} />
-              <ProductLandingPage productId="interview-kit" />
-            </LightdashLayout>
-          }
-        />
-        <Route
-          path="/produk/:id"
+          path="/produk/:slug"
           element={
             <LightdashLayout>
               <ProductLandingPage />

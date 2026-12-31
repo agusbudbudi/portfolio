@@ -9,7 +9,8 @@
     "api/qa-library-og.ts": { "includeFiles": "api/_assets/{fonts/*.ttf,mentor-logo.png}" }
   },
   "redirects": [
-    { "source": "/portfolio/mentoring/booking", "destination": "/mentoring/booking", "permanent": true }
+    { "source": "/portfolio/mentoring/booking", "destination": "/mentoring/booking", "permanent": true },
+    { "source": "/kit-interview-qa", "destination": "/produk/interview-kit", "permanent": true }
   ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/config?format=sitemap" },
@@ -51,7 +52,7 @@
       "destination": "/api/qa-library-og?type=page&path=/"
     },
     {
-      "source": "/:page(courses|qa-simulator|qa-library|portfolio|mentoring|mentoring/booking|programs|career-path|faq|kerjasama|testimoni|kit-interview-qa|personal-portfolio|personal-portfolio/about|personal-portfolio/projects|personal-portfolio/certifications)",
+      "source": "/:page(courses|qa-simulator|qa-library|portfolio|mentoring|mentoring/booking|programs|career-path|faq|kerjasama|testimoni|personal-portfolio|personal-portfolio/about|personal-portfolio/projects|personal-portfolio/certifications)",
       "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|Slackbot|LinkedInBot|TelegramBot|Discordbot|Pinterest|redditbot|SkypeUriPreview|vkShare|Applebot|Googlebot|bingbot|DuckDuckBot|YandexBot|Baiduspider).*" }],
       "destination": "/api/qa-library-og?type=page&path=:page"
     },
@@ -84,6 +85,11 @@
       "source": "/portfolio/:slug",
       "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|Slackbot|LinkedInBot|TelegramBot|Discordbot|Pinterest|redditbot|SkypeUriPreview|vkShare|Applebot|Googlebot|bingbot|DuckDuckBot|YandexBot|Baiduspider).*" }],
       "destination": "/api/qa-library-og?type=portfolio&slug=:slug"
+    },
+    {
+      "source": "/produk/:slug",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|Slackbot|LinkedInBot|TelegramBot|Discordbot|Pinterest|redditbot|SkypeUriPreview|vkShare|Applebot|Googlebot|bingbot|DuckDuckBot|YandexBot|Baiduspider).*" }],
+      "destination": "/api/qa-library-og?type=product&slug=:slug"
     },
     {
       "source": "/qa-simulator/:id((?!sandbox$)[^/]+)",

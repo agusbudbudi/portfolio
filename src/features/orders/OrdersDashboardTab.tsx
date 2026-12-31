@@ -79,7 +79,7 @@ const OrderList: React.FC<{ token: string }> = ({ token }) => {
           title="Belum ada pesanan"
           description={<>
             Semua pembelianmu (kit, Review Portfolio, mentoring) akan muncul di sini.
-            {kit && <> <Link to="/kit-interview-qa" className="font-medium text-ld-violet">Lihat {kit.name}</Link></>}
+            {kit && <> <Link to={`/produk/${kit.slug}`} className="font-medium text-ld-violet">Lihat {kit.name}</Link></>}
           </>}
         />
       )}

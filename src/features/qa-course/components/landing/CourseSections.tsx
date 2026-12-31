@@ -168,12 +168,12 @@ const CourseCardSkeleton: React.FC = () => (
 
 // Same anatomy as CourseCard (16:9 thumbnail slot, then body) so all cards in
 // the row line up.
-const ComingSoonCard: React.FC<(typeof COMING_SOON)[number]> = ({ slug, level, title, description, productId, productPath }) => {
+const ComingSoonCard: React.FC<(typeof COMING_SOON)[number]> = ({ slug, level, title, description, productId }) => {
   // A product on sale turns the placeholder into a link to its page.
   const product = useActiveProduct(productId);
   const [now] = useState(() => Date.now());
   const state = product ? productSaleState(product, now) : null;
-  const onSale = !!product && !!productPath && (state === 'preorder' || state === 'open');
+  const onSale = !!product && (state === 'preorder' || state === 'open');
   const body = (
     <>
       <ComingSoonArt slug={slug} />
@@ -191,7 +191,7 @@ const ComingSoonCard: React.FC<(typeof COMING_SOON)[number]> = ({ slug, level, t
   );
   if (onSale) {
     return (
-      <Link to={productPath} className="flex flex-col h-full rounded-2xl border border-ld-frost bg-white overflow-hidden no-underline hover:border-ld-violet/50 transition-colors">
+      <Link to={`/produk/${product.slug}`} className="flex flex-col h-full rounded-2xl border border-ld-frost bg-white overflow-hidden no-underline hover:border-ld-violet/50 transition-colors">
         {body}
       </Link>
     );

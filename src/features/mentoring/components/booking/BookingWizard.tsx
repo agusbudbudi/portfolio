@@ -20,7 +20,8 @@ import { useBookingProfileStore } from '../../../../store/useBookingProfileStore
 import { useSnackbarStore } from '../../../../store/useSnackbarStore';
 import { validateForm, type ValidationErrors } from '../../../../lib/validation';
 import { useBookingStore } from '../../../../store/useBookingStore';
-import { MENTORING_PLANS, planDiscount } from '../../data/pricingPlans';
+import { MENTORING_PLANS, planDiscount, planFromProduct } from '../../data/pricingPlans';
+import { useActiveProducts } from '../../../orders/hooks/useActiveProducts';
 import DiscountBadge from '../../../../components/common/DiscountBadge';
 import { mergePrefillTopic, PREFILL_PARAMS, readBookingPrefill } from '../../lib/bookingPrefill';
 import DateField from './DateField';
@@ -46,11 +47,6 @@ const STEP_FIELDS: Record<1 | 2, (keyof ValidationErrors)[]> = {
   2: ['date', 'time'],
 };
 
-/** Single session = the price a booking from this page starts at. */
-const SESSION_PLAN = MENTORING_PLANS[0];
-
-/** Discount off the original price, rounded (null when there is none). */
-const SESSION_DISCOUNT = planDiscount(SESSION_PLAN);
 
 const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-5 rounded-lg bg-ld-violet hover:bg-[#1f87e6] text-white text-sm font-medium font-ld-sans border-none cursor-pointer transition-colors no-underline';
 const BTN_SECONDARY = 'inline-flex items-center justify-center gap-2 min-h-11 max-sm:min-h-12 px-4 rounded-lg border border-ld-ash bg-white hover:bg-ld-cloud text-ld-graphite text-sm font-medium font-ld-sans cursor-pointer transition-colors no-underline';
@@ -122,6 +118,14 @@ interface BookingWizardProps {
 const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   const { bookingRules, topics, mentors, availableDays } = config;
   const [searchParams, setSearchParams] = useSearchParams();
+  // Plan = the mentoring product picked on /produk/:slug or a pricing card (?paket=<slug>);
+  // else the first active mentoring product; the code price list until the catalog answers.
+  const activeProducts = useActiveProducts();
+  const [planKey] = useState(() => searchParams.get('paket'));
+  const mentoringProducts = (activeProducts ?? []).filter((p) => p.fulfillment === 'mentoring_booking');
+  const planProduct = mentoringProducts.find((p) => p.slug === planKey || p.id === planKey) ?? mentoringProducts[0] ?? null;
+  const SESSION_PLAN = planProduct ? planFromProduct(planProduct) : MENTORING_PLANS[0];
+  const SESSION_DISCOUNT = planDiscount(SESSION_PLAN);
   const requestedStep = parseStep(searchParams.get('langkah'));
 
   const defaultDate = getNextAvailableDate(availableDays, mentors, bookingRules.daysInAdvanceMin, bookingRules.daysInAdvanceMax) ?? '';
@@ -347,6 +351,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
       status: 'booked',
       createdAt: now,
       updatedAt: now,
+      productId: planProduct?.id,
     });
     setSubmitting(false);
     if (!result.ok) {

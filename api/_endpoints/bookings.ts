@@ -7,6 +7,7 @@ import {
   readBookingsByMentorId, readOccupiedTimes, updateBooking, type BookingData,
 } from '../_lib/bookingStore.js';
 import { ALLOWED_BOOKING_TRANSITIONS, validateBookingData } from '../../src/lib/configValidation.js';
+import { readProduct } from '../_lib/productStore.js';
 import { getDayName, parseDateId } from '../../src/lib/dates.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -123,7 +124,12 @@ async function handleMinePost(req: VercelRequest, res: VercelResponse) {
     return res.status(409).json({ error: 'slot_taken', errors: ['Slot ini sudah dipakai booking lain.'] });
   }
 
-  const booking = await createBooking(id, result.booking, session.userId);
+  // The mentoring plan picked on /produk/:slug or the pricing cards (only an active mentoring product counts).
+  const requested = typeof body.productId === 'string' ? body.productId : '';
+  const plan = requested ? await readProduct(requested) : null;
+  const productId = plan && plan.status === 'active' && plan.fulfillment === 'mentoring_booking' ? plan.id : null;
+
+  const booking = await createBooking(id, result.booking, session.userId, productId);
   res.setHeader('Cache-Control', 'no-store');
   return res.status(201).json(booking);
 }

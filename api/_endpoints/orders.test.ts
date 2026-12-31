@@ -113,6 +113,41 @@ describe('product catalog', () => {
   });
 });
 
+describe('product pages and admin create', () => {
+  it('finds a product by slug, and by id for older links', async () => {
+    expect((await call(products, 'GET', 'interview-kit')).json.slug).toBe('interview-kit');
+    expect((await call(products, 'GET', 'mentoring-pack-3')).json).toMatchObject({ id: 'mentoring-pack-3', slug: 'mentoring-pack-3' });
+  });
+
+  it('creates only types whose purchase flow exists, as drafts with a unique slug', async () => {
+    expect((await call(products, 'POST', 'admin', { token: admin, body: { type: 'portfolio_review', name: 'Review 2', slug: 'review-2', price: 1 } })).json.error).toBe('invalid_type');
+    expect((await call(products, 'POST', 'admin', { token: buyer, body: { type: 'digital', name: 'Ebook', slug: 'ebook-test-case', price: 49000 } })).status).toBe(401);
+    const created = await call(products, 'POST', 'admin', { token: admin, body: { type: 'digital', name: 'Ebook Test Case', slug: 'ebook-test-case', price: 49000 } });
+    expect(created.status).toBe(201);
+    expect(created.json).toMatchObject({ id: 'ebook-test-case', slug: 'ebook-test-case', status: 'draft', fulfillment: 'digital_delivery', publishedAt: null });
+    expect((await call(products, 'POST', 'admin', { token: admin, body: { type: 'mentoring', name: 'Dup', slug: 'ebook-test-case', price: 1 } })).json.error).toBe('exists');
+    // A draft is hidden from the public.
+    expect((await call(products, 'GET', 'ebook-test-case')).status).toBe(404);
+  });
+
+  it('lets a draft rename its slug, and locks it once the product went live', async () => {
+    let p = (await readProduct('ebook-test-case'))!;
+    const renamed = await call(products, 'PUT', 'admin/ebook-test-case', { token: admin, body: { ...p, slug: 'ebook-tc' }, headers: { 'x-product-updated-at': p.updatedAt } });
+    expect(renamed.json.slug).toBe('ebook-tc');
+    p = renamed.json;
+    const live = await call(products, 'PUT', 'admin/ebook-test-case', { token: admin, body: { ...p, status: 'active' }, headers: { 'x-product-updated-at': p.updatedAt } });
+    expect(live.json.publishedAt).not.toBeNull();
+    p = live.json;
+    const locked = await call(products, 'PUT', 'admin/ebook-test-case', { token: admin, body: { ...p, slug: 'ebook-baru' }, headers: { 'x-product-updated-at': p.updatedAt } });
+    expect(locked.json.error).toBe('slug_locked');
+    // Taken by another product.
+    const other = (await call(products, 'POST', 'admin', { token: admin, body: { type: 'mentoring', name: 'Mock Interview', slug: 'mock-interview', price: 200000 } })).json;
+    const taken = await call(products, 'PUT', 'admin/mock-interview', { token: admin, body: { ...other, slug: 'ebook-tc' }, headers: { 'x-product-updated-at': other.updatedAt } });
+    expect(taken.json.error).toBe('slug_taken');
+    expect((await call(products, 'GET', 'ebook-tc')).json.name).toBe('Ebook Test Case');
+  });
+});
+
 describe('kit order flow', () => {
   it('refuses products bought through their own flow', async () => {
     expect((await call(orders, 'POST', '', { token: buyer, body: { productId: 'mentoring-single' } })).json.error).toBe('not_orderable');

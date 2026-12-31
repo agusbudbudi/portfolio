@@ -8,7 +8,7 @@ import { useSnackbarStore } from '../../../../../store/useSnackbarStore';
 import { apiListFaqsAdmin, apiPatchFaq, ConflictError } from '../../../../../lib/adminApi';
 import StatusBadge from '../../shared/StatusBadge';
 import { iconBtn } from '../feedback/feedbackStyles';
-import { FAQ_CATEGORY_LABEL, FAQ_LANDING_META, type Faq, type FaqLanding } from '../../../../../types/faq';
+import { FAQ_CATEGORY_LABEL, type Faq, type FaqLanding } from '../../../../../types/faq';
 
 // FAQ of a product page, picked from the global FAQ (Admin › Content › FAQ).
 // Adding or removing here edits that FAQ's `landings` right away, so the FAQ
@@ -17,7 +17,7 @@ import { FAQ_CATEGORY_LABEL, FAQ_LANDING_META, type Faq, type FaqLanding } from 
 
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
-const ProductFaqPicker: React.FC<{ landing: FaqLanding }> = ({ landing }) => {
+const ProductFaqPicker: React.FC<{ landing: FaqLanding; productName: string }> = ({ landing, productName }) => {
   const token = useAdminAuthStore((s) => s.token);
   const showSnackbar = useSnackbarStore((s) => s.show);
   const [faqs, setFaqs] = useState<Faq[] | null>(null);
@@ -87,7 +87,7 @@ const ProductFaqPicker: React.FC<{ landing: FaqLanding }> = ({ landing }) => {
         aria-label="FAQ di halaman produk"
       />
       <p className="m-0 text-[11px] text-ld-fog">
-        Tersimpan langsung, dan ikut tercentang di landing "{FAQ_LANDING_META[landing].label}" pada{' '}
+        Tersimpan langsung, dan ikut tercentang di landing "Produk: {productName}" pada{' '}
         <Link to="/dashboard/faq" className="text-ld-violet">Content › FAQ</Link>. Urutan mengikuti urutan di menu FAQ; hanya FAQ published yang tampil di halaman.
       </p>
       {selected.length === 0 ? (

@@ -1,14 +1,17 @@
 // Product catalog API.
 //
 //   GET /api/products                    public: { products: PublicProduct[] } (active only; ?offer= filters)
-//   GET /api/products/:id                public: PublicProduct + { saleState } (draft products: admins only)
-//   GET /api/products/admin              admin: { products: Product[] } (all statuses, delivery link included)
-//   PUT /api/products/admin/:id          admin: full replace of the editable fields; header x-product-updated-at, 409 on conflict
+//   GET  /api/products/:slug             public: PublicProduct + { saleState } (slug, or id; drafts: admins only)
+//   GET  /api/products/admin             admin: { products: Product[] } (all statuses, delivery link included)
+//   POST /api/products/admin             admin: { type: digital|mentoring, name, slug, price } → 201 draft Product | 409 exists
+//   PUT  /api/products/admin/:id         admin: full replace of the editable fields; header x-product-updated-at,
+//                                        409 conflict / slug_locked (published or has orders) / slug_taken
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { requireSession, resolveAdminSession } from '../_lib/auth.js';
-import { listProducts, readProduct, toPublicProduct, updateProduct } from '../_lib/productStore.js';
+import { createProduct, listProducts, productHasOrders, readProduct, readProductBySlug, toPublicProduct, updateProduct } from '../_lib/productStore.js';
+import { isCreatableProductType, newProduct } from '../../src/lib/productTemplates.js';
 import { productSaleState } from '../../src/lib/orders.js';
-import { validateProductEdit } from '../../src/lib/productValidation.js';
+import { isProductSlug, validateProductEdit } from '../../src/lib/productValidation.js';
 import type { ProductOffer } from '../../src/types/commerce.js';
 
 const ID_RE = /^[a-z0-9-]{1,60}$/;
@@ -23,9 +26,9 @@ async function handleList(req: VercelRequest, res: VercelResponse) {
   return res.status(200).json({ products });
 }
 
-async function handleOne(req: VercelRequest, res: VercelResponse, id: string) {
+async function handleOne(req: VercelRequest, res: VercelResponse, slug: string) {
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'method_not_allowed' }); }
-  const product = await readProduct(id);
+  const product = await readProductBySlug(slug);
   res.setHeader('Cache-Control', 'no-store');
   if (!product || product.status === 'archived') return res.status(404).json({ error: 'not_found' });
   if (product.status === 'draft') {
@@ -38,10 +41,24 @@ async function handleOne(req: VercelRequest, res: VercelResponse, id: string) {
 }
 
 async function handleAdminList(req: VercelRequest, res: VercelResponse) {
-  if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'method_not_allowed' }); }
+  if (req.method !== 'GET' && req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return res.status(405).json({ error: 'method_not_allowed' }); }
   if (!(await resolveAdminSession(req, res))) return;
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).json({ products: await listProducts({ includeHidden: true }) });
+  if (req.method === 'GET') return res.status(200).json({ products: await listProducts({ includeHidden: true }) });
+
+  const b = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as Record<string, unknown>;
+  if (!isCreatableProductType(b.type)) return res.status(400).json({ error: 'invalid_type', message: 'Tipe produk tidak bisa dibuat dari admin.' });
+  const name = typeof b.name === 'string' ? b.name.trim() : '';
+  const slug = typeof b.slug === 'string' ? b.slug.trim() : '';
+  const price = b.price;
+  const errors: string[] = [];
+  if (name.length < 2 || name.length > 80) errors.push('Nama: 2-80 karakter.');
+  if (!isProductSlug(slug)) errors.push('Slug: 2-60 karakter, huruf kecil, angka, dan tanda hubung.');
+  if (typeof price !== 'number' || !Number.isInteger(price) || price < 0) errors.push('Harga: angka bulat Rupiah.');
+  if (errors.length) return res.status(400).json({ error: 'invalid_product', errors });
+  const product = newProduct(b.type, { name, slug, price: price as number }, new Date().toISOString());
+  if (!(await createProduct(product))) return res.status(409).json({ error: 'exists', message: `Slug "${slug}" sudah dipakai produk lain.` });
+  return res.status(201).json(await readProduct(product.id));
 }
 
 async function handleAdminUpdate(req: VercelRequest, res: VercelResponse, id: string) {
@@ -52,7 +69,19 @@ async function handleAdminUpdate(req: VercelRequest, res: VercelResponse, id: st
   if (typeof expected !== 'string' || !expected) return res.status(400).json({ error: 'missing_version', message: 'Header x-product-updated-at wajib.' });
   const result = validateProductEdit(req.body);
   if (!result.ok) return res.status(400).json({ error: 'invalid_product', errors: result.errors });
-  const write = await updateProduct(id, result.value, expected);
+  const current = await readProduct(id);
+  if (!current) return res.status(404).json({ error: 'not_found' });
+  // A published page's address is shared: the slug is fixed once the product went live or was ordered.
+  if (result.value.slug !== current.slug && (current.publishedAt || (await productHasOrders(id)))) {
+    return res.status(409).json({ error: 'slug_locked', message: 'Slug tidak bisa diubah setelah produk pernah aktif atau dipesan.' });
+  }
+  let write;
+  try {
+    write = await updateProduct(id, result.value, expected);
+  } catch (err) {
+    if (err instanceof Error && /UNIQUE|constraint/i.test(err.message)) return res.status(409).json({ error: 'slug_taken', message: `Slug "${result.value.slug}" sudah dipakai produk lain.` });
+    throw err;
+  }
   if (!write.ok) {
     if (write.reason === 'not_found') return res.status(404).json({ error: 'not_found' });
     return res.status(409).json({ error: 'conflict', current: write.current });

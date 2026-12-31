@@ -1,8 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowRight, Info, Loader2 } from 'lucide-react';
 import LandingFaqSection from '../../faq/components/LandingFaqSection';
-import { FAQ_LANDINGS, type FaqLanding } from '../../../types/faq';
+import { productFaqLanding } from '../../../types/faq';
+import Seo from '../../../components/common/Seo';
+import { useActiveProducts } from '../hooks/useActiveProducts';
+import { fetchReviewPriceList, type ReviewPriceItem } from '../../portfolio-review/lib/portfolioReviewApi';
+import { productJsonLd } from '../lib/productSeo';
 import { GlassCareerIcon, GlassChatIcon, GlassChecklistIcon, GlassSimulatorIcon } from '../../../components/illustration/GlassProgramIcons';
 import { CARD_ACTION_SECONDARY } from '../../admin/components/shared/DashboardCardHeader';
 import LoadingState from '../../../components/common/LoadingState';
@@ -20,10 +24,11 @@ import OrderPaymentPanel from '../components/OrderPaymentPanel';
 import { createOrder, fetchOrderForProduct, fetchProduct, type ProductPage } from '../lib/ordersApi';
 import type { InterviewWindow, OrderDetail } from '../../../types/commerce';
 
-// Public page of a product sold through orders (first: the interview kit).
-// Every word comes from the product row (Admin › Produk), so copy, price,
-// sample and FAQ change without a deploy. The order card handles the whole
-// purchase: login (stays on this page), order, transfer proof, status.
+// /produk/:slug: one page for every product. Every word comes from the product
+// row (Admin › Produk) and its FAQ landing (Admin › Content › FAQ); an empty
+// section is left out. The card depends on how the product is bought: an
+// order (digital), the booking wizard (mentoring) or the review flow.
+// It doubles as the product's price list (variants, other plans, per project).
 
 const CARD = 'rounded-2xl border border-ld-frost bg-white';
 const PRIMARY_BTN = 'w-full inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-ld-midnight text-white text-[15px] font-semibold border-none cursor-pointer hover:bg-ld-onyx disabled:opacity-60 disabled:cursor-not-allowed';
@@ -31,8 +36,6 @@ const PRIMARY_BTN = 'w-full inline-flex items-center justify-center gap-2 h-12 p
 /** Icons for the "Yang kamu dapat" cards, in order (interview, project, templates, story). */
 const INCLUDE_ICONS = [GlassChatIcon, GlassSimulatorIcon, GlassChecklistIcon, GlassCareerIcon];
 
-/** FAQ comes from Admin › Content › FAQ when the product id is a FAQ landing. */
-const isFaqLanding = (id: string): id is FaqLanding => (FAQ_LANDINGS as readonly string[]).includes(id);
 
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
@@ -171,17 +174,153 @@ const OrderCard: React.FC<{ product: ProductPage }> = ({ product }) => {
   );
 };
 
-const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => {
-  const params = useParams();
-  const id = productId ?? params.id ?? '';
+/** Price, struck price and unit, at the top of every product card. */
+const PriceHeader: React.FC<{ product: ProductPage; prefix?: string; price?: number }> = ({ product, prefix, price }) => (
+  <div className="flex items-center gap-3">
+    <OrdersIcon size={40} className="shrink-0" />
+    <div>
+      <p className="m-0 text-sm text-ld-slate">{product.name}</p>
+      <p className="m-0 flex flex-wrap items-baseline gap-2">
+        {prefix && <span className="text-sm text-ld-slate">{prefix}</span>}
+        <span className="text-2xl font-semibold tracking-[-0.02em] text-ld-onyx tabular-nums">{formatRupiah(price ?? product.price)}</span>
+        {product.compareAtPrice && <span className="text-sm text-ld-fog line-through tabular-nums">{formatRupiah(product.compareAtPrice)}</span>}
+        {product.unit && <span className="text-sm text-ld-slate">{product.unit}</span>}
+      </p>
+    </div>
+  </div>
+);
+
+/** Mentoring plan: priced here, booked in the booking wizard with this plan preselected. */
+const BookingCard: React.FC<{ product: ProductPage }> = ({ product }) => {
+  const offerRef = useOfferViewed<HTMLDivElement>(product.offer, 'product_page', { product_id: product.id, state: product.saleState });
+  const open = product.saleState === 'open' || product.saleState === 'preorder';
+  return (
+    <div ref={offerRef} className={`${CARD} p-5 sm:p-6 shadow-[0_8px_28px_rgba(30,27,75,0.06)] lg:sticky lg:top-[calc(6rem+var(--top-banner-offset,0px))]`}>
+      <PriceHeader product={product} />
+      <p className="m-0 mt-3 text-sm text-ld-graphite">Pilih mentor, topik, dan jadwal di halaman booking. Sesi 1-on-1 lewat video call.</p>
+      <div className="mt-5">
+        {open ? (
+          <Link to={`/mentoring/booking?paket=${encodeURIComponent(product.slug)}`} className={`${PRIMARY_BTN} no-underline`} onClick={() => track('order_cta_clicked', { product_id: product.id, offer: product.offer, preorder: false })}>
+            {product.content.ctaLabel ?? 'Booking sesi'} <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        ) : (
+          <p className="m-0 flex items-start gap-2 text-sm text-ld-slate"><Info size={15} className="mt-0.5 shrink-0" />{product.saleState === 'draft' ? 'Draft: hanya admin yang melihat halaman ini.' : 'Paket ini sedang tidak tersedia.'}</p>
+        )}
+      </div>
+      {(product.content.notes ?? []).length > 0 && <Notes notes={product.content.notes!} />}
+    </div>
+  );
+};
+
+/** Portfolio Review: price per project comes from Review settings; the request starts in the dashboard. */
+const ReviewCard: React.FC<{ product: ProductPage; prices: ReviewPriceItem[] | null }> = ({ product, prices }) => {
+  const offerRef = useOfferViewed<HTMLDivElement>(product.offer, 'product_page', { product_id: product.id, state: product.saleState });
+  const from = prices && prices.length ? Math.min(...prices.map((p) => p.price)) : null;
+  return (
+    <div ref={offerRef} className={`${CARD} p-5 sm:p-6 shadow-[0_8px_28px_rgba(30,27,75,0.06)] lg:sticky lg:top-[calc(6rem+var(--top-banner-offset,0px))]`}>
+      <PriceHeader product={product} prefix={from !== null ? 'Mulai' : undefined} price={from ?? undefined} />
+      <p className="m-0 mt-3 text-sm text-ld-graphite">Untuk 1 project QA Simulator yang sudah kamu selesaikan. Mentor membaca hasil kerjamu dan menulis catatan per tugas.</p>
+      <div className="mt-5 flex flex-col gap-2">
+        {prices === null ? (
+          <p className="m-0 flex items-center gap-2 text-sm text-ld-fog"><Loader2 size={15} className="animate-spin" /> Memuat…</p>
+        ) : prices.length === 0 ? (
+          <p className="m-0 flex items-start gap-2 text-sm text-ld-slate"><Info size={15} className="mt-0.5 shrink-0" />Review Portfolio sedang ditutup. Coba lagi nanti.</p>
+        ) : (
+          <>
+            <Link to="/dashboard/reviews" className={`${PRIMARY_BTN} no-underline`} onClick={() => track('portfolio_review_cta_clicked', { placement: 'product_page', project_id: null })}>
+              {product.content.ctaLabel ?? 'Minta review'} <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <Link to="/qa-simulator" className={`${CARD_ACTION_SECONDARY} w-full justify-center`}>Lihat project QA Simulator</Link>
+          </>
+        )}
+      </div>
+      {(product.content.notes ?? []).length > 0 && <Notes notes={product.content.notes!} />}
+    </div>
+  );
+};
+
+const Notes: React.FC<{ notes: string[] }> = ({ notes }) => (
+  <ul className="m-0 mt-5 pt-4 border-t border-ld-frost p-0 list-none flex flex-col gap-1.5">
+    {notes.map((n) => <li key={n} className="text-xs text-ld-slate leading-relaxed">{n}</li>)}
+  </ul>
+);
+
+interface PriceRow { key: string; label: string; detail?: string; price: number; compareAt?: number | null; href?: string; current?: boolean }
+
+/** "Daftar harga": variants, the other mentoring plans, or review price per project. Hidden with fewer than two rows. */
+const PriceList: React.FC<{ rows: PriceRow[]; title: string }> = ({ rows, title }) => {
+  if (rows.length < 2) return null;
+  return (
+    <section aria-labelledby="daftar-harga">
+      <h2 id="daftar-harga" className="m-0 mb-4 font-semibold text-xl text-ld-onyx">{title}</h2>
+      <ul className={`${CARD} m-0 p-0 list-none divide-y divide-ld-frost overflow-hidden`}>
+        {rows.map((r) => {
+          const inner = (
+            <>
+              <span className="flex-1 min-w-0">
+                <span className="flex flex-wrap items-center gap-2 text-[15px] font-medium text-ld-onyx">
+                  {r.label}
+                  {r.current && <span className="px-2 py-0.5 rounded-full bg-ld-lilac text-[11px] font-semibold text-ld-violet">Halaman ini</span>}
+                </span>
+                {r.detail && <span className="block mt-0.5 text-xs text-ld-slate">{r.detail}</span>}
+              </span>
+              <span className="text-right">
+                <span className="block text-[15px] font-semibold tabular-nums text-ld-onyx">{formatRupiah(r.price)}</span>
+                {r.compareAt && <span className="block text-xs text-ld-fog line-through tabular-nums">{formatRupiah(r.compareAt)}</span>}
+              </span>
+              {r.href && !r.current && <ArrowRight size={16} className="shrink-0 text-ld-fog" aria-hidden="true" />}
+            </>
+          );
+          return (
+            <li key={r.key} className={r.current ? 'bg-[#f5faff]' : ''}>
+              {r.href && !r.current
+                ? <Link to={r.href} className="flex items-center gap-4 px-4 py-3.5 no-underline hover:bg-ld-cloud/60">{inner}</Link>
+                : <div className="flex items-center gap-4 px-4 py-3.5">{inner}</div>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};
+
+const DIFFICULTY_LABEL: Record<string, string> = { beginner: 'Pemula', intermediate: 'Menengah', advanced: 'Lanjutan' };
+
+const ProductLandingPage: React.FC = () => {
+  const { slug = '' } = useParams();
   const token = useAdminAuthStore((s) => s.token);
   const [product, setProduct] = useState<ProductPage | null | undefined>(undefined);
+  const catalog = useActiveProducts();
+  const [reviewPrices, setReviewPrices] = useState<ReviewPriceItem[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetchProduct(id, token).then((p) => { if (!cancelled) setProduct(p); }).catch(() => { if (!cancelled) setProduct(null); });
+    fetchProduct(slug, token).then((p) => { if (!cancelled) setProduct(p); }).catch(() => { if (!cancelled) setProduct(null); });
     return () => { cancelled = true; };
-  }, [id, token]);
+  }, [slug, token]);
+
+  const isReview = product?.fulfillment === 'portfolio_review';
+  useEffect(() => {
+    if (!isReview) return;
+    let cancelled = false;
+    fetchReviewPriceList().then((items) => { if (!cancelled) setReviewPrices(items); });
+    return () => { cancelled = true; };
+  }, [isReview]);
+
+  const priceRows = useMemo((): PriceRow[] => {
+    if (!product) return [];
+    if (product.variants.length) return product.variants.map((v) => ({ key: v.key, label: v.label, price: v.price }));
+    if (product.fulfillment === 'mentoring_booking') {
+      return (catalog ?? []).filter((p) => p.fulfillment === 'mentoring_booking').map((p) => ({
+        key: p.id, label: p.name, detail: p.content.subheadline, price: p.price, compareAt: p.compareAtPrice,
+        href: `/produk/${p.slug}`, current: p.id === product.id,
+      }));
+    }
+    if (product.fulfillment === 'portfolio_review') {
+      return (reviewPrices ?? []).map((r) => ({ key: r.projectId, label: r.title, detail: DIFFICULTY_LABEL[r.difficulty] ?? r.difficulty, price: r.price }));
+    }
+    return [];
+  }, [product, catalog, reviewPrices]);
 
   if (product === undefined) return <LoadingState label="Memuat produk…" className="min-h-[60vh]" />;
   if (product === null) {
@@ -192,13 +331,29 @@ const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => 
       </div>
     );
   }
+  // An old link by id (or a renamed draft): show the canonical address.
+  if (product.slug !== slug) return <Navigate to={`/produk/${product.slug}`} replace />;
+
   const c = product.content;
+  const bullets = c.includes?.length ? c.includes : c.features ?? [];
+  const isDigital = product.fulfillment === 'digital_delivery';
+  const path = `/produk/${product.slug}`;
+  const title = product.seoTitle ?? `${product.name} | Mentor.QA`;
+  const description = product.seoDescription ?? c.subheadline ?? product.name;
   return (
     <main className="font-ld-sans bg-ld-canvas">
+      <Seo
+        title={title}
+        description={description}
+        path={path}
+        image={product.ogImageUrl ?? undefined}
+        noindex={product.saleState === 'draft'}
+        jsonLd={productJsonLd(product, path)}
+      />
       <div className="max-w-[1120px] mx-auto px-4 sm:px-6 pt-24 md:pt-28 pb-16 md:pb-24 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
         <div className="flex flex-col gap-10">
           <header>
-            {(product.saleState === 'preorder' || (product.saleState === 'draft' && product.preorderUntil)) && (
+            {isDigital && (product.saleState === 'preorder' || (product.saleState === 'draft' && product.preorderUntil)) && (
               <HeroBadge className="mb-5">
                 <span className="font-semibold">Pre-order</span>
                 {product.deliveryDate && <span className="text-ld-graphite">{' · '}Dikirim paling lambat {formatDateWib(product.deliveryDate)}</span>}
@@ -208,14 +363,14 @@ const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => 
             {c.subheadline && <p className="m-0 mt-4 text-base sm:text-lg leading-relaxed text-ld-slate max-w-[620px]">{c.subheadline}</p>}
           </header>
 
-          {(c.includes ?? []).length > 0 && (
+          {bullets.length > 0 && (
             <section aria-labelledby="yang-kamu-dapat" className="relative overflow-hidden rounded-3xl border border-ld-violet/15 bg-gradient-to-br from-ld-lilac via-[#f5faff] to-white p-5 sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="yang-kamu-dapat" className="m-0 font-semibold text-xl sm:text-2xl tracking-[-0.02em] text-ld-onyx">Yang kamu dapat</h2>
-                <span className="px-2.5 py-1 rounded-full bg-white/80 ring-1 ring-ld-violet/15 text-xs font-medium text-ld-graphite">{c.includes!.length} materi, sekali bayar</span>
+                {isDigital && <span className="px-2.5 py-1 rounded-full bg-white/80 ring-1 ring-ld-violet/15 text-xs font-medium text-ld-graphite">{bullets.length} materi, sekali bayar</span>}
               </div>
               <ul className="m-0 mt-5 p-0 list-none grid gap-3 sm:grid-cols-2">
-                {c.includes!.map((item, i) => {
+                {bullets.map((item, i) => {
                   const Icon = INCLUDE_ICONS[i % INCLUDE_ICONS.length];
                   return (
                     <li key={item} className="flex gap-3.5 rounded-2xl bg-white p-4 shadow-[0_6px_20px_rgba(59,158,255,0.08)] ring-1 ring-ld-frost/70">
@@ -228,6 +383,8 @@ const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => 
             </section>
           )}
 
+          <PriceList rows={priceRows} title={product.fulfillment === 'portfolio_review' ? 'Harga per project' : product.fulfillment === 'mentoring_booking' ? 'Pilihan paket mentoring' : 'Daftar harga'} />
+
           {c.sample && (
             <section aria-labelledby="contoh-isi" className={`${CARD} p-5 sm:p-6`}>
               <p id="contoh-isi" className="m-0 text-xs font-semibold uppercase tracking-wider text-ld-steel">{c.sample.title}</p>
@@ -238,21 +395,20 @@ const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => 
             </section>
           )}
 
-          {isFaqLanding(product.id) && (
-            <LandingFaqSection
-              landing={product.id}
-              sectionClassName=""
-              containerClassName=""
-              listClassName="max-w-none"
-              showViewAll={false}
-              defaultOpen={null}
-              header={<h2 className="m-0 mb-4 font-semibold text-xl text-ld-onyx">Pertanyaan umum</h2>}
-            />
-          )}
+          <LandingFaqSection
+            landing={productFaqLanding(product.id)}
+            sectionClassName=""
+            containerClassName=""
+            showViewAll={false}
+            defaultOpen={null}
+            header={<h2 className="m-0 mb-4 font-semibold text-xl text-ld-onyx">Pertanyaan umum</h2>}
+          />
         </div>
 
         <aside className="lg:self-stretch">
-          <OrderCard product={product} />
+          {isDigital && <OrderCard product={product} />}
+          {product.fulfillment === 'mentoring_booking' && <BookingCard product={product} />}
+          {product.fulfillment === 'portfolio_review' && <ReviewCard product={product} prices={reviewPrices} />}
         </aside>
       </div>
     </main>

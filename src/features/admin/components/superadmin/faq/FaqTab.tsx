@@ -8,8 +8,9 @@ import { ADMIN_CARD, ADMIN_CARD_HEADER, ADMIN_CARD_BODY } from '../../shared/adm
 import StatusBadge from '../../shared/StatusBadge';
 import FaqForm from './FaqForm';
 import { publishedLandingCounts } from '../../../../../lib/faqValidation';
+import { useFaqLandingOptions } from './useFaqLandingOptions';
 import {
-  FAQ_CATEGORIES, FAQ_CATEGORY_LABEL, FAQ_LANDINGS, FAQ_LANDING_META, FAQ_LANDING_WARN_LIMIT,
+  FAQ_CATEGORIES, FAQ_CATEGORY_LABEL, FAQ_LANDING_WARN_LIMIT,
   type Faq, type FaqCategory, type FaqLanding, type FaqStatus,
 } from '../../../../../types/faq';
 
@@ -38,7 +39,8 @@ const FaqTab: React.FC = () => {
   useEffect(() => { load(); }, [load]);
 
   const counts = useMemo(() => publishedLandingCounts(faqs, null, null), [faqs]);
-  const crowded = FAQ_LANDINGS.filter((l) => counts[l] > FAQ_LANDING_WARN_LIMIT);
+  const { options: landingOptions, labelOf } = useFaqLandingOptions();
+  const crowded = landingOptions.map((o) => o.value).filter((l) => (counts[l] ?? 0) > FAQ_LANDING_WARN_LIMIT);
 
   const q = query.trim().toLowerCase();
   const visible = faqs.filter((f) =>
@@ -105,7 +107,7 @@ const FaqTab: React.FC = () => {
           <p className="mb-4 flex items-start gap-2 px-4 py-3 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-700">
             <AlertTriangle size={15} className="shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              {crowded.map((l) => `${FAQ_LANDING_META[l].label}: ${counts[l]} FAQ`).join(' · ')}. Disarankan maksimal {FAQ_LANDING_WARN_LIMIT} FAQ per landing.
+              {crowded.map((l) => `${labelOf(l)}: ${counts[l]} FAQ`).join(' · ')}. Disarankan maksimal {FAQ_LANDING_WARN_LIMIT} FAQ per landing.
             </span>
           </p>
         )}
@@ -134,7 +136,7 @@ const FaqTab: React.FC = () => {
             onChange={(v) => setLanding(v as '' | FaqLanding)}
             options={[
               { value: '', label: 'Semua landing' },
-              ...FAQ_LANDINGS.map((l) => ({ value: l, label: `${FAQ_LANDING_META[l].label} (${counts[l]})` })),
+              ...landingOptions.map((o) => ({ value: o.value, label: `${o.label} (${counts[o.value] ?? 0})` })),
             ]}
             aria-label="Filter landing"
             className={filterSelect}
@@ -187,7 +189,7 @@ const FaqTab: React.FC = () => {
                           <div className="flex flex-wrap gap-1">
                             {f.landings.map((l) => (
                               <span key={l} className="px-2 py-0.5 rounded-md bg-ld-lilac text-ld-violet text-[11px] font-medium whitespace-nowrap">
-                                {FAQ_LANDING_META[l].label}
+                                {labelOf(l)}
                               </span>
                             ))}
                           </div>

@@ -468,6 +468,20 @@ async function runMigrate(): Promise<void> {
   await ensureColumn(db, 'payments', 'reviewed_at', 'TEXT');
   await ensureColumn(db, 'payments', 'reject_reason', 'TEXT');
 
+  // Product pages are /produk/<slug>; the id stays the stable key. Rows seeded
+  // before slugs existed get slug = id; a product that is or was active has
+  // published_at set (locks the slug).
+  await ensureColumn(db, 'products', 'slug', 'TEXT');
+  await ensureColumn(db, 'products', 'seo_title', 'TEXT');
+  await ensureColumn(db, 'products', 'seo_description', 'TEXT');
+  await ensureColumn(db, 'products', 'og_image_url', 'TEXT');
+  await ensureColumn(db, 'products', 'published_at', 'TEXT');
+  await db.execute('UPDATE products SET slug = id WHERE slug IS NULL');
+  await db.execute("UPDATE products SET published_at = updated_at WHERE published_at IS NULL AND status = 'active'");
+  await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS products_slug ON products(slug) WHERE slug IS NOT NULL');
+  // Bookings remember which mentoring product (plan) was booked; NULL = before plans were products.
+  await ensureColumn(db, 'bookings', 'product_id', 'TEXT');
+
   await carryOverLegacyMentors(db);
 }
 

@@ -17,13 +17,26 @@ export const PRODUCT_LIMITS = {
   sampleParagraph: 1200,
   ctaLabel: 40,
   url: 500,
+  seoTitle: 70,
+  seoDescription: 170,
   maxPrice: 100_000_000,
 } as const;
 
 /** The fields an admin may change. */
 export type ProductEdit = Pick<Product,
-  'name' | 'status' | 'price' | 'compareAtPrice' | 'unit' | 'variants' | 'maxPerUser' | 'saleStartsAt' | 'saleEndsAt'
-  | 'preorderUntil' | 'deliveryDate' | 'content' | 'deliveryUrl' | 'sortOrder'>;
+  'slug' | 'name' | 'status' | 'price' | 'compareAtPrice' | 'unit' | 'variants' | 'maxPerUser' | 'saleStartsAt' | 'saleEndsAt'
+  | 'preorderUntil' | 'deliveryDate' | 'content' | 'deliveryUrl' | 'seoTitle' | 'seoDescription' | 'ogImageUrl' | 'sortOrder'>;
+
+/** URL slug: lowercase letters, digits and single dashes, 2-60 chars. */
+export const PRODUCT_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export function isProductSlug(v: unknown): v is string {
+  return typeof v === 'string' && v.length >= 2 && v.length <= 60 && PRODUCT_SLUG_RE.test(v);
+}
+
+/** "QA Interview Kit!" → "qa-interview-kit". */
+export function productSlugify(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/g, '');
+}
 
 export type ProductValidation = { ok: true; value: ProductEdit } | { ok: false; errors: string[] };
 
@@ -109,6 +122,8 @@ export function validateProductEdit(input: unknown): ProductValidation {
   const errors: string[] = [];
   const b = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
 
+  const slug = text(b.slug);
+  if (!isProductSlug(slug)) errors.push('Slug: 2-60 karakter, huruf kecil, angka, dan tanda hubung.');
   const name = text(b.name);
   if (name.length < 2 || name.length > PRODUCT_LIMITS.name) errors.push(`Nama: 2-${PRODUCT_LIMITS.name} karakter.`);
   const status = STATUSES.includes(b.status as ProductStatus) ? (b.status as ProductStatus) : null;
@@ -137,6 +152,12 @@ export function validateProductEdit(input: unknown): ProductValidation {
   if (deliveryDate && !/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate)) errors.push('Tanggal kirim: format YYYY-MM-DD.');
   const deliveryUrl = text(b.deliveryUrl) || null;
   if (deliveryUrl && (!/^https:\/\/\S+$/.test(deliveryUrl) || deliveryUrl.length > PRODUCT_LIMITS.url)) errors.push('Link pengiriman: harus https:// dan maksimal 500 karakter.');
+  const seoTitle = text(b.seoTitle) || null;
+  if (seoTitle && seoTitle.length > PRODUCT_LIMITS.seoTitle) errors.push(`Judul SEO: maksimal ${PRODUCT_LIMITS.seoTitle} karakter.`);
+  const seoDescription = text(b.seoDescription) || null;
+  if (seoDescription && seoDescription.length > PRODUCT_LIMITS.seoDescription) errors.push(`Deskripsi SEO: maksimal ${PRODUCT_LIMITS.seoDescription} karakter.`);
+  const ogImageUrl = text(b.ogImageUrl) || null;
+  if (ogImageUrl && (!/^https:\/\/\S+$/.test(ogImageUrl) || ogImageUrl.length > PRODUCT_LIMITS.url)) errors.push('Gambar preview: harus https:// dan maksimal 500 karakter.');
   const sortOrder = typeof b.sortOrder === 'number' && Number.isInteger(b.sortOrder) ? b.sortOrder : 0;
 
   const variants = validateVariants(b.variants, errors);
@@ -146,8 +167,8 @@ export function validateProductEdit(input: unknown): ProductValidation {
   return {
     ok: true,
     value: {
-      name, status: status!, price: b.price as number, compareAtPrice: compareAtPrice as number | null, unit, variants,
-      maxPerUser: maxPerUser as 1 | null, ...dates, deliveryDate, content, deliveryUrl, sortOrder,
+      slug, name, status: status!, price: b.price as number, compareAtPrice: compareAtPrice as number | null, unit, variants,
+      maxPerUser: maxPerUser as 1 | null, ...dates, deliveryDate, content, deliveryUrl, seoTitle, seoDescription, ogImageUrl, sortOrder,
     },
   };
 }

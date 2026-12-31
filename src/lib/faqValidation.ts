@@ -1,7 +1,7 @@
 // FAQ validation and helpers shared by the admin form, the /api/faqs endpoint
 // and the public pages. Keep free of browser-only imports (the API imports it).
 import {
-  FAQ_CATEGORIES, FAQ_LANDINGS, FAQ_LIMITS,
+  FAQ_CATEGORIES, FAQ_LANDINGS, FAQ_LIMITS, PRODUCT_FAQ_LANDING_RE,
   type FaqCategory, type FaqData, type FaqLanding, type FaqPatch, type FaqStatus, type PublicFaq,
 } from '../types/faq.js';
 
@@ -13,7 +13,8 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HTML_RE = /<\s*\/?\s*[a-z!][^>]*>/i;
 
 const isCategory = (v: unknown): v is FaqCategory => typeof v === 'string' && (FAQ_CATEGORIES as readonly string[]).includes(v);
-const isLanding = (v: unknown): v is FaqLanding => typeof v === 'string' && (FAQ_LANDINGS as readonly string[]).includes(v);
+const isLanding = (v: unknown): v is FaqLanding =>
+  typeof v === 'string' && ((FAQ_LANDINGS as readonly string[]).includes(v) || PRODUCT_FAQ_LANDING_RE.test(v));
 const isStatus = (v: unknown): v is FaqStatus => v === 'draft' || v === 'published';
 
 /** "Apakah QA Course gratis?" → "apakah-qa-course-gratis" (max 80 chars, no dangling dash). */
@@ -35,8 +36,9 @@ function validateLandings(value: unknown, errors: string[]): FaqLanding[] {
   }
   const bad = value.filter((v) => !isLanding(v));
   if (bad.length) errors.push(`Landing tidak dikenal: ${bad.join(', ')}.`);
-  // Dedupe and keep the canonical order so stored rows compare cleanly.
-  return FAQ_LANDINGS.filter((l) => value.includes(l));
+  // Dedupe and keep a canonical order (fixed landings first, then product pages A-Z) so stored rows compare cleanly.
+  const products = [...new Set(value.filter((v): v is string => typeof v === 'string' && PRODUCT_FAQ_LANDING_RE.test(v)))].sort() as FaqLanding[];
+  return [...FAQ_LANDINGS.filter((l) => value.includes(l)), ...products];
 }
 
 export function validateFaq(input: unknown): FaqValidationResult {
@@ -121,13 +123,14 @@ export function publishedLandingCounts(
   faqs: { id: string; status: FaqStatus; landings: FaqLanding[] }[],
   selfId: string | null,
   self: { status: FaqStatus; landings: FaqLanding[] } | null,
-): Record<FaqLanding, number> {
-  const counts = Object.fromEntries(FAQ_LANDINGS.map((l) => [l, 0])) as Record<FaqLanding, number>;
+): Record<string, number> {
+  // Fixed landings always present (0); product landings appear once used.
+  const counts: Record<string, number> = Object.fromEntries(FAQ_LANDINGS.map((l) => [l, 0]));
   for (const f of faqs) {
     if (f.id === selfId || f.status !== 'published') continue;
-    for (const l of f.landings) counts[l] += 1;
+    for (const l of f.landings) counts[l] = (counts[l] ?? 0) + 1;
   }
-  if (self?.status === 'published') for (const l of self.landings) counts[l] += 1;
+  if (self?.status === 'published') for (const l of self.landings) counts[l] = (counts[l] ?? 0) + 1;
   return counts;
 }
 

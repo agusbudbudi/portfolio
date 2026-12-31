@@ -120,3 +120,7 @@ export function saveProduct(product: Product, token: string): Promise<Product> {
     body: JSON.stringify(product),
   }, 'Gagal menyimpan produk');
 }
+
+export function createProduct(input: { type: 'digital' | 'mentoring'; name: string; slug: string; price: number }, token: string): Promise<Product> {
+  return request('/api/products/admin', token, { method: 'POST', body: JSON.stringify(input) }, 'Gagal membuat produk');
+}

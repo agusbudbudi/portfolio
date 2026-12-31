@@ -2,7 +2,7 @@
 // public /faq page and the FAQ section of every landing page: a published FAQ
 // shows on /faq under its category, and on each landing listed in `landings`.
 
-export const FAQ_CATEGORIES = ['umum', 'qa-course', 'qa-simulator', 'portfolio', 'mentoring', 'interview-kit'] as const;
+export const FAQ_CATEGORIES = ['umum', 'qa-course', 'qa-simulator', 'portfolio', 'mentoring', 'produk'] as const;
 export type FaqCategory = (typeof FAQ_CATEGORIES)[number];
 
 export const FAQ_CATEGORY_LABEL: Record<FaqCategory, string> = {
@@ -11,23 +11,33 @@ export const FAQ_CATEGORY_LABEL: Record<FaqCategory, string> = {
   'qa-simulator': 'QA Simulator',
   portfolio: 'Portfolio QA',
   mentoring: 'Mentoring',
-  'interview-kit': 'QA Interview Kit',
+  produk: 'Produk & pembelian',
 };
 
-/** Landing pages that render a managed FAQ section. */
-export const FAQ_LANDINGS = ['home', 'courses', 'qa-simulator', 'portfolio', 'mentoring', 'programs', 'interview-kit'] as const;
-export type FaqLanding = (typeof FAQ_LANDINGS)[number];
+/** Fixed landing pages that render a managed FAQ section. */
+export const FAQ_LANDINGS = ['home', 'courses', 'qa-simulator', 'portfolio', 'mentoring', 'programs'] as const;
+export type StaticFaqLanding = (typeof FAQ_LANDINGS)[number];
+/** A product page (/produk/:slug): `product:<product id>` (the id never changes, the slug may while draft). */
+export type ProductFaqLanding = `product:${string}`;
+export type FaqLanding = StaticFaqLanding | ProductFaqLanding;
 
-export const FAQ_LANDING_META: Record<FaqLanding, { label: string; path: string; faqAnchor: FaqCategory | null }> = {
+export const PRODUCT_FAQ_LANDING_RE = /^product:[a-z0-9-]{1,60}$/;
+export const productFaqLanding = (productId: string): ProductFaqLanding => `product:${productId}`;
+export const isProductFaqLanding = (v: string): v is ProductFaqLanding => PRODUCT_FAQ_LANDING_RE.test(v);
+
+export const FAQ_LANDING_META: Record<StaticFaqLanding, { label: string; path: string; faqAnchor: FaqCategory | null }> = {
   home: { label: 'Home', path: '/', faqAnchor: null },
   courses: { label: 'QA Course', path: '/courses', faqAnchor: 'qa-course' },
   'qa-simulator': { label: 'QA Simulator', path: '/qa-simulator', faqAnchor: 'qa-simulator' },
   portfolio: { label: 'Portfolio QA', path: '/portfolio', faqAnchor: 'portfolio' },
   mentoring: { label: 'Mentoring', path: '/mentoring', faqAnchor: 'mentoring' },
   programs: { label: 'Programs', path: '/programs', faqAnchor: null },
-  // Product page (src/features/orders/pages/ProductLandingPage, landing = product id).
-  'interview-kit': { label: 'QA Interview Kit', path: '/kit-interview-qa', faqAnchor: 'interview-kit' },
 };
+
+/** "Lihat semua FAQ" anchor for a landing (product pages link to the purchase category). */
+export function faqLandingAnchor(landing: FaqLanding): FaqCategory | null {
+  return isProductFaqLanding(landing) ? 'produk' : FAQ_LANDING_META[landing].faqAnchor;
+}
 
 /** Above this many FAQs on one landing the admin sees a warning (not a block). */
 export const FAQ_LANDING_WARN_LIMIT = 8;

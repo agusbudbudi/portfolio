@@ -57,7 +57,7 @@ import type { AdminPortfolioReview, PortfolioReviewSettings, ReviewOffer } from 
 //   GET  /api/portfolio-reviews/badge?project=<id>    login → own badge | null
 //   GET  /api/portfolio-reviews/public/by-share/:shareId public → { badge: PublicReviewBadge | null }
 //   GET  /api/portfolio-reviews/public/by-certificate/:code public → { badge: PublicReviewBadge | null }
-//   GET  /api/portfolio-reviews/public/pricing       public → { from: number | null } (cheapest project price; null = not open)
+//   GET  /api/portfolio-reviews/public/pricing       public → { from: number | null, items: [{ projectId, title, difficulty, price }] } (null = not open)
 // Online payment (Mayar, src/lib/onlinePayment.ts + api/_lib/reviewPayments.ts):
 //   POST /api/portfolio-reviews/:id/checkout          owner → { url, expiresAt } (hosted checkout; reused while still good)
 //   POST /api/portfolio-reviews/:id/checkout/sync     owner → { outcome, review } (asks Mayar, settles when paid; throttled)
@@ -551,8 +551,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (first === 'public' && second === 'pricing' && path.length === 2) {
       if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
       const { settings } = await readReviewSettings();
+      const effective = offerSettings(settings);
+      const from = lowestReviewPrice(effective);
+      // Price per project for the product page's price list (only while reviews are open).
+      const items = from === null ? [] : (await Promise.all(Object.entries(effective.prices).map(async ([projectId, price]) => {
+        const project = await loadSimulatorProject(projectId);
+        return project ? { projectId, title: project.product, difficulty: project.difficulty, price } : null;
+      }))).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => a.price - b.price);
       res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
-      return res.status(200).json({ from: lowestReviewPrice(offerSettings(settings)) });
+      return res.status(200).json({ from, items });
     }
     if (first === 'public' && second === 'by-certificate' && third && path.length === 3) {
       if (req.method !== 'GET') return methodNotAllowed(res, 'GET');

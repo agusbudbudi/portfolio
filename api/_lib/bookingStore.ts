@@ -28,6 +28,7 @@ function rowToBooking(row: Row): BookingConfig {
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
     menteeUserId: (row.mentee_user_id as string | null) ?? undefined,
+    productId: (row.product_id as string | null) ?? undefined,
   };
 }
 
@@ -112,21 +113,21 @@ export type BookingData = Omit<BookingConfig, 'id' | 'createdAt' | 'updatedAt' |
 // human-readable "M20260711xyz" format (see generateBookingId in
 // src/lib/bookingId.ts), pre-checked via
 // isBookingIdTaken before this is called.
-export async function createBooking(id: string, data: BookingData, menteeUserId: string | null): Promise<BookingConfig> {
+export async function createBooking(id: string, data: BookingData, menteeUserId: string | null, productId: string | null = null): Promise<BookingConfig> {
   await migrate();
   const db = getClient();
   const now = new Date().toISOString();
   await db.execute({
     sql: `INSERT INTO bookings
-            (id, mentee_name, mentee_email, mentee_whatsapp, mentor_id, date, time, notes, status, topics, mentee_user_id, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            (id, mentee_name, mentee_email, mentee_whatsapp, mentor_id, date, time, notes, status, topics, mentee_user_id, product_id, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
       id, data.menteeName, data.menteeEmail, data.menteeWhatsapp, data.mentorId,
       data.date, data.time, data.notes, data.status, JSON.stringify(data.topics),
-      menteeUserId, now, now,
+      menteeUserId, productId, now, now,
     ],
   });
-  return { id, ...data, createdAt: now, updatedAt: now, menteeUserId: menteeUserId ?? undefined };
+  return { id, ...data, createdAt: now, updatedAt: now, menteeUserId: menteeUserId ?? undefined, productId: productId ?? undefined };
 }
 
 // Per-row CAS, mirrors updatePortfolio/updateMentor.

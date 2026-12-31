@@ -43,7 +43,10 @@ export interface ProductContent {
 }
 
 export interface Product {
+  /** Stable key (orders, FAQ landing `product:<id>`, analytics). Never changes. */
   id: string;
+  /** URL: /produk/<slug>. Editable only until the product is first published. */
+  slug: string;
   name: string;
   offer: ProductOffer;
   fulfillment: ProductFulfillment;
@@ -67,6 +70,13 @@ export interface Product {
   content: ProductContent;
   /** Private: the link sent to buyers on delivery (digital products). Never public. */
   deliveryUrl: string | null;
+  /** Search / link preview copy; null = name / subheadline. */
+  seoTitle: string | null;
+  seoDescription: string | null;
+  /** Link preview image (https); null = the default image. */
+  ogImageUrl: string | null;
+  /** First time the product went active; locks the slug. */
+  publishedAt: string | null;
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
