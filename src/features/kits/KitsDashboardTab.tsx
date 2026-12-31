@@ -34,7 +34,7 @@ const KIND_ICON: Record<KitSectionKind, React.FC<GlassIconProps>> = {
 };
 
 /** The dark band at the top of kit pages: the paid, personal feel. */
-const HERO = 'relative overflow-hidden rounded-2xl bg-ld-midnight text-white bg-[radial-gradient(ellipse_80%_120%_at_100%_0%,rgba(59,158,255,0.38),transparent_60%),radial-gradient(ellipse_60%_80%_at_0%_100%,rgba(99,102,241,0.25),transparent_65%)]';
+const HERO = 'relative overflow-hidden bg-ld-midnight text-white bg-[radial-gradient(ellipse_80%_120%_at_100%_0%,rgba(59,158,255,0.38),transparent_60%),radial-gradient(ellipse_60%_80%_at_0%_100%,rgba(99,102,241,0.25),transparent_65%)]';
 
 const PremiumChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/90 backdrop-blur">
@@ -71,7 +71,7 @@ const KitList: React.FC<{ token: string }> = ({ token }) => {
           {kits.map((k) => (
             <li key={k.slug}>
               <Link to={`${BASE}/${k.slug}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-ld-frost bg-white no-underline transition-shadow hover:shadow-[0_12px_32px_rgba(30,27,75,0.10)]">
-                <div className={`${HERO} rounded-none p-5`}>
+                <div className={`${HERO} p-5`}>
                   <div className="flex items-center justify-between gap-3">
                     <PremiumChip><ShieldCheck size={12} aria-hidden="true" /> Akses pribadi</PremiumChip>
                     <KitIcon size={44} />
@@ -140,7 +140,8 @@ const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: ()
   const stats = outline.sections.map((s) => `${s.count} ${KIT_COUNT_UNITS[s.kind]}`);
   const who = [outline.licensee.name, outline.licensee.email].filter(Boolean).join(' · ');
   return (
-    <header className={`${HERO} ${compact ? 'p-4 md:p-5' : 'p-5 md:p-8'}`}>
+    // Flush under the dashboard header, full width of the main column (cancels main's p-3 md:p-4, like DashboardBanner).
+    <header className={`${HERO} -mx-3 md:-mx-4 -mt-3 md:-mt-4 px-4 md:px-8 ${compact ? 'py-4 md:py-5' : 'py-6 md:py-9'}`}>
       <div className="flex items-start gap-3">
         <button type="button" onClick={onBack} aria-label="Kembali" className="-ml-1 mt-0.5 rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white cursor-pointer border-none bg-transparent">
           <ArrowLeft size={18} />
@@ -286,7 +287,7 @@ const KitReaderBody: React.FC<{
       {current && (
         <section className="flex flex-col gap-5">
           {/* Section switcher */}
-          <nav aria-label="Bagian kit" className="sticky top-16 z-20 -mx-1 flex items-center gap-1.5 overflow-x-auto rounded-xl border border-ld-frost bg-white/95 p-1.5 backdrop-blur">
+          <nav aria-label="Bagian kit" className="sticky top-16 z-20 -mx-3 md:-mx-4 -mt-5 flex items-center gap-1.5 overflow-x-auto border-b border-ld-frost/70 bg-white/95 px-3 md:px-6 py-2 backdrop-blur">
             <button type="button" onClick={() => open(null)} className="shrink-0 rounded-lg px-3 py-1.5 text-sm text-ld-slate cursor-pointer border-none bg-transparent hover:bg-ld-cloud">Daftar isi</button>
             {outline.sections.map((s, i) => {
               const p = sectionProgress(s, progress);
