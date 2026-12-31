@@ -1,5 +1,5 @@
 import React from 'react';
-import { mentoringPlansFrom, planDiscount, type MentoringPlan } from '../../data/pricingPlans';
+import { mentoringPlansFrom, planDiscount } from '../../data/pricingPlans';
 import { useActiveProducts } from '../../../orders/hooks/useActiveProducts';
 import { useOfferViewed } from '../../../../hooks/useOfferViewed';
 import PricingPlanCard, { RecommendedBadge } from '../../../../components/pricing/PricingPlanCard';
@@ -13,9 +13,6 @@ const ICONS: Record<string, React.FC<GlassIconProps>> = {
   'mentoring-pack-3': GlassLayersIcon,
   'mentoring-interview-prep': GlassCvIcon,
 };
-
-// Booking is confirmed in the dashboard now, not on WhatsApp.
-const features = (plan: MentoringPlan) => plan.features.filter((f) => !/whatsapp/i.test(f));
 
 const PricingSection: React.FC = () => {
   // One offer_viewed for the whole price list, as before.
@@ -46,7 +43,7 @@ const PricingSection: React.FC = () => {
               originalPrice={plan.originalPrice}
               discount={planDiscount(plan)}
               note={plan.description}
-              features={features(plan)}
+              features={plan.features}
               cta={{ to: `/mentoring/booking?paket=${encodeURIComponent(plan.slug)}`, label: plan.cta, tone: plan.highlighted ? 'blue' : 'ghost' }}
               highlighted={plan.highlighted}
             />
