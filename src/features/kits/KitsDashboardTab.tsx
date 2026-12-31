@@ -146,7 +146,8 @@ const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: ()
   const totals = new Map<KitSectionKind, number>();
   outline.sections.forEach((s) => totals.set(s.kind, (totals.get(s.kind) ?? 0) + s.count));
   const STAT_UNIT: Record<KitSectionKind, string> = { qa: 'pertanyaan', worked_project: 'tugas project', guide: 'langkah panduan', links: 'template', files: 'file PDF' };
-  const stats = [...totals].map(([kind, n]) => `${n} ${STAT_UNIT[kind]}`);
+  const STAT_ORDER: KitSectionKind[] = ['qa', 'worked_project', 'guide', 'links', 'files'];
+  const stats = STAT_ORDER.filter((k) => totals.has(k)).map((k) => `${totals.get(k)} ${STAT_UNIT[k]}`);
   const who = [outline.licensee.name, outline.licensee.email].filter(Boolean).join(' · ');
   return (
     // Flush under the dashboard header, full width of the main column (cancels main's p-3 md:p-4, like DashboardBanner).
