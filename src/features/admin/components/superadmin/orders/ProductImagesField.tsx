@@ -164,14 +164,14 @@ const ProductImagesField: React.FC<{ images: ProductImage[]; productName: string
     <div className="flex flex-col gap-3">
       <input ref={input} type="file" accept="image/jpeg,image/png" multiple className="hidden" onChange={pick} />
       {images.length > 0 && (
-        <ol className="m-0 p-0 list-none grid gap-3 sm:grid-cols-2">
+        <ol className="m-0 p-0 list-none flex flex-col gap-2">
           {images.map((im, i) => (
-            <li key={im.url} className="flex flex-col gap-2 rounded-lg border border-ld-frost bg-ld-cloud/50 p-2">
-              <div className="relative aspect-video overflow-hidden rounded-md bg-white">
+            <li key={im.url} className="flex items-center gap-3 rounded-lg border border-ld-frost bg-ld-cloud/50 p-2">
+              <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-md bg-white sm:w-36">
                 <img src={im.url} alt={im.alt} className="h-full w-full object-cover" loading="lazy" />
-                {i === 0 && <span className="absolute left-2 top-2 rounded-md bg-ld-onyx/80 px-2 py-0.5 text-[11px] font-medium text-white">Cover</span>}
+                {i === 0 && <span className="absolute left-1 top-1 rounded bg-ld-onyx/80 px-1.5 py-0.5 text-[10px] font-medium text-white">Cover</span>}
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex min-w-0 flex-1 items-center gap-1">
                 <input
                   className={`${ADMIN_INPUT_SM} flex-1`}
                   value={im.alt}
