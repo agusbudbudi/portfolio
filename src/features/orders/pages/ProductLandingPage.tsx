@@ -4,6 +4,7 @@ import { ArrowRight, Info, Loader2 } from 'lucide-react';
 import LandingFaqSection from '../../faq/components/LandingFaqSection';
 import { productFaqLanding } from '../../../types/faq';
 import Seo from '../../../components/common/Seo';
+import NotFoundState from '../../../components/common/NotFoundState';
 import { useActiveProducts } from '../hooks/useActiveProducts';
 import { fetchReviewPriceList, type ReviewPriceItem } from '../../portfolio-review/lib/portfolioReviewApi';
 import { productJsonLd } from '../lib/productSeo';
@@ -22,7 +23,7 @@ import { formatDateWib, INTERVIEW_WINDOW_LABELS, ORDER_UPLOAD_STATUSES, orderCod
 import OrderStatusChip from '../components/OrderStatusChip';
 import OrderPaymentPanel from '../components/OrderPaymentPanel';
 import { createOrder, fetchOrderForProduct, fetchProduct, type ProductPage } from '../lib/ordersApi';
-import type { InterviewWindow, OrderDetail } from '../../../types/commerce';
+import type { InterviewWindow, OrderDetail, PublicProduct } from '../../../types/commerce';
 
 // /produk/:slug: one page for every product. Every word comes from the product
 // row (Admin › Produk) and its FAQ landing (Admin › Content › FAQ); an empty
@@ -284,6 +285,48 @@ const PriceList: React.FC<{ rows: PriceRow[]; title: string }> = ({ rows, title 
   );
 };
 
+/** Unknown, draft or archived product: the shared 404 plus the products on sale now. */
+const ProductNotFound: React.FC<{ slug: string; products: PublicProduct[] | null }> = ({ slug, products }) => {
+  const others = (products ?? []).filter((p) => p.slug !== slug).slice(0, 6);
+  return (
+    <main className="w-full bg-ld-canvas font-ld-sans px-4 sm:px-6 pt-28 pb-20">
+      <Seo title="Produk tidak ditemukan | Mentor.QA" description="Produk ini belum tersedia atau sudah tidak dijual." path={`/produk/${slug}`} noindex />
+      <NotFoundState
+        className="max-w-xl mx-auto"
+        title="Produk tidak ditemukan"
+        description="Produk ini belum tersedia atau sudah tidak dijual. Lihat produk lain yang bisa kamu pakai sekarang."
+        actionTo="/"
+        actionLabel="Kembali ke beranda"
+      />
+      {others.length > 0 && (
+        <section aria-labelledby="produk-lain" className="max-w-[880px] mx-auto mt-14">
+          <h2 id="produk-lain" className="m-0 mb-4 text-center font-semibold text-lg text-ld-onyx">Produk yang tersedia</h2>
+          <ul className="m-0 p-0 list-none grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {others.map((p) => (
+              <li key={p.id}>
+                <Link to={`/produk/${p.slug}`} className={`${CARD} group flex h-full flex-col gap-2 p-4 no-underline hover:border-ld-violet/40 transition-colors`}>
+                  <span className="flex items-center gap-3">
+                    <OrdersIcon size={36} className="shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-semibold text-ld-onyx truncate">{p.name}</span>
+                      <span className="block text-sm tabular-nums text-ld-graphite">
+                        {p.variants.length ? 'Mulai ' : ''}{formatRupiah(p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : p.price)}
+                        {p.unit ? <span className="text-ld-slate"> {p.unit}</span> : null}
+                      </span>
+                    </span>
+                  </span>
+                  {p.content.subheadline && <span className="text-[13px] leading-relaxed text-ld-slate line-clamp-2">{p.content.subheadline}</span>}
+                  <span className="mt-auto inline-flex items-center gap-1 pt-1 text-[13px] font-medium text-ld-violet">Lihat <ArrowRight size={14} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" /></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </main>
+  );
+};
+
 const DIFFICULTY_LABEL: Record<string, string> = { beginner: 'Pemula', intermediate: 'Menengah', advanced: 'Lanjutan' };
 
 const ProductLandingPage: React.FC = () => {
@@ -323,14 +366,7 @@ const ProductLandingPage: React.FC = () => {
   }, [product, catalog, reviewPrices]);
 
   if (product === undefined) return <LoadingState label="Memuat produk…" className="min-h-[60vh]" />;
-  if (product === null) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 px-4 text-center font-ld-sans">
-        <p className="m-0 text-ld-slate">Produk ini belum tersedia.</p>
-        <Link to="/" className="text-ld-violet font-medium">Kembali ke beranda</Link>
-      </div>
-    );
-  }
+  if (product === null) return <ProductNotFound slug={slug} products={catalog} />;
   // An old link by id (or a renamed draft): show the canonical address.
   if (product.slug !== slug) return <Navigate to={`/produk/${product.slug}`} replace />;
 
