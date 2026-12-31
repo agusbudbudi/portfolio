@@ -30,7 +30,7 @@ export const MENTORING_PLANS: MentoringPlan[] = [
     features: [
       '1x sesi 60 menit',
       '1-on-1 dengan mentor',
-      'Pilih 1-2 topik per sesi',
+      'Pilih hingga 2-3 topik per sesi',
       'Konfirmasi via WhatsApp',
     ],
     highlighted: false,

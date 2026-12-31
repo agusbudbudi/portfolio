@@ -112,7 +112,7 @@ const MENTORING: Seed[] = [
       headline: 'Satu sesi 1-on-1 untuk masalah QA yang sedang kamu hadapi',
       subheadline: 'Cocok buat coba dulu atau bahas 1 topik spesifik.',
       notes: ['Pilih mentor, topik, dan jadwal di halaman booking. Detail sesi dikonfirmasi lewat WhatsApp.', 'Batal paling lambat 24 jam sebelum jadwal: dana dikembalikan penuh, atau sesi dijadwalkan ulang.'],
-      features: ['1x sesi 60 menit', '1-on-1 dengan mentor', 'Pilih 1-2 topik per sesi', 'Konfirmasi via WhatsApp'],
+      features: ['1x sesi 60 menit', '1-on-1 dengan mentor', 'Pilih hingga 2-3 topik per sesi', 'Konfirmasi via WhatsApp'],
       ctaLabel: 'Booking Single Session',
     },
   },
