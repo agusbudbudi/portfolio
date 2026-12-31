@@ -9,6 +9,7 @@ import { bookingMentorUrl } from '../../../mentoring/lib/bookingPrefill';
 import { formatRupiah } from '../../../../lib/portfolioReview';
 import { fetchReviewPricing } from '../../../portfolio-review/lib/portfolioReviewApi';
 import CtaLink, { PRIMARY_CTA } from './CtaLink';
+import { useOfferViewed } from '../../../../hooks/useOfferViewed';
 
 // Free plan, async Portfolio Review and paid mentoring, as cards with the same
 // structure (header, price, note, divider, features, full-width CTA). The
@@ -56,10 +57,15 @@ interface PlanCardProps {
   features: string[];
   cta: { to: string; label: string; tone: 'blue' | 'dark' | 'ghost' };
   highlighted?: boolean;
+  /** Paid offer id for the offer_viewed funnel event (the free plan has none). */
+  offer?: 'portfolio_review' | 'mentoring';
 }
 
-const PlanCard: React.FC<PlanCardProps> = ({ Icon, name, tagline, badge, price, priceHint, unit, originalPrice, discount, note, features, cta, highlighted }) => (
+const PlanCard: React.FC<PlanCardProps> = ({ Icon, name, tagline, badge, price, priceHint, unit, originalPrice, discount, note, features, cta, highlighted, offer }) => {
+  const offerRef = useOfferViewed<HTMLElement>(offer ?? '', 'home_pricing');
+  return (
   <article
+    ref={offer ? offerRef : undefined}
     className={`relative flex flex-col rounded-3xl bg-white p-6 sm:p-8 border ${
       highlighted ? 'border-ld-violet/40 ring-4 ring-ld-violet/[0.06]' : 'border-ld-frost'
     }`}
@@ -102,7 +108,8 @@ const PlanCard: React.FC<PlanCardProps> = ({ Icon, name, tagline, badge, price, 
 
     <CtaLink to={cta.to} tone={cta.tone} size="lg" className="mt-auto w-full">{cta.label}</CtaLink>
   </article>
-);
+  );
+};
 
 const RevampPricing: React.FC = () => {
   const plan = MENTORING_PLANS[0];
@@ -158,6 +165,7 @@ const RevampPricing: React.FC = () => {
               note="Mentor membedah hasil simulasi kamu lewat catatan tertulis."
               features={REVIEW_FEATURES}
               cta={{ to: '/dashboard/reviews', label: 'Minta Review', tone: 'ghost' }}
+              offer="portfolio_review"
             />
           )}
           <PlanCard
@@ -173,6 +181,7 @@ const RevampPricing: React.FC = () => {
             features={mentoringFeatures(plan.features)}
             cta={{ to: bookingTo, label: 'Booking Mentoring', tone: 'dark' }}
             highlighted
+            offer="mentoring"
           />
         </div>
       </div>

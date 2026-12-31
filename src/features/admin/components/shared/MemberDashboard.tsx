@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import NewBadge from '../../../../components/common/NewBadge';
-import { track } from '../../../../lib/analytics';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, Building2, CalendarCheck, Check, Copy, ExternalLink, Eye, EyeOff,
@@ -249,8 +248,8 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
         setPublishing(false);
         if (!result.ok) { showSnackbar(result.reason || 'Gagal mengubah status portfolio.', 'error'); return; }
         if (publish) {
+          // portfolio_published is sent by the API (every publish path, once per draft → published).
           setPublishedUrl(portfolioUrl);
-          track('portfolio_published', { source: 'status_toggle' });
         }
         else showSnackbar('Portfolio dijadikan draft. Link publik tidak bisa dibuka.', 'success');
       },

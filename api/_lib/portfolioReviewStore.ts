@@ -342,6 +342,22 @@ export async function confirmPayment(id: string, adminId: string, nowIso = new D
   return result.rowsAffected > 0;
 }
 
+/** Facts for the purchase analytics events: who paid, for what, how much. No personal data. */
+export async function readPurchaseFacts(id: string): Promise<{ menteeUserId: string; projectId: string; price: number } | null> {
+  await migrate();
+  const result = await getClient().execute({
+    sql: 'SELECT mentee_user_id, project_id, price FROM portfolio_reviews WHERE id = ?',
+    args: [id],
+  });
+  const row = result.rows[0] as Row | undefined;
+  if (!row) return null;
+  return {
+    menteeUserId: row.mentee_user_id as string,
+    projectId: row.project_id as string,
+    price: Number(row.price) || 0,
+  };
+}
+
 export async function rejectPayment(id: string, adminId: string, reason: string): Promise<boolean> {
   await migrate();
   const now = new Date().toISOString();

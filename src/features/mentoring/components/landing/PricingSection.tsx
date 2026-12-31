@@ -2,8 +2,10 @@ import React from 'react';
 import { Check, ArrowRight, ThumbsUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MENTORING_PLANS as plans } from '../../data/pricingPlans';
+import { useOfferViewed } from '../../../../hooks/useOfferViewed';
 
 const PricingSection: React.FC = () => {
+  const offerRef = useOfferViewed<HTMLDivElement>('mentoring', 'mentoring_pricing');
   return (
     <section id="pricing" className="scroll-mt-16 py-12 md:py-24 bg-ld-canvas font-ld-sans">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
@@ -16,7 +18,7 @@ const PricingSection: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div ref={offerRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {plans.map(plan => (
             <div
               key={plan.name}

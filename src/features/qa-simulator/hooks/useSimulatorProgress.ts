@@ -50,7 +50,14 @@ function readInitialLocal(projectId: string, userId: string | null): ProjectProg
   return readLocal(localKey(projectId, userId)) ?? (userId ? readLocal(localKey(projectId, null)) : null);
 }
 
-export function useSimulatorProgress(projectId: string) {
+interface ProgressOptions {
+  /** Called on the learner's first entry in this project (nothing saved yet), with the assignment touched. */
+  onFirstEntry?: (assignmentId: string, loggedIn: boolean) => void;
+}
+
+export function useSimulatorProgress(projectId: string, options: ProgressOptions = {}) {
+  const onFirstEntryRef = useRef(options.onFirstEntry);
+  useEffect(() => { onFirstEntryRef.current = options.onFirstEntry; });
   const token = useAdminAuthStore((s) => s.token);
   const userId = useAdminAuthStore((s) => s.user?.id ?? null);
   const sessionKey = `${projectId}|${userId ?? ''}|${token ? 'auth' : 'guest'}`;
@@ -145,6 +152,7 @@ export function useSimulatorProgress(projectId: string) {
     (assignmentId: string, updater: (prev: AssignmentProgress) => AssignmentProgress) => {
       const now = new Date().toISOString();
       const prev = progressRef.current;
+      if (!hasContent(prev)) onFirstEntryRef.current?.(assignmentId, !!tokenRef.current);
       const nextAssignment = { ...updater(prev.assignments[assignmentId] ?? blankAssignment()), updatedAt: now };
       const next: ProjectProgress = { assignments: { ...prev.assignments, [assignmentId]: nextAssignment }, updatedAt: now };
       progressRef.current = next;

@@ -8,6 +8,7 @@ import {
 } from '../_lib/portfolioStore.js';
 import { listPublicForOwner } from '../_lib/simulatorStore.js';
 import { readUserById } from '../_lib/userStore.js';
+import { captureServerEvent } from '../_lib/analytics.js';
 import { isValidSlug, validatePortfolioData, validatePortfolioStatus } from '../../src/lib/portfolioValidation.js';
 
 // Public, no auth — the admin form live-checks slug availability as the
@@ -84,6 +85,9 @@ async function handleMinePost(req: VercelRequest, res: VercelResponse) {
   result.data.profile.isVerified = false;
 
   const record = await createPortfolio(slug, status, result.data, session.userId);
+  if (status === 'published') {
+    await captureServerEvent({ event: 'portfolio_published', distinctId: session.userId, properties: { type: 'portfolio', first_publish: true } });
+  }
   res.setHeader('Cache-Control', 'no-store');
   return res.status(201).json(record);
 }
@@ -206,6 +210,16 @@ async function handleSlugPut(req: VercelRequest, res: VercelResponse, currentSlu
   if (!write.ok) {
     if (write.reason === 'not_found') return res.status(404).json({ error: 'not_found' });
     return res.status(409).json({ error: 'conflict', current: write.current });
+  }
+
+  // Draft → published only (saving an already live portfolio is not a publish).
+  // Counted on the owner, also when an admin publishes it for them.
+  if (existing.status !== 'published' && status === 'published' && existing.ownerId) {
+    await captureServerEvent({
+      event: 'portfolio_published',
+      distinctId: existing.ownerId,
+      properties: { type: 'portfolio', by_admin: session.userId !== existing.ownerId },
+    });
   }
 
   res.setHeader('Cache-Control', 'no-store');

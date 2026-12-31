@@ -7,11 +7,12 @@ import { loadSimulatorProject } from '../_lib/simulatorProjects.js';
 import { readProgress } from '../_lib/simulatorStore.js';
 import {
   cancelByAdmin, cancelByMentee, confirmPayment, createReview, listAdminReviews, listMenteeReviews, listMentorQueue, mentorLoads,
-  readPaymentProof, readReviewDetail, readReviewForViewer, readReviewSettings, reassignReview, rejectPayment, saveMentorReview,
+  readPaymentProof, readPurchaseFacts, readReviewDetail, readReviewForViewer, readReviewSettings, reassignReview, rejectPayment, saveMentorReview,
   setActionDone, startReview, submitMentorReview, submitPayment, writeReviewSettings,
   closeWithRating, rateReview, readBadgeByCertificateCode, readBadgeByShareId, readOwnBadge, requestRevision, setBadgeHidden, submitRevisionResult,
 } from '../_lib/portfolioReviewStore.js';
 import { notifyReview } from '../_lib/portfolioReviewEmail.js';
+import { captureServerEvent } from '../_lib/analytics.js';
 import { SHARE_ID_PATTERN } from '../_lib/simulatorStore.js';
 import { normalizeCertificateCode } from '../../src/lib/certificate.js';
 import { SIMULATOR_ID_PATTERN } from '../../src/lib/qaSimulatorValidation.js';
@@ -226,6 +227,11 @@ async function handlePayment(req: VercelRequest, res: VercelResponse, id: string
     path: url, contentType, sender: sender.value, method: { id: method.id, kind: method.kind, name: method.name },
   });
   if (!updated) return res.status(409).json({ error: 'invalid_status', message: 'Status review berubah. Muat ulang halaman.' });
+  await captureServerEvent({
+    event: 'payment_proof_submitted',
+    distinctId: session.userId,
+    properties: { offer: 'portfolio_review', project_id: current.projectId, method_kind: method.kind },
+  });
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json(updated);
 }
@@ -379,13 +385,27 @@ async function handleSettings(req: VercelRequest, res: VercelResponse) {
   return res.status(200).json({ settings: check.settings, updatedAt: written.updatedAt });
 }
 
+// Once per order: confirmPayment only succeeds on the payment_submitted → submitted transition.
+async function trackPurchaseConfirmed(id: string, channel: 'manual_transfer' | 'online') {
+  const facts = await readPurchaseFacts(id).catch(() => null);
+  if (!facts) return;
+  await captureServerEvent({
+    event: 'purchase_confirmed',
+    distinctId: facts.menteeUserId,
+    properties: { offer: 'portfolio_review', amount: facts.price, currency: 'IDR', project_id: facts.projectId, channel },
+  });
+}
+
 async function handleAdminAction(req: VercelRequest, res: VercelResponse, id: string, action: string) {
   const session = await resolveAdminSession(req, res);
   if (!session) return;
   let ok = false;
   if (action === 'confirm') {
     ok = await confirmPayment(id, session.userId);
-    if (ok) await notifyReview('payment_confirmed', id);
+    if (ok) {
+      await notifyReview('payment_confirmed', id);
+      await trackPurchaseConfirmed(id, 'manual_transfer');
+    }
   } else if (action === 'reject') {
     const reason = validateRejectReason(body(req).reason);
     if (!reason.ok) return res.status(400).json({ error: 'invalid_reason', message: reason.error });

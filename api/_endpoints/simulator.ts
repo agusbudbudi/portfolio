@@ -6,6 +6,7 @@ import {
 import { SIMULATOR_ID_PATTERN, validateProjectProgress } from '../../src/lib/qaSimulatorValidation.js';
 import { coursesForProjectWithProgress } from '../_lib/qaCourseStore.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
+import { captureServerEvent } from '../_lib/analytics.js';
 import { loadAnswerKeys } from '../_lib/answerKeys.js';
 import { hasPaidReview } from '../_lib/portfolioReviewStore.js';
 
@@ -79,6 +80,9 @@ async function handleShare(req: VercelRequest, res: VercelResponse, projectId: s
   const record = await setShare(session.userId, projectId, body.enabled);
   res.setHeader('Cache-Control', 'no-store');
   if (!record) return res.status(404).json({ error: 'not_found' });
+  if (body.enabled) {
+    await captureServerEvent({ event: 'portfolio_published', distinctId: session.userId, properties: { type: 'simulator_result', project_id: projectId } });
+  }
   return res.status(200).json(record);
 }
 
