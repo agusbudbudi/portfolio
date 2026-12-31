@@ -57,18 +57,15 @@ const KitCard: React.FC<{ kit: MyKit }> = ({ kit }) => {
       to={`${BASE}/${kit.slug}`}
       className="group flex h-full flex-col overflow-hidden rounded-xl border border-ld-frost bg-white no-underline shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-12px_rgba(30,27,75,0.22)] focus-visible:outline-2 focus-visible:outline-ld-violet"
     >
-      <div className={`${HERO} p-5`}>
-        <div className="flex items-start justify-between gap-3">
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${locked ? 'border border-white/20 bg-white/10 text-white/90 backdrop-blur' : 'bg-emerald-500 text-white'}`}>
-            {locked ? <><Lock size={12} aria-hidden="true" /> Dibuka {formatDateWib(kit.availableFrom!)}</> : <><Check size={12} aria-hidden="true" /> Siap dibaca</>}
-          </span>
-          <KitIcon size={44} />
+      <div className={`${HERO} flex items-center gap-4 px-5 py-6`}>
+        <KitIcon size={52} />
+        <div className="min-w-0">
+          <p className="m-0 text-xs font-medium text-white/60">Kit digital · {kit.sectionCount} bagian</p>
+          <h3 className="m-0 mt-1 text-lg font-semibold leading-snug tracking-[-0.01em] text-white">{kit.title}</h3>
         </div>
-        <p className="m-0 mt-5 text-xs font-medium text-white/60">Kit digital · {kit.sectionCount} bagian</p>
-        <h3 className="m-0 mt-1 text-lg font-semibold leading-snug tracking-[-0.01em] text-white">{kit.title}</h3>
       </div>
       <div className="flex flex-1 flex-col p-5">
-        {kit.description && <p className="m-0 text-sm leading-relaxed text-ld-slate line-clamp-2">{kit.description}</p>}
+        {kit.description && <p className="m-0 text-sm leading-relaxed text-ld-slate line-clamp-3">{kit.description}</p>}
         {stats.length > 0 && (
           <ul className="m-0 mt-4 p-0 list-none flex flex-wrap gap-1.5" aria-label="Isi kit">
             {stats.map((st) => <li key={st} className="rounded-md bg-ld-cloud px-2 py-1 text-xs font-medium text-ld-graphite">{st}</li>)}
@@ -78,7 +75,9 @@ const KitCard: React.FC<{ kit: MyKit }> = ({ kit }) => {
         <div className="flex items-center justify-between gap-3 border-t border-ld-frost pt-4">
           <span className="text-xs text-ld-slate">Dibeli {formatDateWib(wibDay(kit.purchasedAt))}</span>
           {locked ? (
-            <span className="inline-flex items-center gap-1 rounded-lg border border-ld-frost px-3.5 py-2 text-sm font-semibold text-ld-graphite transition-colors group-hover:bg-ld-cloud">Lihat detail <ChevronRight size={15} aria-hidden="true" /></span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-ld-cloud px-3 py-2 text-sm font-semibold text-ld-graphite">
+              <Lock size={14} aria-hidden="true" /> Dibuka {formatDateWib(kit.availableFrom!)}
+            </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-ld-midnight px-3.5 py-2 text-sm font-semibold text-white transition-colors group-hover:bg-ld-onyx">
               Buka kit <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -113,7 +112,7 @@ const KitList: React.FC<{ token: string }> = ({ token }) => {
         />
       )}
       {kits && kits.length > 0 && (
-        <ul className="m-0 p-0 list-none grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="m-0 p-0 list-none grid gap-4 md:grid-cols-2">
           {kits.map((k) => <li key={k.slug}><KitCard kit={k} /></li>)}
         </ul>
       )}
