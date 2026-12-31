@@ -3,7 +3,7 @@
 import { FONT, escapeHtml } from './email/template.js';
 import { b, callout, details, formatWib, h1, p, pill } from './portfolioReviewEmailContent.js';
 import { formatRupiah } from '../../src/lib/portfolioReview.js';
-import { formatDateWib, orderCode } from '../../src/lib/orders.js';
+import { formatDateWib, kitAccessText, orderCode } from '../../src/lib/orders.js';
 import type { Order } from '../../src/types/commerce.js';
 
 export type OrderEmailEvent = 'payment_confirmed' | 'payment_rejected' | 'refunded' | 'delivered';
@@ -40,6 +40,22 @@ export function orderEmailMessage(event: OrderEmailEvent, order: Order, extra: {
         ? `paling lambat ${formatDateWib(order.snapshot.deliveryDate)}`
         : 'dalam 1 hari kerja';
       const isDigital = order.fulfillment === 'digital_delivery';
+      if (isDigital && order.snapshot.hasKit) {
+        const access = kitAccessText(order.snapshot);
+        return {
+          subject: `Pembayaran ${product} dikonfirmasi`,
+          preheader: access,
+          bodyHtml: wrap([
+            pill('success', 'Lunas'),
+            h1('Pembayaranmu sudah kami terima'),
+            p(`Terima kasih. ${e(access)} Login dengan akun yang kamu pakai saat membeli.`),
+            details(orderRows(order)),
+          ]),
+          bodyText: [`Pembayaran ${product} dikonfirmasi.`, access, `Pesanan ${orderCode(order.id)}, total ${formatRupiah(order.amount)}.`].join('\n\n'),
+          ctaLabel: 'Buka Kit Saya',
+          cta: "/dashboard/kit",
+        };
+      }
       return {
         subject: `Pembayaran ${product} dikonfirmasi`,
         preheader: isDigital ? `Kit dikirim ke email ini ${when}.` : 'Pesananmu sedang diproses.',

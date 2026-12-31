@@ -105,6 +105,7 @@ async function handleMine(req: VercelRequest, res: VercelResponse) {
       price,
       preorder: state === 'preorder',
       deliveryDate: product.deliveryDate,
+      ...(product.kitId ? { hasKit: true } : {}),
     },
     activeKey: orderActiveKey(product, session.userId, variantKey),
     source,

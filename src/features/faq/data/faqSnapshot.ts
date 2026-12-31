@@ -309,15 +309,22 @@ export const FAQ_SNAPSHOT: PublicFaq[] = [
   {
     slug: 'beda-kit-dengan-interview-qa-gratis',
     category: 'produk',
-    question: 'Apa bedanya QA Interview Kit dengan halaman Interview QA yang gratis?',
-    answer: 'Halaman Interview QA berisi pertanyaan dan jawaban singkat. Kit berisi jawaban lengkap dengan alasannya, satu project yang dikerjakan utuh sebagai contoh, template terisi, dan panduan menceritakan project-mu sendiri.',
+    question: 'Apa bedanya QA Interview & Portfolio Kit dengan halaman Interview QA yang gratis?',
+    answer: 'Halaman Interview QA berisi 24 pertanyaan dengan jawaban singkat. Kit berisi 30 pertanyaan dengan contoh jawaban yang lebih lengkap, pertanyaan lanjutan yang sering muncul, dan template untuk menyesuaikan jawaban dengan pengalamanmu. Kit juga berisi satu project QA yang dikerjakan utuh (gap, test case, bug report, test summary), panduan merapikan portfolio, template dokumen QA, dan rencana belajar 7 hari.',
     landings: ['product:interview-kit'],
   },
   {
     slug: 'kapan-interview-kit-dikirim',
     category: 'produk',
-    question: 'Kapan QA Interview Kit dikirim?',
-    answer: 'Pre-order dikirim ke email akunmu paling lambat 1 Februari 2027. Pesanan setelah itu dikirim dalam 1 hari kerja setelah pembayaran dikonfirmasi.',
+    question: 'Kapan QA Interview & Portfolio Kit bisa dibuka?',
+    answer: 'Pre-order bisa dibuka mulai 1 Februari 2027 di menu Kit Saya, dan link-nya juga kami kirim ke email akunmu. Untuk pesanan setelah masa pre-order, kit langsung bisa dibuka begitu pembayaranmu dikonfirmasi.',
+    landings: ['product:interview-kit'],
+  },
+  {
+    slug: 'cara-membuka-interview-kit',
+    category: 'produk',
+    question: 'Bagaimana cara membuka kit setelah membeli?',
+    answer: 'Login dengan akun Google yang kamu pakai saat membeli, lalu buka menu **Kit Saya** di dashboard. Kit hanya bisa dibuka dari akun pembeli. Progres belajarmu tersimpan di browser yang kamu pakai.',
     landings: ['product:interview-kit'],
   },
   {

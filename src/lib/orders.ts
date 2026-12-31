@@ -129,6 +129,13 @@ export function lowestPrice(product: Pick<Product, 'price' | 'variants'>): numbe
 export type OrderStepTone = 'action' | 'waiting' | 'done' | 'ended' | 'problem';
 
 /** What happens next, for the buyer (Pesanan list and detail). */
+/** When a paid kit opens: on the pre-order delivery date, else right after the payment is confirmed. */
+export function kitAccessText(s: { preorder: boolean; deliveryDate: string | null }): string {
+  return s.preorder && s.deliveryDate
+    ? `Kit bisa dibuka di menu Kit Saya mulai ${formatDateWib(s.deliveryDate)}, dan link-nya kami kirim ke emailmu.`
+    : 'Kit sudah bisa dibuka di menu Kit Saya.';
+}
+
 export function orderNextStep(order: Pick<Order, 'status' | 'snapshot' | 'fulfillment' | 'expiresAt'>): { tone: OrderStepTone; text: string } {
   if (order.fulfillment === 'mentoring_booking') {
     if (order.status === 'payment_submitted') return { tone: 'waiting', text: 'Menunggu mentor mengonfirmasi jadwal.' };
@@ -144,6 +151,9 @@ export function orderNextStep(order: Pick<Order, 'status' | 'snapshot' | 'fulfil
     case 'payment_submitted':
       return { tone: 'waiting', text: 'Admin mengecek bukti transfer, biasanya dalam 12 jam.' };
     case 'paid':
+      if (order.fulfillment === 'digital_delivery' && order.snapshot.hasKit) {
+        return { tone: 'waiting', text: `Pembayaran dikonfirmasi. ${kitAccessText(order.snapshot)}` };
+      }
       if (order.fulfillment === 'digital_delivery') {
         return {
           tone: 'waiting',
@@ -154,6 +164,7 @@ export function orderNextStep(order: Pick<Order, 'status' | 'snapshot' | 'fulfil
       }
       return { tone: 'waiting', text: 'Pembayaran dikonfirmasi. Sedang diproses.' };
     case 'fulfilled':
+      if (order.fulfillment === 'digital_delivery' && order.snapshot.hasKit) return { tone: 'done', text: 'Kit bisa dibuka di menu Kit Saya. Link-nya juga sudah dikirim ke emailmu.' };
       return { tone: 'done', text: order.fulfillment === 'digital_delivery' ? 'Sudah dikirim ke email akunmu.' : 'Selesai.' };
     case 'expired':
       return { tone: 'ended', text: 'Batas waktu pembayaran lewat. Kamu bisa membuat pesanan baru.' };

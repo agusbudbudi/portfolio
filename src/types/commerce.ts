@@ -104,6 +104,8 @@ export interface OrderSnapshot {
   price: number;
   preorder: boolean;
   deliveryDate: string | null;
+  /** The product opens a kit (Kit Saya) instead of only sending a link. Absent on older orders. */
+  hasKit?: boolean;
 }
 
 /** Buyer-provided extras, per product (PRD 1, B9: interview date range). */

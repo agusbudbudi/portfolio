@@ -68,3 +68,14 @@ describe('mirrored mentoring bookings', () => {
     expect(isMirroredOrder({ fulfillment: 'digital_delivery' })).toBe(false);
   });
 });
+
+describe('kit orders', () => {
+  const snapshot = { productName: 'Kit', variantLabel: null, price: 79000, preorder: true, deliveryDate: '2027-02-01', hasKit: true };
+  it('points paid kit orders to Kit Saya, on the delivery date for a pre-order', () => {
+    expect(orderNextStep({ status: 'paid', fulfillment: 'digital_delivery', expiresAt: null, snapshot }).text).toContain('Kit Saya mulai 1 Februari 2027');
+    expect(orderNextStep({ status: 'paid', fulfillment: 'digital_delivery', expiresAt: null, snapshot: { ...snapshot, preorder: false } }).text).toBe('Pembayaran dikonfirmasi. Kit sudah bisa dibuka di menu Kit Saya.');
+    // Older orders without the flag keep the email wording.
+    expect(orderNextStep({ status: 'paid', fulfillment: 'digital_delivery', expiresAt: null, snapshot: { ...snapshot, hasKit: undefined } }).text).toContain('Dikirim ke email');
+  });
+});
+

@@ -94,7 +94,9 @@ const OrderCard: React.FC<{ product: ProductPage }> = ({ product }) => {
       </div>
       {product.deliveryDate && (
         <p className="m-0 mt-3 text-sm text-ld-graphite">
-          {preorder ? `Pre-order: dikirim ke email akunmu paling lambat ${formatDateWib(product.deliveryDate)}.` : 'Dikirim ke email akunmu dalam 1 hari kerja setelah pembayaran dikonfirmasi.'}
+          {product.kitId
+            ? (preorder ? `Pre-order: kit bisa dibuka di menu Kit Saya mulai ${formatDateWib(product.deliveryDate)}.` : 'Kit langsung bisa dibuka di menu Kit Saya setelah pembayaran dikonfirmasi.')
+            : (preorder ? `Pre-order: dikirim ke email akunmu paling lambat ${formatDateWib(product.deliveryDate)}.` : 'Dikirim ke email akunmu dalam 1 hari kerja setelah pembayaran dikonfirmasi.')}
         </p>
       )}
 
