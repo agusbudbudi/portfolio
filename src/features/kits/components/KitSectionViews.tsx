@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Download, ExternalLink, Eye, FileText, RotateCcw } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Download, ExternalLink, Eye, FileText, RotateCcw, Smartphone } from 'lucide-react';
 import TabToggle from '../../../components/common/TabToggle';
 import SideDrawer from '../../../components/common/SideDrawer';
 import { GlassDocIcon, GlassLinkIcon } from '../../../components/illustration/GlassProgramIcons';
@@ -11,6 +11,8 @@ import { fetchKitFileLink } from '../lib/kitsApi';
 import type { KitProgress } from '../lib/kitProgress';
 import { anchorItemsToPrd, type PrdSection } from '../lib/prdAnchors';
 import type { KitQaLevel, KitSectionView, KitWorkedProject } from '../../../types/kit';
+import type { SandboxPreset, SimulatorAnswerKeyItem } from '../../../types/qaSimulator';
+import LoadingState from '../../../components/common/LoadingState';
 
 // The kit reader's section views. Each one guides the reader through its
 // content (one assignment, one question, one step at a time) and lets them
@@ -74,6 +76,10 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
   const next = () => { progress.set(`wp:${assignment.id}`, true); go(pos + 1); };
   const phaseDone = (pi: number) => project.phases[pi].assignments.every((a) => progress.has(`wp:${a.id}`));
   const done = progress.has(`wp:${assignment.id}`);
+  // The PRD as of this phase: v1.0 plus every addendum unlocked up to here (v1.1 from Test Design on).
+  const effectivePrd = project.prd
+    ? [project.prd.markdown, ...project.phases.slice(0, phaseIdx + 1).flatMap((p) => (p.prdAddendum ? [`## Addendum PRD ${p.prdAddendum.version}\n\n${p.prdAddendum.markdown}`] : []))].join('\n\n')
+    : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -172,7 +178,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
           </div>
 
           {assignment.answerKey ? (
-            <AnswerKeyBlock key={assignment.id} answerKey={assignment.answerKey} prd={project.prd?.markdown ?? null} />
+            <AnswerKeyBlock key={assignment.id} answerKey={assignment.answerKey} prd={effectivePrd} projectId={project.projectId} />
           ) : (
             <p className="m-0 text-sm text-ld-slate">Tugas ini dinilai dengan rubrik, tanpa kunci jawaban tertulis.</p>
           )}
@@ -207,58 +213,189 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
   );
 };
 
-// ---- answer key: list view and "in the PRD" view ---------------------------------
+// ---- answer key: list, "in the PRD" and "in the app" views -----------------------
 
-type AnswerItem = { title: string; detail: string; tag?: string };
-type AnswerView = 'list' | 'prd';
+type AnswerItem = SimulatorAnswerKeyItem;
+type AnswerView = 'list' | 'prd' | 'app';
+
+/** Practice apps the kit can embed for bugs, by simulator project. */
+const SANDBOX_APPS: Record<string, React.LazyExoticComponent<React.FC<{ preset?: SandboxPreset; highlight?: string; embedded?: boolean }>>> = {
+  splitbill: lazy(() => import('../../qa-simulator/pages/SplitBillSandboxPage').then((m) => ({ default: m.SplitBillApp }))),
+};
+
+const SEVERITY_TONE: Record<string, string> = {
+  Critical: 'bg-red-50 text-red-700',
+  Major: 'bg-amber-50 text-amber-700',
+  Minor: 'bg-ld-cloud text-ld-steel',
+};
 
 const NumberBadge: React.FC<{ n: number; active?: boolean }> = ({ n, active }) => (
   <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-semibold transition-colors ${active ? 'bg-ld-violet text-white' : 'bg-ld-lilac text-ld-violet'}`}>{n}</span>
 );
 
-const TagChip: React.FC<{ tag?: string }> = ({ tag }) => (tag ? <span className="mt-1 inline-block rounded-md bg-ld-cloud px-1.5 py-0.5 text-[11px] font-medium text-ld-steel">{tag}</span> : null);
+const TagChip: React.FC<{ tag?: string }> = ({ tag }) => (tag ? <span className={`mt-1 inline-block rounded-md px-1.5 py-0.5 text-[11px] font-medium ${SEVERITY_TONE[tag] ?? 'bg-ld-cloud text-ld-steel'}`}>{tag}</span> : null);
 
-const AnswerKeyBlock: React.FC<{ answerKey: { intro?: string; items: AnswerItem[] }; prd: string | null }> = ({ answerKey, prd }) => {
+/** Long answers (test cases, bug reports) as an expandable list; short ones as a two-column grid. */
+const AnswerList: React.FC<{ items: AnswerItem[]; actions: (i: number) => React.ReactNode }> = ({ items, actions }) => {
+  const long = items.some((it) => it.detail.length > 360);
+  const [open, setOpen] = useState<number | null>(long ? 0 : null);
+  if (!long) {
+    return (
+      <ol className="m-0 p-0 list-none grid gap-2.5 md:grid-cols-2">
+        {items.map((item, ii) => (
+          <li key={ii} className="flex gap-3 rounded-xl border border-ld-frost p-4">
+            <NumberBadge n={ii + 1} />
+            <div className="min-w-0 flex-1">
+              <p className="m-0 text-[15px] font-semibold leading-snug text-ld-onyx">{item.title}</p>
+              <TagChip tag={item.tag} />
+              <Markdown className="mt-1.5">{item.detail}</Markdown>
+              {actions(ii)}
+            </div>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  return (
+    <ol className="m-0 p-0 list-none flex flex-col gap-2">
+      {items.map((item, ii) => {
+        const isOpen = open === ii;
+        return (
+          <li key={ii} className={`overflow-hidden rounded-xl border bg-white transition-colors ${isOpen ? 'border-ld-ash' : 'border-ld-frost'}`}>
+            <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : ii)} className="flex w-full items-start gap-3 px-4 py-3.5 text-left cursor-pointer border-none bg-transparent">
+              <NumberBadge n={ii + 1} active={isOpen} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold leading-snug text-ld-onyx">{item.title}</span>
+                <TagChip tag={item.tag} />
+              </span>
+              <ChevronDown size={18} className={`mt-0.5 shrink-0 text-ld-fog transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            <Collapse open={isOpen}>
+              <div className="border-t border-ld-frost px-4 py-4 sm:pl-[52px] sm:pr-6">
+                <Markdown className="[&_table]:text-[13px]">{item.detail}</Markdown>
+                {actions(ii)}
+              </div>
+            </Collapse>
+          </li>
+        );
+      })}
+    </ol>
+  );
+};
+
+const AnswerKeyBlock: React.FC<{ answerKey: { intro?: string; items: AnswerItem[] }; prd: string | null; projectId: string }> = ({ answerKey, prd, projectId }) => {
   const anchors = useMemo(() => (prd ? anchorItemsToPrd(prd, answerKey.items) : null), [prd, answerKey.items]);
-  // The PRD view only when most items have a place in the PRD (requirement gaps, not bugs or test cases).
+  // The PRD view only when most items have a place in the PRD (gaps, scenarios, test cases, bugs).
   const canShowPrd = !!anchors && anchors.placed >= Math.ceil(answerKey.items.length / 2);
+  const App = SANDBOX_APPS[projectId];
+  const canShowApp = !!App && answerKey.items.some((it) => it.screen);
   const [view, setView] = useState<AnswerView>('list');
   const [focus, setFocus] = useState<number | null>(null);
-  const showInPrd = (i: number) => { setFocus(i); setView('prd'); };
+  const showIn = (i: number, v: AnswerView) => { setFocus(i); setView(v); };
+  const options = [
+    { value: 'list' as const, label: 'Daftar jawaban' },
+    ...(canShowApp ? [{ value: 'app' as const, label: 'Lihat di aplikasi' }] : []),
+    ...(canShowPrd ? [{ value: 'prd' as const, label: 'Lihat di PRD' }] : []),
+  ];
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="m-0 text-base font-semibold text-ld-onyx">Jawaban lengkap</p>
         <span className="text-sm text-ld-steel">{answerKey.items.length} poin</span>
-        {canShowPrd && (
+        {options.length > 1 && (
           <div className="ml-auto">
-            <TabToggle<AnswerView> value={view} onChange={setView} animate={false} label="Tampilan jawaban" options={[{ value: 'list', label: 'Daftar jawaban' }, { value: 'prd', label: 'Lihat di PRD' }]} />
+            <TabToggle<AnswerView> value={view} onChange={setView} animate={false} label="Tampilan jawaban" options={options} />
           </div>
         )}
       </div>
       {answerKey.intro && <Markdown className="text-ld-slate">{answerKey.intro}</Markdown>}
-      {view === 'list' || !anchors ? (
-        <ol className="m-0 p-0 list-none grid gap-2.5 md:grid-cols-2">
-          {answerKey.items.map((item, ii) => (
-            <li key={ii} className="flex gap-3 rounded-xl border border-ld-frost p-4">
-              <NumberBadge n={ii + 1} />
-              <div className="min-w-0 flex-1">
-                <p className="m-0 text-[15px] font-semibold leading-snug text-ld-onyx">{item.title}</p>
-                <TagChip tag={item.tag} />
-                <Markdown className="mt-1.5">{item.detail}</Markdown>
-                {canShowPrd && !anchors!.unplaced.includes(ii) && (
-                  <button type="button" onClick={() => showInPrd(ii)} className="mt-2 inline-flex items-center gap-1 p-0 text-[13px] font-medium text-ld-violet cursor-pointer border-none bg-transparent">
-                    <FileText size={13} aria-hidden="true" /> Lihat di PRD
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
-      ) : (
+      {view === 'app' && canShowApp ? (
+        <AppBugView App={App} items={answerKey.items} focus={focus} onFocus={setFocus} />
+      ) : view === 'prd' && anchors ? (
         <PrdCommentView sections={anchors.sections} unplaced={anchors.unplaced} items={answerKey.items} focus={focus} onFocus={setFocus} />
+      ) : (
+        <AnswerList
+          items={answerKey.items}
+          actions={(ii) => (
+            <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              {canShowApp && answerKey.items[ii].screen && (
+                <button type="button" onClick={() => showIn(ii, 'app')} className="inline-flex items-center gap-1 p-0 text-[13px] font-medium text-ld-violet cursor-pointer border-none bg-transparent">
+                  <Smartphone size={13} aria-hidden="true" /> Lihat di aplikasi
+                </button>
+              )}
+              {canShowPrd && !anchors!.unplaced.includes(ii) && (
+                <button type="button" onClick={() => showIn(ii, 'prd')} className="inline-flex items-center gap-1 p-0 text-[13px] font-medium text-ld-violet cursor-pointer border-none bg-transparent">
+                  <FileText size={13} aria-hidden="true" /> Lihat di PRD
+                </button>
+              )}
+            </span>
+          )}
+        />
       )}
+    </div>
+  );
+};
+
+/**
+ * Bugs shown where they happen: a bug list, the real practice app in a phone
+ * frame opened in that bug's state with the faulty element outlined, and the
+ * full bug report beside it.
+ */
+const AppBugView: React.FC<{
+  App: React.LazyExoticComponent<React.FC<{ preset?: SandboxPreset; highlight?: string; embedded?: boolean }>>;
+  items: AnswerItem[]; focus: number | null; onFocus: (i: number) => void;
+}> = ({ App, items, focus, onFocus }) => {
+  const withScreen = items.map((it, i) => ({ it, i })).filter((x) => x.it.screen);
+  const current = withScreen.find((x) => x.i === focus) ?? withScreen[0];
+  const sel = current.i;
+  const pos = withScreen.findIndex((x) => x.i === sel);
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="m-0 text-sm text-ld-slate">Aplikasi staging dibuka dalam kondisi bug-nya terjadi. Bagian yang salah ditandai merah. Kamu juga bisa mencoba langsung di dalam frame.</p>
+      <div className="grid gap-4 xl:grid-cols-[210px_360px_minmax(0,1fr)]">
+        <ul className="m-0 p-0 list-none flex gap-1.5 overflow-x-auto xl:flex-col xl:overflow-visible xl:max-h-[680px] xl:overflow-y-auto">
+          {withScreen.map(({ it, i }) => {
+            const active = i === sel;
+            return (
+              <li key={i} className="shrink-0">
+                <button type="button" onClick={() => onFocus(i)} aria-pressed={active} className={`flex w-full items-start gap-2 rounded-r-lg border-l-[3px] border-y-0 border-r-0 px-2.5 py-2 text-left text-[13px] cursor-pointer transition-colors ${active ? 'border-l-ld-violet bg-ld-lilac/40 font-semibold text-ld-onyx' : 'border-l-ld-frost bg-transparent text-ld-graphite hover:bg-ld-cloud'}`}>
+                  <span className="tabular-nums text-ld-steel">{i + 1}.</span>
+                  <span className="leading-snug">{it.title.replace(/^BUG-\d+\s*/, '')}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="mx-auto w-full max-w-[360px]">
+          <div className="h-[640px] overflow-y-auto overscroll-contain rounded-[2.25rem] border-[10px] border-ld-onyx bg-slate-50 shadow-[0_20px_50px_rgba(15,23,42,0.18)] [scrollbar-width:thin]">
+            <Suspense fallback={<LoadingState label="Memuat aplikasi…" />}>
+              <App key={sel} preset={current.it.screen!.preset} highlight={current.it.screen!.anchor} embedded />
+            </Suspense>
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <button type="button" disabled={pos <= 0} onClick={() => onFocus(withScreen[pos - 1].i)} className="inline-flex items-center gap-1 rounded-lg border border-ld-frost bg-white px-3 py-1.5 text-[13px] text-ld-graphite cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+              <ArrowLeft size={14} aria-hidden="true" /> Sebelumnya
+            </button>
+            <span className="text-xs tabular-nums text-ld-steel">{pos + 1} / {withScreen.length}</span>
+            <button type="button" disabled={pos >= withScreen.length - 1} onClick={() => onFocus(withScreen[pos + 1].i)} className="inline-flex items-center gap-1 rounded-lg border border-ld-frost bg-white px-3 py-1.5 text-[13px] text-ld-graphite cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+              Berikutnya <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <article className="min-w-0 rounded-2xl border border-ld-frost bg-white p-5">
+          <div className="flex items-start gap-2.5">
+            <NumberBadge n={sel + 1} active />
+            <div className="min-w-0">
+              <p className="m-0 text-[15px] font-semibold leading-snug text-ld-onyx">{current.it.title}</p>
+              <TagChip tag={current.it.tag} />
+            </div>
+          </div>
+          <Markdown className="mt-3 [&_p]:my-2">{current.it.detail}</Markdown>
+        </article>
+      </div>
     </div>
   );
 };

@@ -56,14 +56,17 @@ export function splitPrd(markdown: string): Omit<PrdSection, 'items'>[] {
 }
 
 /**
- * The PRD in sections with each item placed on the first section its tag
- * matches. `unplaced` = items with no tag or no matching heading.
+ * The PRD in sections with each item placed on a section its `refs` (else its
+ * tag) matches: the first ref that matches, on the last matching heading. `unplaced` = items with no tag or no matching heading.
  */
-export function anchorItemsToPrd(markdown: string, items: { tag?: string }[]): { sections: PrdSection[]; unplaced: number[]; placed: number } {
+export function anchorItemsToPrd(markdown: string, items: { tag?: string; refs?: string[] }[]): { sections: PrdSection[]; unplaced: number[]; placed: number } {
   const sections: PrdSection[] = splitPrd(markdown).map((s) => ({ ...s, items: [] }));
   const unplaced: number[] = [];
+  // The last matching heading wins, so an addendum (v1.1) placed after the PRD overrides the older section.
+  const find = (tag: string) => [...sections].reverse().find((s) => s.heading && headingMatchesTag(s.heading, tag));
   items.forEach((item, i) => {
-    const target = item.tag ? sections.find((s) => s.heading && headingMatchesTag(s.heading, item.tag!)) : undefined;
+    const tags = item.refs?.length ? item.refs : item.tag ? [item.tag] : [];
+    const target = tags.map(find).find(Boolean);
     if (target) target.items.push(i); else unplaced.push(i);
   });
   return { sections, unplaced, placed: items.length - unplaced.length };

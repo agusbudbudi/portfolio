@@ -10,6 +10,7 @@ import { formatRupiah } from '../../../lib/portfolioReview';
 import { GlassClockIcon, GlassLockIcon } from '../../../components/illustration/GlassProgramIcons';
 import { useOfferViewed } from '../../../hooks/useOfferViewed';
 import { track } from '../../../lib/analytics';
+import Markdown from './Markdown';
 
 /** Phases a review needs (portfolioPhases) and how many are done; ready = isPortfolioReady. */
 export interface PhaseProgress {
@@ -46,7 +47,8 @@ const ItemBody: React.FC<{ item: SimulatorAnswerKeyItem; blurDetail?: boolean }>
       <span className="inline-block mb-1 px-1.5 py-0.5 rounded-md bg-ld-cloud text-[10px] font-semibold text-ld-slate uppercase tracking-wide">{item.tag}</span>
     )}
     <p className="m-0 text-sm font-medium text-ld-onyx leading-snug">{item.title}</p>
-    <p className={`m-0 mt-1 text-xs text-ld-slate leading-relaxed ${blurDetail ? 'blur-[2px]' : ''}`}>{item.detail}</p>
+    {/* Details are Markdown (test case steps, bug report sections, tables). */}
+    <Markdown className={`mt-1 text-xs text-ld-slate [&_p]:my-1.5 [&_table]:text-xs ${blurDetail ? 'blur-[2px]' : ''}`}>{item.detail}</Markdown>
   </div>
 );
 

@@ -184,25 +184,34 @@
             }
           ],
           "answerKey": {
-            "intro": "Ini gap yang sengaja \"ditanam\" di PRD v1.0. Bandingkan dengan temuanmu. Temuan lain di luar daftar ini juga bisa valid.",
+            "intro": "Gap yang sengaja \"ditanam\" di PRD v1.0, lengkap dengan jenis, pertanyaan untuk PM, dan risikonya. Bandingkan dengan temuanmu. Temuan lain di luar daftar ini juga bisa valid selama menyebut lokasi dan skenario konkret.",
             "items": [
               {
                 "tag": "US-01",
+                "refs": [
+                  "US-01"
+                ],
                 "title": "Jumlah maksimal peserta tidak disebut",
-                "detail": "Hanya ada minimal 2. Apa batas atasnya? Dampaknya ke UI ringkasan dan panjang pesan WhatsApp."
+                "detail": "**Jenis:** Missing requirement\n\n**Pertanyaan untuk PM:** US-01 AC3 hanya menyebut minimal 2 peserta. Berapa batas maksimalnya, dan apa yang terjadi kalau user menambahkan peserta di atas batas itu?\n\n**Risiko jika tidak dijawab:** Tanpa batas atas, user bisa menambahkan puluhan peserta. Kartu ringkasan jadi sangat panjang dan pesan WhatsApp bisa terpotong."
               },
               {
                 "tag": "US-01",
+                "refs": [
+                  "US-01"
+                ],
                 "title": "Validasi nama peserta tidak ada",
-                "detail": "Nama kosong / hanya spasi? Panjang maksimal? Nama duplikat (\"Andi\" vs \"andi\") boleh?"
+                "detail": "**Jenis:** Missing requirement\n\n**Pertanyaan untuk PM:** Apakah nama boleh kosong atau hanya berisi spasi? Berapa panjang maksimalnya? Apakah \"Andi\" dan \"andi\" dianggap nama yang sama?\n\n**Risiko jika tidak dijawab:** Peserta tanpa nama atau dengan nama kembar membuat ringkasan membingungkan: user tidak tahu \"andi\" yang mana yang harus bayar."
               },
               {
                 "tag": "US-01",
+                "refs": [
+                  "US-01"
+                ],
                 "title": "Apakah \"Gua\" bisa dihapus?",
-                "detail": "AC4 bilang peserta bisa dihapus, tapi AC2 menjadikan \"Gua\" peserta otomatis. Kontradiksi kecil yang perlu ditegaskan."
+                "detail": "**Jenis:** Kontradiksi\n\n**Pertanyaan untuk PM:** AC2 menjadikan \"Gua\" peserta otomatis, sedangkan AC4 bilang peserta bisa dihapus. Apakah \"Gua\" termasuk peserta yang bisa dihapus?\n\n**Risiko jika tidak dijawab:** Kalau \"Gua\" bisa dihapus, aturan lain yang bergantung pada \"Gua\" (misalnya siapa yang menanggung selisih) tidak punya pemilik."
               }
             ],
-            "lockedCount": 14,
+            "lockedCount": 18,
             "teaser": {
               "title": "Hapus peserta yang sudah punya item",
               "tag": "US-01"
@@ -245,7 +254,32 @@
               "label": "Mengidentifikasi area berisiko + alasannya",
               "weight": 1
             }
-          ]
+          ],
+          "answerKey": {
+            "intro": "Ringkasan yang baik bisa dipakai engineer baru untuk memahami fitur dalam 2 menit. Poin di bawah adalah bagian yang perlu ada, lalu satu contoh ringkasan lengkap.",
+            "items": [
+              {
+                "tag": "Masalah",
+                "title": "Masalah user dan tujuan bisnis",
+                "detail": "Split Bill v1 hanya membagi total secara rata. 38% dari 1.240 feedback mengeluh orang yang pesan sedikit membayar sama dengan yang pesan banyak, terutama saat ada pajak dan service. Tujuannya: pembagian yang adil per item, dengan target completion rate naik dari 61% ke 75% dan ticket \"salah hitung\" turun dari 42 ke maksimal 20 per bulan."
+              },
+              {
+                "tag": "User",
+                "title": "Siapa usernya dan kapan dipakai",
+                "detail": "Orang yang membayar dulu tagihan makan bersama (biasanya di restoran, struk ada pajak dan service), lalu menagih teman-temannya lewat grup WhatsApp. Dipakai di HP, sering di tempat, jadi alurnya harus cepat."
+              },
+              {
+                "tag": "Alur",
+                "title": "Alur utama step by step",
+                "detail": "1. Input peserta: \"Gua\" otomatis masuk, tambah minimal 1 teman.\n2. Input item: nama, harga satuan, qty, lalu pilih siapa yang memesan (bisa lebih dari satu).\n3. Isi biaya tambahan: service %, pajak %, diskon Rp.\n4. Pilih metode: proporsional (default) atau bagi rata.\n5. Lihat ringkasan: total per orang beserta rinciannya.\n6. Share ke WhatsApp."
+              }
+            ],
+            "lockedCount": 4,
+            "teaser": {
+              "title": "Aturan hitung yang paling penting",
+              "tag": "Aturan hitung"
+            }
+          }
         }
       ]
     },
@@ -378,7 +412,41 @@
               "label": "Kalimat scenario jelas & bisa diverifikasi",
               "weight": 1
             }
-          ]
+          ],
+          "answerKey": {
+            "intro": "Daftar scenario yang mencakup semua user story di PRD v1.1. 9 dari 22 scenario negative atau boundary, dan aturan baru v1.1 (pembulatan, urutan hitung, hapus peserta) masing-masing punya scenario sendiri.",
+            "items": [
+              {
+                "tag": "US-01 · Positive",
+                "refs": [
+                  "US-01"
+                ],
+                "title": "Verifikasi \"Gua\" otomatis menjadi peserta pertama dan tidak punya tombol hapus",
+                "detail": "AC2 dan addendum v1.1: \"Gua\" selalu ada dan tidak bisa dihapus."
+              },
+              {
+                "tag": "US-01 · Positive",
+                "refs": [
+                  "US-01"
+                ],
+                "title": "Verifikasi user bisa menambahkan peserta dengan tombol Tambah dan dengan tombol Enter",
+                "detail": "AC1: dua cara menambahkan peserta harus sama hasilnya."
+              },
+              {
+                "tag": "US-01 · Boundary",
+                "refs": [
+                  "US-01"
+                ],
+                "title": "Verifikasi tombol Lanjut nonaktif saat hanya ada 1 peserta dan aktif saat ada 2",
+                "detail": "AC3: minimal 2 peserta."
+              }
+            ],
+            "lockedCount": 19,
+            "teaser": {
+              "title": "Verifikasi user bisa menambahkan peserta ke-20 dan ditolak saat menambahkan peserta ke-21",
+              "tag": "US-01 · Boundary"
+            }
+          }
         },
         {
           "id": "td-cases",
@@ -477,28 +545,38 @@
             }
           ],
           "answerKey": {
-            "intro": "Contoh test case kunci yang diharapkan ada. Cocokkan angka expected kamu.",
+            "intro": "Test case detail untuk scenario terpenting, ditulis supaya bisa diulang orang lain. Angka expected dihitung manual dengan aturan PRD v1.1. Cocokkan dengan test case kamu.",
             "items": [
               {
                 "tag": "P1 · Decision Table",
-                "title": "Proporsional + service + pajak (contoh PRD)",
-                "detail": "Andi 90.000, Budi 60.000, Cici 50.000, service 5%, pajak 10% → Grand Total Rp 231.000. Andi 103.950, Budi 69.300, Cici 57.750."
+                "refs": [
+                  "US-03",
+                  "US-04"
+                ],
+                "title": "TC-01 Proporsional dengan service dan pajak (contoh PRD)",
+                "detail": "**Prioritas:** P1 · **Teknik:** Decision Table · **Acuan:** US-03, US-04\n\n**Precondition:** Buka SplitBill Staging, mulai bill baru (tombol Bill baru).\n\n**Data uji:** Peserta Gua, Andi, Budi, Cici. Item: Steak Rp 90.000 (Andi), Pasta Rp 60.000 (Budi), Salad Rp 50.000 (Cici). Service 5%, pajak 10%, metode Proporsional.\n\n**Langkah:**\n1. Tambahkan peserta Andi, Budi, Cici, lalu tekan Lanjut.\n2. Tambahkan ketiga item sesuai data, masing-masing dengan pemesannya.\n3. Isi service 5 dan pajak 10, pilih Proporsional.\n4. Tekan Hitung.\n\n**Expected result:**\n- Subtotal Rp 200.000, Service (5%) Rp 10.000, Pajak (10%) Rp 21.000.\n- Grand Total Rp 231.000.\n- Andi Rp 103.950, Budi Rp 69.300, Cici Rp 57.750, Gua Rp 0.\n- Jumlah semua porsi = Rp 231.000."
               },
               {
                 "tag": "P1 · Decision Table",
-                "title": "Urutan hitung dengan diskon",
-                "detail": "Subtotal 200.000, diskon 20.000, service 5%, pajak 10% → (180.000 + 9.000) × 1,1 = Rp 207.900."
+                "refs": [
+                  "US-03"
+                ],
+                "title": "TC-02 Urutan hitung dengan diskon",
+                "detail": "**Prioritas:** P1 · **Teknik:** Decision Table · **Acuan:** US-03\n\n**Precondition:** Buka SplitBill Staging, mulai bill baru (tombol Bill baru).\n\n**Data uji:** Data TC-01 ditambah diskon Rp 20.000.\n\n**Langkah:**\n1. Siapkan data seperti TC-01.\n2. Isi diskon 20000.\n3. Tekan Hitung.\n\n**Expected result:**\n- Subtotal Rp 200.000, Diskon −Rp 20.000.\n- Service 5% × 180.000 = Rp 9.000.\n- Pajak 10% × 189.000 = Rp 18.900.\n- Grand Total Rp 207.900.\n- Andi Rp 93.555, Budi Rp 62.370, Cici Rp 51.975 (diskon ikut dibagi proporsional)."
               },
               {
                 "tag": "P1 · Error Guessing",
-                "title": "Pembulatan & sisa",
-                "detail": "Item Rp 100.000 dibagi ke Gua, Andi, Budi → Andi 33.333, Budi 33.333, Gua 33.334. Jumlah = 100.000."
+                "refs": [
+                  "US-04"
+                ],
+                "title": "TC-03 Pembulatan dan sisa dibebankan ke \"Gua\"",
+                "detail": "**Prioritas:** P1 · **Teknik:** Error Guessing · **Acuan:** US-04\n\n**Precondition:** Buka SplitBill Staging, mulai bill baru (tombol Bill baru).\n\n**Data uji:** Peserta Gua, Andi, Budi. Item Pizza Rp 100.000 dipesan oleh Gua, Andi, Budi (tombol Semua). Tanpa service, pajak, diskon.\n\n**Langkah:**\n1. Tambahkan Andi dan Budi, tekan Lanjut.\n2. Tambahkan item Pizza Rp 100.000, pilih Semua.\n3. Tekan Hitung.\n\n**Expected result:**\n- Andi Rp 33.333, Budi Rp 33.333, Gua Rp 33.334.\n- Jumlah porsi = Grand Total Rp 100.000 (tidak ada selisih Rp 1)."
               }
             ],
-            "lockedCount": 7,
+            "lockedCount": 13,
             "teaser": {
-              "title": "Bagi rata hanya ke peserta yang punya item",
-              "tag": "P1"
+              "title": "TC-04 Bagi rata hanya ke peserta yang punya item",
+              "tag": "P1 · Decision Table"
             }
           }
         }
@@ -666,27 +744,158 @@
             }
           ],
           "answerKey": {
-            "intro": "Ada 13 bug yang ditanam di build rc1. Berapa yang kamu temukan?",
+            "intro": "13 bug yang ditanam di build rc1, ditulis dengan anatomi bug report lengkap: judul [Area] masalah dan kondisi, severity dan priority, environment, precondition, langkah dengan data uji, expected yang merujuk PRD v1.1, actual dengan angka konkret, dan evidence.",
             "items": [
               {
                 "tag": "Critical",
-                "title": "BUG-01 Pajak dihitung dari subtotal, bukan setelah service",
-                "detail": "Contoh PRD (200.000, service 5%, pajak 10%) menghasilkan Grand Total Rp 230.000. Seharusnya Rp 231.000."
+                "refs": [
+                  "US-03"
+                ],
+                "title": "BUG-01 [Ringkasan] Pajak dihitung dari subtotal, bukan dari subtotal setelah service",
+                "detail": "**Severity:** Critical · **Priority:** P1\n\n**Environment:** SplitBill Staging v2.0.0-rc1 (`/qa-simulator/sandbox/splitbill`), Chrome 131, viewport mobile 390 px.\n\n**Precondition:** Bill baru dibuka, belum ada peserta selain \"Gua\".\n\n**Langkah reproduksi:**\n1. Tambahkan peserta Andi, Budi, Cici, tekan Lanjut.\n2. Tambahkan Steak Rp 90.000 (Andi), Pasta Rp 60.000 (Budi), Salad Rp 50.000 (Cici).\n3. Isi service 5, pajak 10, metode Proporsional.\n4. Tekan Hitung.\n\n**Expected (US-03 PRD v1.1):** Pajak (10%) Rp 21.000 (10% × 210.000), Grand Total Rp 231.000. Andi Rp 103.950, Budi Rp 69.300, Cici Rp 57.750.\n\n**Actual:** Pajak (10%) Rp 20.000, Grand Total Rp 230.000. Andi Rp 103.500, Budi Rp 69.000, Cici Rp 57.500. Selisih Rp 1.000 dari struk.\n\n**Evidence:** Screenshot ringkasan dengan baris Pajak dan Grand Total ditandai.",
+                "screen": {
+                  "anchor": "tax-row",
+                  "preset": {
+                    "step": 3,
+                    "participants": [
+                      {
+                        "id": "me",
+                        "name": "Gua"
+                      },
+                      {
+                        "id": "andi",
+                        "name": "Andi"
+                      },
+                      {
+                        "id": "budi",
+                        "name": "Budi"
+                      },
+                      {
+                        "id": "cici",
+                        "name": "Cici"
+                      }
+                    ],
+                    "items": [
+                      {
+                        "id": "i1",
+                        "name": "Steak",
+                        "price": 90000,
+                        "qty": 1,
+                        "assignees": [
+                          "andi"
+                        ]
+                      },
+                      {
+                        "id": "i2",
+                        "name": "Pasta",
+                        "price": 60000,
+                        "qty": 1,
+                        "assignees": [
+                          "budi"
+                        ]
+                      },
+                      {
+                        "id": "i3",
+                        "name": "Salad",
+                        "price": 50000,
+                        "qty": 1,
+                        "assignees": [
+                          "cici"
+                        ]
+                      }
+                    ],
+                    "service": "5",
+                    "tax": "10"
+                  }
+                }
               },
               {
                 "tag": "Critical",
-                "title": "BUG-02 Jumlah porsi ≠ Grand Total (pembulatan ke bawah)",
-                "detail": "Rp 100.000 dibagi 3 → 33.333 × 3 = 99.999. Porsi dibulatkan ke bawah dan sisanya tidak dibebankan ke \"Gua\"."
+                "refs": [
+                  "US-04"
+                ],
+                "title": "BUG-02 [Ringkasan] Jumlah porsi tidak sama dengan Grand Total saat pembagian tidak habis",
+                "detail": "**Severity:** Critical · **Priority:** P1\n\n**Environment:** SplitBill Staging v2.0.0-rc1 (`/qa-simulator/sandbox/splitbill`), Chrome 131, viewport mobile 390 px.\n\n**Precondition:** Bill baru dibuka, belum ada peserta selain \"Gua\".\n\n**Langkah reproduksi:**\n1. Tambahkan Andi dan Budi, tekan Lanjut.\n2. Tambahkan Pizza Rp 100.000, pilih Semua.\n3. Tekan Hitung.\n\n**Expected (US-04 PRD v1.1):** Porsi dibulatkan ke rupiah terdekat dan selisihnya ke \"Gua\": Gua Rp 33.334, Andi Rp 33.333, Budi Rp 33.333, jumlah Rp 100.000.\n\n**Actual:** Gua Rp 33.333, Andi Rp 33.333, Budi Rp 33.333. Jumlah Rp 99.999, kurang Rp 1 dari Grand Total Rp 100.000.\n\n**Evidence:** Screenshot ketiga kartu peserta dan Grand Total.",
+                "screen": {
+                  "anchor": "rows",
+                  "preset": {
+                    "step": 3,
+                    "participants": [
+                      {
+                        "id": "me",
+                        "name": "Gua"
+                      },
+                      {
+                        "id": "andi",
+                        "name": "Andi"
+                      },
+                      {
+                        "id": "budi",
+                        "name": "Budi"
+                      }
+                    ],
+                    "items": [
+                      {
+                        "id": "i1",
+                        "name": "Pizza",
+                        "price": 100000,
+                        "qty": 1,
+                        "assignees": [
+                          "me",
+                          "andi",
+                          "budi"
+                        ]
+                      }
+                    ]
+                  }
+                }
               },
               {
                 "tag": "Critical",
-                "title": "BUG-03 Item tanpa peserta tetap masuk Grand Total",
-                "detail": "Item bisa disimpan tanpa peserta. Nominalnya masuk Grand Total, tapi tidak ditagihkan ke siapa pun."
+                "refs": [
+                  "US-02"
+                ],
+                "title": "BUG-03 [Input Bill] Item tanpa pemesan bisa disimpan dan tetap masuk Grand Total",
+                "detail": "**Severity:** Critical · **Priority:** P1\n\n**Environment:** SplitBill Staging v2.0.0-rc1 (`/qa-simulator/sandbox/splitbill`), Chrome 131, viewport mobile 390 px.\n\n**Precondition:** Bill baru dibuka, belum ada peserta selain \"Gua\".\n\n**Langkah reproduksi:**\n1. Tambahkan Andi, tekan Lanjut.\n2. Tambahkan Nasi Goreng Rp 50.000 untuk Andi.\n3. Isi Es Teh Rp 10.000 tanpa memilih pemesan, tekan Tambah item.\n4. Tekan Hitung.\n\n**Expected (US-02 PRD v1.1):** Es Teh ditolak karena setiap item wajib punya minimal 1 peserta, dan ringkasan tidak bisa dibuka selama ada item tanpa peserta.\n\n**Actual:** Es Teh tersimpan tanpa pemesan. Grand Total Rp 60.000, tapi Andi hanya ditagih Rp 50.000 dan Gua Rp 0. Rp 10.000 tidak ditagihkan ke siapa pun.\n\n**Evidence:** Screenshot daftar item (Es Teh tanpa pemesan) dan ringkasan.",
+                "screen": {
+                  "anchor": "items",
+                  "preset": {
+                    "step": 2,
+                    "participants": [
+                      {
+                        "id": "me",
+                        "name": "Gua"
+                      },
+                      {
+                        "id": "andi",
+                        "name": "Andi"
+                      }
+                    ],
+                    "items": [
+                      {
+                        "id": "i1",
+                        "name": "Nasi Goreng",
+                        "price": 50000,
+                        "qty": 1,
+                        "assignees": [
+                          "andi"
+                        ]
+                      },
+                      {
+                        "id": "i2",
+                        "name": "Es Teh",
+                        "price": 10000,
+                        "qty": 1,
+                        "assignees": []
+                      }
+                    ]
+                  }
+                }
               }
             ],
             "lockedCount": 10,
             "teaser": {
-              "title": "BUG-04 Hapus peserta: item bersama tidak dibagi ulang",
+              "title": "BUG-04 [Peserta] Item bersama tidak dibagi ulang setelah salah satu pemesan dihapus",
               "tag": "Major"
             }
           }
@@ -729,13 +938,29 @@
             }
           ],
           "answerKey": {
+            "intro": "Contoh test summary untuk Rani (PM) dan Dimas (Eng Lead). Bagian 1 sampai 3 adalah data, sisanya keputusan dan syaratnya.",
             "items": [
               {
-                "tag": "Rekomendasi",
-                "title": "NO-GO",
-                "detail": "Ada bug Critical di kalkulasi uang (BUG-01, 02, 03). Ini menyentuh langsung success metric \"ticket salah hitung\". Syarat Go: semua Critical & Major kalkulasi fixed, retest, lalu regression seluruh test case P1 kalkulasi di build berikutnya."
+                "tag": "Eksekusi",
+                "title": "Ringkasan eksekusi: 16 test case, 3 pass, 12 fail, 1 tidak dijalankan",
+                "detail": "Build **v2.0.0-rc1** di staging, acuan **PRD v1.1**, 16 test case dari phase Test Design ditambah exploratory testing 45 menit.\n\n| Status | Jumlah |\n|---|---|\n| Pass | 3 |\n| Fail | 12 |\n| Tidak dijalankan | 1 |\n| **Total** | **16** |\n\nTC-15 (analytics) tidak dijalankan karena event tidak bisa diamati di staging. Perlu akses log analytics sebelum rilis."
+              },
+              {
+                "tag": "Bug",
+                "title": "Bug open per severity: 3 Critical, 6 Major, 4 Minor",
+                "detail": "| Severity | Jumlah | Bug |\n|---|---|---|\n| Critical | 3 | BUG-01, 02, 03 |\n| Major | 6 | BUG-04, 05, 06, 07, 08, 09 |\n| Minor | 4 | BUG-10, 11, 12, 13 |\n| **Total** | **13** | |\n\nSemua bug Critical ada di kalkulasi uang. 5 dari 6 bug Major juga menghasilkan nominal yang salah atau data yang tidak valid masuk ke perhitungan."
+              },
+              {
+                "tag": "Hasil per TC",
+                "title": "Hasil per test case",
+                "detail": "| ID | Test case | Hasil | Bug |\n|---|---|---|---|\n| TC-01 | Proporsional + service + pajak | Fail | BUG-01 |\n| TC-02 | Urutan hitung dengan diskon | Fail | BUG-01 |\n| TC-03 | Pembulatan dan sisa ke \"Gua\" | Fail | BUG-02 |\n| TC-04 | Bagi rata hanya ke peserta dengan item | Fail | BUG-05 |\n| TC-05 | Item tanpa peserta | Fail | BUG-03 |\n| TC-06 | Hapus peserta dengan item bersama | Fail | BUG-04 |\n| TC-07 | Batas peserta 1/2/20/21 | Fail | BUG-08 |\n| TC-08 | Validasi nama | Fail | BUG-09, 10, 12 |\n| TC-09 | Batas harga dan qty | Fail | BUG-07 |\n| TC-10 | Rentang persen | Fail | BUG-11 |\n| TC-11 | Diskon vs subtotal | Fail | BUG-06 |\n| TC-12 | \"Gua\" tidak bisa dihapus | Pass | - |\n| TC-13 | Isi dan format pesan share | Fail | BUG-13 |\n| TC-14 | Share di desktop | Pass | - |\n| TC-15 | Event analytics | Tidak dijalankan | Event tidak bisa diamati di staging |\n| TC-16 | Ringkasan < 2 detik | Pass | - |"
               }
-            ]
+            ],
+            "lockedCount": 4,
+            "teaser": {
+              "title": "Risiko kalau dirilis sekarang",
+              "tag": "Risiko"
+            }
           }
         }
       ]

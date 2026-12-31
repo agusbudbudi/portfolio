@@ -29,6 +29,18 @@ describe('anchorItemsToPrd on the SplitBill PRD', () => {
     expect(unplaced).toEqual([]);
     const byHeading = Object.fromEntries(sections.filter((s) => s.items.length).map((s) => [s.heading.slice(0, 5), s.items.length]));
     expect(byHeading['US-01']).toBe(4);
-    expect(sections.find((s) => s.heading.includes('Non-Functional'))?.items.length).toBe(1);
+    expect(sections.find((s) => s.heading.includes('Non-Functional'))?.items.length).toBe(2);
+    expect(sections.find((s) => s.heading.includes('Contoh'))?.items.length).toBe(1);
+  });
+
+  it('places test cases on the v1.1 addendum section when the addendum follows the PRD', () => {
+    const project = JSON.parse(readFileSync('public/qa-simulator/config/splitbill.json', 'utf8'));
+    const keys = JSON.parse(readFileSync('content/qa-simulator/answer-keys/splitbill.json', 'utf8'));
+    const addendum = project.phases.find((p: { prdAddendum?: unknown }) => p.prdAddendum).prdAddendum.markdown;
+    const md = `${project.prd.markdown}\n\n## Addendum v1.1\n\n${addendum}`;
+    const { sections, unplaced } = anchorItemsToPrd(md, keys['td-cases'].items);
+    expect(unplaced).toEqual([]);
+    const tc03 = sections.find((s) => s.items.includes(2));
+    expect(tc03?.heading).toContain('Pembagian & pembulatan');
   });
 });

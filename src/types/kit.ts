@@ -130,6 +130,8 @@ export interface KitWorkedPhase {
   id: string;
   title: string;
   summary: string;
+  /** PRD revision unlocked from this phase on (e.g. v1.1 answers to the clarification questions). */
+  prdAddendum?: { version: string; markdown: string };
   assignments: KitWorkedAssignment[];
 }
 

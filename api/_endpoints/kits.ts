@@ -94,6 +94,7 @@ async function workedProject(projectId: string): Promise<KitWorkedProject | null
       id: phase.id,
       title: phase.title,
       summary: phase.summary,
+      ...(phase.prdAddendum ? { prdAddendum: phase.prdAddendum } : {}),
       assignments: phase.assignments.map((a) => ({
         id: a.id, title: a.title, instructions: a.instructions, expectedOutput: a.expectedOutput ?? [],
         answerKey: keys?.[a.id] ?? null,
