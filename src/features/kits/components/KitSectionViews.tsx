@@ -111,8 +111,8 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
           <SidebarGroup
             key={p.id}
             icon={phaseIcon(p.id, pi)}
-            eyebrow={<>Phase {pi + 1}{phaseDone(pi) && <span className="text-emerald-600"> · Selesai</span>}</>}
             title={p.title}
+            done={phaseDone(pi)}
             current={pi === phaseIdx}
             expanded={openPhases.has(pi)}
             onClick={() => setOpenPhases((prev) => { const next = new Set(prev); if (next.has(pi)) next.delete(pi); else next.add(pi); return next; })}
@@ -538,18 +538,18 @@ const QaView: React.FC<{ section: Of<'qa'>; progress: KitProgress }> = ({ sectio
               </div>
             </li>
           )}
-          <SidebarGroup icon={GlassChatIcon} eyebrow="Coba jawab sendiri dulu" title="Latihan" current={mode === 'practice'} onClick={() => setMode('practice')} />
+          <SidebarGroup icon={GlassChatIcon} title="Latihan" current={mode === 'practice'} onClick={() => setMode('practice')} />
           <SidebarGroup
             icon={GlassBookIcon}
-            eyebrow={<>{doneCount} dari {section.items.length} dipelajari</>}
             title="Baca semua"
+            done={doneCount >= section.items.length && section.items.length > 0}
             current={mode === 'read'}
             expanded={listOpen}
             onClick={() => { if (mode !== 'read') { setMode('read'); setListOpen(true); } else setListOpen((v) => !v); }}
           >
             {items.map((q, i) => (
               <SidebarItem key={q.id} active={mode === 'read' && openId === q.id} done={progress.has(`qa:${q.id}`)} onClick={() => jumpTo(q.id)}>
-                <span className="tabular-nums text-ld-steel">{i + 1}.</span> {q.question}
+                {i + 1}. {q.question}
               </SidebarItem>
             ))}
           </SidebarGroup>
