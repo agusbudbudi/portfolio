@@ -134,7 +134,11 @@ const LockedView: React.FC<{ info: KitLockedInfo }> = ({ info }) => (
   />
 );
 
-const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: () => void; compact?: boolean }> = ({ outline, progress, onBack, compact }) => {
+/** In a section the banner carries that section's title, with the kit's name small above it. */
+interface HeroSection { index: number; total: number; kind: KitSectionKind; title: string; intro?: string }
+
+const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: () => void; section?: HeroSection | null }> = ({ outline, progress, onBack, section }) => {
+  const compact = !!section;
   const parts = outline.sections.map((s) => sectionProgress(s, progress));
   const done = parts.reduce((n, p) => n + p.done, 0);
   const total = parts.reduce((n, p) => n + p.total, 0) || 1;
@@ -148,7 +152,18 @@ const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: ()
           <ArrowLeft size={18} />
         </button>
         <div className="flex-1 min-w-0">
-          <h2 className={`m-0 font-semibold tracking-[-0.02em] text-white ${compact ? 'text-xl' : 'text-2xl md:text-[32px] leading-tight'}`}>{outline.title}</h2>
+          {section ? (
+            <>
+              <p className="m-0 text-[13px] font-medium text-white/60">{outline.title}</p>
+              <h2 className="m-0 mt-1 flex items-center gap-2 text-xl md:text-2xl font-semibold leading-snug tracking-[-0.02em] text-white">
+                {section.title}
+                {section.intro && <span className="text-white/70 [&_button]:text-white/60 [&_button:hover]:bg-white/10 [&_button:hover]:text-white"><InfoButton title={section.title} body={section.intro} /></span>}
+              </h2>
+              <p className="m-0 mt-1 text-[13px] text-white/60">Bagian {section.index + 1} dari {section.total} · {KIT_SECTION_LABELS[section.kind]}</p>
+            </>
+          ) : (
+            <h2 className="m-0 text-2xl md:text-[32px] leading-tight font-semibold tracking-[-0.02em] text-white">{outline.title}</h2>
+          )}
           {!compact && outline.description && <p className="m-0 mt-2 max-w-2xl text-[15px] leading-relaxed text-white/75">{outline.description}</p>}
           {!compact && (
             <p className="m-0 mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/80">
@@ -156,7 +171,9 @@ const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: ()
             </p>
           )}
         </div>
-        <KitIcon size={compact ? 40 : 56} className="hidden sm:block shrink-0" />
+        {section
+          ? React.createElement(KIND_ICON[section.kind], { size: 48, className: 'hidden sm:block shrink-0' })
+          : <KitIcon size={56} className="hidden sm:block shrink-0" />}
       </div>
       {/* Indented to line up with the title (back button width + gap). */}
       <div className={`${compact ? 'mt-3' : 'mt-6'} pl-[38px] flex flex-wrap items-center gap-x-6 gap-y-3`}>
@@ -281,7 +298,12 @@ const KitReaderBody: React.FC<{
 
   return (
     <div className="flex flex-col gap-5">
-      <KitHero outline={outline} progress={progress} onBack={() => (current ? open(null) : navigate(BASE))} compact={!!current} />
+      <KitHero
+        outline={outline}
+        progress={progress}
+        onBack={() => (current ? open(null) : navigate(BASE))}
+        section={current ? { index: idx, total: outline.sections.length, kind: current.kind, title: current.title, intro: current.intro } : null}
+      />
 
       {!current && <KitOverview outline={outline} progress={progress} onOpen={open} />}
 
@@ -323,15 +345,6 @@ const KitReaderBody: React.FC<{
               );
             })}
           </nav>
-
-          <div className="flex items-center gap-3.5">
-            {React.createElement(KIND_ICON[current.kind], { size: 48, className: 'shrink-0' })}
-            <div className="min-w-0">
-              <p className="m-0 text-[13px] font-medium text-ld-steel">Bagian {idx + 1} dari {outline.sections.length} · {KIT_SECTION_LABELS[current.kind]}</p>
-              <h3 className="m-0 mt-0.5 text-xl font-semibold leading-snug tracking-[-0.015em] text-ld-onyx">{current.title}</h3>
-              {current.intro && <p className="m-0 mt-1.5 max-w-3xl text-[15px] leading-relaxed text-ld-slate">{current.intro}</p>}
-            </div>
-          </div>
 
           <div className="relative min-w-0 select-none print:hidden" onCopy={block} onCut={block} onContextMenu={block} onDragStart={block}>
             <Watermark text={watermark} />
