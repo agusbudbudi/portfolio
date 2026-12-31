@@ -84,7 +84,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
       </div>
 
       {/* Phase stepper */}
-      <div id="kit-worked-top" className="scroll-mt-28">
+      <div id="kit-worked-top" className="scroll-mt-[132px]">
         <ol className="m-0 p-0 list-none flex gap-2 overflow-x-auto pb-1" aria-label="Phase project">
           {project.phases.map((p, pi) => {
             const active = pi === phaseIdx;
@@ -115,7 +115,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
 
       <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
         {/* Assignments of this phase */}
-        <ul className="m-0 p-0 list-none flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible self-start lg:sticky lg:top-28">
+        <ul className="m-0 p-0 list-none flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible self-start lg:sticky lg:top-[132px]">
           {phase.assignments.map((a, ai) => {
             const active = a.id === assignment.id;
             return (
