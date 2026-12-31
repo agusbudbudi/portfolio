@@ -163,9 +163,12 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
                 aria-label="Kit"
               />
             </FormField>
-            <FormField label="Link pengiriman (rahasia)" hint={hint('Dikirim ke email pembeli saat kamu menekan Kirim di menu Pesanan, jika produk tanpa kit. Tidak pernah tampil di halaman publik.')}>
-              <input className={FIELD} value={draft.deliveryUrl ?? ''} placeholder="https://…" onChange={(e) => set('deliveryUrl', e.target.value || null)} />
-            </FormField>
+            {/* With a kit, delivery is the kit page; the link only applies to products without one. */}
+            {!draft.kitId && (
+              <FormField label="Link pengiriman (rahasia)" hint={hint('Dikirim ke email pembeli saat kamu menekan Kirim di menu Pesanan. Tidak pernah tampil di halaman publik.')}>
+                <input className={FIELD} value={draft.deliveryUrl ?? ''} placeholder="https://…" onChange={(e) => set('deliveryUrl', e.target.value || null)} />
+              </FormField>
+            )}
           </div>
         )}
 
