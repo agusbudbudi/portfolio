@@ -481,10 +481,11 @@ const PrdCommentView: React.FC<{
 type QaMode = 'read' | 'practice';
 
 const QaView: React.FC<{ section: Of<'qa'>; progress: KitProgress }> = ({ section, progress }) => {
-  const [mode, setMode] = useState<QaMode>('read');
+  // Practice first: try answering before reading the sample answers.
+  const [mode, setMode] = useState<QaMode>('practice');
   const [level, setLevel] = useState<KitQaLevel | 'all'>('all');
   const [openId, setOpenId] = useState<string | null>(section.items[0]?.id ?? null);
-  const [listOpen, setListOpen] = useState(true);
+  const [listOpen, setListOpen] = useState(false);
   const levels = useMemo(() => (['junior', 'mid', 'senior'] as const).filter((l) => section.items.some((q) => q.level === l)), [section.items]);
   const items = level === 'all' ? section.items : section.items.filter((q) => q.level === level);
   const doneCount = progress.count(section.items.map((q) => `qa:${q.id}`));
@@ -537,6 +538,7 @@ const QaView: React.FC<{ section: Of<'qa'>; progress: KitProgress }> = ({ sectio
               </div>
             </li>
           )}
+          <SidebarGroup icon={GlassChatIcon} eyebrow="Coba jawab sendiri dulu" title="Latihan" current={mode === 'practice'} onClick={() => setMode('practice')} />
           <SidebarGroup
             icon={GlassBookIcon}
             eyebrow={<>{doneCount} dari {section.items.length} dipelajari</>}
@@ -551,7 +553,6 @@ const QaView: React.FC<{ section: Of<'qa'>; progress: KitProgress }> = ({ sectio
               </SidebarItem>
             ))}
           </SidebarGroup>
-          <SidebarGroup icon={GlassChatIcon} eyebrow="Satu pertanyaan per layar" title="Latihan" current={mode === 'practice'} onClick={() => setMode('practice')} />
         </>
       }
     >
