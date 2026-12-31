@@ -1,29 +1,46 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Download, ExternalLink, Lock } from 'lucide-react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Lock, ShieldCheck } from 'lucide-react';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
-import { useSnackbarStore } from '../../store/useSnackbarStore';
 import DashboardCard from '../admin/components/shared/DashboardCard';
 import EmptyState from '../admin/components/shared/EmptyState';
-import StatusBadge from '../admin/components/shared/StatusBadge';
 import LoadingState from '../../components/common/LoadingState';
 import EmptyInboxIllustration from '../../components/illustration/EmptyInboxIllustration';
 import { KitIcon } from '../../components/illustration/ProductIcons';
-import Markdown from '../qa-simulator/components/Markdown';
-import { track } from '../../lib/analytics';
+import {
+  GlassChatIcon, GlassChecklistIcon, GlassDocIcon, GlassLinkIcon, GlassSimulatorIcon, type GlassIconProps,
+} from '../../components/illustration/GlassProgramIcons';
 import { formatDateWib } from '../../lib/orders';
-import { formatFileSize, KIT_COUNT_UNITS } from '../../lib/kitValidation';
-import { fetchKitFileLink, fetchKitOutline, fetchKitSection, fetchMyKits, KitLockedError } from './lib/kitsApi';
-import type { KitLockedInfo, KitOutline, KitSectionView, KitWorkedProject, MyKit } from '../../types/kit';
+import { KIT_COUNT_UNITS, KIT_SECTION_LABELS } from '../../lib/kitValidation';
+import { fetchKitOutline, fetchKitSection, fetchMyKits, KitLockedError } from './lib/kitsApi';
+import { useKitProgress, type KitProgress } from './lib/kitProgress';
+import { KitSectionBody } from './components/KitSectionViews';
+import type { KitLockedInfo, KitOutline, KitOutlineSection, KitSectionKind, KitSectionView, MyKit } from '../../types/kit';
 
-// Kit Saya (/dashboard/kit) and the kit reader (/dashboard/kit/:slug).
-// Content comes from /api/kits one section at a time, only for the buyer (or
-// an admin previewing). The page carries the buyer's name and email as a faint
-// watermark and blocks casual copying; the real protection is server side.
+// Kit Saya (/dashboard/kit) and the kit reader (/dashboard/kit/:slug[?bagian=<id>]).
+// The reader opens on a table of contents with progress, then one section per
+// page. Content comes from /api/kits one section at a time, only for the buyer
+// (or an admin previewing). Name + email watermark and copy blocking are
+// friction only; the protection is server side.
 
 const BASE = '/dashboard/kit';
 
-const LEVEL_LABEL = { junior: 'Junior', mid: 'Mid', senior: 'Senior' } as const;
+const KIND_ICON: Record<KitSectionKind, React.FC<GlassIconProps>> = {
+  qa: GlassChatIcon,
+  links: GlassLinkIcon,
+  files: GlassDocIcon,
+  guide: GlassChecklistIcon,
+  worked_project: GlassSimulatorIcon,
+};
+
+/** The dark band at the top of kit pages: the paid, personal feel. */
+const HERO = 'relative overflow-hidden rounded-2xl bg-ld-midnight text-white bg-[radial-gradient(ellipse_80%_120%_at_100%_0%,rgba(59,158,255,0.38),transparent_60%),radial-gradient(ellipse_60%_80%_at_0%_100%,rgba(99,102,241,0.25),transparent_65%)]';
+
+const PremiumChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/90 backdrop-blur">
+    {children}
+  </span>
+);
 
 // ---- list --------------------------------------------------------------------
 
@@ -50,19 +67,23 @@ const KitList: React.FC<{ token: string }> = ({ token }) => {
         />
       )}
       {kits && kits.length > 0 && (
-        <ul className="m-0 p-0 list-none grid gap-3 md:grid-cols-2">
+        <ul className="m-0 p-0 list-none grid gap-4 md:grid-cols-2">
           {kits.map((k) => (
             <li key={k.slug}>
-              <Link to={`${BASE}/${k.slug}`} className="group flex h-full items-start gap-3 rounded-xl border border-ld-frost bg-white p-4 no-underline hover:border-ld-ash transition-colors">
-                <KitIcon size={40} className="shrink-0" />
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[15px] font-semibold text-ld-onyx">{k.title}</span>
-                  {k.description && <span className="mt-0.5 block text-sm text-ld-slate line-clamp-2">{k.description}</span>}
-                  <span className={`mt-2 block text-[13px] ${k.availableFrom ? 'text-ld-graphite' : 'font-semibold text-ld-violet'}`}>
-                    {k.availableFrom ? `Dibuka ${formatDateWib(k.availableFrom)}` : 'Buka kit'}
+              <Link to={`${BASE}/${k.slug}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-ld-frost bg-white no-underline transition-shadow hover:shadow-[0_12px_32px_rgba(30,27,75,0.10)]">
+                <div className={`${HERO} rounded-none p-5`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <PremiumChip><ShieldCheck size={12} aria-hidden="true" /> Akses pribadi</PremiumChip>
+                    <KitIcon size={44} />
+                  </div>
+                  <p className="m-0 mt-6 text-lg font-semibold tracking-[-0.01em] text-white">{k.title}</p>
+                </div>
+                <div className="flex flex-1 flex-col gap-3 p-5">
+                  {k.description && <p className="m-0 text-sm leading-relaxed text-ld-slate line-clamp-3">{k.description}</p>}
+                  <span className={`mt-auto inline-flex items-center gap-1.5 text-sm font-semibold ${k.availableFrom ? 'text-ld-graphite' : 'text-ld-violet'}`}>
+                    {k.availableFrom ? <><Lock size={14} aria-hidden="true" /> Dibuka {formatDateWib(k.availableFrom)}</> : <>Buka kit <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></>}
                   </span>
-                </span>
-                <ChevronRight size={18} className="shrink-0 text-ld-fog group-hover:text-ld-graphite" aria-hidden="true" />
+                </div>
               </Link>
             </li>
           ))}
@@ -78,186 +99,27 @@ const KitList: React.FC<{ token: string }> = ({ token }) => {
 const Watermark: React.FC<{ text: string }> = ({ text }) => {
   const url = useMemo(() => {
     const safe = text.replace(/[<>&"']/g, '');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="20" y="120" transform="rotate(-24 180 100)" font-family="Inter, sans-serif" font-size="13" fill="rgba(36,41,51,0.07)">${safe}</text></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="210"><text x="20" y="125" transform="rotate(-24 190 105)" font-family="Inter, sans-serif" font-size="13" fill="rgba(36,41,51,0.065)">${safe}</text></svg>`;
     return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
   }, [text]);
   return <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 print:hidden" style={{ backgroundImage: url, backgroundRepeat: 'repeat' }} />;
 };
 
-// ---- sections ----------------------------------------------------------------
+// ---- progress helpers ----------------------------------------------------------
 
-const QaSectionView: React.FC<{ section: Extract<KitSectionView, { kind: 'qa' }> }> = ({ section }) => {
-  const [open, setOpen] = useState<string | null>(section.items[0]?.id ?? null);
-  return (
-    <ol className="m-0 p-0 list-none flex flex-col gap-2.5">
-      {section.items.map((q, i) => {
-        const isOpen = open === q.id;
-        return (
-          <li key={q.id} className="rounded-xl border border-ld-frost bg-white">
-            <button
-              type="button"
-              aria-expanded={isOpen}
-              onClick={() => setOpen(isOpen ? null : q.id)}
-              className="w-full flex items-start gap-3 px-4 py-3.5 text-left cursor-pointer border-none bg-transparent"
-            >
-              <span className="mt-0.5 shrink-0 text-xs font-semibold tabular-nums text-ld-steel w-6">{i + 1}.</span>
-              <span className="flex-1 text-[15px] font-semibold text-ld-onyx">{q.question}</span>
-              {q.level && <StatusBadge tone="slate">{LEVEL_LABEL[q.level]}</StatusBadge>}
-              <ChevronDown size={18} className={`mt-0.5 shrink-0 text-ld-fog transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-            </button>
-            {isOpen && (
-              <div className="px-4 pb-4 pl-[52px] flex flex-col gap-3">
-                <Markdown>{q.answer}</Markdown>
-                {q.why && (
-                  <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-slate"><span className="font-semibold text-ld-graphite">Kenapa ditanya: </span>{q.why}</p>
-                )}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ol>
-  );
-};
+const PREFIX: Partial<Record<KitSectionKind, string>> = { qa: 'qa', worked_project: 'wp', guide: 'guide' };
 
-const LinksSectionView: React.FC<{ section: Extract<KitSectionView, { kind: 'links' }> }> = ({ section }) => (
-  <ul className="m-0 p-0 list-none grid gap-2.5 sm:grid-cols-2">
-    {section.items.map((l) => (
-      <li key={l.id}>
-        <a href={l.url} target="_blank" rel="noopener noreferrer" className="group flex h-full items-start gap-3 rounded-xl border border-ld-frost bg-white p-4 no-underline hover:border-ld-ash">
-          <span className="flex-1 min-w-0">
-            <span className="block text-[15px] font-semibold text-ld-onyx">{l.label}</span>
-            {l.note && <span className="mt-0.5 block text-sm text-ld-slate">{l.note}</span>}
-          </span>
-          <ExternalLink size={16} className="mt-0.5 shrink-0 text-ld-fog group-hover:text-ld-violet" aria-hidden="true" />
-        </a>
-      </li>
-    ))}
-  </ul>
+function sectionProgress(s: KitOutlineSection, progress: KitProgress): { done: number; total: number } {
+  const prefix = PREFIX[s.kind];
+  if (!prefix || s.itemIds.length === 0) return { done: progress.has(`sec:${s.id}`) ? 1 : 0, total: 1 };
+  return { done: progress.count(s.itemIds.map((id) => `${prefix}:${id}`)), total: s.itemIds.length };
+}
+
+const ProgressBar: React.FC<{ value: number; tone?: 'light' | 'dark' }> = ({ value, tone = 'light' }) => (
+  <div className={`h-1.5 overflow-hidden rounded-full ${tone === 'dark' ? 'bg-white/15' : 'bg-ld-frost'}`} aria-hidden="true">
+    <div className={`h-full rounded-full transition-[width] duration-500 ${value >= 1 ? 'bg-emerald-400' : tone === 'dark' ? 'bg-white' : 'bg-ld-violet'}`} style={{ width: `${Math.round(Math.min(1, value) * 100)}%` }} />
+  </div>
 );
-
-const FilesSectionView: React.FC<{ slug: string; section: Extract<KitSectionView, { kind: 'files' }>; token: string }> = ({ slug, section, token }) => {
-  const showSnackbar = useSnackbarStore((s) => s.show);
-  const [busy, setBusy] = useState<string | null>(null);
-  const download = async (fileId: string, label: string) => {
-    setBusy(fileId);
-    try {
-      const url = await fetchKitFileLink(slug, fileId, token);
-      window.location.assign(url); // same origin, served as an attachment
-      track('kit_file_downloaded', { kit: slug, file: fileId });
-      showSnackbar(`${label} sedang diunduh. File berisi nama dan email akunmu.`, 'success');
-    } catch (err) {
-      showSnackbar(err instanceof Error ? err.message : 'Unduhan gagal.', 'error');
-    } finally {
-      setBusy(null);
-    }
-  };
-  return (
-    <ul className="m-0 p-0 list-none flex flex-col gap-2.5">
-      {section.items.map((f) => (
-        <li key={f.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-ld-frost bg-white p-4">
-          <span className="flex-1 min-w-0">
-            <span className="block text-[15px] font-semibold text-ld-onyx">{f.label}</span>
-            <span className="mt-0.5 block text-sm text-ld-slate">PDF · {formatFileSize(f.size)}{f.note ? ` · ${f.note}` : ''}</span>
-          </span>
-          <button
-            type="button"
-            disabled={busy === f.id}
-            onClick={() => download(f.id, f.label)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-ld-violet px-3.5 py-2 text-sm font-medium text-white cursor-pointer border-none hover:bg-[#1f87e6] disabled:opacity-60"
-          >
-            <Download size={15} aria-hidden="true" /> {busy === f.id ? 'Menyiapkan…' : 'Unduh PDF'}
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-};
-
-const GuideSectionView: React.FC<{ section: Extract<KitSectionView, { kind: 'guide' }> }> = ({ section }) => (
-  <ol className="m-0 p-0 list-none flex flex-col gap-4">
-    {section.steps.map((s, i) => (
-      <li key={s.id} className="flex gap-3.5">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ld-violet text-[13px] font-semibold text-white">{i + 1}</span>
-        <div className="flex-1 min-w-0">
-          <p className="m-0 text-[15px] font-semibold text-ld-onyx">{s.title}</p>
-          <Markdown className="mt-1.5">{s.body}</Markdown>
-        </div>
-      </li>
-    ))}
-  </ol>
-);
-
-const WorkedProjectView: React.FC<{ project: KitWorkedProject | null }> = ({ project }) => {
-  const [prdOpen, setPrdOpen] = useState(false);
-  if (!project) return <p className="m-0 text-sm text-ld-slate">Project ini belum tersedia.</p>;
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="rounded-xl border border-ld-frost bg-ld-cloud/60 p-4">
-        <p className="m-0 text-[15px] font-semibold text-ld-onyx">{project.title} · {project.product}</p>
-        <p className="m-0 mt-1 text-sm text-ld-slate">{project.summary}</p>
-        {project.prd && (
-          <>
-            <button type="button" onClick={() => setPrdOpen((v) => !v)} aria-expanded={prdOpen} className="mt-3 inline-flex items-center gap-1 p-0 text-sm font-medium text-ld-violet cursor-pointer border-none bg-transparent">
-              {prdOpen ? 'Tutup PRD' : `Baca PRD (${project.prd.version})`} <ChevronDown size={15} className={prdOpen ? 'rotate-180' : ''} aria-hidden="true" />
-            </button>
-            {prdOpen && <Markdown className="mt-3 rounded-lg bg-white p-4">{project.prd.markdown}</Markdown>}
-          </>
-        )}
-      </div>
-      {project.phases.map((phase, pi) => (
-        <section key={phase.id} className="flex flex-col gap-3">
-          <div>
-            <p className="m-0 text-xs font-semibold uppercase tracking-wider text-ld-violet">Phase {pi + 1}</p>
-            <h4 className="m-0 mt-0.5 text-base font-semibold text-ld-onyx">{phase.title}</h4>
-            <p className="m-0 mt-1 text-sm text-ld-slate">{phase.summary}</p>
-          </div>
-          {phase.assignments.map((a) => (
-            <details key={a.id} className="group rounded-xl border border-ld-frost bg-white">
-              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3.5 text-[15px] font-semibold text-ld-onyx">
-                <span className="flex-1">{a.title}</span>
-                <ChevronDown size={18} className="text-ld-fog transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <div className="flex flex-col gap-4 px-4 pb-4">
-                <div>
-                  <p className="m-0 mb-1 text-xs font-semibold uppercase tracking-wider text-ld-steel">Tugas</p>
-                  <Markdown>{a.instructions}</Markdown>
-                </div>
-                {a.answerKey && (
-                  <div>
-                    <p className="m-0 mb-2 text-xs font-semibold uppercase tracking-wider text-ld-steel">Jawaban lengkap</p>
-                    {a.answerKey.intro && <Markdown className="mb-2">{a.answerKey.intro}</Markdown>}
-                    <ol className="m-0 p-0 list-none flex flex-col gap-2">
-                      {a.answerKey.items.map((item, ii) => (
-                        <li key={ii} className="rounded-lg border border-ld-frost px-3.5 py-3">
-                          <p className="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold text-ld-onyx">
-                            <span className="tabular-nums text-ld-steel">{ii + 1}.</span> {item.title}
-                            {item.tag && <StatusBadge tone="slate">{item.tag}</StatusBadge>}
-                          </p>
-                          <Markdown className="mt-1">{item.detail}</Markdown>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
-              </div>
-            </details>
-          ))}
-        </section>
-      ))}
-    </div>
-  );
-};
-
-const SectionBody: React.FC<{ slug: string; section: KitSectionView; token: string }> = ({ slug, section, token }) => {
-  switch (section.kind) {
-    case 'qa': return <QaSectionView section={section} />;
-    case 'links': return <LinksSectionView section={section} />;
-    case 'files': return <FilesSectionView slug={slug} section={section} token={token} />;
-    case 'guide': return <GuideSectionView section={section} />;
-    case 'worked_project': return <WorkedProjectView project={section.project} />;
-  }
-};
 
 // ---- reader ------------------------------------------------------------------
 
@@ -271,18 +133,111 @@ const LockedView: React.FC<{ info: KitLockedInfo }> = ({ info }) => (
   />
 );
 
+const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: () => void; compact?: boolean }> = ({ outline, progress, onBack, compact }) => {
+  const parts = outline.sections.map((s) => sectionProgress(s, progress));
+  const done = parts.reduce((n, p) => n + p.done, 0);
+  const total = parts.reduce((n, p) => n + p.total, 0) || 1;
+  const stats = outline.sections.map((s) => `${s.count} ${KIT_COUNT_UNITS[s.kind]}`);
+  const who = [outline.licensee.name, outline.licensee.email].filter(Boolean).join(' · ');
+  return (
+    <header className={`${HERO} ${compact ? 'p-4 md:p-5' : 'p-5 md:p-8'}`}>
+      <div className="flex items-start gap-3">
+        <button type="button" onClick={onBack} aria-label="Kembali" className="-ml-1 mt-0.5 rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white cursor-pointer border-none bg-transparent">
+          <ArrowLeft size={18} />
+        </button>
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <PremiumChip><ShieldCheck size={12} aria-hidden="true" /> {outline.preview ? 'Pratinjau admin' : 'Akses pribadi'}</PremiumChip>
+          </div>
+          <h2 className={`m-0 mt-3 font-semibold tracking-[-0.02em] text-white ${compact ? 'text-xl' : 'text-2xl md:text-[32px] leading-tight'}`}>{outline.title}</h2>
+          {!compact && outline.description && <p className="m-0 mt-2 max-w-2xl text-[15px] leading-relaxed text-white/75">{outline.description}</p>}
+          {!compact && (
+            <p className="m-0 mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/80">
+              {stats.map((s) => <span key={s} className="inline-flex items-center gap-1.5"><Check size={14} className="text-emerald-300" aria-hidden="true" /> {s}</span>)}
+            </p>
+          )}
+        </div>
+        <KitIcon size={compact ? 40 : 56} className="hidden sm:block shrink-0" />
+      </div>
+      <div className={`${compact ? 'mt-3' : 'mt-6'} flex flex-wrap items-center gap-x-6 gap-y-3`}>
+        <div className="flex-1 min-w-[200px]">
+          <div className="mb-1.5 flex items-baseline justify-between text-xs text-white/70">
+            <span>Progres belajar</span>
+            <span className="font-semibold text-white">{Math.round((done / total) * 100)}%</span>
+          </div>
+          <ProgressBar value={done / total} tone="dark" />
+        </div>
+        <p className="m-0 inline-flex items-center gap-1.5 text-xs text-white/60">
+          <Lock size={12} aria-hidden="true" /> Lisensi untuk {who || 'akunmu'}
+        </p>
+      </div>
+    </header>
+  );
+};
+
+/** Table of contents: one card per section with its progress. */
+const KitOverview: React.FC<{ outline: KitOutline; progress: KitProgress; onOpen: (id: string) => void }> = ({ outline, progress, onOpen }) => {
+  const firstUnfinished = outline.sections.find((s) => { const p = sectionProgress(s, progress); return p.done < p.total; });
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="m-0 text-lg font-semibold text-ld-onyx">Isi kit</h3>
+          <p className="m-0 mt-0.5 text-sm text-ld-slate">Kerjakan berurutan atau pilih yang kamu butuhkan dulu. Progres tersimpan di browser ini.</p>
+        </div>
+        {firstUnfinished && (
+          <button type="button" onClick={() => onOpen(firstUnfinished.id)} className="inline-flex items-center gap-1.5 rounded-lg bg-ld-violet px-4 py-2.5 text-sm font-medium text-white cursor-pointer border-none hover:bg-[#1f87e6]">
+            Lanjutkan: {firstUnfinished.title} <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      <ol className="m-0 p-0 list-none grid gap-3 md:grid-cols-2">
+        {outline.sections.map((s, i) => {
+          const Icon = KIND_ICON[s.kind];
+          const p = sectionProgress(s, progress);
+          const complete = p.done >= p.total;
+          const cta = complete ? 'Buka lagi' : p.done > 0 ? 'Lanjutkan' : 'Mulai';
+          return (
+            <li key={s.id}>
+              <button type="button" onClick={() => onOpen(s.id)} className="group flex h-full w-full flex-col gap-4 rounded-2xl border border-ld-frost bg-white p-5 text-left cursor-pointer transition-shadow hover:shadow-[0_12px_32px_rgba(30,27,75,0.08)]">
+                <div className="flex items-start gap-3.5">
+                  <Icon size={48} className="shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-ld-steel">Bagian {i + 1} · {KIT_SECTION_LABELS[s.kind]}</p>
+                    <p className="m-0 mt-1 text-base font-semibold leading-snug text-ld-onyx">{s.title}</p>
+                    {s.intro && <p className="m-0 mt-1 text-sm leading-relaxed text-ld-slate line-clamp-2">{s.intro}</p>}
+                  </div>
+                  {complete && <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white"><Check size={15} strokeWidth={3} aria-label="Selesai" /></span>}
+                </div>
+                <div className="mt-auto flex items-center gap-3">
+                  <div className="flex-1"><ProgressBar value={p.done / p.total} /></div>
+                  <span className="text-xs tabular-nums text-ld-slate">
+                    {PREFIX[s.kind] && s.itemIds.length ? `${p.done}/${p.total} ${KIT_COUNT_UNITS[s.kind]}` : `${s.count} ${KIT_COUNT_UNITS[s.kind]}`}
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 text-sm font-semibold text-ld-violet">{cta}<ChevronRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                </div>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+};
+
 const KitReader: React.FC<{ slug: string; token: string }> = ({ slug, token }) => {
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const activeId = params.get('bagian');
   const [outline, setOutline] = useState<KitOutline | null>(null);
   const [locked, setLocked] = useState<KitLockedInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
   const [sections, setSections] = useState<Record<string, KitSectionView | 'error'>>({});
 
   useEffect(() => {
     let cancelled = false;
     fetchKitOutline(slug, token)
-      .then((o) => { if (!cancelled) { setOutline(o); setActiveId(o.sections[0]?.id ?? null); } })
+      .then((o) => { if (!cancelled) setOutline(o); })
       .catch((err) => {
         if (cancelled) return;
         if (err instanceof KitLockedError) setLocked(err.info);
@@ -291,7 +246,6 @@ const KitReader: React.FC<{ slug: string; token: string }> = ({ slug, token }) =
     return () => { cancelled = true; };
   }, [slug, token]);
 
-  const active = activeId ? sections[activeId] : undefined;
   useEffect(() => {
     if (!activeId || sections[activeId]) return;
     let cancelled = false;
@@ -301,64 +255,87 @@ const KitReader: React.FC<{ slug: string; token: string }> = ({ slug, token }) =
     return () => { cancelled = true; };
   }, [activeId, sections, slug, token]);
 
-  const back = () => navigate(BASE);
-  if (locked) return <DashboardCard onBack={back} icon={<KitIcon size={44} />} title="Kit"><LockedView info={locked} /></DashboardCard>;
-  if (error) return <DashboardCard onBack={back} title="Kit"><p className="m-0 text-sm text-red-600">{error}</p></DashboardCard>;
+  if (locked) return <DashboardCard onBack={() => navigate(BASE)} icon={<KitIcon size={44} />} title="Kit"><LockedView info={locked} /></DashboardCard>;
+  if (error) return <DashboardCard onBack={() => navigate(BASE)} title="Kit"><p className="m-0 text-sm text-red-600">{error}</p></DashboardCard>;
   if (!outline) return <LoadingState label="Memuat kit…" />;
+  return <KitReaderBody slug={slug} token={token} outline={outline} activeId={activeId} sections={sections} setParams={setParams} />;
+};
 
-  const who = [outline.licensee.name, outline.licensee.email].filter(Boolean).join(' · ');
-  const current = outline.sections.find((s) => s.id === activeId) ?? null;
+const KitReaderBody: React.FC<{
+  slug: string; token: string; outline: KitOutline; activeId: string | null;
+  sections: Record<string, KitSectionView | 'error'>; setParams: ReturnType<typeof useSearchParams>[1];
+}> = ({ slug, token, outline, activeId, sections, setParams }) => {
+  const navigate = useNavigate();
+  const progress = useKitProgress(outline.id, outline.licensee.email || 'me');
+  const open = (id: string | null) => {
+    setParams(id ? { bagian: id } : {});
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const idx = outline.sections.findIndex((s) => s.id === activeId);
+  const current = idx >= 0 ? outline.sections[idx] : null;
+  const view = current ? sections[current.id] : undefined;
+  const watermark = [outline.licensee.name, outline.licensee.email, outline.licensee.orderCode].filter(Boolean).join(' · ');
   const block = (e: React.SyntheticEvent) => e.preventDefault();
-  return (
-    <DashboardCard
-      onBack={back}
-      icon={<KitIcon size={44} />}
-      eyebrow="Kit"
-      title={outline.title}
-      badge={outline.preview ? <StatusBadge tone="amber">Pratinjau admin</StatusBadge> : undefined}
-    >
-      <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <nav aria-label="Isi kit" className="lg:sticky lg:top-24 self-start">
-          <ul className="m-0 p-0 list-none flex gap-1.5 overflow-x-auto lg:flex-col lg:overflow-visible">
-            {outline.sections.map((s) => (
-              <li key={s.id} className="shrink-0">
-                <button
-                  type="button"
-                  aria-current={s.id === activeId ? 'true' : undefined}
-                  onClick={() => setActiveId(s.id)}
-                  className={`w-full rounded-lg px-3 py-2 text-left text-sm cursor-pointer border-none transition-colors ${s.id === activeId ? 'bg-ld-lilac font-semibold text-ld-violet' : 'bg-transparent text-ld-graphite hover:bg-ld-cloud'}`}
-                >
-                  <span className="block">{s.title}</span>
-                  <span className="block text-xs font-normal text-ld-steel">{s.count} {KIT_COUNT_UNITS[s.kind]}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="m-0 mt-4 hidden lg:flex items-start gap-1.5 text-xs text-ld-steel">
-            <Lock size={13} className="mt-0.5 shrink-0" aria-hidden="true" /> Lisensi pribadi untuk {who || 'akunmu'}. Jangan dibagikan.
-          </p>
-        </nav>
 
-        <div
-          className="relative min-w-0 select-none print:hidden"
-          onCopy={block}
-          onCut={block}
-          onContextMenu={block}
-          onDragStart={block}
-        >
-          <Watermark text={`${who}${outline.licensee.orderCode ? ` · ${outline.licensee.orderCode}` : ''}`} />
-          {current && (
-            <div className="mb-4">
-              <h3 className="m-0 text-lg font-semibold text-ld-onyx">{current.title}</h3>
-              {current.intro && <p className="m-0 mt-1 text-sm text-ld-slate">{current.intro}</p>}
+  return (
+    <div className="flex flex-col gap-5">
+      <KitHero outline={outline} progress={progress} onBack={() => (current ? open(null) : navigate(BASE))} compact={!!current} />
+
+      {!current && <KitOverview outline={outline} progress={progress} onOpen={open} />}
+
+      {current && (
+        <section className="flex flex-col gap-5">
+          {/* Section switcher */}
+          <nav aria-label="Bagian kit" className="sticky top-16 z-20 -mx-1 flex items-center gap-1.5 overflow-x-auto rounded-xl border border-ld-frost bg-white/95 p-1.5 backdrop-blur">
+            <button type="button" onClick={() => open(null)} className="shrink-0 rounded-lg px-3 py-1.5 text-sm text-ld-slate cursor-pointer border-none bg-transparent hover:bg-ld-cloud">Daftar isi</button>
+            {outline.sections.map((s, i) => {
+              const p = sectionProgress(s, progress);
+              const active = s.id === current.id;
+              return (
+                <button key={s.id} type="button" aria-current={active ? 'true' : undefined} onClick={() => open(s.id)} className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm cursor-pointer border-none transition-colors ${active ? 'bg-ld-lilac font-semibold text-ld-violet' : 'bg-transparent text-ld-graphite hover:bg-ld-cloud'}`}>
+                  {p.done >= p.total ? <Check size={14} strokeWidth={3} className="text-emerald-500" aria-hidden="true" /> : <span className="text-xs tabular-nums text-ld-steel">{i + 1}</span>}
+                  {s.title}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-start gap-3.5">
+            {React.createElement(KIND_ICON[current.kind], { size: 48, className: 'shrink-0' })}
+            <div className="min-w-0">
+              <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-ld-steel">Bagian {idx + 1} dari {outline.sections.length} · {KIT_SECTION_LABELS[current.kind]}</p>
+              <h3 className="m-0 mt-1 text-xl font-semibold tracking-[-0.01em] text-ld-onyx">{current.title}</h3>
+              {current.intro && <p className="m-0 mt-1 text-sm leading-relaxed text-ld-slate">{current.intro}</p>}
             </div>
-          )}
-          {!active && <LoadingState label="Memuat…" />}
-          {active === 'error' && <p className="m-0 text-sm text-red-600">Bagian ini gagal dimuat. Muat ulang halaman.</p>}
-          {active && active !== 'error' && <SectionBody slug={slug} section={active} token={token} />}
-        </div>
-      </div>
-    </DashboardCard>
+          </div>
+
+          <div className="relative min-w-0 select-none print:hidden" onCopy={block} onCut={block} onContextMenu={block} onDragStart={block}>
+            <Watermark text={watermark} />
+            {!view && <LoadingState label="Memuat…" />}
+            {view === 'error' && <p className="m-0 text-sm text-red-600">Bagian ini gagal dimuat. Muat ulang halaman.</p>}
+            {view && view !== 'error' && <KitSectionBody slug={slug} section={view} token={token} progress={progress} />}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 border-t border-ld-frost pt-5">
+            {idx > 0 && (
+              <button type="button" onClick={() => open(outline.sections[idx - 1].id)} className="inline-flex items-center gap-1.5 rounded-lg border border-ld-frost bg-white px-3.5 py-2 text-sm text-ld-graphite cursor-pointer">
+                <ArrowLeft size={15} aria-hidden="true" /> {outline.sections[idx - 1].title}
+              </button>
+            )}
+            <span className="flex-1" />
+            {idx < outline.sections.length - 1 ? (
+              <button type="button" onClick={() => open(outline.sections[idx + 1].id)} className="inline-flex items-center gap-1.5 rounded-lg bg-ld-violet px-4 py-2.5 text-sm font-medium text-white cursor-pointer border-none hover:bg-[#1f87e6]">
+                Bagian berikutnya: {outline.sections[idx + 1].title} <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            ) : (
+              <button type="button" onClick={() => open(null)} className="inline-flex items-center gap-1.5 rounded-lg border border-ld-frost bg-white px-4 py-2.5 text-sm font-medium text-ld-graphite cursor-pointer">
+                Kembali ke daftar isi
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
   );
 };
 

@@ -94,8 +94,12 @@ export interface KitOutlineSection {
   kind: KitSectionKind;
   title: string;
   intro?: string;
-  /** Items, steps, or phases for a worked project. */
+  /** Items, steps, or assignments for a worked project. */
   count: number;
+  /** Ids only (no content), so the reader can show progress before a section loads. Empty for links/files. */
+  itemIds: string[];
+  /** Worked project: phase count. */
+  phases?: number;
 }
 
 export interface KitOutline {

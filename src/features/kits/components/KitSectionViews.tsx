@@ -1,0 +1,451 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Download, ExternalLink, Eye, FileText, RotateCcw } from 'lucide-react';
+import TabToggle from '../../../components/common/TabToggle';
+import SideDrawer from '../../../components/common/SideDrawer';
+import { GlassDocIcon, GlassLinkIcon } from '../../../components/illustration/GlassProgramIcons';
+import { useSnackbarStore } from '../../../store/useSnackbarStore';
+import Markdown from '../../qa-simulator/components/Markdown';
+import { track } from '../../../lib/analytics';
+import { formatFileSize } from '../../../lib/kitValidation';
+import { fetchKitFileLink } from '../lib/kitsApi';
+import type { KitProgress } from '../lib/kitProgress';
+import type { KitQaLevel, KitSectionView, KitWorkedProject } from '../../../types/kit';
+
+// The kit reader's section views. Each one guides the reader through its
+// content (one assignment, one question, one step at a time) and lets them
+// tick off what they studied (KitProgress, this browser only).
+
+type Of<K extends KitSectionView['kind']> = Extract<KitSectionView, { kind: K }>;
+
+const LEVEL_LABEL: Record<KitQaLevel, string> = { junior: 'Junior', mid: 'Mid', senior: 'Senior' };
+
+const CARD = 'rounded-2xl border border-ld-frost bg-white';
+const LABEL = 'm-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-ld-steel';
+
+/** Round tick: done / not done. */
+export const DoneMark: React.FC<{ done: boolean; size?: number }> = ({ done, size = 20 }) => (
+  <span
+    aria-hidden="true"
+    style={{ width: size, height: size }}
+    className={`inline-flex shrink-0 items-center justify-center rounded-full border transition-colors ${done ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-ld-ash bg-white text-transparent'}`}
+  >
+    <Check size={size * 0.62} strokeWidth={3} />
+  </span>
+);
+
+const DoneToggle: React.FC<{ done: boolean; onChange: (v: boolean) => void; label?: string }> = ({ done, onChange, label = 'Tandai sudah dipelajari' }) => (
+  <button
+    type="button"
+    aria-pressed={done}
+    onClick={() => onChange(!done)}
+    className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium cursor-pointer transition-colors ${done ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-ld-frost bg-white text-ld-graphite hover:border-ld-ash'}`}
+  >
+    <DoneMark done={done} size={18} /> {done ? 'Sudah dipelajari' : label}
+  </button>
+);
+
+// ---- worked project ----------------------------------------------------------
+
+const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: KitProgress }> = ({ project, progress }) => {
+  const [phaseIdx, setPhaseIdx] = useState(0);
+  const [assignmentIdx, setAssignmentIdx] = useState(0);
+  const [prdOpen, setPrdOpen] = useState(false);
+  const [taskOpen, setTaskOpen] = useState(true);
+  if (!project || project.phases.length === 0) return <p className="m-0 text-sm text-ld-slate">Project ini belum tersedia.</p>;
+
+  const phase = project.phases[phaseIdx];
+  const assignment = phase.assignments[assignmentIdx] ?? phase.assignments[0];
+  const flat = project.phases.flatMap((p, pi) => p.assignments.map((a, ai) => ({ pi, ai, id: a.id })));
+  const pos = flat.findIndex((x) => x.id === assignment.id);
+  const go = (i: number) => {
+    const t = flat[i];
+    if (!t) return;
+    setPhaseIdx(t.pi); setAssignmentIdx(t.ai); setTaskOpen(true);
+    document.getElementById('kit-worked-top')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const next = () => { progress.set(`wp:${assignment.id}`, true); go(pos + 1); };
+  const phaseDone = (pi: number) => project.phases[pi].assignments.every((a) => progress.has(`wp:${a.id}`));
+  const done = progress.has(`wp:${assignment.id}`);
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* Project brief */}
+      <div className={`${CARD} flex flex-wrap items-center gap-4 p-5 bg-gradient-to-br from-white to-ld-cloud/70`}>
+        <div className="flex-1 min-w-[220px]">
+          <p className={LABEL}>Studi kasus · {project.product}</p>
+          <p className="m-0 mt-1 text-base font-semibold text-ld-onyx">{project.title}</p>
+          <p className="m-0 mt-1 text-sm leading-relaxed text-ld-slate">{project.summary}</p>
+        </div>
+        {project.prd && (
+          <button type="button" onClick={() => setPrdOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-ld-frost bg-white px-3.5 py-2 text-sm font-medium text-ld-graphite cursor-pointer hover:border-ld-ash">
+            <FileText size={16} className="text-ld-violet" aria-hidden="true" /> Baca PRD {project.prd.version}
+          </button>
+        )}
+      </div>
+
+      {/* Phase stepper */}
+      <div id="kit-worked-top" className="scroll-mt-28">
+        <ol className="m-0 p-0 list-none flex gap-2 overflow-x-auto pb-1" aria-label="Phase project">
+          {project.phases.map((p, pi) => {
+            const active = pi === phaseIdx;
+            const complete = phaseDone(pi);
+            return (
+              <li key={p.id} className="shrink-0">
+                <button
+                  type="button"
+                  aria-current={active ? 'step' : undefined}
+                  onClick={() => { setPhaseIdx(pi); setAssignmentIdx(0); }}
+                  className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left cursor-pointer transition-colors ${active ? 'border-ld-violet bg-ld-lilac/40' : 'border-ld-frost bg-white hover:border-ld-ash'}`}
+                >
+                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${complete ? 'bg-emerald-500 text-white' : active ? 'bg-ld-violet text-white' : 'bg-ld-cloud text-ld-steel'}`}>
+                    {complete ? <Check size={15} strokeWidth={3} /> : pi + 1}
+                  </span>
+                  <span className="flex flex-col leading-tight">
+                    <span className="text-[11px] font-medium text-ld-steel">Phase {pi + 1}</span>
+                    <span className={`text-sm font-semibold whitespace-nowrap ${active ? 'text-ld-violet' : 'text-ld-onyx'}`}>{p.title}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      <p className="m-0 -mt-1 text-sm leading-relaxed text-ld-slate">{phase.summary}</p>
+
+      <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+        {/* Assignments of this phase */}
+        <ul className="m-0 p-0 list-none flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible self-start lg:sticky lg:top-28">
+          {phase.assignments.map((a, ai) => {
+            const active = a.id === assignment.id;
+            return (
+              <li key={a.id} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => { setAssignmentIdx(ai); setTaskOpen(true); }}
+                  aria-current={active ? 'true' : undefined}
+                  className={`w-full flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm cursor-pointer border transition-colors ${active ? 'border-ld-violet bg-white shadow-[0_2px_10px_rgba(59,158,255,0.12)]' : 'border-transparent bg-ld-cloud/70 hover:bg-ld-cloud'}`}
+                >
+                  <DoneMark done={progress.has(`wp:${a.id}`)} size={18} />
+                  <span className={`leading-snug ${active ? 'font-semibold text-ld-onyx' : 'text-ld-graphite'}`}>{a.title}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        {/* Assignment */}
+        <article className={`${CARD} p-5 md:p-6 flex flex-col gap-5`}>
+          <div>
+            <p className={LABEL}>Tugas {assignmentIdx + 1} dari {phase.assignments.length} · Phase {phaseIdx + 1}</p>
+            <h4 className="m-0 mt-1 text-lg font-semibold tracking-[-0.01em] text-ld-onyx">{assignment.title}</h4>
+          </div>
+
+          <div className="rounded-xl bg-ld-cloud/60 p-4">
+            <button type="button" onClick={() => setTaskOpen((v) => !v)} aria-expanded={taskOpen} className="flex w-full items-center gap-2 p-0 text-left cursor-pointer border-none bg-transparent">
+              <span className="flex-1 text-sm font-semibold text-ld-onyx">Yang diminta di tugas ini</span>
+              <ChevronDown size={17} className={`text-ld-fog transition-transform ${taskOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            {taskOpen && (
+              <div className="mt-2.5 flex flex-col gap-3">
+                <Markdown>{assignment.instructions}</Markdown>
+                {assignment.expectedOutput.length > 0 && (
+                  <div>
+                    <p className="m-0 mb-1.5 text-xs font-semibold text-ld-graphite">Hasil yang diharapkan</p>
+                    <ul className="m-0 p-0 list-none flex flex-col gap-1.5 text-sm text-ld-graphite">
+                      {assignment.expectedOutput.map((o) => (
+                        <li key={o} className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-ld-violet" aria-hidden="true" />{o}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {assignment.answerKey ? (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <p className="m-0 text-sm font-semibold text-ld-onyx">Jawaban lengkap</p>
+                <span className="text-xs text-ld-steel">{assignment.answerKey.items.length} poin</span>
+              </div>
+              {assignment.answerKey.intro && <Markdown className="text-ld-slate">{assignment.answerKey.intro}</Markdown>}
+              <ol className="m-0 p-0 list-none grid gap-2.5 md:grid-cols-2">
+                {assignment.answerKey.items.map((item, ii) => (
+                  <li key={ii} className="flex gap-3 rounded-xl border border-ld-frost p-3.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-ld-lilac text-xs font-semibold text-ld-violet">{ii + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="m-0 text-sm font-semibold leading-snug text-ld-onyx">{item.title}</p>
+                      {item.tag && <span className="mt-1 inline-block rounded-md bg-ld-cloud px-1.5 py-0.5 text-[11px] font-medium text-ld-steel">{item.tag}</span>}
+                      <Markdown className="mt-1.5 text-[13px]">{item.detail}</Markdown>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : (
+            <p className="m-0 text-sm text-ld-slate">Tugas ini dinilai dengan rubrik, tanpa kunci jawaban tertulis.</p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 border-t border-ld-frost pt-4">
+            <DoneToggle done={done} onChange={(v) => progress.set(`wp:${assignment.id}`, v)} />
+            <span className="flex-1" />
+            <button type="button" disabled={pos <= 0} onClick={() => go(pos - 1)} className="inline-flex items-center gap-1.5 rounded-lg border border-ld-frost bg-white px-3 py-2 text-sm text-ld-graphite cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+              <ArrowLeft size={15} aria-hidden="true" /> Sebelumnya
+            </button>
+            {pos < flat.length - 1 ? (
+              <button type="button" onClick={next} className="inline-flex items-center gap-1.5 rounded-lg bg-ld-violet px-3.5 py-2 text-sm font-medium text-white cursor-pointer border-none hover:bg-[#1f87e6]">
+                Tugas berikutnya <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            ) : (
+              <button type="button" onClick={() => progress.set(`wp:${assignment.id}`, true)} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white cursor-pointer border-none">
+                <Check size={15} aria-hidden="true" /> Selesai
+              </button>
+            )}
+          </div>
+        </article>
+      </div>
+
+      {project.prd && (
+        <SideDrawer open={prdOpen} onClose={() => setPrdOpen(false)} eyebrow={`PRD ${project.prd.version}`} title={project.prd.title} widthClassName="max-w-2xl">
+          <div className="select-none" onCopy={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()}>
+            <Markdown>{project.prd.markdown}</Markdown>
+          </div>
+        </SideDrawer>
+      )}
+    </div>
+  );
+};
+
+// ---- interview Q&A -----------------------------------------------------------
+
+type QaMode = 'read' | 'practice';
+
+const QaView: React.FC<{ section: Of<'qa'>; progress: KitProgress }> = ({ section, progress }) => {
+  const [mode, setMode] = useState<QaMode>('read');
+  const [level, setLevel] = useState<KitQaLevel | 'all'>('all');
+  const levels = useMemo(() => (['junior', 'mid', 'senior'] as const).filter((l) => section.items.some((q) => q.level === l)), [section.items]);
+  const items = level === 'all' ? section.items : section.items.filter((q) => q.level === level);
+  const doneCount = progress.count(section.items.map((q) => `qa:${q.id}`));
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <TabToggle<QaMode> value={mode} onChange={setMode} label="Mode" options={[{ value: 'read', label: 'Baca semua' }, { value: 'practice', label: 'Latihan' }]} />
+        {levels.length > 1 && (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Level">
+            {(['all', ...levels] as const).map((l) => (
+              <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)} className={`rounded-full border px-3 py-1 text-xs font-medium cursor-pointer ${level === l ? 'border-ld-violet bg-ld-lilac/50 text-ld-violet' : 'border-ld-frost bg-white text-ld-graphite'}`}>
+                {l === 'all' ? 'Semua' : LEVEL_LABEL[l]}
+              </button>
+            ))}
+          </div>
+        )}
+        <span className="ml-auto text-sm text-ld-slate"><span className="font-semibold text-ld-onyx">{doneCount}</span> dari {section.items.length} dipelajari</span>
+      </div>
+      {mode === 'read' ? <QaReadList items={items} progress={progress} /> : <QaPractice key={level} items={items} progress={progress} />}
+    </div>
+  );
+};
+
+const QaReadList: React.FC<{ items: Of<'qa'>['items']; progress: KitProgress }> = ({ items, progress }) => {
+  const [open, setOpen] = useState<string | null>(items[0]?.id ?? null);
+  return (
+    <ol className="m-0 p-0 list-none flex flex-col gap-2.5">
+      {items.map((q, i) => {
+        const isOpen = open === q.id;
+        const done = progress.has(`qa:${q.id}`);
+        return (
+          <li key={q.id} className={`${CARD} overflow-hidden ${isOpen ? 'shadow-[0_6px_20px_rgba(30,27,75,0.06)]' : ''}`}>
+            <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : q.id)} className="w-full flex items-center gap-3 px-4 py-3.5 text-left cursor-pointer border-none bg-transparent">
+              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${done ? 'bg-emerald-500 text-white' : 'bg-ld-cloud text-ld-steel'}`}>{done ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
+              <span className="flex-1 text-[15px] font-semibold leading-snug text-ld-onyx">{q.question}</span>
+              {q.level && <span className="hidden sm:inline rounded-md bg-ld-cloud px-2 py-0.5 text-[11px] font-medium text-ld-steel">{LEVEL_LABEL[q.level]}</span>}
+              <ChevronDown size={18} className={`shrink-0 text-ld-fog transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            {isOpen && (
+              <div className="flex flex-col gap-3 border-t border-ld-frost px-4 py-4 sm:pl-14">
+                <p className={LABEL}>Contoh jawaban</p>
+                <Markdown>{q.answer}</Markdown>
+                {q.why && <p className="m-0 rounded-xl bg-ld-cloud px-3.5 py-2.5 text-[13px] leading-relaxed text-ld-slate"><span className="font-semibold text-ld-graphite">Kenapa ditanya: </span>{q.why}</p>}
+                <div><DoneToggle done={done} onChange={(v) => progress.set(`qa:${q.id}`, v)} /></div>
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+};
+
+/** One question at a time: think first, then reveal the answer. */
+const QaPractice: React.FC<{ items: Of<'qa'>['items']; progress: KitProgress }> = ({ items, progress }) => {
+  const [i, setI] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const [finished, setFinished] = useState(false);
+  if (items.length === 0) return <p className="m-0 text-sm text-ld-slate">Tidak ada pertanyaan di level ini.</p>;
+  const q = items[Math.min(i, items.length - 1)];
+  const go = (to: number) => { setI(Math.max(0, Math.min(items.length - 1, to))); setRevealed(false); };
+  const last = i >= items.length - 1;
+  const answer = (understood: boolean) => {
+    if (understood) progress.set(`qa:${q.id}`, true);
+    if (last) setFinished(true); else go(i + 1);
+  };
+  if (finished) {
+    const understood = progress.count(items.map((x) => `qa:${x.id}`));
+    return (
+      <div className={`${CARD} flex flex-col items-center gap-3 p-8 text-center`}>
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white"><Check size={24} strokeWidth={3} aria-hidden="true" /></span>
+        <p className="m-0 text-lg font-semibold text-ld-onyx">Latihan selesai</p>
+        <p className="m-0 max-w-md text-sm text-ld-slate">{understood} dari {items.length} pertanyaan sudah kamu pahami. Ulangi yang belum, atau latih lagi beberapa hari sebelum interview.</p>
+        <button type="button" onClick={() => { setFinished(false); go(0); }} className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-ld-frost bg-white px-4 py-2 text-sm font-medium text-ld-graphite cursor-pointer">
+          <RotateCcw size={15} aria-hidden="true" /> Latihan lagi dari awal
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="h-1.5 overflow-hidden rounded-full bg-ld-frost" aria-hidden="true">
+        <div className="h-full rounded-full bg-ld-violet transition-[width]" style={{ width: `${((i + 1) / items.length) * 100}%` }} />
+      </div>
+      <article className={`${CARD} p-6 md:p-8 flex flex-col gap-5 shadow-[0_10px_30px_rgba(30,27,75,0.06)]`}>
+        <div className="flex items-center gap-2">
+          <span className={LABEL}>Pertanyaan {i + 1} dari {items.length}</span>
+          {q.level && <span className="rounded-md bg-ld-cloud px-2 py-0.5 text-[11px] font-medium text-ld-steel">{LEVEL_LABEL[q.level]}</span>}
+          {progress.has(`qa:${q.id}`) && <span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-emerald-600"><Check size={13} strokeWidth={3} /> Sudah paham</span>}
+        </div>
+        <p className="m-0 text-xl md:text-2xl font-semibold leading-snug tracking-[-0.015em] text-ld-onyx">{q.question}</p>
+        {!revealed ? (
+          <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-ld-ash bg-ld-cloud/50 p-5">
+            <p className="m-0 text-sm text-ld-slate">Jawab dulu dengan kata-katamu sendiri, lalu bandingkan dengan contoh jawaban.</p>
+            <button type="button" onClick={() => setRevealed(true)} className="inline-flex items-center gap-2 rounded-lg bg-ld-violet px-4 py-2.5 text-sm font-medium text-white cursor-pointer border-none hover:bg-[#1f87e6]">
+              <Eye size={16} aria-hidden="true" /> Lihat contoh jawaban
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <p className={LABEL}>Contoh jawaban</p>
+            <Markdown>{q.answer}</Markdown>
+            {q.why && <p className="m-0 rounded-xl bg-ld-cloud px-3.5 py-2.5 text-[13px] leading-relaxed text-ld-slate"><span className="font-semibold text-ld-graphite">Kenapa ditanya: </span>{q.why}</p>}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-2 border-t border-ld-frost pt-4">
+          <button type="button" disabled={i === 0} onClick={() => go(i - 1)} className="inline-flex items-center gap-1.5 rounded-lg border border-ld-frost bg-white px-3 py-2 text-sm text-ld-graphite cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+            <ArrowLeft size={15} aria-hidden="true" /> Sebelumnya
+          </button>
+          <span className="flex-1" />
+          {revealed && (
+            <>
+              <button type="button" onClick={() => answer(false)} className="inline-flex items-center gap-1.5 rounded-lg border border-ld-frost bg-white px-3.5 py-2 text-sm text-ld-graphite cursor-pointer">
+                <RotateCcw size={15} aria-hidden="true" /> Ulangi nanti
+              </button>
+              <button type="button" onClick={() => answer(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white cursor-pointer border-none">
+                <Check size={15} aria-hidden="true" /> {last ? 'Sudah paham, selesai' : 'Sudah paham, lanjut'}
+              </button>
+            </>
+          )}
+          {!revealed && !last && (
+            <button type="button" onClick={() => go(i + 1)} className="inline-flex items-center gap-1.5 rounded-lg border border-ld-frost bg-white px-3 py-2 text-sm text-ld-graphite cursor-pointer">
+              Lewati <ArrowRight size={15} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </article>
+    </div>
+  );
+};
+
+// ---- guide -------------------------------------------------------------------
+
+const GuideView: React.FC<{ section: Of<'guide'>; progress: KitProgress }> = ({ section, progress }) => (
+  <ol className="relative m-0 p-0 list-none flex flex-col gap-4">
+    {section.steps.map((s, i) => {
+      const done = progress.has(`guide:${s.id}`);
+      return (
+        <li key={s.id} className="relative flex gap-4">
+          {i < section.steps.length - 1 && <span aria-hidden="true" className="absolute left-[17px] top-10 bottom-[-16px] w-px bg-ld-frost" />}
+          <span className={`relative z-[1] flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ring-4 ring-white ${done ? 'bg-emerald-500 text-white' : 'bg-ld-violet text-white'}`}>
+            {done ? <Check size={16} strokeWidth={3} /> : i + 1}
+          </span>
+          <div className={`${CARD} flex-1 min-w-0 p-4 md:p-5`}>
+            <p className={LABEL}>Langkah {i + 1}</p>
+            <p className="m-0 mt-1 text-base font-semibold text-ld-onyx">{s.title}</p>
+            <Markdown className="mt-2">{s.body}</Markdown>
+            <div className="mt-3"><DoneToggle done={done} onChange={(v) => progress.set(`guide:${s.id}`, v)} label="Tandai selesai" /></div>
+          </div>
+        </li>
+      );
+    })}
+  </ol>
+);
+
+// ---- links and files ---------------------------------------------------------------
+
+const LinksView: React.FC<{ section: Of<'links'> }> = ({ section }) => (
+  <ul className="m-0 p-0 list-none grid gap-3 sm:grid-cols-2">
+    {section.items.map((l) => (
+      <li key={l.id}>
+        <a href={l.url} target="_blank" rel="noopener noreferrer" className={`${CARD} group flex h-full items-start gap-3.5 p-4 no-underline transition-shadow hover:shadow-[0_8px_24px_rgba(30,27,75,0.07)]`}>
+          <GlassLinkIcon size={40} className="shrink-0" />
+          <span className="flex-1 min-w-0">
+            <span className="block text-[15px] font-semibold text-ld-onyx">{l.label}</span>
+            {l.note && <span className="mt-0.5 block text-sm text-ld-slate">{l.note}</span>}
+            <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-ld-violet">Buka template <ExternalLink size={13} aria-hidden="true" /></span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+);
+
+const FilesView: React.FC<{ slug: string; section: Of<'files'>; token: string }> = ({ slug, section, token }) => {
+  const showSnackbar = useSnackbarStore((s) => s.show);
+  const [busy, setBusy] = useState<string | null>(null);
+  const download = async (fileId: string, label: string) => {
+    setBusy(fileId);
+    try {
+      const url = await fetchKitFileLink(slug, fileId, token);
+      window.location.assign(url); // same origin, served as an attachment
+      track('kit_file_downloaded', { kit: slug, file: fileId });
+      showSnackbar(`${label} sedang diunduh. File berisi nama dan email akunmu.`, 'success');
+    } catch (err) {
+      showSnackbar(err instanceof Error ? err.message : 'Unduhan gagal.', 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <ul className="m-0 p-0 list-none grid gap-3 sm:grid-cols-2">
+      {section.items.map((f) => (
+        <li key={f.id} className={`${CARD} flex flex-col gap-3 p-4`}>
+          <div className="flex items-start gap-3.5">
+            <GlassDocIcon size={40} className="shrink-0" />
+            <span className="flex-1 min-w-0">
+              <span className="block text-[15px] font-semibold text-ld-onyx">{f.label}</span>
+              <span className="mt-0.5 block text-sm text-ld-slate">PDF · {formatFileSize(f.size)}{f.note ? ` · ${f.note}` : ''}</span>
+            </span>
+          </div>
+          <button type="button" disabled={busy === f.id} onClick={() => download(f.id, f.label)} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ld-violet px-3.5 py-2 text-sm font-medium text-white cursor-pointer border-none hover:bg-[#1f87e6] disabled:opacity-60">
+            <Download size={15} aria-hidden="true" /> {busy === f.id ? 'Menyiapkan…' : 'Unduh PDF'}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+export const KitSectionBody: React.FC<{ slug: string; section: KitSectionView; token: string; progress: KitProgress }> = ({ slug, section, token, progress }) => {
+  // Links and files count as done once opened.
+  const markDone = progress.set;
+  useEffect(() => {
+    if (section.kind === 'links' || section.kind === 'files') markDone(`sec:${section.id}`, true);
+  }, [section.kind, section.id, markDone]);
+  switch (section.kind) {
+    case 'qa': return <QaView section={section} progress={progress} />;
+    case 'links': return <LinksView section={section} />;
+    case 'files': return <FilesView slug={slug} section={section} token={token} />;
+    case 'guide': return <GuideView section={section} progress={progress} />;
+    case 'worked_project': return <WorkedProjectView project={section.project} progress={progress} />;
+  }
+};

@@ -102,9 +102,16 @@ async function workedProject(projectId: string): Promise<KitWorkedProject | null
   };
 }
 
-async function outlineCount(s: KitSection): Promise<number> {
-  if (s.kind !== 'worked_project') return kitSectionCount(s);
-  return (await loadSimulatorProject(s.projectId))?.phases.length ?? 0;
+async function outlineSection(s: KitSection): Promise<KitOutline['sections'][number]> {
+  const base = { id: s.id, kind: s.kind, title: s.title, ...(s.intro ? { intro: s.intro } : {}) };
+  if (s.kind === 'worked_project') {
+    const project = await loadSimulatorProject(s.projectId);
+    const ids = project?.phases.flatMap((p) => p.assignments.map((a) => a.id)) ?? [];
+    return { ...base, count: ids.length, itemIds: ids, phases: project?.phases.length ?? 0 };
+  }
+  if (s.kind === 'qa') return { ...base, count: s.items.length, itemIds: s.items.map((i) => i.id) };
+  if (s.kind === 'guide') return { ...base, count: s.steps.length, itemIds: s.steps.map((i) => i.id) };
+  return { ...base, count: kitSectionCount(s), itemIds: [] };
 }
 
 async function handleOutline(req: VercelRequest, res: VercelResponse, slug: string) {
@@ -117,9 +124,7 @@ async function handleOutline(req: VercelRequest, res: VercelResponse, slug: stri
     slug: kit.slug,
     title: kit.title,
     description: kit.description,
-    sections: await Promise.all(kit.sections.map(async (s) => ({
-      id: s.id, kind: s.kind, title: s.title, ...(s.intro ? { intro: s.intro } : {}), count: await outlineCount(s),
-    }))),
+    sections: await Promise.all(kit.sections.map(outlineSection)),
     licensee: await readLicensee(session.userId, access.orderId),
     preview: access.preview,
   };
