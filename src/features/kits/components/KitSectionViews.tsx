@@ -620,12 +620,12 @@ const QaPractice: React.FC<{ items: Of<'qa'>['items']; progress: KitProgress }> 
   }
   return (
     <div className="flex flex-col gap-3">
-      <div className="h-1.5 overflow-hidden rounded-full bg-ld-frost" aria-hidden="true">
-        <div className="h-full rounded-full bg-ld-violet transition-[width]" style={{ width: `${((i + 1) / items.length) * 100}%` }} />
-      </div>
       <article className={`${CARD} p-6 md:p-8 flex flex-col gap-5 shadow-[0_10px_30px_rgba(30,27,75,0.06)]`}>
         <div className="flex items-center gap-2">
           <span className={LABEL}>Pertanyaan {i + 1} dari {items.length}</span>
+          <span className="h-1 w-20 overflow-hidden rounded-full bg-ld-frost" aria-hidden="true">
+            <span className="block h-full rounded-full bg-ld-violet transition-[width] duration-300" style={{ width: `${((i + 1) / items.length) * 100}%` }} />
+          </span>
           {q.level && <span className="rounded-md bg-ld-cloud px-2 py-0.5 text-[11px] font-medium text-ld-steel">{LEVEL_LABEL[q.level]}</span>}
           {progress.has(`qa:${q.id}`) && <span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-emerald-600"><Check size={13} strokeWidth={3} /> Sudah paham</span>}
         </div>
