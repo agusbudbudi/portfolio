@@ -2,7 +2,9 @@ import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Download, ExternalLink, Eye, FileText, PanelLeftClose, PanelLeftOpen, RotateCcw, Smartphone } from 'lucide-react';
 import TabToggle from '../../../components/common/TabToggle';
 import SideDrawer from '../../../components/common/SideDrawer';
-import { GlassDocIcon, GlassLinkIcon } from '../../../components/illustration/GlassProgramIcons';
+import {
+  GlassApiIcon, GlassBugIcon, GlassDocIcon, GlassLinkIcon, GlassRegressionIcon, GlassReleaseIcon, GlassSearchIcon, GlassTestPlanIcon, type GlassIconProps,
+} from '../../../components/illustration/GlassProgramIcons';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import Markdown from '../../qa-simulator/components/Markdown';
 import { track } from '../../../lib/analytics';
@@ -56,6 +58,20 @@ const DoneToggle: React.FC<{ done: boolean; onChange: (v: boolean) => void; labe
 );
 
 // ---- worked project ----------------------------------------------------------
+
+/** A glass illustration per phase kind (by phase id), else by position. */
+const PHASE_ICONS: { match: RegExp; icon: React.FC<GlassIconProps> }[] = [
+  { match: /requirement|analysis|prd/i, icon: GlassSearchIcon },
+  { match: /design|scenario|case/i, icon: GlassTestPlanIcon },
+  { match: /bug|execution|hunt/i, icon: GlassBugIcon },
+  { match: /api/i, icon: GlassApiIcon },
+  { match: /regression/i, icon: GlassRegressionIcon },
+  { match: /release|report/i, icon: GlassReleaseIcon },
+];
+const FALLBACK_PHASE_ICONS = [GlassSearchIcon, GlassTestPlanIcon, GlassBugIcon, GlassReleaseIcon];
+function phaseIcon(id: string, index: number): React.FC<GlassIconProps> {
+  return PHASE_ICONS.find((p) => p.match.test(id))?.icon ?? FALLBACK_PHASE_ICONS[index % FALLBACK_PHASE_ICONS.length];
+}
 
 const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: KitProgress }> = ({ project, progress }) => {
   const [phaseIdx, setPhaseIdx] = useState(0);
@@ -128,11 +144,9 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
                         onClick={() => setOpenPhases((prev) => { const next = new Set(prev); if (next.has(pi)) next.delete(pi); else next.add(pi); return next; })}
                         className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left cursor-pointer border-none transition-colors ${current ? 'bg-ld-cloud' : 'bg-transparent hover:bg-ld-cloud/70'}`}
                       >
-                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${complete ? 'bg-emerald-500 text-white' : current ? 'bg-ld-violet text-white' : 'bg-ld-cloud text-ld-steel'}`}>
-                          {complete ? <Check size={15} strokeWidth={3} /> : pi + 1}
-                        </span>
+                        {React.createElement(phaseIcon(p.id, pi), { size: 32, className: 'shrink-0' })}
                         <span className="flex-1 min-w-0 leading-tight">
-                          <span className="block text-[11px] font-medium text-ld-steel">Phase {pi + 1}</span>
+                          <span className="block text-[11px] font-medium text-ld-steel">Phase {pi + 1}{complete && <span className="text-emerald-600"> · Selesai</span>}</span>
                           <span className="block text-sm font-semibold text-ld-onyx">{p.title}</span>
                         </span>
                         <ChevronDown size={16} className={`shrink-0 text-ld-fog transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
