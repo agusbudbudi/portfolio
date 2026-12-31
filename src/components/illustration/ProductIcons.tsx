@@ -69,6 +69,15 @@ export const OrdersIcon: React.FC<IconProps> = (p) => (
   </Frame>
 );
 
+/** Kit — a closed box with a blue band and a lock tag (paid content). */
+export const KitIcon: React.FC<IconProps> = (p) => (
+  <Frame {...p}>
+    <path d="M9.5 17.5 24 11l14.5 6.5v15.2a2 2 0 0 1-1.2 1.84L24 40.5l-13.3-5.96a2 2 0 0 1-1.2-1.84z" fill={C.white} stroke={C.graphite} strokeWidth="2" strokeLinejoin="round" />
+    <path d="M9.5 17.5 24 24l14.5-6.5M24 24v16.5" fill="none" stroke={C.graphite} strokeWidth="2" strokeLinejoin="round" />
+    <path d="m16.4 14.4 14.6 6.5v5.4l-3 1.35V22.3l-14.4-6.45z" fill={C.blue} />
+  </Frame>
+);
+
 /** QA Library — open book with a blue bookmark ribbon. */
 export const QaLibraryIcon: React.FC<IconProps> = (p) => (
   <Frame {...p}>

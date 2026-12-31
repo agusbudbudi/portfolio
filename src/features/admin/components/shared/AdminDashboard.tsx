@@ -31,6 +31,7 @@ import FeedbackTab from '../superadmin/feedback/FeedbackTab';
 import TestimonialsTab from '../superadmin/TestimonialsTab';
 import AdminOrdersTab from '../superadmin/orders/AdminOrdersTab';
 import AdminProductsTab from '../superadmin/orders/AdminProductsTab';
+import AdminKitsTab from '../superadmin/orders/AdminKitsTab';
 import CertificatesTab from '../superadmin/CertificatesTab';
 import EmailCampaignsTab from '../superadmin/email/EmailCampaignsTab';
 import FaqTab from '../superadmin/faq/FaqTab';
@@ -94,7 +95,13 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Penjualan',
     items: [
       { id: 'orders', label: 'Pesanan', description: 'Semua pesanan semua produk, cek bukti transfer, refund', icon: ShoppingBag },
-      { id: 'products', label: 'Produk', description: 'Katalog, harga dan isi halaman produk', icon: Package },
+      {
+        id: 'products', label: 'Produk', description: 'Katalog, harga dan isi halaman produk', icon: Package,
+        subItems: [
+          { slug: '', label: 'Katalog', description: 'Katalog, harga dan isi halaman produk' },
+          { slug: 'kit', label: 'Kit', description: 'Isi berbayar yang dibuka pembeli di Kit Saya' },
+        ],
+      },
     ],
   },
   {
@@ -355,7 +362,7 @@ const AdminDashboard: React.FC = () => {
           {activeNav === 'top-banner' && <AnnouncementBannerTab />}
           {activeNav === 'testimonials' && <TestimonialsTab />}
           {activeNav === 'orders' && <AdminOrdersTab />}
-          {activeNav === 'products' && <AdminProductsTab />}
+          {activeNav === 'products' && (subSlug === 'kit' ? <AdminKitsTab /> : <AdminProductsTab />)}
           {activeNav === 'portfolio-reviews' && (
             <PortfolioReviewsTab key={subSlug} view={subSlug === 'pengaturan' ? 'settings' : subSlug === 'rekap-fee' ? 'fees' : 'queue'} />
           )}

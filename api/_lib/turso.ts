@@ -403,6 +403,29 @@ async function runMigrate(): Promise<void> {
       )`,
       `CREATE UNIQUE INDEX IF NOT EXISTS entitlements_order_kind ON entitlements(order_id, kind)`,
       `CREATE INDEX IF NOT EXISTS entitlements_user_kind ON entitlements(user_id, kind)`,
+      // Kits (src/types/kit.ts): paid content a product opens (products.kit_id).
+      `CREATE TABLE IF NOT EXISTS kits (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL,
+        sections TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+      // Every kit read and PDF download, for spotting shared accounts.
+      `CREATE TABLE IF NOT EXISTS kit_access (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kit_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        action TEXT NOT NULL,
+        item_id TEXT,
+        ip_hash TEXT,
+        ua_hash TEXT,
+        created_at TEXT NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS kit_access_kit_user ON kit_access(kit_id, user_id, created_at)`,
     ],
     'write'
   );
@@ -481,6 +504,7 @@ async function runMigrate(): Promise<void> {
   await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS products_slug ON products(slug) WHERE slug IS NOT NULL');
   // Bookings remember which mentoring product (plan) was booked; NULL = before plans were products.
   await ensureColumn(db, 'bookings', 'product_id', 'TEXT');
+  await ensureColumn(db, 'products', 'kit_id', 'TEXT');
 
   await carryOverLegacyMentors(db);
 }

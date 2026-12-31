@@ -28,8 +28,10 @@ import { prefetchReviewData } from '../../../portfolio-review/lib/reviewCache';
 import CourseDashboardTab from '../../../qa-course/components/CourseDashboardTab';
 import HomeLearningCards from './HomeLearningCards';
 import { ShortcutCardSkeleton } from './DashboardSkeletons';
-import { DashboardIcon, MentorIcon, MentoringIcon, OrdersIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, ReviewMentorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
+import { DashboardIcon, KitIcon, MentorIcon, MentoringIcon, OrdersIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, ReviewMentorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
 import OrdersDashboardTab from '../../../orders/OrdersDashboardTab';
+import KitsDashboardTab from '../../../kits/KitsDashboardTab';
+import { fetchMyKits } from '../../../kits/lib/kitsApi';
 import EmptyCalendarIllustration from '../../../../components/illustration/EmptyCalendarIllustration';
 import EmptyPortfolioIllustration from '../../../../components/illustration/EmptyPortfolioIllustration';
 import EmptyInboxIllustration from '../../../../components/illustration/EmptyInboxIllustration';
@@ -107,7 +109,7 @@ function formatMonth(value?: string): string {
   return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
 }
 
-type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses' | 'reviews' | 'profil' | 'pesanan';
+type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses' | 'reviews' | 'profil' | 'pesanan' | 'kit';
 
 const SIDEBAR_COLLAPSED_KEY = 'dashboard-sidebar-collapsed';
 
@@ -167,7 +169,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
   const navigate = useNavigate();
   const activeNav: NavId = (() => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
-    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'reviews' || seg === 'profil' || seg === 'pesanan' ? seg : 'home';
+    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'reviews' || seg === 'profil' || seg === 'pesanan' || seg === 'kit' ? seg : 'home';
   })();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -190,6 +192,14 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
   // Warm Review Mentor's list and mentor queue (shared SWR cache) so opening
   // that tab renders at once, like QA Course / QA Simulator.
   useEffect(() => { if (token) prefetchReviewData(token, requestedMode); }, [token, requestedMode]);
+  // "Kit Saya" shows once the account owns a kit.
+  const [hasKits, setHasKits] = useState(false);
+  useEffect(() => {
+    if (!token || requestedMode === 'mentor') return;
+    let cancelled = false;
+    fetchMyKits(token).then((k) => { if (!cancelled) setHasKits(k.length > 0); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [token, requestedMode]);
 
   // Mobile drawer: close on Escape and lock page scroll while open.
   useEffect(() => {
@@ -368,6 +378,8 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
     { id: 'reviews', label: 'Review Mentor', icon: ReviewMentorIcon, badge: 'New' },
     { id: 'booking', label: 'Mentoring', icon: MentoringIcon },
     { id: 'pesanan', label: 'Pesanan', icon: OrdersIcon },
+    // Only for accounts that own a kit (or while one is open, e.g. an admin preview).
+    ...(hasKits || activeNav === 'kit' ? [{ id: 'kit' as const, label: 'Kit Saya', icon: KitIcon }] : []),
     ...(mentor && !isVerifiedMentor ? [{ id: 'mentor' as const, label: 'Aplikasi Mentor', icon: MentorIcon }] : []),
   ];
 
@@ -1339,6 +1351,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
           {activeNav === 'simulator' && <SimulatorDashboardTab />}
           {activeNav === 'reviews' && <ReviewsDashboardTab audience={isMentorMode ? 'mentor' : 'user'} />}
           {activeNav === 'pesanan' && <OrdersDashboardTab />}
+          {activeNav === 'kit' && <KitsDashboardTab />}
 
           {activeNav === 'portfolios' && (
             // A failed load shows the status card (with the error), never the create step.

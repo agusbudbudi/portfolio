@@ -26,6 +26,7 @@ const CHANGELOG: LegalChange[] = [
     changes: [
       'Ditambahkan data pesanan untuk semua pembelian (produk, nominal, status, bukti transfer) dan data pre-order produk digital, termasuk perkiraan jadwal interview yang boleh kamu isi.',
       'Ditambahkan Mayar sebagai penyedia pembayaran online Review Portfolio, beserta data yang dikirim ke Mayar dan yang kami terima kembali.',
+      'Ditambahkan catatan akses kit (waktu buka, file diunduh, hash IP dan perangkat) dan tanda nama serta email di halaman kit dan file PDF.',
     ],
   },
   {
@@ -106,6 +107,7 @@ const SECTIONS: LegalSection[] = [
           'Untuk setiap pembelian: produk yang dipesan, harga saat pemesanan, status pesanan, waktu bayar, kirim, batal, atau pengembalian dana, dan catatan pengembalian dana.',
           'Bukti transfer yang kamu unggah (bisa memuat nama pengirim, bank atau e-wallet, nomor rekening, nominal, dan waktu transfer), nama pengirim, dan metode pembayaran yang kamu pilih, untuk setiap percobaan pembayaran.',
           'Untuk QA Interview Kit: perkiraan jadwal interview jika kamu memilih mengisinya, untuk membantu kami memprioritaskan pengiriman.',
+          'Saat kamu membuka kit di Kit Saya: waktu kamu membuka kit, bagian yang dibaca, file yang diunduh, serta sidik acak (hash) dari alamat IP dan jenis perangkat/browser. Alamat IP aslinya tidak disimpan. Data ini dipakai untuk melindungi isi kit dari pemakaian akun bersama. Nama dan email akunmu ditampilkan samar di halaman kit dan dicetak pada file yang kamu unduh.',
           'Pesanan Review Portfolio juga tampil di daftar Pesanan, dengan data yang sama seperti di bagian Review Portfolio.',
         ],
       },

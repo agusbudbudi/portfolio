@@ -34,6 +34,7 @@ function toProduct(row: Row): Product {
     deliveryDate: str(row.delivery_date),
     content: parseJson<ProductContent>(row.content, {}),
     deliveryUrl: str(row.delivery_url),
+    kitId: str(row.kit_id),
     seoTitle: str(row.seo_title),
     seoDescription: str(row.seo_description),
     ogImageUrl: str(row.og_image_url),
@@ -56,12 +57,12 @@ function insertStatement(p: Product, mode: 'OR IGNORE' | '' = '') {
   return {
     sql: `INSERT ${mode} INTO products
             (id, slug, name, offer, fulfillment, status, price, compare_at_price, unit, variants, max_per_user,
-             sale_starts_at, sale_ends_at, preorder_until, delivery_date, content, delivery_url,
+             sale_starts_at, sale_ends_at, preorder_until, delivery_date, content, delivery_url, kit_id,
              seo_title, seo_description, og_image_url, published_at, sort_order, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
       p.id, p.slug, p.name, p.offer, p.fulfillment, p.status, p.price, p.compareAtPrice, p.unit, JSON.stringify(p.variants), p.maxPerUser,
-      p.saleStartsAt, p.saleEndsAt, p.preorderUntil, p.deliveryDate, JSON.stringify(p.content), p.deliveryUrl,
+      p.saleStartsAt, p.saleEndsAt, p.preorderUntil, p.deliveryDate, JSON.stringify(p.content), p.deliveryUrl, p.kitId,
       p.seoTitle, p.seoDescription, p.ogImageUrl, p.publishedAt, p.sortOrder, p.createdAt, p.updatedAt,
     ],
   };
@@ -127,14 +128,14 @@ export async function updateProduct(id: string, edit: ProductEdit, expectedUpdat
   const result = await getClient().execute({
     sql: `UPDATE products SET
             slug = ?, name = ?, status = ?, price = ?, compare_at_price = ?, unit = ?, variants = ?, max_per_user = ?,
-            sale_starts_at = ?, sale_ends_at = ?, preorder_until = ?, delivery_date = ?, content = ?, delivery_url = ?,
+            sale_starts_at = ?, sale_ends_at = ?, preorder_until = ?, delivery_date = ?, content = ?, delivery_url = ?, kit_id = ?,
             seo_title = ?, seo_description = ?, og_image_url = ?,
             published_at = COALESCE(published_at, CASE WHEN ? = 'active' THEN ? ELSE NULL END),
             sort_order = ?, updated_at = ?
           WHERE id = ? AND updated_at = ?`,
     args: [
       edit.slug, edit.name, edit.status, edit.price, edit.compareAtPrice, edit.unit, JSON.stringify(edit.variants), edit.maxPerUser,
-      edit.saleStartsAt, edit.saleEndsAt, edit.preorderUntil, edit.deliveryDate, JSON.stringify(edit.content), edit.deliveryUrl,
+      edit.saleStartsAt, edit.saleEndsAt, edit.preorderUntil, edit.deliveryDate, JSON.stringify(edit.content), edit.deliveryUrl, edit.kitId,
       edit.seoTitle, edit.seoDescription, edit.ogImageUrl, edit.status, now,
       edit.sortOrder, now, id, expectedUpdatedAt,
     ],

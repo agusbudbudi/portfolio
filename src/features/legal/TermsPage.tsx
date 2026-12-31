@@ -30,6 +30,7 @@ const CHANGELOG: LegalChange[] = [
     date: '31 Desember 2026',
     changes: [
       'Ditambahkan produk digital (pertama: QA Interview & Portfolio Kit), termasuk pre-order, pengiriman lewat email, dan aturan pengembalian dananya.',
+      'Kit dibuka di menu Kit Saya dengan akun pembeli, dengan lisensi pribadi, tanda nama dan email di halaman dan file, dan aturan jika isinya dibagikan.',
       'Semua pembelian kini tercatat sebagai pesanan dan bisa dipantau di menu Pesanan di dashboard.',
     ],
   },
@@ -106,7 +107,7 @@ const SECTIONS: LegalSection[] = [
         items: [
           'Mentoring 1:1: sesi diskusi daring selama 60 menit dengan Mentor pilihanmu.',
           'Review Portfolio: Mentor mereview satu proyek QA Simulator yang sudah selesai, termasuk akses kunci jawaban lengkap proyek itu.',
-          'Produk digital: materi belajar siap pakai, misalnya QA Interview & Portfolio Kit, yang dikirim lewat email.',
+          'Produk digital: materi belajar siap pakai, misalnya QA Interview & Portfolio Kit, yang dibuka di menu Kit Saya di dashboard atau dikirim lewat email.',
         ],
       },
     ],
@@ -147,7 +148,9 @@ const SECTIONS: LegalSection[] = [
       'Produk digital dipesan dari halaman produknya. Isi, harga, dan tanggal kirim ditampilkan sebelum kamu memesan, dan yang berlaku adalah yang tampil saat pesanan dibuat.',
       'Pre-order dikirim paling lambat pada tanggal kirim yang tertera. Pesanan setelah masa pre-order dikirim paling lambat 1 hari kerja setelah pembayaran dikonfirmasi.',
       'Pembayaran harus diselesaikan dalam 48 jam sejak pesanan dibuat (atau sejak bukti transfer sebelumnya ditolak). Jika lewat, pesanan kedaluwarsa dan kamu bisa memesan ulang.',
-      'Produk dikirim ke email akunmu dalam bentuk tautan. Tautan itu untuk dipakai sendiri: jangan dibagikan, diunggah ulang, atau dijual.',
+      'Produk dikirim ke email akunmu dalam bentuk tautan. Untuk produk berupa kit, tautan itu membuka halaman kit yang hanya bisa dibaca setelah kamu masuk dengan akun yang membelinya.',
+      'Kamu mendapat lisensi pribadi untuk memakai isi produk digital untuk belajar sendiri. Isinya, termasuk file PDF, tidak boleh dibagikan, diunggah ulang, atau dijual. Halaman kit dan setiap file yang kamu unduh diberi nama dan email akunmu.',
+      'Jika ada tanda kuat akun atau isi kit dibagikan ke orang lain (misalnya akun dibuka dari banyak tempat dalam waktu singkat), kami bisa menghubungimu dan, bila terbukti, mencabut akses kit tersebut.',
       'Satu akun hanya bisa punya satu pesanan aktif atau lunas untuk produk yang sama, kecuali halaman produknya menyatakan lain.',
       'Produk digital membantu persiapanmu, tetapi tidak menjamin hasil tertentu seperti lolos seleksi kerja.',
       'Semua pesanan dan statusnya bisa dilihat di menu Pesanan di dashboard.',

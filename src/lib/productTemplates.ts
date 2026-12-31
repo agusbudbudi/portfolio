@@ -61,6 +61,7 @@ export function newProduct(type: CreatableProductType, input: { name: string; sl
     deliveryDate: null,
     content: {},
     deliveryUrl: null,
+    kitId: null,
     seoTitle: null,
     seoDescription: null,
     ogImageUrl: null,

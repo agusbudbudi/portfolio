@@ -26,6 +26,7 @@ import testimonialsHandler from './_endpoints/testimonials.js';
 import paymentsHandler from './_endpoints/payments.js';
 import ordersHandler from './_endpoints/orders.js';
 import productsHandler from './_endpoints/products.js';
+import kitsHandler from './_endpoints/kits.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const segments = req.query.path;
@@ -76,6 +77,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return portfolioReviewsHandler(req, res);
     case 'profile':
       return profileHandler(req, res);
+    case 'kits':
+      return kitsHandler(req, res);
     case 'testimonials':
       return testimonialsHandler(req, res);
     case 'payments':

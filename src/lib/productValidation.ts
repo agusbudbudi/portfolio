@@ -25,7 +25,7 @@ export const PRODUCT_LIMITS = {
 /** The fields an admin may change. */
 export type ProductEdit = Pick<Product,
   'slug' | 'name' | 'status' | 'price' | 'compareAtPrice' | 'unit' | 'variants' | 'maxPerUser' | 'saleStartsAt' | 'saleEndsAt'
-  | 'preorderUntil' | 'deliveryDate' | 'content' | 'deliveryUrl' | 'seoTitle' | 'seoDescription' | 'ogImageUrl' | 'sortOrder'>;
+  | 'preorderUntil' | 'deliveryDate' | 'content' | 'deliveryUrl' | 'kitId' | 'seoTitle' | 'seoDescription' | 'ogImageUrl' | 'sortOrder'>;
 
 /** URL slug: lowercase letters, digits and single dashes, 2-60 chars. */
 export const PRODUCT_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -152,6 +152,8 @@ export function validateProductEdit(input: unknown): ProductValidation {
   if (deliveryDate && !/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate)) errors.push('Tanggal kirim: format YYYY-MM-DD.');
   const deliveryUrl = text(b.deliveryUrl) || null;
   if (deliveryUrl && (!/^https:\/\/\S+$/.test(deliveryUrl) || deliveryUrl.length > PRODUCT_LIMITS.url)) errors.push('Link pengiriman: harus https:// dan maksimal 500 karakter.');
+  const kitId = text(b.kitId) || null;
+  if (kitId && !/^kit_[a-z0-9]{6,40}$/.test(kitId)) errors.push('Kit: pilih kit dari daftar.');
   const seoTitle = text(b.seoTitle) || null;
   if (seoTitle && seoTitle.length > PRODUCT_LIMITS.seoTitle) errors.push(`Judul SEO: maksimal ${PRODUCT_LIMITS.seoTitle} karakter.`);
   const seoDescription = text(b.seoDescription) || null;
@@ -168,7 +170,7 @@ export function validateProductEdit(input: unknown): ProductValidation {
     ok: true,
     value: {
       slug, name, status: status!, price: b.price as number, compareAtPrice: compareAtPrice as number | null, unit, variants,
-      maxPerUser: maxPerUser as 1 | null, ...dates, deliveryDate, content, deliveryUrl, seoTitle, seoDescription, ogImageUrl, sortOrder,
+      maxPerUser: maxPerUser as 1 | null, ...dates, deliveryDate, content, deliveryUrl, kitId, seoTitle, seoDescription, ogImageUrl, sortOrder,
     },
   };
 }

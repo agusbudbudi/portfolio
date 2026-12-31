@@ -22,6 +22,8 @@ import { validateProductEdit } from '../../../../../lib/productValidation';
 import { formatRupiah } from '../../../../../lib/portfolioReview';
 import { productSaleState, type SaleState } from '../../../../../lib/orders';
 import type { Product, ProductContent, ProductStatus } from '../../../../../types/commerce';
+import type { KitSummary } from '../../../../../types/kit';
+import { fetchAdminKits } from '../../../../kits/lib/kitsApi';
 
 // Admin › Penjualan › Produk: the catalog. Every field here is what the public
 // product page, pricing cards and new orders read, so changes go live without a
@@ -68,6 +70,13 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
   const c = draft.content;
   const set = <K extends keyof Product>(key: K, value: Product[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const setContent = (patch: Partial<ProductContent>) => setDraft((d) => ({ ...d, content: { ...d.content, ...patch } }));
+  const [kits, setKits] = useState<KitSummary[] | null>(null);
+  useEffect(() => {
+    if (!token || product.fulfillment !== 'digital_delivery') return;
+    let cancelled = false;
+    fetchAdminKits(token).then((k) => { if (!cancelled) setKits(k); }).catch(() => { if (!cancelled) setKits([]); });
+    return () => { cancelled = true; };
+  }, [token, product.fulfillment]);
 
   const save = async () => {
     const check = validateProductEdit(draft);
@@ -145,7 +154,16 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
               <FormField label="Pre-order sampai" hint={hint('Sebelum tanggal ini pesanan tercatat sebagai pre-order.')}><input className={FIELD} type="datetime-local" value={toLocalInput(draft.preorderUntil)} onChange={(e) => set('preorderUntil', fromLocalInput(e.target.value))} /></FormField>
               <FormField label="Tanggal kirim pre-order"><input className={FIELD} type="date" value={draft.deliveryDate ?? ''} onChange={(e) => set('deliveryDate', e.target.value || null)} /></FormField>
             </div>
-            <FormField label="Link pengiriman (rahasia)" hint={hint('Dikirim ke email pembeli saat kamu menekan Kirim di menu Pesanan. Tidak pernah tampil di halaman publik.')}>
+            <FormField label="Kit" hint={hint('Isi yang dibuka pembeli di Kit Saya, dikelola di Produk › Kit. Dengan kit, tombol Kirim mengirim link halaman kit, bukan link di bawah.')}>
+              <Select
+                value={draft.kitId ?? ''}
+                onChange={(v) => set('kitId', v || null)}
+                options={[{ value: '', label: 'Tanpa kit (pakai link pengiriman)' }, ...(kits ?? []).map((k) => ({ value: k.id, label: `${k.title} (${k.status === 'active' ? 'aktif' : k.status})` }))]}
+                className={FIELD}
+                aria-label="Kit"
+              />
+            </FormField>
+            <FormField label="Link pengiriman (rahasia)" hint={hint('Dikirim ke email pembeli saat kamu menekan Kirim di menu Pesanan, jika produk tanpa kit. Tidak pernah tampil di halaman publik.')}>
               <input className={FIELD} value={draft.deliveryUrl ?? ''} placeholder="https://…" onChange={(e) => set('deliveryUrl', e.target.value || null)} />
             </FormField>
           </div>

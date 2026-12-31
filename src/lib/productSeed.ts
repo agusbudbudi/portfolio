@@ -12,7 +12,7 @@ type Seed = Omit<Product, 'createdAt' | 'updatedAt' | 'slug' | 'publishedAt'> & 
 
 const base = {
   compareAtPrice: null, unit: null, variants: [], maxPerUser: null, saleStartsAt: null, saleEndsAt: null,
-  preorderUntil: null, deliveryDate: null, deliveryUrl: null, seoTitle: null, seoDescription: null, ogImageUrl: null,
+  preorderUntil: null, deliveryDate: null, deliveryUrl: null, kitId: null, seoTitle: null, seoDescription: null, ogImageUrl: null,
 } satisfies Partial<Seed>;
 
 /** Interview kit (PRD 1). Seeded as draft: content is a draft for review, the admin publishes it. */

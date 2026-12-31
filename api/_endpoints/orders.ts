@@ -24,6 +24,8 @@ import { checkRateLimit } from '../_lib/rateLimit.js';
 import { captureServerEvent } from '../_lib/analytics.js';
 import { checkProofUpload } from '../_lib/paymentProof.js';
 import { readProduct } from '../_lib/productStore.js';
+import { readKit } from '../_lib/kitStore.js';
+import { siteUrlFromEnv } from '../_lib/email/compose.js';
 import { readReviewSettings } from '../_lib/portfolioReviewStore.js';
 import {
   cancelOrder, confirmOrderPayment, createOrder, listAdminOrders, listOrdersForUser, markOrderFulfilled, readHoldingOrder,
@@ -283,10 +285,14 @@ async function handleAdminAction(req: VercelRequest, res: VercelResponse, id: st
   } else if (action === 'deliver') {
     if (before.status !== 'paid') return res.status(409).json({ error: 'invalid_status', message: 'Hanya pesanan lunas yang bisa dikirim.' });
     const product = await readProduct(before.productId);
-    if (!product?.deliveryUrl) {
-      return res.status(409).json({ error: 'no_delivery_url', message: 'Isi link pengiriman di menu Produk dulu.' });
+    // A product with a kit is delivered as a link to the protected kit page; else the private delivery link.
+    const kit = product?.kitId ? await readKit(product.kitId) : null;
+    const deliveryUrl = kit && kit.status !== 'draft' ? `${siteUrlFromEnv()}/dashboard/kit/${kit.slug}` : product?.deliveryUrl ?? null;
+    if (!deliveryUrl) {
+      const message = product?.kitId ? 'Kit produk ini masih draft. Aktifkan kit-nya dulu.' : 'Isi link pengiriman atau pilih kit di menu Produk dulu.';
+      return res.status(409).json({ error: 'no_delivery_url', message });
     }
-    const sent = await notifyOrder('delivered', id, { deliveryUrl: product.deliveryUrl });
+    const sent = await notifyOrder('delivered', id, { deliveryUrl, kitPage: !!kit });
     if (!sent) return res.status(502).json({ error: 'email_failed', message: 'Email gagal dikirim. Pesanan belum ditandai terkirim.' });
     ok = await markOrderFulfilled(id);
     if (ok) await captureServerEvent({ event: 'order_fulfilled', distinctId: before.userId, properties: orderEventProps(before) });

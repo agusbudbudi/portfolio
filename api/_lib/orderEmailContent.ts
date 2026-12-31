@@ -29,7 +29,7 @@ function orderRows(order: Order): [string, string][] {
   ];
 }
 
-export function orderEmailMessage(event: OrderEmailEvent, order: Order, extra: { deliveryUrl?: string | null } = {}): OrderEmailMessage {
+export function orderEmailMessage(event: OrderEmailEvent, order: Order, extra: { deliveryUrl?: string | null; kitPage?: boolean } = {}): OrderEmailMessage {
   const product = order.snapshot.productName;
   const orderPath = `/dashboard/pesanan/${order.id}`;
   const wrap = (blocks: string[]) => `<div style="font-family:${FONT}">${blocks.join('\n')}</div>`;
@@ -91,7 +91,9 @@ export function orderEmailMessage(event: OrderEmailEvent, order: Order, extra: {
         bodyHtml: wrap([
           pill('success', 'Dikirim'),
           h1(`${product} kamu sudah siap`),
-          p('Buka tombol di bawah untuk mengakses isinya. Link ini untuk kamu pribadi, jangan dibagikan.'),
+          p(extra.kitPage
+            ? 'Buka tombol di bawah, lalu login dengan akun Google yang kamu pakai saat membeli. Isinya hanya bisa dibuka dari akunmu.'
+            : 'Buka tombol di bawah untuk mengakses isinya. Link ini untuk kamu pribadi, jangan dibagikan.'),
           details(orderRows(order)),
         ]),
         bodyText: [`${product} kamu sudah siap.`, extra.deliveryUrl ? `Buka: ${extra.deliveryUrl}` : ''].filter(Boolean).join('\n\n'),

@@ -6,7 +6,7 @@ import { renderEmail } from './email/template.js';
 import { readOrderNotifyContext } from './orderStore.js';
 import { orderEmailMessage, type OrderEmailEvent } from './orderEmailContent.js';
 
-export async function notifyOrder(event: OrderEmailEvent, orderId: string, extra: { deliveryUrl?: string | null } = {}): Promise<boolean> {
+export async function notifyOrder(event: OrderEmailEvent, orderId: string, extra: { deliveryUrl?: string | null; kitPage?: boolean } = {}): Promise<boolean> {
   try {
     const config = emailConfigFromEnv();
     const secret = process.env.EMAIL_UNSUBSCRIBE_SECRET;

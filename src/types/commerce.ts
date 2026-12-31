@@ -70,6 +70,8 @@ export interface Product {
   content: ProductContent;
   /** Private: the link sent to buyers on delivery (digital products). Never public. */
   deliveryUrl: string | null;
+  /** Kit this product opens (Admin › Produk › Kit); null = delivery by `deliveryUrl`. */
+  kitId: string | null;
   /** Search / link preview copy; null = name / subheadline. */
   seoTitle: string | null;
   seoDescription: string | null;
