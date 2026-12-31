@@ -35,11 +35,22 @@ export interface PricingPlanCardProps {
   placement?: string;
 }
 
-/** "Cocok untuk pemula" style label for the recommended plan. */
+/**
+ * "Cocok untuk pemula" label for the recommended plan: same 3D pill as
+ * PremiumBadge (darker edge under the pill, top-lit gradient, glossy upper half,
+ * shine sweep), in brand blue instead of gold.
+ */
 export const RecommendedBadge: React.FC<{ label?: string }> = ({ label = 'Cocok untuk pemula' }) => (
-  <span className="inline-flex items-center gap-1 rounded-full bg-ld-violet px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide text-white shadow-[0_2px_6px_-2px_rgba(59,158,255,0.6)]">
-    <ThumbsUp size={12} aria-hidden="true" />
+  <span className="relative inline-flex items-center gap-1 overflow-hidden rounded-full border border-[#1f87e6]/70 bg-gradient-to-b from-[#8fc8ff] via-[#5aaeff] to-[#3b9eff] px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide text-white [text-shadow:0_1px_0_rgba(15,80,160,0.35)] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_1px_0_#1670c9,0_2px_5px_-2px_rgba(22,112,201,0.45)]">
+    <ThumbsUp size={12} aria-hidden="true" className="shrink-0" />
     {label}
+    {/* glossy top half */}
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/2 rounded-t-full bg-gradient-to-b from-white/35 to-white/0" />
+    {/* shine sweep (same keyframes as PremiumBadge) */}
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 skew-x-[-20deg] bg-white/45 motion-safe:animate-[premium-shine_3.2s_ease-in-out_infinite]"
+    />
   </span>
 );
 
