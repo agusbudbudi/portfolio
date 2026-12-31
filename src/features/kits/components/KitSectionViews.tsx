@@ -277,7 +277,7 @@ const PrdCommentView: React.FC<{
         type="button"
         onClick={() => onFocus(active ? null : i)}
         aria-pressed={active}
-        className={`flex w-full gap-2.5 rounded-xl border p-3 text-left cursor-pointer transition-all scroll-mt-40 ${active ? 'border-ld-violet bg-white shadow-[0_6px_18px_rgba(59,158,255,0.18)]' : 'border-ld-frost bg-white hover:border-ld-ash'}`}
+        className={`flex w-full gap-2.5 rounded-lg border border-l-[3px] p-3 text-left cursor-pointer transition-colors scroll-mt-40 ${active ? 'border-ld-frost border-l-ld-violet bg-white' : 'border-ld-frost border-l-transparent bg-white hover:border-ld-ash hover:border-l-ld-ash'}`}
       >
         <NumberBadge n={i + 1} active={active} />
         <span className="min-w-0 flex-1">
