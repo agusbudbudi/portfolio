@@ -23,6 +23,13 @@ const LEVEL_LABEL: Record<KitQaLevel, string> = { junior: 'Junior', mid: 'Mid', 
 const CARD = 'rounded-2xl border border-ld-frost bg-white';
 const LABEL = 'm-0 text-[13px] font-medium text-ld-steel';
 
+/** Smooth open/close (grid rows 0fr → 1fr, same as FaqAccordion). Closed content stays mounted but inert. */
+const Collapse: React.FC<{ open: boolean; children: React.ReactNode }> = ({ open, children }) => (
+  <div className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`} inert={!open}>
+    <div className={`min-h-0 overflow-hidden transition-opacity duration-300 motion-reduce:transition-none ${open ? 'opacity-100' : 'opacity-0'}`}>{children}</div>
+  </div>
+);
+
 /** Round tick: done / not done. */
 export const DoneMark: React.FC<{ done: boolean; size?: number }> = ({ done, size = 20 }) => (
   <span
@@ -145,10 +152,10 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
           <div className="rounded-xl bg-ld-cloud/60 p-4 md:p-5">
             <button type="button" onClick={() => setTaskOpen((v) => !v)} aria-expanded={taskOpen} className="flex w-full items-center gap-2 p-0 text-left cursor-pointer border-none bg-transparent">
               <span className="flex-1 text-[15px] font-semibold text-ld-onyx">Yang diminta di tugas ini</span>
-              <ChevronDown size={17} className={`text-ld-fog transition-transform ${taskOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              <ChevronDown size={17} className={`text-ld-fog transition-transform duration-300 ${taskOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
-            {taskOpen && (
-              <div className="mt-2.5 flex flex-col gap-3">
+            <Collapse open={taskOpen}>
+              <div className="pt-2.5 flex flex-col gap-3">
                 <Markdown>{assignment.instructions}</Markdown>
                 {assignment.expectedOutput.length > 0 && (
                   <div>
@@ -161,7 +168,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
                   </div>
                 )}
               </div>
-            )}
+            </Collapse>
           </div>
 
           {assignment.answerKey ? (
@@ -367,16 +374,16 @@ const QaReadList: React.FC<{ items: Of<'qa'>['items']; progress: KitProgress }> 
               <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${done ? 'bg-emerald-500 text-white' : 'bg-ld-cloud text-ld-steel'}`}>{done ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
               <span className="flex-1 text-[15px] font-semibold leading-snug text-ld-onyx">{q.question}</span>
               {q.level && <span className="hidden sm:inline rounded-md bg-ld-cloud px-2 py-0.5 text-[11px] font-medium text-ld-steel">{LEVEL_LABEL[q.level]}</span>}
-              <ChevronDown size={18} className={`shrink-0 text-ld-fog transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              <ChevronDown size={18} className={`shrink-0 text-ld-fog transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
-            {isOpen && (
+            <Collapse open={isOpen}>
               <div className="flex flex-col gap-3 border-t border-ld-frost px-4 py-5 sm:pl-14 sm:pr-6">
                 <p className={LABEL}>Contoh jawaban</p>
                 <Markdown>{q.answer}</Markdown>
                 {q.why && <p className="m-0 rounded-xl bg-ld-cloud px-3.5 py-2.5 text-[13px] leading-relaxed text-ld-slate"><span className="font-semibold text-ld-graphite">Kenapa ditanya: </span>{q.why}</p>}
                 <div><DoneToggle done={done} onChange={(v) => progress.set(`qa:${q.id}`, v)} /></div>
               </div>
-            )}
+            </Collapse>
           </li>
         );
       })}
