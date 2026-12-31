@@ -9,6 +9,7 @@ import { track } from '../../../lib/analytics';
 import { formatFileSize } from '../../../lib/kitValidation';
 import { fetchKitFileLink } from '../lib/kitsApi';
 import type { KitProgress } from '../lib/kitProgress';
+import { anchorItemsToPrd, type PrdSection } from '../lib/prdAnchors';
 import type { KitQaLevel, KitSectionView, KitWorkedProject } from '../../../types/kit';
 
 // The kit reader's section views. Each one guides the reader through its
@@ -164,25 +165,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
           </div>
 
           {assignment.answerKey ? (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-baseline gap-2">
-                <p className="m-0 text-base font-semibold text-ld-onyx">Jawaban lengkap</p>
-                <span className="text-sm text-ld-steel">{assignment.answerKey.items.length} poin</span>
-              </div>
-              {assignment.answerKey.intro && <Markdown className="text-ld-slate">{assignment.answerKey.intro}</Markdown>}
-              <ol className="m-0 p-0 list-none grid gap-2.5 md:grid-cols-2">
-                {assignment.answerKey.items.map((item, ii) => (
-                  <li key={ii} className="flex gap-3 rounded-xl border border-ld-frost p-4">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-ld-lilac text-xs font-semibold text-ld-violet">{ii + 1}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="m-0 text-[15px] font-semibold leading-snug text-ld-onyx">{item.title}</p>
-                      {item.tag && <span className="mt-1 inline-block rounded-md bg-ld-cloud px-1.5 py-0.5 text-[11px] font-medium text-ld-steel">{item.tag}</span>}
-                      <Markdown className="mt-1.5">{item.detail}</Markdown>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
+            <AnswerKeyBlock key={assignment.id} answerKey={assignment.answerKey} prd={project.prd?.markdown ?? null} />
           ) : (
             <p className="m-0 text-sm text-ld-slate">Tugas ini dinilai dengan rubrik, tanpa kunci jawaban tertulis.</p>
           )}
@@ -213,6 +196,129 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
           </div>
         </SideDrawer>
       )}
+    </div>
+  );
+};
+
+// ---- answer key: list view and "in the PRD" view ---------------------------------
+
+type AnswerItem = { title: string; detail: string; tag?: string };
+type AnswerView = 'list' | 'prd';
+
+const NumberBadge: React.FC<{ n: number; active?: boolean }> = ({ n, active }) => (
+  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-semibold transition-colors ${active ? 'bg-ld-violet text-white' : 'bg-ld-lilac text-ld-violet'}`}>{n}</span>
+);
+
+const TagChip: React.FC<{ tag?: string }> = ({ tag }) => (tag ? <span className="mt-1 inline-block rounded-md bg-ld-cloud px-1.5 py-0.5 text-[11px] font-medium text-ld-steel">{tag}</span> : null);
+
+const AnswerKeyBlock: React.FC<{ answerKey: { intro?: string; items: AnswerItem[] }; prd: string | null }> = ({ answerKey, prd }) => {
+  const anchors = useMemo(() => (prd ? anchorItemsToPrd(prd, answerKey.items) : null), [prd, answerKey.items]);
+  // The PRD view only when most items have a place in the PRD (requirement gaps, not bugs or test cases).
+  const canShowPrd = !!anchors && anchors.placed >= Math.ceil(answerKey.items.length / 2);
+  const [view, setView] = useState<AnswerView>('list');
+  const [focus, setFocus] = useState<number | null>(null);
+  const showInPrd = (i: number) => { setFocus(i); setView('prd'); };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="m-0 text-base font-semibold text-ld-onyx">Jawaban lengkap</p>
+        <span className="text-sm text-ld-steel">{answerKey.items.length} poin</span>
+        {canShowPrd && (
+          <div className="ml-auto">
+            <TabToggle<AnswerView> value={view} onChange={setView} label="Tampilan jawaban" options={[{ value: 'list', label: 'Daftar jawaban' }, { value: 'prd', label: 'Lihat di PRD' }]} />
+          </div>
+        )}
+      </div>
+      {answerKey.intro && <Markdown className="text-ld-slate">{answerKey.intro}</Markdown>}
+      {view === 'list' || !anchors ? (
+        <ol className="m-0 p-0 list-none grid gap-2.5 md:grid-cols-2">
+          {answerKey.items.map((item, ii) => (
+            <li key={ii} className="flex gap-3 rounded-xl border border-ld-frost p-4">
+              <NumberBadge n={ii + 1} />
+              <div className="min-w-0 flex-1">
+                <p className="m-0 text-[15px] font-semibold leading-snug text-ld-onyx">{item.title}</p>
+                <TagChip tag={item.tag} />
+                <Markdown className="mt-1.5">{item.detail}</Markdown>
+                {canShowPrd && !anchors!.unplaced.includes(ii) && (
+                  <button type="button" onClick={() => showInPrd(ii)} className="mt-2 inline-flex items-center gap-1 p-0 text-[13px] font-medium text-ld-violet cursor-pointer border-none bg-transparent">
+                    <FileText size={13} aria-hidden="true" /> Lihat di PRD
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <PrdCommentView sections={anchors.sections} unplaced={anchors.unplaced} items={answerKey.items} focus={focus} onFocus={setFocus} />
+      )}
+    </div>
+  );
+};
+
+/** The whole PRD, section by section, with each gap as a comment beside the section it is about. */
+const PrdCommentView: React.FC<{
+  sections: PrdSection[]; unplaced: number[]; items: AnswerItem[]; focus: number | null; onFocus: (i: number | null) => void;
+}> = ({ sections, unplaced, items, focus, onFocus }) => {
+  // Bring the focused gap (picked from the list view) into view once.
+  useEffect(() => {
+    if (focus === null) return;
+    const el = document.getElementById(`prd-gap-${focus}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [focus]);
+
+  const comment = (i: number) => {
+    const item = items[i];
+    const active = focus === i;
+    return (
+      <button
+        key={i}
+        id={`prd-gap-${i}`}
+        type="button"
+        onClick={() => onFocus(active ? null : i)}
+        aria-pressed={active}
+        className={`flex w-full gap-2.5 rounded-xl border p-3 text-left cursor-pointer transition-all scroll-mt-40 ${active ? 'border-ld-violet bg-white shadow-[0_6px_18px_rgba(59,158,255,0.18)]' : 'border-ld-frost bg-white hover:border-ld-ash'}`}
+      >
+        <NumberBadge n={i + 1} active={active} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold leading-snug text-ld-onyx">{item.title}</span>
+          <Markdown className="mt-1 text-[13px] text-ld-slate">{item.detail}</Markdown>
+        </span>
+      </button>
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="m-0 text-sm text-ld-slate">Bagian PRD yang ditandai biru punya gap. Klik catatan untuk menyorot bagiannya.</p>
+      {unplaced.length > 0 && (
+        <div className="rounded-xl border border-ld-frost bg-ld-cloud/50 p-3">
+          <p className="m-0 mb-2 text-[13px] font-medium text-ld-steel">Catatan untuk PRD secara umum</p>
+          <div className="grid gap-2 md:grid-cols-2">{unplaced.map(comment)}</div>
+        </div>
+      )}
+      <div className="overflow-hidden rounded-2xl border border-ld-frost">
+        {sections.map((section) => {
+          const has = section.items.length > 0;
+          const active = focus !== null && section.items.includes(focus);
+          return (
+            <div key={section.id} className="grid border-b border-ld-frost last:border-b-0 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <div className={`relative px-5 py-4 transition-colors ${active ? 'bg-ld-lilac/45' : has ? 'bg-ld-lilac/15' : 'bg-white'}`}>
+                {has && <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${active ? 'bg-ld-violet' : 'bg-ld-violet/40'}`} />}
+                <Markdown className="[&_h2]:mt-0 [&_h3]:mt-0">{section.markdown}</Markdown>
+              </div>
+              <div className={`flex flex-col gap-2 border-t border-ld-frost p-3 lg:border-l lg:border-t-0 ${has ? 'bg-ld-cloud/40' : 'hidden lg:block bg-white'}`}>
+                {has && (
+                  <>
+                    <p className="m-0 px-0.5 text-xs font-medium text-ld-steel">{section.items.length} gap di bagian ini</p>
+                    {section.items.map(comment)}
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };
