@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import LoadingState from '../../../../../components/common/LoadingState';
 import Select from '../../../../../components/common/Select';
 import SideDrawer from '../../../../../components/common/SideDrawer';
@@ -7,7 +8,8 @@ import { useAdminAuthStore } from '../../../../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../../../../store/useSnackbarStore';
 import { confirmAction } from '../../../../../store/useConfirmStore';
 import { usePagination } from '../../../../../hooks/usePagination';
-import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER } from '../../shared/adminCard';
+import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER, ADMIN_INPUT_SM } from '../../shared/adminCard';
+import FormField from '../../shared/FormField';
 import Pagination from '../../shared/Pagination';
 import OrderStatusChip from '../../../../orders/components/OrderStatusChip';
 import { adminOrderAction, fetchAdminOrder, fetchAdminOrders, fetchOrderProof, type AdminOrderAction } from '../../../../orders/lib/ordersApi';
@@ -86,7 +88,10 @@ const OrderDrawerBody: React.FC<{ order: OrderDetail; token: string; onChanged: 
       </div>
 
       {managedElsewhere && (
-        <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-slate">Pesanan Review Portfolio dikelola di menu Review Portfolio (pembayaran, mentor, tenggat).</p>
+        <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-slate">
+          Pesanan Review Portfolio dikelola di menu Review Portfolio (pembayaran, mentor, tenggat).{' '}
+          {order.refId && <Link to={`/dashboard/portfolio-reviews?review=${order.refId}`} className="font-medium text-ld-violet">Buka review</Link>}
+        </p>
       )}
 
       {latest?.hasProof && (
@@ -115,10 +120,9 @@ const OrderDrawerBody: React.FC<{ order: OrderDetail; token: string; onChanged: 
           <p className={SECTION_TITLE}>Konfirmasi pembayaran</p>
           <p className="m-0 text-xs leading-relaxed text-ld-slate">Cocokkan nominal {formatRupiah(order.amount)} dan nama pengirim dengan mutasi rekening.</p>
           <button type="button" className={ADMIN_BTN_PRIMARY} disabled={busy !== null} onClick={() => act('confirm')}>{busy === 'confirm' ? 'Menyimpan…' : 'Konfirmasi pembayaran'}</button>
-          <label className="block mt-2">
-            <span className="block mb-1 text-xs font-medium text-ld-graphite">Alasan penolakan</span>
-            <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="Contoh: nominal tidak sesuai" className="w-full box-border h-9 px-3 rounded-lg border border-ld-frost text-sm" />
-          </label>
+          <FormField label="Alasan penolakan" className="mt-2">
+            <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="Contoh: nominal tidak sesuai" className={ADMIN_INPUT_SM} />
+          </FormField>
           <button type="button" className={ADMIN_BTN_SECONDARY} disabled={busy !== null || reason.trim().length < 3} onClick={() => act('reject', { reason })}>Tolak bukti</button>
         </div>
       )}
@@ -142,7 +146,9 @@ const OrderDrawerBody: React.FC<{ order: OrderDetail; token: string; onChanged: 
         <div className={SECTION}>
           <p className={SECTION_TITLE}>Catat pengembalian dana</p>
           <p className="m-0 text-xs leading-relaxed text-ld-slate">Transfer balik dana secara manual dulu, lalu catat di sini. Akses produk dicabut dan pembeli diberi tahu.</p>
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Contoh: ditransfer ke BCA a.n. pengirim, 12 Jan" className="w-full box-border h-9 px-3 rounded-lg border border-ld-frost text-sm" />
+          <FormField label="Catatan refund">
+            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Contoh: ditransfer ke BCA a.n. pengirim, 12 Jan" className={ADMIN_INPUT_SM} />
+          </FormField>
           <button
             type="button"
             className={ADMIN_BTN_SECONDARY}
@@ -193,11 +199,11 @@ const AdminOrdersTab: React.FC = () => {
       <div className={`${ADMIN_CARD_HEADER} flex-wrap`}>
         <div className="flex-1 min-w-[200px]">
           <h2 className="m-0 text-base font-semibold text-ld-onyx">Pesanan</h2>
-          <p className="m-0 text-xs text-ld-slate">Semua produk. {toCheck > 0 ? `${toCheck} bukti transfer menunggu dicek.` : 'Tidak ada bukti yang menunggu.'}</p>
+          <p className="m-0 text-xs text-ld-slate">Semua produk.{orders ? (toCheck > 0 ? ` ${toCheck} bukti transfer menunggu dicek.` : ' Tidak ada bukti yang menunggu.') : ''}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Select className="w-48" value={product} onChange={setProduct} options={[{ value: '', label: 'Semua produk' }, ...products.map(([id, name]) => ({ value: id, label: name }))]} />
-          <Select className="w-48" value={status} onChange={(v) => setStatus(v as OrderStatus | '')} options={[{ value: '', label: 'Semua status' }, ...ORDER_STATUSES.map((s) => ({ value: s, label: ORDER_STATUS_LABELS[s] }))]} />
+          <div className="w-48"><Select className={ADMIN_INPUT_SM} aria-label="Filter produk" value={product} onChange={setProduct} options={[{ value: '', label: 'Semua produk' }, ...products.map(([id, name]) => ({ value: id, label: name }))]} /></div>
+          <div className="w-48"><Select className={ADMIN_INPUT_SM} aria-label="Filter status" value={status} onChange={(v) => setStatus(v as OrderStatus | '')} options={[{ value: '', label: 'Semua status' }, ...ORDER_STATUSES.map((s) => ({ value: s, label: ORDER_STATUS_LABELS[s] }))]} /></div>
         </div>
       </div>
       <div className={ADMIN_CARD_BODY}>

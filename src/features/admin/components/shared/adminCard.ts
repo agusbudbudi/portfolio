@@ -20,3 +20,12 @@ export const ADMIN_BTN_PRIMARY =
 // weight like the tab-level "Tambah X" actions do.
 export const ADD_ITEM_BUTTON =
   'mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-ld-violet text-xs font-medium text-ld-violet hover:bg-ld-lilac/30 cursor-pointer bg-transparent transition-colors';
+
+// Admin text inputs, textareas and the shared Select / Combobox trigger (pass as
+// className so heights and borders match). Same strings as QaCourseForm and the
+// Feedback screens (feedbackStyles.ts).
+export const ADMIN_INPUT =
+  'w-full box-border px-3.5 py-2.5 rounded-lg border border-ld-frost bg-white text-sm text-ld-onyx font-[inherit] focus:outline-none focus:border-ld-violet focus:ring-2 focus:ring-ld-lilac disabled:bg-ld-cloud disabled:text-ld-slate';
+export const ADMIN_INPUT_SM =
+  'w-full box-border px-3 py-2 rounded-lg border border-ld-frost bg-white text-sm text-ld-onyx font-[inherit] focus:outline-none focus:border-ld-violet focus:ring-2 focus:ring-ld-lilac disabled:bg-ld-cloud disabled:text-ld-slate';
+export const ADMIN_FIELD_HINT = 'block text-[11px] text-ld-fog mt-1';

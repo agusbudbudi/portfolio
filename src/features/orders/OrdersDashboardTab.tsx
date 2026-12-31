@@ -6,6 +6,9 @@ import DashboardCard from '../admin/components/shared/DashboardCard';
 import { OrdersIcon } from '../../components/illustration/ProductIcons';
 import LoadingState from '../../components/common/LoadingState';
 import OrderStatusChip from './components/OrderStatusChip';
+import EmptyState from '../admin/components/shared/EmptyState';
+import EmptyInboxIllustration from '../../components/illustration/EmptyInboxIllustration';
+import { useActiveProduct } from './hooks/useActiveProducts';
 import OrderPaymentPanel from './components/OrderPaymentPanel';
 import { fetchMyOrders, fetchOrder } from './lib/ordersApi';
 import { formatRupiah } from '../../lib/portfolioReview';
@@ -55,6 +58,8 @@ const OrderRow: React.FC<{ order: Order }> = ({ order }) => {
 const OrderList: React.FC<{ token: string }> = ({ token }) => {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Suggest the kit only while it is on sale.
+  const kit = useActiveProduct('interview-kit');
 
   useEffect(() => {
     let cancelled = false;
@@ -69,10 +74,14 @@ const OrderList: React.FC<{ token: string }> = ({ token }) => {
       {!orders && !error && <LoadingState label="Memuat pesanan…" />}
       {error && <p className="m-0 text-sm text-red-600">{error}</p>}
       {orders && orders.length === 0 && (
-        <div className="py-6 text-center">
-          <p className="m-0 text-sm text-ld-slate">Belum ada pesanan. Semua pembelianmu (kit, Review Portfolio, mentoring) akan muncul di sini.</p>
-          <Link to="/kit-interview-qa" className="inline-block mt-3 text-sm font-medium text-ld-violet">Lihat QA Interview Kit</Link>
-        </div>
+        <EmptyState
+          illustration={<EmptyInboxIllustration />}
+          title="Belum ada pesanan"
+          description={<>
+            Semua pembelianmu (kit, Review Portfolio, mentoring) akan muncul di sini.
+            {kit && <> <Link to="/kit-interview-qa" className="font-medium text-ld-violet">Lihat {kit.name}</Link></>}
+          </>}
+        />
       )}
       {orders && orders.length > 0 && (
         <ul className="m-0 p-0 list-none flex flex-col gap-3">

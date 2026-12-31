@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Check, ChevronDown, Info, Loader2 } from 'lucide-react';
+import { Check, Info, Loader2 } from 'lucide-react';
+import FaqAccordion from '../../../components/common/FaqAccordion';
+import LoadingState from '../../../components/common/LoadingState';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
 import GoogleSignInButton from '../../../components/common/GoogleSignInButton';
@@ -56,8 +58,10 @@ const OrderCard: React.FC<{ product: ProductPage }> = ({ product }) => {
     }
   }, [token, product.id, product.offer, product.saleState, interviewWindow, showSnackbar]);
 
-  const preorder = product.saleState === 'preorder';
-  const open = preorder || product.saleState === 'open';
+  const open = product.saleState === 'preorder' || product.saleState === 'open';
+  // Same wording an admin previewing a draft will see once it goes live.
+  const [now] = useState(() => Date.now());
+  const preorder = product.saleState === 'preorder' || (product.saleState === 'draft' && !!product.preorderUntil && now < Date.parse(product.preorderUntil));
   const ctaLabel = product.content.ctaLabel ?? (preorder ? 'Pre-order' : 'Beli sekarang');
 
   return (
@@ -156,7 +160,7 @@ const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => 
     return () => { cancelled = true; };
   }, [id, token]);
 
-  if (product === undefined) return <div className="min-h-[60vh] flex items-center justify-center"><Loader2 className="animate-spin text-ld-fog" /></div>;
+  if (product === undefined) return <LoadingState label="Memuat produk…" className="min-h-[60vh]" />;
   if (product === null) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 px-4 text-center font-ld-sans">
@@ -171,7 +175,7 @@ const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => 
       <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-10 md:py-16 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
         <div className="flex flex-col gap-10">
           <header>
-            {product.saleState === 'preorder' && (
+            {(product.saleState === 'preorder' || (product.saleState === 'draft' && product.preorderUntil)) && (
               <span className="inline-block mb-4 px-2.5 py-1 rounded-full bg-ld-lilac text-[12px] font-semibold text-ld-violet">Pre-order</span>
             )}
             <h1 className="m-0 font-ld-display font-semibold text-3xl sm:text-[42px] leading-[1.1] tracking-[-0.03em] text-ld-onyx">{c.headline ?? product.name}</h1>
@@ -204,17 +208,7 @@ const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => 
           {(c.faqs ?? []).length > 0 && (
             <section aria-labelledby="faq-produk">
               <h2 id="faq-produk" className="m-0 mb-4 font-semibold text-xl text-ld-onyx">Pertanyaan umum</h2>
-              <div className="flex flex-col gap-2">
-                {c.faqs!.map((f) => (
-                  <details key={f.question} className={`${CARD} group px-4 py-3`}>
-                    <summary className="flex items-center justify-between gap-3 cursor-pointer list-none text-[15px] font-medium text-ld-onyx">
-                      {f.question}
-                      <ChevronDown size={16} className="shrink-0 text-ld-fog transition-transform group-open:rotate-180" aria-hidden="true" />
-                    </summary>
-                    <p className="m-0 mt-2 text-sm leading-relaxed text-ld-slate">{f.answer}</p>
-                  </details>
-                ))}
-              </div>
+              <FaqAccordion items={c.faqs!.map((f) => ({ q: f.question, a: f.answer }))} />
             </section>
           )}
         </div>

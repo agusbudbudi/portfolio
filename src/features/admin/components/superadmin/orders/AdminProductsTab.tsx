@@ -6,7 +6,11 @@ import Checkbox from '../../../../../components/common/Checkbox';
 import { useAdminAuthStore } from '../../../../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../../../../store/useSnackbarStore';
 import { ConflictError } from '../../../../../lib/adminApi';
-import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER, ADMIN_FORM_FOOTER } from '../../shared/adminCard';
+import {
+  ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER, ADMIN_FIELD_HINT, ADMIN_FORM_FOOTER, ADMIN_INPUT, ADD_ITEM_BUTTON,
+} from '../../shared/adminCard';
+import { iconBtn } from '../feedback/feedbackStyles';
+import FormField from '../../shared/FormField';
 import StatusBadge from '../../shared/StatusBadge';
 import { fetchAdminProducts, saveProduct } from '../../../../orders/lib/ordersApi';
 import { validateProductEdit } from '../../../../../lib/productValidation';
@@ -19,10 +23,9 @@ import type { Product, ProductContent, ProductFaq, ProductStatus } from '../../.
 // deploy (paid orders keep the price and terms they were made with). Type and
 // fulfillment are set by code.
 
-const FIELD = 'w-full box-border h-10 px-3 rounded-lg border border-ld-frost text-sm text-ld-onyx font-[inherit] focus:outline-none focus:border-ld-violet';
-const AREA = 'w-full box-border px-3 py-2 rounded-lg border border-ld-frost text-sm text-ld-onyx font-[inherit] leading-relaxed focus:outline-none focus:border-ld-violet';
-const LABEL = 'block mb-1 text-xs font-medium text-ld-graphite';
-const HINT = 'block mt-1 text-[11px] text-ld-slate';
+const FIELD = ADMIN_INPUT;
+const AREA = `${ADMIN_INPUT} leading-relaxed`;
+const hint = (text: string) => <span className={ADMIN_FIELD_HINT}>{text}</span>;
 const GROUP = 'flex flex-col gap-3 rounded-xl border border-ld-frost p-4';
 const GROUP_TITLE = 'm-0 text-xs font-semibold uppercase tracking-wider text-ld-steel';
 
@@ -113,15 +116,15 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
         <div className={GROUP}>
           <p className={GROUP_TITLE}>Produk dan harga</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label><span className={LABEL}>Nama</span><input className={FIELD} value={draft.name} onChange={(e) => set('name', e.target.value)} /></label>
+            <FormField label="Nama"><input className={FIELD} value={draft.name} onChange={(e) => set('name', e.target.value)} /></FormField>
             <div>
-              <span className={LABEL}>Status</span>
-              <Select value={draft.status} onChange={(v) => set('status', v as ProductStatus)} options={[{ value: 'draft', label: 'Draft (tersembunyi)' }, { value: 'active', label: 'Aktif' }, { value: 'archived', label: 'Diarsipkan' }]} />
+              <span className="block mb-1.5 text-xs font-medium text-ld-graphite">Status</span>
+              <Select className={FIELD} aria-label="Status produk" value={draft.status} onChange={(v) => set('status', v as ProductStatus)} options={[{ value: 'draft', label: 'Draft (tersembunyi)' }, { value: 'active', label: 'Aktif' }, { value: 'archived', label: 'Diarsipkan' }]} />
             </div>
-            <label><span className={LABEL}>Harga (Rp)</span><input className={FIELD} type="number" min={0} step={1000} value={draft.price} onChange={(e) => set('price', Number(e.target.value))} /></label>
-            <label><span className={LABEL}>Harga coret (Rp, opsional)</span><input className={FIELD} type="number" min={0} step={1000} value={draft.compareAtPrice ?? ''} onChange={(e) => set('compareAtPrice', e.target.value === '' ? null : Number(e.target.value))} /></label>
-            <label><span className={LABEL}>Satuan</span><input className={FIELD} value={draft.unit ?? ''} placeholder="/ sesi, sekali bayar" onChange={(e) => set('unit', e.target.value || null)} /></label>
-            <label><span className={LABEL}>Urutan tampil</span><input className={FIELD} type="number" value={draft.sortOrder} onChange={(e) => set('sortOrder', Number(e.target.value))} /></label>
+            <FormField label="Harga (Rp)"><input className={FIELD} type="number" min={0} step={1000} value={draft.price} onChange={(e) => set('price', Number(e.target.value))} /></FormField>
+            <FormField label="Harga coret (Rp, opsional)"><input className={FIELD} type="number" min={0} step={1000} value={draft.compareAtPrice ?? ''} onChange={(e) => set('compareAtPrice', e.target.value === '' ? null : Number(e.target.value))} /></FormField>
+            <FormField label="Satuan"><input className={FIELD} value={draft.unit ?? ''} placeholder="/ sesi, sekali bayar" onChange={(e) => set('unit', e.target.value || null)} /></FormField>
+            <FormField label="Urutan tampil"><input className={FIELD} type="number" value={draft.sortOrder} onChange={(e) => set('sortOrder', Number(e.target.value))} /></FormField>
           </div>
           <Checkbox checked={draft.maxPerUser === 1} onChange={(v) => set('maxPerUser', v ? 1 : null)} description="Satu pesanan aktif atau lunas per akun (cocok untuk kit).">
             Batasi 1 per akun
@@ -135,36 +138,34 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
           <div className={GROUP}>
             <p className={GROUP_TITLE}>Jadwal dan pengiriman</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label><span className={LABEL}>Penjualan dibuka</span><input className={FIELD} type="datetime-local" value={toLocalInput(draft.saleStartsAt)} onChange={(e) => set('saleStartsAt', fromLocalInput(e.target.value))} /><span className={HINT}>Kosong = langsung saat status Aktif.</span></label>
-              <label><span className={LABEL}>Penjualan ditutup</span><input className={FIELD} type="datetime-local" value={toLocalInput(draft.saleEndsAt)} onChange={(e) => set('saleEndsAt', fromLocalInput(e.target.value))} /><span className={HINT}>Kosong = tidak ditutup.</span></label>
-              <label><span className={LABEL}>Pre-order sampai</span><input className={FIELD} type="datetime-local" value={toLocalInput(draft.preorderUntil)} onChange={(e) => set('preorderUntil', fromLocalInput(e.target.value))} /><span className={HINT}>Sebelum tanggal ini pesanan tercatat sebagai pre-order.</span></label>
-              <label><span className={LABEL}>Tanggal kirim pre-order</span><input className={FIELD} type="date" value={draft.deliveryDate ?? ''} onChange={(e) => set('deliveryDate', e.target.value || null)} /></label>
+              <FormField label="Penjualan dibuka" hint={hint('Kosong = langsung saat status Aktif.')}><input className={FIELD} type="datetime-local" value={toLocalInput(draft.saleStartsAt)} onChange={(e) => set('saleStartsAt', fromLocalInput(e.target.value))} /></FormField>
+              <FormField label="Penjualan ditutup" hint={hint('Kosong = tidak ditutup.')}><input className={FIELD} type="datetime-local" value={toLocalInput(draft.saleEndsAt)} onChange={(e) => set('saleEndsAt', fromLocalInput(e.target.value))} /></FormField>
+              <FormField label="Pre-order sampai" hint={hint('Sebelum tanggal ini pesanan tercatat sebagai pre-order.')}><input className={FIELD} type="datetime-local" value={toLocalInput(draft.preorderUntil)} onChange={(e) => set('preorderUntil', fromLocalInput(e.target.value))} /></FormField>
+              <FormField label="Tanggal kirim pre-order"><input className={FIELD} type="date" value={draft.deliveryDate ?? ''} onChange={(e) => set('deliveryDate', e.target.value || null)} /></FormField>
             </div>
-            <label>
-              <span className={LABEL}>Link pengiriman (rahasia)</span>
+            <FormField label="Link pengiriman (rahasia)" hint={hint('Dikirim ke email pembeli saat kamu menekan Kirim di menu Pesanan. Tidak pernah tampil di halaman publik.')}>
               <input className={FIELD} value={draft.deliveryUrl ?? ''} placeholder="https://…" onChange={(e) => set('deliveryUrl', e.target.value || null)} />
-              <span className={HINT}>Dikirim ke email pembeli saat kamu menekan Kirim di menu Pesanan. Tidak pernah tampil di halaman publik.</span>
-            </label>
+            </FormField>
           </div>
         )}
 
         <div className={GROUP}>
           <p className={GROUP_TITLE}>Isi halaman</p>
-          <label><span className={LABEL}>Judul halaman</span><input className={FIELD} value={c.headline ?? ''} onChange={(e) => setContent({ headline: e.target.value })} /></label>
-          <label><span className={LABEL}>Deskripsi singkat</span><textarea className={AREA} rows={2} value={c.subheadline ?? ''} onChange={(e) => setContent({ subheadline: e.target.value })} /></label>
+          <FormField label="Judul halaman"><input className={FIELD} value={c.headline ?? ''} onChange={(e) => setContent({ headline: e.target.value })} /></FormField>
+          <FormField label="Deskripsi singkat"><textarea className={AREA} rows={2} value={c.subheadline ?? ''} onChange={(e) => setContent({ subheadline: e.target.value })} /></FormField>
           {draft.fulfillment === 'digital_delivery' ? (
             <>
-              <label><span className={LABEL}>Yang kamu dapat (satu per baris)</span><textarea className={AREA} rows={4} value={lines(c.includes)} onChange={(e) => setContent({ includes: e.target.value.split('\n') })} onBlur={(e) => setContent({ includes: toLines(e.target.value) })} /></label>
-              <label><span className={LABEL}>Catatan di bawah harga (satu per baris)</span><textarea className={AREA} rows={2} value={lines(c.notes)} onChange={(e) => setContent({ notes: e.target.value.split('\n') })} onBlur={(e) => setContent({ notes: toLines(e.target.value) })} /></label>
-              <label><span className={LABEL}>Label tombol</span><input className={FIELD} value={c.ctaLabel ?? ''} placeholder="Pre-order kit" onChange={(e) => setContent({ ctaLabel: e.target.value })} /></label>
+              <FormField label="Yang kamu dapat (satu per baris)"><textarea className={AREA} rows={4} value={lines(c.includes)} onChange={(e) => setContent({ includes: e.target.value.split('\n') })} onBlur={(e) => setContent({ includes: toLines(e.target.value) })} /></FormField>
+              <FormField label="Catatan di bawah harga (satu per baris)"><textarea className={AREA} rows={2} value={lines(c.notes)} onChange={(e) => setContent({ notes: e.target.value.split('\n') })} onBlur={(e) => setContent({ notes: toLines(e.target.value) })} /></FormField>
+              <FormField label="Label tombol"><input className={FIELD} value={c.ctaLabel ?? ''} placeholder="Pre-order kit" onChange={(e) => setContent({ ctaLabel: e.target.value })} /></FormField>
               <Checkbox checked={!!c.askInterviewWindow} onChange={(v) => setContent({ askInterviewWindow: v || undefined })} description="Pembeli bisa memilih kapan interview-nya (opsional).">
                 Tanya jadwal interview
               </Checkbox>
             </>
           ) : (
             <>
-              <label><span className={LABEL}>Fitur di kartu harga (satu per baris)</span><textarea className={AREA} rows={4} value={lines(c.features)} onChange={(e) => setContent({ features: e.target.value.split('\n') })} onBlur={(e) => setContent({ features: toLines(e.target.value) })} /></label>
-              <label><span className={LABEL}>Label tombol</span><input className={FIELD} value={c.ctaLabel ?? ''} onChange={(e) => setContent({ ctaLabel: e.target.value })} /></label>
+              <FormField label="Fitur di kartu harga (satu per baris)"><textarea className={AREA} rows={4} value={lines(c.features)} onChange={(e) => setContent({ features: e.target.value.split('\n') })} onBlur={(e) => setContent({ features: toLines(e.target.value) })} /></FormField>
+              <FormField label="Label tombol"><input className={FIELD} value={c.ctaLabel ?? ''} onChange={(e) => setContent({ ctaLabel: e.target.value })} /></FormField>
               <Checkbox checked={!!c.highlighted} onChange={(v) => setContent({ highlighted: v || undefined })}>Tandai sebagai pilihan direkomendasikan</Checkbox>
             </>
           )}
@@ -173,17 +174,16 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
         {draft.fulfillment === 'digital_delivery' && (
           <div className={GROUP}>
             <p className={GROUP_TITLE}>Contoh isi</p>
-            <label><span className={LABEL}>Judul kecil</span><input className={FIELD} value={c.sample?.title ?? ''} placeholder="Contoh isi kit" onChange={(e) => setContent({ sample: { title: e.target.value, question: c.sample?.question ?? '', answer: c.sample?.answer ?? [] } })} /></label>
-            <label><span className={LABEL}>Pertanyaan</span><input className={FIELD} value={c.sample?.question ?? ''} onChange={(e) => setContent({ sample: { title: c.sample?.title ?? '', question: e.target.value, answer: c.sample?.answer ?? [] } })} /></label>
-            <label>
-              <span className={LABEL}>Jawaban (paragraf dipisah baris kosong)</span>
+            <FormField label="Judul kecil"><input className={FIELD} value={c.sample?.title ?? ''} placeholder="Contoh isi kit" onChange={(e) => setContent({ sample: { title: e.target.value, question: c.sample?.question ?? '', answer: c.sample?.answer ?? [] } })} /></FormField>
+            <FormField label="Pertanyaan"><input className={FIELD} value={c.sample?.question ?? ''} onChange={(e) => setContent({ sample: { title: c.sample?.title ?? '', question: e.target.value, answer: c.sample?.answer ?? [] } })} /></FormField>
+            <FormField label="Jawaban (paragraf dipisah baris kosong)">
               <textarea
                 className={AREA}
                 rows={8}
                 value={(c.sample?.answer ?? []).join('\n\n')}
                 onChange={(e) => setContent({ sample: { title: c.sample?.title ?? '', question: c.sample?.question ?? '', answer: e.target.value.split(/\n\s*\n/) } })}
               />
-            </label>
+            </FormField>
           </div>
         )}
 
@@ -194,12 +194,12 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
               <div key={i} className="flex flex-col gap-2 rounded-lg border border-ld-frost p-3">
                 <input className={FIELD} value={f.question} placeholder="Pertanyaan" onChange={(e) => setContent({ faqs: faqs.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)) })} />
                 <textarea className={AREA} rows={3} value={f.answer} placeholder="Jawaban" onChange={(e) => setContent({ faqs: faqs.map((x, j) => (j === i ? { ...x, answer: e.target.value } : x)) })} />
-                <button type="button" className={`${ADMIN_BTN_SECONDARY} self-start inline-flex items-center gap-1.5 text-red-600`} onClick={() => setContent({ faqs: faqs.filter((_, j) => j !== i) })}>
-                  <Trash2 size={14} aria-hidden="true" />Hapus
+                <button type="button" aria-label={`Hapus pertanyaan ${i + 1}`} className={`${iconBtn} self-end hover:text-red-600`} onClick={() => setContent({ faqs: faqs.filter((_, j) => j !== i) })}>
+                  <Trash2 size={15} aria-hidden="true" />
                 </button>
               </div>
             ))}
-            <button type="button" className={`${ADMIN_BTN_SECONDARY} self-start inline-flex items-center gap-1.5`} onClick={() => setContent({ faqs: [...faqs, { question: '', answer: '' }] })}>
+            <button type="button" className={`${ADD_ITEM_BUTTON} self-start mt-0`} onClick={() => setContent({ faqs: [...faqs, { question: '', answer: '' }] })}>
               <Plus size={14} aria-hidden="true" />Tambah pertanyaan
             </button>
           </div>

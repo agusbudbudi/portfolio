@@ -354,7 +354,8 @@ const PortfolioReviewsTab: React.FC<{ view?: ReviewsAdminView }> = ({ view = 'qu
   const [quotas, setQuotas] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('action');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // ?review=<id> opens that review (link from Admin › Pesanan).
+  const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('review'));
   // Overdue is judged against the time the list was loaded.
   const [now, setNow] = useState(() => Date.now());
 
