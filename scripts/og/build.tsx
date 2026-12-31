@@ -720,6 +720,29 @@ const TestimoniVisual = () => (
   </div>
 );
 
+const SalaryVisual = () => {
+  const bands: [string, number, number][] = [['< 1 th', 5, 8], ['1-2 th', 5, 8], ['3-5 th', 8, 11], ['6-10 th', 11, 16], ['> 10 th', 16, 21]];
+  const max = 24;
+  return (
+    <div style={card({ width: 470, padding: '22px 24px', border: `1px solid ${T.lavender}` })}>
+      <span style={{ fontSize: 13, fontWeight: 600, color: T.violet, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Median take-home pay</span>
+      <div style={{ marginTop: 6, fontSize: 40, fontWeight: 700, color: T.graphite, letterSpacing: '-0.02em' }}>Rp8-11 jt<span style={{ fontSize: 18, fontWeight: 500, color: T.slate }}> / bulan</span></div>
+      <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {bands.map(([label, lo, hi], i) => (
+          <div key={label} style={row({ gap: 12 })}>
+            <span style={{ width: 64, fontSize: 14, color: T.slate }}>{label}</span>
+            <div style={{ position: 'relative', flex: 1, height: 18 }}>
+              <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${(lo / max) * 100}%`, width: `${((hi - lo) / max) * 100}%`, borderRadius: 4, background: i === 3 ? '#1576d6' : '#6fb4ff' }} />
+              <span style={{ position: 'absolute', top: 0, left: `calc(${(hi / max) * 100}% + 8px)`, fontSize: 13, fontWeight: 600, color: T.graphite, whiteSpace: 'nowrap' }}>{lo}-{hi} jt</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: 16, paddingTop: 12, borderTop: `1px solid ${T.frost}`, fontSize: 13, color: T.slate }}>Sumber: ISQA Annual Survey 2026, 327 responden</div>
+    </div>
+  );
+};
+
 // ── Specs ───────────────────────────────────────────────────────────────────
 
 const SPECS: Spec[] = [
@@ -737,6 +760,7 @@ const SPECS: Spec[] = [
   { name: 'glosarium-qa', icon: QaLibraryIcon, label: 'Glosarium QA', badge: FREE, headline: ['Istilah QA, dijelaskan ', ['dengan contoh']], sub: 'Dari test case dan BVA sampai regression dan Go / No-Go.', path: '/glosarium-qa', visual: <GlossaryVisual /> },
   { name: 'kit-interview-qa', icon: QaLibraryIcon, label: 'QA Interview Kit', headline: ['Siap jawab interview QA ', ['dengan contoh nyata']], sub: '30 pertanyaan, contoh jawaban, dan satu project dikerjakan lengkap.', path: '/produk/interview-kit', visual: <InterviewVisual /> },
   { name: 'interview-qa', icon: QaLibraryIcon, label: 'Interview QA', badge: FREE, headline: ['Pertanyaan interview QA dan ', ['contoh jawabannya']], sub: 'Lengkap dengan poin yang dinilai dan jawaban yang kurang tepat.', path: '/interview-qa', visual: <InterviewVisual /> },
+  { name: 'gaji-qa', icon: QaLibraryIcon, label: 'Gaji QA 2026', badge: FREE, headline: ['Gaji QA Engineer Indonesia ', ['2026']], sub: 'Median per pengalaman dan apa yang berhubungan dengan gaji lebih tinggi.', path: '/gaji-qa', visual: <SalaryVisual /> },
   { name: 'mentoring-booking', icon: MentoringIcon, label: 'Booking mentoring', badge: PAID, headline: ['Pilih mentor, topik, dan ', ['jadwalmu']], sub: 'Sesi 60 menit, termasuk akhir pekan. Konfirmasi lewat WhatsApp.', path: '/mentoring/booking', visual: <BookingVisual /> },
   { name: 'personal-portfolio', icon: QaPortfolioIcon, label: 'Portfolio pribadi', headline: ['Agus Budiman, ', ['QA Engineer']], sub: '6+ tahun di automation, manual, dan API testing.', path: '/personal-portfolio', visual: <PersonalVisual v="base" /> },
   { name: 'personal-about', icon: QaPortfolioIcon, label: 'Tentang', headline: ['Perjalanan karier sebagai ', ['QA Engineer']], sub: 'Pengalaman kerja, pendidikan, dan cerita di baliknya.', path: '/personal-portfolio/about', visual: <PersonalVisual v="about" /> },

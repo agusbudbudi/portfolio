@@ -32,6 +32,7 @@ import {
   glossaryTermBotHtml, glossaryTermJsonLd, glossaryTermSeo, interviewIndexBotHtml, interviewIndexJsonLd,
   interviewIndexSeo, interviewQuestionBotHtml, interviewQuestionJsonLd, interviewQuestionSeo,
 } from '../src/features/qa-reference/data/referenceSeo.js';
+import { salaryBotHtml, salaryJsonLd, salarySeo } from '../src/features/qa-salary/data/salarySeo.js';
 
 // Bot-only HTML shell for /qa-library/:slug — vercel.json rewrites requests
 // whose User-Agent matches a known crawler (social preview bots + search
@@ -247,6 +248,16 @@ function handleReference(res: VercelResponse, kind: 'glossary' | 'interview', sl
     type: question ? 'article' : 'website',
     jsonLd: question ? interviewQuestionJsonLd(question) : interviewIndexJsonLd(),
     bodyHtml: question ? interviewQuestionBotHtml(question) : interviewIndexBotHtml(),
+  }), CACHE_REFERENCE);
+}
+
+// /gaji-qa: static survey data in src/features/qa-salary/data (ISQA 2026).
+function handleSalary(res: VercelResponse) {
+  const seo = salarySeo();
+  return sendHtml(res, 200, renderOgHtml({
+    url: `${SITE_URL}${seo.path}`, title: seo.title, description: seo.description,
+    shareTitle: seo.shareTitle, shareDescription: seo.shareDescription, image: seo.image,
+    type: 'article', jsonLd: salaryJsonLd(), bodyHtml: salaryBotHtml(),
   }), CACHE_REFERENCE);
 }
 
@@ -498,6 +509,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (type === 'certificate') return handleCertificate(res, firstParam(req.query.code));
   if (type === 'certificate-file') return handleCertificateFile(req, res);
   if (type === 'glossary' || type === 'interview') return handleReference(res, type, firstParam(req.query.slug));
+  if (type === 'salary') return handleSalary(res);
   if (type === 'product') return handleProduct(res, firstParam(req.query.slug));
 
   const slugParam = req.query.slug;

@@ -56,6 +56,7 @@ const GlossaryIndexPage = lazy(() => import('./features/qa-reference/pages/Gloss
 const GlossaryTermPage = lazy(() => import('./features/qa-reference/pages/GlossaryTermPage'));
 const InterviewIndexPage = lazy(() => import('./features/qa-reference/pages/InterviewIndexPage'));
 const InterviewQuestionPage = lazy(() => import('./features/qa-reference/pages/InterviewQuestionPage'));
+const SalaryPage = lazy(() => import('./features/qa-salary/pages/SalaryPage'));
 const QaLibraryArticleDetailPage = lazy(() => import('./features/qa-library/pages/QaLibraryArticleDetailPage'));
 const CoursesIndexPage = lazy(() => import('./features/qa-course/pages/CoursesIndexPage'));
 const CourseDetailPage = lazy(() => import('./features/qa-course/pages/CourseDetailPage'));
@@ -400,6 +401,15 @@ function App() {
             <LightdashLayout>
               {/* Seo + JSON-LD rendered inside the page */}
               <InterviewQuestionPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/gaji-qa"
+          element={
+            <LightdashLayout>
+              {/* Seo + JSON-LD rendered inside the page */}
+              <SalaryPage />
             </LightdashLayout>
           }
         />

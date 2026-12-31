@@ -77,6 +77,11 @@
       "destination": "/api/qa-library-og?type=interview&slug=:slug"
     },
     {
+      "source": "/gaji-qa",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|Slackbot|LinkedInBot|TelegramBot|Discordbot|Pinterest|redditbot|SkypeUriPreview|vkShare|Applebot|Googlebot|bingbot|DuckDuckBot|YandexBot|Baiduspider).*" }],
+      "destination": "/api/qa-library-og?type=salary"
+    },
+    {
       "source": "/mentor/:slug",
       "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|Slackbot|LinkedInBot|TelegramBot|Discordbot|Pinterest|redditbot|SkypeUriPreview|vkShare|Applebot|Googlebot|bingbot|DuckDuckBot|YandexBot|Baiduspider).*" }],
       "destination": "/api/qa-library-og?type=mentor&slug=:slug"

@@ -40,6 +40,7 @@ export type OgImageName =
   | 'testimoni'
   | 'glosarium-qa'
   | 'interview-qa'
+  | 'gaji-qa'
   | 'kit-interview-qa'
   | 'personal-portfolio'
   | 'personal-about'
@@ -78,6 +79,7 @@ export type PageSeoPath =
   | '/testimoni'
   | '/glosarium-qa'
   | '/interview-qa'
+  | '/gaji-qa'
   | '/personal-portfolio'
   | '/personal-portfolio/about'
   | '/personal-portfolio/projects'
@@ -202,6 +204,14 @@ export const PAGE_SEO: Record<PageSeoPath, PageSeo> = {
     shareTitle: 'Siap interview QA? Ini pertanyaan dan contoh jawabannya',
     shareDescription:
       'Pertanyaan yang sering muncul di interview QA Engineer, contoh jawaban, poin yang dinilai, dan kesalahan yang sering terjadi.',
+  }),
+  '/gaji-qa': page('/gaji-qa', 'gaji-qa', {
+    title: 'Gaji QA Engineer Indonesia 2026: Data Survey 327 QA | Mentor.QA',
+    description:
+      'Median gaji QA Engineer Indonesia 2026: Rp8-11 juta per bulan. Gaji per pengalaman, pengaruh automation, remote, dan kantor pusat. Data ISQA Survey 2026.',
+    shareTitle: 'Gaji QA Engineer Indonesia 2026',
+    shareDescription:
+      'Median Rp8-11 juta per bulan, naik paling besar setelah 6 tahun. Ringkasan data ISQA Annual Survey 2026 dan apa artinya untuk kariermu.',
   }),
   '/personal-portfolio': page('/personal-portfolio', 'personal-portfolio', {
     title: 'Agus Budiman | Portfolio QA Engineer & Automation Testing',
