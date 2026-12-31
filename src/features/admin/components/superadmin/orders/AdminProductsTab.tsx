@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import LoadingState from '../../../../../components/common/LoadingState';
 import Select from '../../../../../components/common/Select';
 import Checkbox from '../../../../../components/common/Checkbox';
@@ -12,6 +11,8 @@ import {
 } from '../../shared/adminCard';
 import FormField from '../../shared/FormField';
 import StatusBadge from '../../shared/StatusBadge';
+import ProductFaqPicker from './ProductFaqPicker';
+import { FAQ_LANDINGS, type FaqLanding } from '../../../../../types/faq';
 import { fetchAdminProducts, saveProduct } from '../../../../orders/lib/ordersApi';
 import { validateProductEdit } from '../../../../../lib/productValidation';
 import { formatRupiah } from '../../../../../lib/portfolioReview';
@@ -45,6 +46,9 @@ const SALE_TONE: Record<SaleState, { label: string; tone: 'slate' | 'amber' | 'v
 
 /** Public page per product, when it has one. */
 const PRODUCT_PAGES: Record<string, string> = { 'interview-kit': '/kit-interview-qa' };
+
+/** Products whose page has a FAQ landing (FAQ_LANDINGS, key = product id). */
+const isFaqLanding = (id: string): id is FaqLanding => (FAQ_LANDINGS as readonly string[]).includes(id);
 
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
@@ -186,10 +190,11 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
           </div>
         )}
 
-        {draft.fulfillment === 'digital_delivery' && (
-          <p className="m-0 text-xs text-ld-slate">
-            Pertanyaan umum di halaman produk diatur di <Link to="/dashboard/faq" className="font-medium text-ld-violet">Content › FAQ</Link>: centang landing produk ini di FAQ yang ingin ditampilkan.
-          </p>
+        {isFaqLanding(product.id) && (
+          <div className={GROUP}>
+            <p className={GROUP_TITLE}>Pertanyaan umum</p>
+            <ProductFaqPicker landing={product.id} />
+          </div>
         )}
 
         <div className={ADMIN_FORM_FOOTER}>
