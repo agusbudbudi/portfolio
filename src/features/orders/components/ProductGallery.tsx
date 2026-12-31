@@ -48,8 +48,8 @@ const Lightbox: React.FC<{ images: ProductImage[]; index: number; onIndex: (i: n
         <span className="tabular-nums">{index + 1} / {images.length}</span>
         <button type="button" onClick={onClose} aria-label="Tutup" className="rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white cursor-pointer border-none bg-transparent"><X size={22} /></button>
       </div>
-      <div className="relative flex flex-1 items-center justify-center touch-pan-y" {...swipe}>
-        <img src={im.url} alt={im.alt} className="max-h-full max-w-full rounded-lg object-contain select-none" draggable={false} />
+      <div className="relative flex min-h-0 flex-1 items-center justify-center touch-pan-y" {...swipe}>
+        <img src={im.url} alt={im.alt} className="max-h-[calc(100dvh-8rem)] max-w-full rounded-lg object-contain select-none" draggable={false} />
         {images.length > 1 && (
           <>
             <button type="button" className={`${ARROW} left-2`} onClick={prev} disabled={index === 0} aria-label="Gambar sebelumnya"><ChevronLeft size={20} /></button>
