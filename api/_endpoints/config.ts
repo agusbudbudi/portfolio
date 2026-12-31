@@ -13,6 +13,7 @@ import { listPortfolios } from '../_lib/portfolioStore.js';
 import { listQaLibraryArticles } from '../_lib/qaLibraryStore.js';
 import { listQaCourses } from '../_lib/qaCourseStore.js';
 import type { MentoringConfig } from '../../src/types/mentoring';
+import { referencePaths } from '../../src/features/qa-reference/data/referenceSeo.js';
 
 const SITE_URL = 'https://www.mentorqa.com';
 
@@ -90,7 +91,14 @@ async function handleSitemap(res: VercelResponse) {
     lastmod: c.updatedAt,
   }));
 
-  const xml = toXml([...STATIC_ROUTES, ...mentorEntries, ...portfolioEntries, ...qaLibraryEntries, ...qaCourseEntries]);
+  // Glosarium QA + Interview QA: static data, one URL per term / question.
+  const referenceEntries: UrlEntry[] = referencePaths().map((loc) => ({
+    loc,
+    changefreq: 'monthly',
+    priority: loc.split('/').length === 2 ? '0.7' : '0.6',
+  }));
+
+  const xml = toXml([...STATIC_ROUTES, ...referenceEntries, ...mentorEntries, ...portfolioEntries, ...qaLibraryEntries, ...qaCourseEntries]);
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');

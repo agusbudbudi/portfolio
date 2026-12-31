@@ -1,7 +1,7 @@
 // Fetch wrappers for /api/portfolio-reviews (see api/_endpoints/portfolio-reviews.ts).
 import { ApiError, ConflictError, UnauthorizedError } from '../../../lib/adminApi';
 import type {
-  AdminPortfolioReview, MentorQueueItem, MentorReview, PortfolioReview, PortfolioReviewDetail, PortfolioReviewSettings,
+  AdminPortfolioReview, MentorQueueItem, MentorReview, OnlineCheckout, PortfolioReview, PortfolioReviewDetail, PortfolioReviewSettings,
   PortfolioReviewSource, PublicReviewBadge, ReviewOffer, RevisionResult,
 } from '../../../types/portfolioReview';
 
@@ -15,6 +15,8 @@ export interface ReviewOfferResponse extends ReviewOffer {
 export interface ReviewSettingsResponse {
   settings: PortfolioReviewSettings;
   updatedAt: string | null;
+  /** MAYAR_API_KEY + MAYAR_WEBHOOK_TOKEN are set on this deployment. */
+  onlineAvailable: boolean;
 }
 
 const BASE = '/api/portfolio-reviews';
@@ -77,6 +79,18 @@ export async function uploadPaymentProof(id: string, methodId: string, file: Fil
     method: 'PUT',
     body: JSON.stringify({ methodId, filename: file.name, contentType: file.type, dataBase64, sender }),
   }, 'Gagal mengunggah bukti');
+}
+
+/** Open (or reuse) the Mayar checkout for this review; the caller sends the learner to `url`. */
+export function startReviewCheckout(id: string, token: string): Promise<OnlineCheckout> {
+  return request(`${BASE}/${encodeURIComponent(id)}/checkout`, token, { method: 'POST' }, 'Gagal membuka pembayaran');
+}
+
+export type CheckoutOutcome = 'fulfilled' | 'already_fulfilled' | 'needs_refund' | 'unpaid';
+
+/** Ask the server to check the payment with Mayar (after returning from the checkout). */
+export function syncReviewCheckout(id: string, token: string): Promise<{ outcome: CheckoutOutcome; review: PortfolioReviewDetail | null }> {
+  return request(`${BASE}/${encodeURIComponent(id)}/checkout/sync`, token, { method: 'POST' }, 'Gagal mengecek pembayaran');
 }
 
 export interface PaymentProofFile {

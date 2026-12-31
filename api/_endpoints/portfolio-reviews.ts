@@ -13,6 +13,10 @@ import {
 } from '../_lib/portfolioReviewStore.js';
 import { notifyReview } from '../_lib/portfolioReviewEmail.js';
 import { captureServerEvent } from '../_lib/analytics.js';
+import { mayarConfigured, MayarError } from '../_lib/mayar.js';
+import { listPaidPayments } from '../_lib/paymentStore.js';
+import { openReviewCheckout, retireReviewCheckouts, startReviewCheckout, syncReviewPayments } from '../_lib/reviewPayments.js';
+import { SITE_URL } from '../../src/lib/pageSeo.js';
 import { SHARE_ID_PATTERN } from '../_lib/simulatorStore.js';
 import { normalizeCertificateCode } from '../../src/lib/certificate.js';
 import { SIMULATOR_ID_PATTERN } from '../../src/lib/qaSimulatorValidation.js';
@@ -21,7 +25,7 @@ import {
   canRequestReview as projectFinished, finalizeMentorReview, PAYMENT_PROOF_TYPES, validateRating, validateRevisionResult, REVIEW_ID_PATTERN, reviewReadiness, reviewsOpen, lowestReviewPrice, validateMenteeNote, validateMentorReview,
   validatePaymentSender, validateRejectReason, validateReviewSettings,
 } from '../../src/lib/portfolioReview.js';
-import type { PortfolioReviewSettings, ReviewOffer } from '../../src/types/portfolioReview.js';
+import type { AdminPortfolioReview, PortfolioReviewSettings, ReviewOffer } from '../../src/types/portfolioReview.js';
 
 // Routes (PRD tab "Portfolio Review"):
 //   GET  /api/portfolio-reviews/offer?project=<id>   login → ReviewOffer + { eligible, activeReviewId }
@@ -53,6 +57,10 @@ import type { PortfolioReviewSettings, ReviewOffer } from '../../src/types/portf
 //   GET  /api/portfolio-reviews/public/by-share/:shareId public → { badge: PublicReviewBadge | null }
 //   GET  /api/portfolio-reviews/public/by-certificate/:code public → { badge: PublicReviewBadge | null }
 //   GET  /api/portfolio-reviews/public/pricing       public → { from: number | null } (cheapest project price; null = not open)
+// Online payment (Mayar, src/lib/onlinePayment.ts + api/_lib/reviewPayments.ts):
+//   POST /api/portfolio-reviews/:id/checkout          owner → { url, expiresAt } (hosted checkout; reused while still good)
+//   POST /api/portfolio-reviews/:id/checkout/sync     owner → { outcome, review } (asks Mayar, settles when paid; throttled)
+//   Webhook: POST /api/payments/mayar/webhook/:token (api/_endpoints/payments.ts)
 
 function body(req: VercelRequest): Record<string, unknown> {
   return typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {};
@@ -80,14 +88,30 @@ async function verifiedMentorsById() {
   return new Map(mentors.map((m) => [m.id, m]));
 }
 
+/** Settings as offered: online payment counts only when the gateway is configured on this deployment. */
+function offerSettings(settings: PortfolioReviewSettings): PortfolioReviewSettings {
+  return { ...settings, onlinePayment: settings.onlinePayment && mayarConfigured() };
+}
+
+/** Origin for the checkout's return link: this deployment's host (previews included), else the site. */
+function requestOrigin(req: VercelRequest): string {
+  const raw = req.headers['x-forwarded-host'] ?? req.headers.host;
+  const host = (Array.isArray(raw) ? raw[0] : raw ?? '').split(',')[0].trim();
+  if (!/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return SITE_URL;
+  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+  return `${local ? 'http' : 'https'}://${host}`;
+}
+
 /** `viewerUserId`: the learner asking; their own mentor profile is never offered (a mentor can't review themselves). */
 async function buildOffer(settings: PortfolioReviewSettings, projectId: string, viewerUserId?: string): Promise<ReviewOffer> {
   const [mentors, loads] = await Promise.all([verifiedMentorsById(), mentorLoads()]);
+  const effective = offerSettings(settings);
   const price = settings.prices[projectId] ?? null;
-  const open = reviewsOpen(settings) && price !== null;
+  const open = reviewsOpen(effective) && price !== null;
   return {
     open,
     price,
+    onlinePayment: effective.onlinePayment,
     // Not gated on `open`: a request made before the project's price or the
     // mentor list was removed still has to be paid (creating one is gated below).
     paymentMethods: settings.paymentMethods,
@@ -232,6 +256,8 @@ async function handlePayment(req: VercelRequest, res: VercelResponse, id: string
     distinctId: session.userId,
     properties: { offer: 'portfolio_review', project_id: current.projectId, method_kind: method.kind },
   });
+  // Paying by transfer: an open online checkout would let the learner pay twice.
+  await retireReviewCheckouts(id);
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json(updated);
 }
@@ -255,6 +281,71 @@ async function handleProof(req: VercelRequest, res: VercelResponse, id: string) 
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Disposition', 'inline');
   return res.status(200).send(bytes);
+}
+
+async function handleCheckout(req: VercelRequest, res: VercelResponse, id: string) {
+  const session = await resolveSession(req, res);
+  if (!session) return;
+  res.setHeader('Cache-Control', 'no-store');
+  const { settings } = await readReviewSettings();
+  if (!offerSettings(settings).onlinePayment) {
+    return res.status(409).json({ error: 'online_unavailable', message: 'Pembayaran online sedang tidak tersedia. Gunakan transfer manual.' });
+  }
+  if (!(await checkRateLimit(`review-checkout:${session.userId}`, 20, 60 * 60_000))) {
+    return res.status(429).json({ error: 'rate_limited', message: 'Terlalu banyak percobaan. Coba lagi nanti.' });
+  }
+  try {
+    const result = await startReviewCheckout(id, session.userId, requestOrigin(req));
+    if (result.ok) return res.status(200).json(result.checkout);
+    if (result.error === 'not_found') return res.status(404).json({ error: 'not_found' });
+    if (result.error === 'window_closed') {
+      return res.status(409).json({ error: 'window_closed', message: 'Batas waktu pembayaran hampir habis. Ajukan review baru.' });
+    }
+    return res.status(409).json({ error: 'invalid_status', message: 'Pengajuan ini tidak menunggu pembayaran.' });
+  } catch (err) {
+    console.error('review checkout failed', id, err);
+    if (err instanceof MayarError) {
+      return res.status(502).json({ error: 'gateway_error', message: 'Gagal membuka halaman pembayaran. Coba lagi sebentar lagi.' });
+    }
+    throw err;
+  }
+}
+
+async function handleCheckoutSync(req: VercelRequest, res: VercelResponse, id: string) {
+  const session = await resolveSession(req, res);
+  if (!session) return;
+  res.setHeader('Cache-Control', 'no-store');
+  const current = await readReviewDetail(id, session.userId);
+  if (!current) return res.status(404).json({ error: 'not_found' });
+  let outcome = 'unpaid';
+  try {
+    outcome = await syncReviewPayments(id);
+  } catch (err) {
+    // The gateway is down: answer with what we know, the next poll or the webhook settles it.
+    console.error('review checkout sync failed', id, err);
+  }
+  return res.status(200).json({ outcome, review: await readReviewDetail(id, session.userId) });
+}
+
+/** Admin list: each review's paid online payment (method, refund flag). */
+async function withOnlinePayments(items: AdminPortfolioReview[]): Promise<AdminPortfolioReview[]> {
+  const paid = await listPaidPayments('portfolio_review');
+  if (paid.length === 0) return items;
+  const byReview = new Map<string, typeof paid>();
+  for (const p of paid) byReview.set(p.refId, [...(byReview.get(p.refId) ?? []), p]);
+  return items.map((r) => {
+    const list = byReview.get(r.id);
+    if (!list) return r;
+    // The one that paid for the review, else the latest (a payment that came in after it ended).
+    const p = list.find((x) => x.fulfilledAt) ?? list[0];
+    return {
+      ...r,
+      onlinePayment: {
+        amount: p.amount, paidAt: p.paidAt ?? p.updatedAt, method: p.paymentMethod, providerPaymentId: p.providerPaymentId,
+        needsRefund: list.some((x) => !x.fulfilledAt),
+      },
+    };
+  });
 }
 
 /** The caller's mentor id when they are a verified mentor, else null. */
@@ -364,7 +455,7 @@ async function handleSettings(req: VercelRequest, res: VercelResponse) {
   const session = await resolveAdminSession(req, res);
   if (!session) return;
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method === 'GET') return res.status(200).json(await readReviewSettings());
+  if (req.method === 'GET') return res.status(200).json({ ...(await readReviewSettings()), onlineAvailable: mayarConfigured() });
   if (req.method !== 'PUT') return methodNotAllowed(res, 'GET, PUT');
 
   const b = body(req);
@@ -381,8 +472,8 @@ async function handleSettings(req: VercelRequest, res: VercelResponse) {
   if (errors.length > 0) return res.status(400).json({ error: 'invalid_settings', errors, message: errors[0] });
   const expected = typeof b.expectedUpdatedAt === 'string' ? b.expectedUpdatedAt : null;
   const written = await writeReviewSettings(check.settings, expected);
-  if (!written.ok) return res.status(409).json({ error: 'conflict', current: await readReviewSettings() });
-  return res.status(200).json({ settings: check.settings, updatedAt: written.updatedAt });
+  if (!written.ok) return res.status(409).json({ error: 'conflict', current: { ...(await readReviewSettings()), onlineAvailable: mayarConfigured() } });
+  return res.status(200).json({ settings: check.settings, updatedAt: written.updatedAt, onlineAvailable: mayarConfigured() });
 }
 
 // Once per order: confirmPayment only succeeds on the payment_submitted → submitted transition.
@@ -424,6 +515,7 @@ async function handleAdminAction(req: VercelRequest, res: VercelResponse, id: st
     ok = await reassignReview(id, mentorId, mentor.userId);
   } else if (action === 'cancel') {
     ok = await cancelByAdmin(id);
+    if (ok) await retireReviewCheckouts(id);
   }
   if (!ok) return res.status(409).json({ error: 'invalid_status', message: 'Status review sudah berubah. Muat ulang daftar.' });
   return res.status(200).json({ ok: true });
@@ -470,7 +562,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
       const { settings } = await readReviewSettings();
       res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
-      return res.status(200).json({ from: lowestReviewPrice(settings) });
+      return res.status(200).json({ from: lowestReviewPrice(offerSettings(settings)) });
     }
     if (first === 'public' && second === 'by-certificate' && third && path.length === 3) {
       if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
@@ -488,7 +580,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const session = await resolveAdminSession(req, res);
       if (!session) return;
       res.setHeader('Cache-Control', 'no-store');
-      return res.status(200).json({ items: await listAdminReviews() });
+      return res.status(200).json({ items: await withOnlinePayments(await listAdminReviews()) });
     }
 
     if (!first || !REVIEW_ID_PATTERN.test(first)) return res.status(404).json({ error: 'not_found' });
@@ -502,12 +594,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         userId: session.userId, isAdmin: session.roles.includes('admin'), mentorId: await mentorIdOf(session.userId),
       });
       if (!detail) return res.status(404).json({ error: 'not_found' });
+      if (detail.viewerRole === 'mentee' && (detail.status === 'awaiting_payment' || detail.status === 'payment_rejected')) {
+        detail.onlineCheckout = await openReviewCheckout(id);
+      }
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json(detail);
     }
     if (second === 'payment' && path.length === 2) {
       if (req.method !== 'PUT') return methodNotAllowed(res, 'PUT');
       return await handlePayment(req, res, id);
+    }
+    if (second === 'checkout' && path.length === 2) {
+      if (req.method !== 'POST') return methodNotAllowed(res, 'POST');
+      return await handleCheckout(req, res, id);
+    }
+    if (second === 'checkout' && third === 'sync' && path.length === 3) {
+      if (req.method !== 'POST') return methodNotAllowed(res, 'POST');
+      return await handleCheckoutSync(req, res, id);
     }
     if (second === 'payment-proof' && path.length === 2) {
       if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
@@ -520,6 +623,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (session.roles.includes('admin') && body(req).asAdmin === true) return await handleAdminAction(req, res, id, 'cancel');
       const ok = await cancelByMentee(id, session.userId);
       if (!ok) return res.status(409).json({ error: 'invalid_status', message: 'Review ini tidak bisa dibatalkan lagi.' });
+      await retireReviewCheckouts(id);
       return res.status(200).json({ ok: true });
     }
     if (second === 'payment' && (third === 'confirm' || third === 'reject') && path.length === 3) {

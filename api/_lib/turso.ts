@@ -307,6 +307,32 @@ async function runMigrate(): Promise<void> {
       `CREATE INDEX IF NOT EXISTS portfolio_reviews_mentee ON portfolio_reviews(mentee_user_id, created_at)`,
       `CREATE UNIQUE INDEX IF NOT EXISTS portfolio_reviews_active_unique ON portfolio_reviews(mentee_user_id, project_id)
         WHERE status IN ('awaiting_payment','payment_submitted','payment_rejected','submitted','in_review','reviewed','revision_submitted')`,
+      // Online payments through the gateway (Mayar; src/lib/onlinePayment.ts).
+      // One row per checkout; `purpose` + `ref_id` point at what is being paid
+      // (phase 1: a portfolio review). `fulfilled_at` = the paid thing was
+      // granted; paid but never fulfilled = refund by hand.
+      `CREATE TABLE IF NOT EXISTS payments (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        purpose TEXT NOT NULL,
+        ref_id TEXT NOT NULL,
+        amount INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        provider_payment_id TEXT,
+        provider_tx_id TEXT,
+        checkout_url TEXT,
+        payment_method TEXT,
+        expires_at TEXT NOT NULL,
+        paid_at TEXT,
+        fulfilled_at TEXT,
+        last_checked_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS payments_provider_unique ON payments(provider, provider_payment_id)`,
+      `CREATE INDEX IF NOT EXISTS payments_provider_tx ON payments(provider, provider_tx_id)`,
+      `CREATE INDEX IF NOT EXISTS payments_ref ON payments(purpose, ref_id, created_at)`,
     ],
     'write'
   );

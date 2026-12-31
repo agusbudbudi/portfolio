@@ -51,6 +51,10 @@ const PublicPortfolioPage = lazy(() => import('./features/saas-portfolio/pages/P
 const QaLibraryIndexPage = lazy(() => import('./features/qa-library/pages/QaLibraryIndexPage'));
 const TestimonialPage = lazy(() => import('./features/testimonial/TestimonialPage'));
 const FaqPage = lazy(() => import('./features/faq/pages/FaqPage'));
+const GlossaryIndexPage = lazy(() => import('./features/qa-reference/pages/GlossaryIndexPage'));
+const GlossaryTermPage = lazy(() => import('./features/qa-reference/pages/GlossaryTermPage'));
+const InterviewIndexPage = lazy(() => import('./features/qa-reference/pages/InterviewIndexPage'));
+const InterviewQuestionPage = lazy(() => import('./features/qa-reference/pages/InterviewQuestionPage'));
 const QaLibraryArticleDetailPage = lazy(() => import('./features/qa-library/pages/QaLibraryArticleDetailPage'));
 const CoursesIndexPage = lazy(() => import('./features/qa-course/pages/CoursesIndexPage'));
 const CourseDetailPage = lazy(() => import('./features/qa-course/pages/CourseDetailPage'));
@@ -359,6 +363,42 @@ function App() {
             <LightdashLayout>
               {/* Seo + FAQPage JSON-LD rendered inside the page */}
               <FaqPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/glosarium-qa"
+          element={
+            <LightdashLayout>
+              {/* Seo + JSON-LD rendered inside the page */}
+              <GlossaryIndexPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/glosarium-qa/:slug"
+          element={
+            <LightdashLayout>
+              {/* Seo + JSON-LD rendered inside the page */}
+              <GlossaryTermPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/interview-qa"
+          element={
+            <LightdashLayout>
+              {/* Seo + JSON-LD rendered inside the page */}
+              <InterviewIndexPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/interview-qa/:slug"
+          element={
+            <LightdashLayout>
+              {/* Seo + JSON-LD rendered inside the page */}
+              <InterviewQuestionPage />
             </LightdashLayout>
           }
         />

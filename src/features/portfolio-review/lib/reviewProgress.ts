@@ -46,7 +46,7 @@ export function nextStep(review: Pick<PortfolioReview, 'status' | 'createdAt' | 
   const due = formatReviewDate(review.slaDueAt, true);
   switch (review.status) {
     case 'awaiting_payment':
-      return { tone: 'action', title: 'Transfer dan unggah bukti', detail: `Sebelum ${formatReviewDate(paymentDeadline(review.createdAt), true)}, supaya pengajuan tetap aktif.` };
+      return { tone: 'action', title: 'Selesaikan pembayaran', detail: `Sebelum ${formatReviewDate(paymentDeadline(review.createdAt), true)}, supaya pengajuan tetap aktif.` };
     case 'payment_rejected':
       return { tone: 'problem', title: 'Bukti transfer ditolak', detail: `${review.paymentRejectReason ?? 'Bukti tidak sesuai'}. Unggah ulang sebelum ${formatReviewDate(paymentDeadline(review.updatedAt), true)}.` };
     case 'payment_submitted':

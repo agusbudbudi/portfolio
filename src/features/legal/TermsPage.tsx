@@ -12,7 +12,7 @@ import { ADMIN_WHATSAPP_NUMBER, adminWhatsAppUrl } from '../../lib/contact';
 // app does: payment window, mentor deadlines, revision window, rename limit.
 // Update UPDATED_AT on every change.
 
-const UPDATED_AT = '26 Desember 2026';
+const UPDATED_AT = '27 Desember 2026';
 const CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
 const WHATSAPP_DISPLAY = `+${ADMIN_WHATSAPP_NUMBER.slice(0, 2)} ${ADMIN_WHATSAPP_NUMBER.slice(2, 5)}-${ADMIN_WHATSAPP_NUMBER.slice(5, 9)}-${ADMIN_WHATSAPP_NUMBER.slice(9)}`;
 
@@ -26,6 +26,13 @@ const SUMMARY: string[] = [
 
 // Newest first. Add an entry (and bump UPDATED_AT) on every change.
 const CHANGELOG: LegalChange[] = [
+  {
+    date: '27 Desember 2026',
+    changes: [
+      'Review Portfolio bisa dibayar online lewat Mayar (QRIS, virtual account, e-wallet) dan langsung terkonfirmasi otomatis, selain transfer manual.',
+      'Ditambahkan aturan untuk pembayaran online yang masuk setelah pengajuan dibatalkan atau kedaluwarsa.',
+    ],
+  },
   { date: '26 Desember 2026', changes: ['Versi pertama Syarat & Ketentuan.'] },
 ];
 
@@ -116,9 +123,9 @@ const SECTIONS: LegalSection[] = [
     title: 'Review Portfolio',
     items: [
       'Review Portfolio bisa diajukan untuk satu proyek QA Simulator yang sudah kamu selesaikan. Satu proyek hanya bisa punya satu pengajuan aktif dalam satu waktu.',
-      'Harga per proyek dan metode pembayaran (transfer bank, e-wallet, atau QRIS) ditampilkan sebelum kamu mengajukan. Hasil kerjamu disalin saat pengajuan dibuat, dan salinan itulah yang direview.',
-      'Bukti transfer harus diunggah dalam 48 jam sejak pengajuan dibuat (atau sejak bukti sebelumnya ditolak). Jika lewat, pengajuan otomatis kedaluwarsa dan kamu bisa mengajukan ulang.',
-      'Admin memeriksa bukti transfer. Jika ditolak, kamu diberi tahu alasannya dan bisa mengunggah bukti yang benar.',
+      'Harga per proyek dan cara bayar yang tersedia (pembayaran online lewat Mayar, atau transfer manual ke rekening, e-wallet, atau QRIS) ditampilkan sebelum kamu membayar. Hasil kerjamu disalin saat pengajuan dibuat, dan salinan itulah yang direview.',
+      'Pembayaran harus diselesaikan dalam 48 jam sejak pengajuan dibuat (atau sejak bukti transfer sebelumnya ditolak). Jika lewat, pengajuan otomatis kedaluwarsa dan kamu bisa mengajukan ulang.',
+      'Pembayaran online terkonfirmasi otomatis setelah Mayar menyatakannya lunas. Untuk transfer manual, admin memeriksa bukti transfer; jika ditolak, kamu diberi tahu alasannya dan bisa mengunggah bukti yang benar.',
       'Setelah pembayaran dikonfirmasi, Mentor mengirim hasil review paling lambat 3 hari kerja (WIB). Jika Mentor diganti, tenggat dihitung ulang dari penggantian.',
       'Hasil review berisi catatan per tugas, penilaian, ringkasan, dan daftar tindak lanjut. Setelah pembayaran dikonfirmasi, kamu juga mendapat akses kunci jawaban lengkap proyek tersebut.',
       'Dalam 14 hari sejak review dikirim, kamu bisa mengajukan satu kali revisi. Mentor memeriksa revisi paling lambat 2 hari kerja. Jika tidak ada revisi dalam 14 hari, review otomatis ditutup.',
@@ -130,8 +137,8 @@ const SECTIONS: LegalSection[] = [
     title: 'Harga dan pembayaran',
     items: [
       'Semua harga dalam Rupiah dan ditampilkan sebelum kamu memesan. Harga promo berlaku sesuai periode dan syarat yang ditampilkan.',
-      'Pembayaran dilakukan dengan transfer manual ke rekening, e-wallet, atau QRIS atas nama yang ditampilkan di halaman pembayaran atau dikonfirmasi admin. Jangan membayar ke rekening lain di luar itu.',
-      'Biaya transfer antarbank atau biaya dari penyedia pembayaranmu ditanggung pengirim.',
+      'Pembayaran online diproses oleh Mayar sebagai penyedia jasa pembayaran, di halaman pembayaran Mayar yang dibuka dari dashboard Mentor.QA. Kamu membayar sebesar harga yang ditampilkan; Mentor.QA tidak menambahkan biaya. Ketentuan Mayar juga berlaku untuk transaksi tersebut.',
+      'Transfer manual dilakukan ke rekening, e-wallet, atau QRIS atas nama yang ditampilkan di halaman pembayaran atau dikonfirmasi admin. Jangan membayar ke rekening lain di luar itu. Biaya transfer antarbank atau biaya dari penyedia pembayaranmu ditanggung pengirim.',
       'Mentor.QA tidak meminta dan tidak menyimpan data kartu, PIN, password, atau kode OTP. Jangan pernah membagikannya kepada siapa pun yang mengaku dari Mentor.QA.',
       'Bukti transfer disimpan secara privat dan hanya dipakai untuk verifikasi pembayaran dan pembukuan.',
       'Bukti pembayaran atau rincian transaksi bisa kamu minta lewat email kontak.',
@@ -144,7 +151,8 @@ const SECTIONS: LegalSection[] = [
       {
         title: 'Review Portfolio',
         items: [
-          'Sebelum pembayaran dikonfirmasi admin, kamu bisa membatalkan pengajuan sendiri dari dashboard. Jika sudah transfer, dana dikembalikan penuh.',
+          'Sebelum pembayaran terkonfirmasi (otomatis untuk pembayaran online, oleh admin untuk transfer manual), kamu bisa membatalkan pengajuan sendiri dari dashboard. Jika sudah transfer, dana dikembalikan penuh.',
+          'Jika pembayaran online masuk setelah pengajuan kedaluwarsa, pengajuan dilanjutkan otomatis bila proyek yang sama belum punya pengajuan aktif lain. Jika pembayaran masuk setelah pengajuan dibatalkan, atau tidak bisa dilanjutkan, dana dikembalikan penuh.',
           'Setelah pembayaran dikonfirmasi tetapi Mentor belum mulai mereview, kamu bisa meminta pembatalan lewat email kontak dan dana dikembalikan penuh.',
           'Jika Mentor sudah mulai mereview, pembatalan atas permintaanmu tidak lagi disertai pengembalian dana, kecuali ada alasan yang wajar yang kami nilai kasus per kasus.',
           'Jika review tidak dikirim dalam tenggat, kamu bisa memilih menunggu, meminta Mentor lain, atau meminta pengembalian dana penuh.',

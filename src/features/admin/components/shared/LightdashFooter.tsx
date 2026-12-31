@@ -18,6 +18,8 @@ const LINK_GROUPS: { title: string; links: { label: string; to: string; external
       { label: 'QA Course', to: '/courses' },
       { label: 'QA Simulator', to: '/qa-simulator' },
       { label: 'QA Library', to: '/qa-library' },
+      { label: 'Glosarium QA', to: '/glosarium-qa' },
+      { label: 'Interview QA', to: '/interview-qa' },
       { label: 'Portfolio QA', to: '/portfolio' },
       { label: 'Mentoring 1-on-1', to: '/mentoring' },
     ],

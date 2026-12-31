@@ -22,6 +22,11 @@ import { listPublishedFaqs } from './_lib/faqStore.js';
 import { faqsForLanding } from '../src/lib/faqValidation.js';
 import { absoluteImageUrl, pageImages, type BotImage } from './_lib/pageImages.js';
 import { HOME_VIDEO, homeVideoJsonLd } from '../src/features/home/data/homeVideo.js';
+import {
+  findGlossaryTerm, findInterviewQuestion, glossaryIndexBotHtml, glossaryIndexJsonLd, glossaryIndexSeo,
+  glossaryTermBotHtml, glossaryTermJsonLd, glossaryTermSeo, interviewIndexBotHtml, interviewIndexJsonLd,
+  interviewIndexSeo, interviewQuestionBotHtml, interviewQuestionJsonLd, interviewQuestionSeo,
+} from '../src/features/qa-reference/data/referenceSeo.js';
 
 // Bot-only HTML shell for /qa-library/:slug — vercel.json rewrites requests
 // whose User-Agent matches a known crawler (social preview bots + search
@@ -209,6 +214,35 @@ function handlePage(res: VercelResponse, path: string) {
       ? { jsonLd: homeVideoJsonLd, bodyHtml: `<main><h1>${escapeHtml(seo.title)}</h1><p>${escapeHtml(seo.description)}</p>${homeVideoHtml()}${imagesHtml(pageImages(seo.path))}</main>` }
       : { bodyHtml: `<main><h1>${escapeHtml(seo.title)}</h1><p>${escapeHtml(seo.description)}</p>${imagesHtml(pageImages(seo.path))}</main>` }),
   }), CACHE_PUBLIC);
+}
+
+// /glosarium-qa[/:slug] and /interview-qa[/:slug]: static data in
+// src/features/qa-reference/data, the same copy the SPA renders.
+const CACHE_REFERENCE = 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400';
+
+function handleReference(res: VercelResponse, kind: 'glossary' | 'interview', slug: string) {
+  if (kind === 'glossary') {
+    const term = slug ? findGlossaryTerm(slug) : null;
+    if (slug && !term) return sendHtml(res, 404, notFoundHtml(), 'no-store');
+    const seo = term ? glossaryTermSeo(term) : glossaryIndexSeo();
+    return sendHtml(res, 200, renderOgHtml({
+      url: `${SITE_URL}${seo.path}`, title: seo.title, description: seo.description,
+      shareTitle: seo.shareTitle, shareDescription: seo.shareDescription, image: seo.image,
+      type: term ? 'article' : 'website',
+      jsonLd: term ? glossaryTermJsonLd(term) : glossaryIndexJsonLd(),
+      bodyHtml: term ? glossaryTermBotHtml(term) : glossaryIndexBotHtml(),
+    }), CACHE_REFERENCE);
+  }
+  const question = slug ? findInterviewQuestion(slug) : null;
+  if (slug && !question) return sendHtml(res, 404, notFoundHtml(), 'no-store');
+  const seo = question ? interviewQuestionSeo(question) : interviewIndexSeo();
+  return sendHtml(res, 200, renderOgHtml({
+    url: `${SITE_URL}${seo.path}`, title: seo.title, description: seo.description,
+    shareTitle: seo.shareTitle, shareDescription: seo.shareDescription, image: seo.image,
+    type: question ? 'article' : 'website',
+    jsonLd: question ? interviewQuestionJsonLd(question) : interviewIndexJsonLd(),
+    bodyHtml: question ? interviewQuestionBotHtml(question) : interviewIndexBotHtml(),
+  }), CACHE_REFERENCE);
 }
 
 // /mentor/:slug — same visibility as the public page (verified mentors only).
@@ -411,6 +445,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // ?type=course&slug=… · ?type=share&shareId=… · ?type=page&path=… ·
   // ?type=mentor&slug=… · ?type=portfolio&slug=… · ?type=project&id=… ·
   // ?type=certificate&code=… · ?type=certificate-file&code=…&format=og|png|pdf ·
+  // ?type=glossary[&slug=…] · ?type=interview[&slug=…] ·
   // default: library article.
   const type = firstParam(req.query.type);
   if (type === 'course') return handleCourse(res, firstParam(req.query.slug));
@@ -427,6 +462,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (type === 'project') return handleProject(req, res, firstParam(req.query.id));
   if (type === 'certificate') return handleCertificate(res, firstParam(req.query.code));
   if (type === 'certificate-file') return handleCertificateFile(req, res);
+  if (type === 'glossary' || type === 'interview') return handleReference(res, type, firstParam(req.query.slug));
 
   const slugParam = req.query.slug;
   const slug = typeof slugParam === 'string' ? slugParam : Array.isArray(slugParam) ? slugParam[0] : '';
