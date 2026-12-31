@@ -1,6 +1,6 @@
 // Validates an admin edit of a product (Admin › Produk), for the API and the form.
 // `id`, `offer` and `fulfillment` are fixed by code and never read from input.
-import type { Product, ProductContent, ProductFaq, ProductStatus, ProductVariant } from '../types/commerce';
+import type { Product, ProductContent, ProductStatus, ProductVariant } from '../types/commerce';
 
 export const PRODUCT_LIMITS = {
   name: 80,
@@ -15,9 +15,6 @@ export const PRODUCT_LIMITS = {
   sampleQuestion: 200,
   sampleParagraphs: 6,
   sampleParagraph: 1200,
-  faqs: 12,
-  faqQuestion: 160,
-  faqAnswer: 800,
   ctaLabel: 40,
   url: 500,
   maxPrice: 100_000_000,
@@ -85,20 +82,6 @@ function validateContent(v: unknown, errors: string[]): ProductContent {
     }
   }
 
-  if (c.faqs !== undefined && c.faqs !== null) {
-    if (!Array.isArray(c.faqs)) errors.push('FAQ: harus daftar.');
-    else {
-      const faqs: ProductFaq[] = c.faqs
-        .map((f) => ({ question: text((f as ProductFaq)?.question), answer: text((f as ProductFaq)?.answer) }))
-        .filter((f) => f.question || f.answer);
-      if (faqs.length > PRODUCT_LIMITS.faqs) errors.push(`FAQ: maksimal ${PRODUCT_LIMITS.faqs}.`);
-      if (faqs.some((f) => !f.question || !f.answer)) errors.push('FAQ: pertanyaan dan jawaban wajib diisi bersama.');
-      if (faqs.some((f) => f.question.length > PRODUCT_LIMITS.faqQuestion || f.answer.length > PRODUCT_LIMITS.faqAnswer)) {
-        errors.push(`FAQ: pertanyaan maksimal ${PRODUCT_LIMITS.faqQuestion}, jawaban ${PRODUCT_LIMITS.faqAnswer} karakter.`);
-      }
-      if (faqs.length) content.faqs = faqs;
-    }
-  }
   return content;
 }
 

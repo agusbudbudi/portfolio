@@ -20,9 +20,13 @@ interface Props {
   order: OrderDetail;
   token: string;
   onChange: (order: OrderDetail) => void;
+  /** Narrow card (product page): cancel becomes a quiet text button under `footer`. */
+  compact?: boolean;
+  /** Extra actions shown above the cancel action (e.g. "Lihat di Pesanan"). */
+  footer?: React.ReactNode;
 }
 
-const OrderPaymentPanel: React.FC<Props> = ({ order, token, onChange }) => {
+const OrderPaymentPanel: React.FC<Props> = ({ order, token, onChange, compact = false, footer }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
   const [methods, setMethods] = useState<ReviewPaymentMethod[] | null>(null);
   const canUpload = ORDER_UPLOAD_STATUSES.includes(order.status);
@@ -61,7 +65,7 @@ const OrderPaymentPanel: React.FC<Props> = ({ order, token, onChange }) => {
     }
   };
 
-  if (!canUpload && !canCancel) return null;
+  if (!canUpload && !canCancel) return footer ? <>{footer}</> : null;
   return (
     <div className="flex flex-col gap-4">
       {order.status === 'payment_rejected' && (
@@ -85,11 +89,20 @@ const OrderPaymentPanel: React.FC<Props> = ({ order, token, onChange }) => {
           </>}
         />
       )}
-      {canCancel && (
+      {footer}
+      {canCancel && (compact ? (
+        <button
+          type="button"
+          onClick={cancel}
+          className="self-center p-1 border-none bg-transparent text-[13px] font-medium text-ld-slate cursor-pointer hover:text-red-600 hover:underline underline-offset-2"
+        >
+          Batalkan pesanan
+        </button>
+      ) : (
         <div className="flex pt-4 border-t border-ld-frost">
           <button type="button" className={`${CARD_ACTION_DANGER} justify-center w-full sm:w-auto`} onClick={cancel}>Batalkan pesanan</button>
         </div>
-      )}
+      ))}
     </div>
   );
 };

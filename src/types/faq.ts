@@ -2,7 +2,7 @@
 // public /faq page and the FAQ section of every landing page: a published FAQ
 // shows on /faq under its category, and on each landing listed in `landings`.
 
-export const FAQ_CATEGORIES = ['umum', 'qa-course', 'qa-simulator', 'portfolio', 'mentoring'] as const;
+export const FAQ_CATEGORIES = ['umum', 'qa-course', 'qa-simulator', 'portfolio', 'mentoring', 'interview-kit'] as const;
 export type FaqCategory = (typeof FAQ_CATEGORIES)[number];
 
 export const FAQ_CATEGORY_LABEL: Record<FaqCategory, string> = {
@@ -11,10 +11,11 @@ export const FAQ_CATEGORY_LABEL: Record<FaqCategory, string> = {
   'qa-simulator': 'QA Simulator',
   portfolio: 'Portfolio QA',
   mentoring: 'Mentoring',
+  'interview-kit': 'QA Interview Kit',
 };
 
 /** Landing pages that render a managed FAQ section. */
-export const FAQ_LANDINGS = ['home', 'courses', 'qa-simulator', 'portfolio', 'mentoring', 'programs'] as const;
+export const FAQ_LANDINGS = ['home', 'courses', 'qa-simulator', 'portfolio', 'mentoring', 'programs', 'interview-kit'] as const;
 export type FaqLanding = (typeof FAQ_LANDINGS)[number];
 
 export const FAQ_LANDING_META: Record<FaqLanding, { label: string; path: string; faqAnchor: FaqCategory | null }> = {
@@ -24,6 +25,8 @@ export const FAQ_LANDING_META: Record<FaqLanding, { label: string; path: string;
   portfolio: { label: 'Portfolio QA', path: '/portfolio', faqAnchor: 'portfolio' },
   mentoring: { label: 'Mentoring', path: '/mentoring', faqAnchor: 'mentoring' },
   programs: { label: 'Programs', path: '/programs', faqAnchor: null },
+  // Product page (src/features/orders/pages/ProductLandingPage, landing = product id).
+  'interview-kit': { label: 'QA Interview Kit', path: '/kit-interview-qa', faqAnchor: 'interview-kit' },
 };
 
 /** Above this many FAQs on one landing the admin sees a warning (not a block). */

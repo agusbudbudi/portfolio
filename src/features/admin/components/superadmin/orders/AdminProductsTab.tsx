@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, Plus, Trash2 } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import LoadingState from '../../../../../components/common/LoadingState';
 import Select from '../../../../../components/common/Select';
 import Checkbox from '../../../../../components/common/Checkbox';
@@ -7,16 +8,15 @@ import { useAdminAuthStore } from '../../../../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../../../../store/useSnackbarStore';
 import { ConflictError } from '../../../../../lib/adminApi';
 import {
-  ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER, ADMIN_FIELD_HINT, ADMIN_FORM_FOOTER, ADMIN_INPUT, ADD_ITEM_BUTTON,
+  ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER, ADMIN_FIELD_HINT, ADMIN_FORM_FOOTER, ADMIN_INPUT,
 } from '../../shared/adminCard';
-import { iconBtn } from '../feedback/feedbackStyles';
 import FormField from '../../shared/FormField';
 import StatusBadge from '../../shared/StatusBadge';
 import { fetchAdminProducts, saveProduct } from '../../../../orders/lib/ordersApi';
 import { validateProductEdit } from '../../../../../lib/productValidation';
 import { formatRupiah } from '../../../../../lib/portfolioReview';
 import { productSaleState, type SaleState } from '../../../../../lib/orders';
-import type { Product, ProductContent, ProductFaq, ProductStatus } from '../../../../../types/commerce';
+import type { Product, ProductContent, ProductStatus } from '../../../../../types/commerce';
 
 // Admin › Penjualan › Produk: the catalog. Every field here is what the public
 // product page, pricing cards and new orders read, so changes go live without a
@@ -69,7 +69,6 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
   const c = draft.content;
   const set = <K extends keyof Product>(key: K, value: Product[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const setContent = (patch: Partial<ProductContent>) => setDraft((d) => ({ ...d, content: { ...d.content, ...patch } }));
-  const faqs: ProductFaq[] = c.faqs ?? [];
 
   const save = async () => {
     const check = validateProductEdit(draft);
@@ -188,21 +187,9 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
         )}
 
         {draft.fulfillment === 'digital_delivery' && (
-          <div className={GROUP}>
-            <p className={GROUP_TITLE}>Pertanyaan umum</p>
-            {faqs.map((f, i) => (
-              <div key={i} className="flex flex-col gap-2 rounded-lg border border-ld-frost p-3">
-                <input className={FIELD} value={f.question} placeholder="Pertanyaan" onChange={(e) => setContent({ faqs: faqs.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)) })} />
-                <textarea className={AREA} rows={3} value={f.answer} placeholder="Jawaban" onChange={(e) => setContent({ faqs: faqs.map((x, j) => (j === i ? { ...x, answer: e.target.value } : x)) })} />
-                <button type="button" aria-label={`Hapus pertanyaan ${i + 1}`} className={`${iconBtn} self-end hover:text-red-600`} onClick={() => setContent({ faqs: faqs.filter((_, j) => j !== i) })}>
-                  <Trash2 size={15} aria-hidden="true" />
-                </button>
-              </div>
-            ))}
-            <button type="button" className={`${ADD_ITEM_BUTTON} self-start mt-0`} onClick={() => setContent({ faqs: [...faqs, { question: '', answer: '' }] })}>
-              <Plus size={14} aria-hidden="true" />Tambah pertanyaan
-            </button>
-          </div>
+          <p className="m-0 text-xs text-ld-slate">
+            Pertanyaan umum di halaman produk diatur di <Link to="/dashboard/faq" className="font-medium text-ld-violet">Content › FAQ</Link>: centang landing produk ini di FAQ yang ingin ditampilkan.
+          </p>
         )}
 
         <div className={ADMIN_FORM_FOOTER}>

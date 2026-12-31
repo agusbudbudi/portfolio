@@ -23,11 +23,6 @@ export interface ProductVariant {
   price: number;
 }
 
-export interface ProductFaq {
-  question: string;
-  answer: string;
-}
-
 /** Page copy the admin edits (Admin › Produk). Every field is optional so a product can start small. */
 export interface ProductContent {
   headline?: string;
@@ -38,7 +33,6 @@ export interface ProductContent {
   sample?: { title: string; question: string; answer: string[] };
   /** Short trust lines under the price (refund, delivery, guarantee wording). */
   notes?: string[];
-  faqs?: ProductFaq[];
   ctaLabel?: string;
   /** Feature bullets on pricing cards (mentoring plans). */
   features?: string[];

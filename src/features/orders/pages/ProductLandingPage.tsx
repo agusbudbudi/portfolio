@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Check, Info, Loader2 } from 'lucide-react';
-import FaqAccordion from '../../../components/common/FaqAccordion';
+import { ArrowRight, Info, Loader2 } from 'lucide-react';
+import LandingFaqSection from '../../faq/components/LandingFaqSection';
+import { FAQ_LANDINGS, type FaqLanding } from '../../../types/faq';
+import { GlassCareerIcon, GlassChatIcon, GlassChecklistIcon, GlassSimulatorIcon } from '../../../components/illustration/GlassProgramIcons';
+import { CARD_ACTION_SECONDARY } from '../../admin/components/shared/DashboardCardHeader';
 import LoadingState from '../../../components/common/LoadingState';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
@@ -10,7 +13,7 @@ import { OrdersIcon } from '../../../components/illustration/ProductIcons';
 import { useOfferViewed } from '../../../hooks/useOfferViewed';
 import { track } from '../../../lib/analytics';
 import { formatRupiah } from '../../../lib/portfolioReview';
-import { formatDateWib, INTERVIEW_WINDOW_LABELS, orderCode, orderNextStep } from '../../../lib/orders';
+import { formatDateWib, INTERVIEW_WINDOW_LABELS, ORDER_UPLOAD_STATUSES, orderCode, orderNextStep } from '../../../lib/orders';
 import OrderStatusChip from '../components/OrderStatusChip';
 import OrderPaymentPanel from '../components/OrderPaymentPanel';
 import { createOrder, fetchOrderForProduct, fetchProduct, type ProductPage } from '../lib/ordersApi';
@@ -23,6 +26,12 @@ import type { InterviewWindow, OrderDetail } from '../../../types/commerce';
 
 const CARD = 'rounded-2xl border border-ld-frost bg-white';
 const PRIMARY_BTN = 'w-full inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-ld-midnight text-white text-[15px] font-semibold border-none cursor-pointer hover:bg-ld-onyx disabled:opacity-60 disabled:cursor-not-allowed';
+
+/** Icons for the "Yang kamu dapat" cards, in order (interview, project, templates, story). */
+const INCLUDE_ICONS = [GlassChatIcon, GlassSimulatorIcon, GlassChecklistIcon, GlassCareerIcon];
+
+/** FAQ comes from Admin › Content › FAQ when the product id is a FAQ landing. */
+const isFaqLanding = (id: string): id is FaqLanding => (FAQ_LANDINGS as readonly string[]).includes(id);
 
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
@@ -63,9 +72,11 @@ const OrderCard: React.FC<{ product: ProductPage }> = ({ product }) => {
   const [now] = useState(() => Date.now());
   const preorder = product.saleState === 'preorder' || (product.saleState === 'draft' && !!product.preorderUntil && now < Date.parse(product.preorderUntil));
   const ctaLabel = product.content.ctaLabel ?? (preorder ? 'Pre-order' : 'Beli sekarang');
+  const paying = !!order && ORDER_UPLOAD_STATUSES.includes(order.status);
 
   return (
-    <div ref={offerRef} className={`${CARD} p-5 sm:p-6 shadow-[0_8px_28px_rgba(30,27,75,0.06)]`}>
+    // Sticky only while short: with the transfer form open the card is taller than the screen.
+    <div ref={offerRef} className={`${CARD} p-5 sm:p-6 shadow-[0_8px_28px_rgba(30,27,75,0.06)] ${paying ? '' : 'lg:sticky lg:top-[calc(6rem+var(--top-banner-offset,0px))]'}`}>
       <div className="flex items-center gap-3">
         <OrdersIcon size={40} className="shrink-0" />
         <div>
@@ -88,13 +99,24 @@ const OrderCard: React.FC<{ product: ProductPage }> = ({ product }) => {
 
         {order && token && (
           <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <OrderStatusChip status={order.status} />
-              <span className="text-xs text-ld-slate">Pesanan {orderCode(order.id)}</span>
+            <div className="rounded-xl bg-ld-cloud/70 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <OrderStatusChip status={order.status} />
+                <span className="text-xs font-medium tabular-nums text-ld-slate">{orderCode(order.id)}</span>
+              </div>
+              <p className="m-0 mt-2 text-sm leading-relaxed text-ld-graphite">{orderNextStep(order).text}</p>
             </div>
-            <p className="m-0 text-sm text-ld-graphite">{orderNextStep(order).text}</p>
-            <OrderPaymentPanel order={order} token={token} onChange={setOrder} />
-            <Link to={`/dashboard/pesanan/${order.id}`} className="text-sm font-medium text-ld-violet">Lihat di Pesanan</Link>
+            <OrderPaymentPanel
+              order={order}
+              token={token}
+              onChange={setOrder}
+              compact
+              footer={(
+                <Link to={`/dashboard/pesanan/${order.id}`} className={`${CARD_ACTION_SECONDARY} w-full justify-center`}>
+                  Lihat di Pesanan <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              )}
+            />
           </div>
         )}
 
@@ -172,7 +194,7 @@ const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => 
   const c = product.content;
   return (
     <main className="font-ld-sans bg-ld-canvas">
-      <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-10 md:py-16 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
+      <div className="max-w-[1120px] mx-auto px-4 sm:px-6 pt-24 md:pt-28 pb-16 md:pb-24 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
         <div className="flex flex-col gap-10">
           <header>
             {(product.saleState === 'preorder' || (product.saleState === 'draft' && product.preorderUntil)) && (
@@ -183,14 +205,24 @@ const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => 
           </header>
 
           {(c.includes ?? []).length > 0 && (
-            <section aria-labelledby="yang-kamu-dapat">
-              <h2 id="yang-kamu-dapat" className="m-0 mb-4 font-semibold text-xl text-ld-onyx">Yang kamu dapat</h2>
-              <ul className="m-0 p-0 list-none grid gap-3 sm:grid-cols-2">
-                {c.includes!.map((item) => (
-                  <li key={item} className={`${CARD} p-4 flex gap-3 text-[15px] leading-relaxed text-ld-graphite`}>
-                    <Check size={18} className="mt-0.5 shrink-0 text-ld-violet" aria-hidden="true" />{item}
-                  </li>
-                ))}
+            <section aria-labelledby="yang-kamu-dapat" className="relative overflow-hidden rounded-3xl border border-ld-violet/15 bg-gradient-to-br from-ld-lilac via-[#f5faff] to-white p-5 sm:p-7">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <p className="m-0 text-xs font-semibold uppercase tracking-wider text-ld-violet">Isi kit</p>
+                  <h2 id="yang-kamu-dapat" className="m-0 mt-1 font-semibold text-xl sm:text-2xl tracking-[-0.02em] text-ld-onyx">Yang kamu dapat</h2>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-white/80 ring-1 ring-ld-violet/15 text-xs font-medium text-ld-graphite">{c.includes!.length} materi, sekali bayar</span>
+              </div>
+              <ul className="m-0 mt-5 p-0 list-none grid gap-3 sm:grid-cols-2">
+                {c.includes!.map((item, i) => {
+                  const Icon = INCLUDE_ICONS[i % INCLUDE_ICONS.length];
+                  return (
+                    <li key={item} className="flex gap-3.5 rounded-2xl bg-white p-4 shadow-[0_6px_20px_rgba(59,158,255,0.08)] ring-1 ring-ld-frost/70">
+                      <Icon size={40} className="shrink-0" />
+                      <span className="text-[15px] font-medium leading-relaxed text-ld-onyx">{item}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
@@ -205,15 +237,20 @@ const ProductLandingPage: React.FC<{ productId?: string }> = ({ productId }) => 
             </section>
           )}
 
-          {(c.faqs ?? []).length > 0 && (
-            <section aria-labelledby="faq-produk">
-              <h2 id="faq-produk" className="m-0 mb-4 font-semibold text-xl text-ld-onyx">Pertanyaan umum</h2>
-              <FaqAccordion items={c.faqs!.map((f) => ({ q: f.question, a: f.answer }))} />
-            </section>
+          {isFaqLanding(product.id) && (
+            <LandingFaqSection
+              landing={product.id}
+              sectionClassName=""
+              containerClassName=""
+              listClassName="max-w-none"
+              showViewAll={false}
+              defaultOpen={null}
+              header={<h2 className="m-0 mb-4 font-semibold text-xl text-ld-onyx">Pertanyaan umum</h2>}
+            />
           )}
         </div>
 
-        <aside className="lg:sticky lg:top-24">
+        <aside className="lg:self-stretch">
           <OrderCard product={product} />
         </aside>
       </div>

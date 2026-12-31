@@ -305,4 +305,26 @@ export const FAQ_SNAPSHOT: PublicFaq[] = [
     answer: 'Disarankan untuk menyiapkan pertanyaan spesifik atau kasus nyata yang ingin didiskusikan. Semakin spesifik pertanyaanmu, semakin efektif sesinya. Untuk topik coding, siapkan environment lokal yang sudah terinstall.',
     landings: ['mentoring'],
   },
+  // ---- QA Interview Kit ----
+  {
+    slug: 'beda-kit-dengan-interview-qa-gratis',
+    category: 'interview-kit',
+    question: 'Apa bedanya QA Interview Kit dengan halaman Interview QA yang gratis?',
+    answer: 'Halaman Interview QA berisi pertanyaan dan jawaban singkat. Kit berisi jawaban lengkap dengan alasannya, satu project yang dikerjakan utuh sebagai contoh, template terisi, dan panduan menceritakan project-mu sendiri.',
+    landings: ['interview-kit'],
+  },
+  {
+    slug: 'kapan-interview-kit-dikirim',
+    category: 'interview-kit',
+    question: 'Kapan QA Interview Kit dikirim?',
+    answer: 'Pre-order dikirim ke email akunmu paling lambat 1 Februari 2027. Pesanan setelah itu dikirim dalam 1 hari kerja setelah pembayaran dikonfirmasi.',
+    landings: ['interview-kit'],
+  },
+  {
+    slug: 'cara-bayar-interview-kit',
+    category: 'interview-kit',
+    question: 'Bagaimana cara membayar QA Interview Kit?',
+    answer: 'Transfer ke rekening atau QRIS yang tertera, lalu upload bukti di halaman pesanan. Admin mengecek dalam 12 jam, dan status pesanan bisa kamu pantau di menu Pesanan.',
+    landings: ['interview-kit'],
+  },
 ];

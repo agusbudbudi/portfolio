@@ -1,6 +1,7 @@
 // First version of the product catalog. Written into `products` once (INSERT
 // OR IGNORE by id, see api/_lib/productStore.ts); after that the database is the
-// source of truth and admins edit products in Admin › Produk. Also the fallback
+// source of truth and admins edit products in Admin › Produk (FAQ: Admin ›
+// Content › FAQ, landing "QA Interview Kit"). Also the fallback
 // when GET /api/products fails, so pricing never disappears.
 // Keep free of browser-only imports (read by the API).
 import type { Product } from '../types/commerce';
@@ -50,20 +51,6 @@ const INTERVIEW_KIT: Seed = {
     notes: [
       'Kamu bisa membatalkan dan menerima uang kembali penuh sebelum kit dikirim.',
       'Kit ini membantu persiapan, tetapi tidak menjamin kamu lolos seleksi.',
-    ],
-    faqs: [
-      {
-        question: 'Apa bedanya dengan halaman Interview QA yang gratis?',
-        answer: 'Halaman Interview QA berisi pertanyaan dan jawaban singkat. Kit berisi jawaban lengkap dengan alasannya, satu project yang dikerjakan utuh sebagai contoh, template terisi, dan panduan menceritakan project-mu sendiri.',
-      },
-      {
-        question: 'Kapan kit dikirim?',
-        answer: 'Pre-order dikirim ke email akunmu paling lambat 1 Februari 2027. Pesanan setelah itu dikirim dalam 1 hari kerja setelah pembayaran dikonfirmasi.',
-      },
-      {
-        question: 'Bagaimana cara bayarnya?',
-        answer: 'Transfer ke rekening atau QRIS yang tertera, lalu upload bukti di halaman pesanan. Admin mengecek dalam 12 jam.',
-      },
     ],
     ctaLabel: 'Pre-order kit',
     askInterviewWindow: true,
