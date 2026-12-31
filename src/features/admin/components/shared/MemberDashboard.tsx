@@ -28,7 +28,8 @@ import { prefetchReviewData } from '../../../portfolio-review/lib/reviewCache';
 import CourseDashboardTab from '../../../qa-course/components/CourseDashboardTab';
 import HomeLearningCards from './HomeLearningCards';
 import { ShortcutCardSkeleton } from './DashboardSkeletons';
-import { DashboardIcon, MentorIcon, MentoringIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, ReviewMentorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
+import { DashboardIcon, MentorIcon, MentoringIcon, OrdersIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, ReviewMentorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
+import OrdersDashboardTab from '../../../orders/OrdersDashboardTab';
 import EmptyCalendarIllustration from '../../../../components/illustration/EmptyCalendarIllustration';
 import EmptyPortfolioIllustration from '../../../../components/illustration/EmptyPortfolioIllustration';
 import EmptyInboxIllustration from '../../../../components/illustration/EmptyInboxIllustration';
@@ -105,7 +106,7 @@ function formatMonth(value?: string): string {
   return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
 }
 
-type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses' | 'reviews' | 'profil';
+type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses' | 'reviews' | 'profil' | 'pesanan';
 
 const SIDEBAR_COLLAPSED_KEY = 'dashboard-sidebar-collapsed';
 
@@ -165,7 +166,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
   const navigate = useNavigate();
   const activeNav: NavId = (() => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
-    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'reviews' || seg === 'profil' ? seg : 'home';
+    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'reviews' || seg === 'profil' || seg === 'pesanan' ? seg : 'home';
   })();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -356,6 +357,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
     { id: 'portfolios', label: 'Portfolio', icon: QaPortfolioIcon },
     { id: 'reviews', label: 'Review Mentor', icon: ReviewMentorIcon, badge: 'New' },
     { id: 'booking', label: 'Mentoring', icon: MentoringIcon },
+    { id: 'pesanan', label: 'Pesanan', icon: OrdersIcon },
     ...(mentor && !isVerifiedMentor ? [{ id: 'mentor' as const, label: 'Aplikasi Mentor', icon: MentorIcon }] : []),
   ];
 
@@ -1312,6 +1314,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
           {activeNav === 'courses' && <CourseDashboardTab />}
           {activeNav === 'simulator' && <SimulatorDashboardTab />}
           {activeNav === 'reviews' && <ReviewsDashboardTab audience={isMentorMode ? 'mentor' : 'user'} />}
+          {activeNav === 'pesanan' && <OrdersDashboardTab />}
 
           {activeNav === 'portfolios' && (
             // A failed load shows the status card (with the error), never the create step.

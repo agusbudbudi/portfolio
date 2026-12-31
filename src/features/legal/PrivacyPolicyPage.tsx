@@ -9,7 +9,7 @@ import { LEGAL_CONTACT_EMAIL, LEGAL_DOMICILE } from './legalContact';
 // handling changes: new third party, new data collected, different retention,
 // new public surface.
 
-const UPDATED_AT = '28 Desember 2026';
+const UPDATED_AT = '31 Desember 2026';
 const CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
 
 const SUMMARY: string[] = [
@@ -21,6 +21,13 @@ const SUMMARY: string[] = [
 
 // Newest first. Add an entry (and bump UPDATED_AT) on every change.
 const CHANGELOG: LegalChange[] = [
+  {
+    date: '31 Desember 2026',
+    changes: [
+      'Ditambahkan data pesanan untuk semua pembelian (produk, nominal, status, bukti transfer) dan data pre-order produk digital, termasuk perkiraan jadwal interview yang boleh kamu isi.',
+      'Ditambahkan Mayar sebagai penyedia pembayaran online Review Portfolio, beserta data yang dikirim ke Mayar dan yang kami terima kembali.',
+    ],
+  },
   {
     date: '28 Desember 2026',
     changes: ['Ditambahkan data dari halaman Testimoni (/testimoni), yang bisa diisi dengan atau tanpa akun.'],
@@ -94,6 +101,15 @@ const SECTIONS: LegalSection[] = [
         ],
       },
       {
+        title: 'Pesanan dan produk digital (berbayar)',
+        items: [
+          'Untuk setiap pembelian: produk yang dipesan, harga saat pemesanan, status pesanan, waktu bayar, kirim, batal, atau pengembalian dana, dan catatan pengembalian dana.',
+          'Bukti transfer yang kamu unggah (bisa memuat nama pengirim, bank atau e-wallet, nomor rekening, nominal, dan waktu transfer), nama pengirim, dan metode pembayaran yang kamu pilih, untuk setiap percobaan pembayaran.',
+          'Untuk QA Interview Kit: perkiraan jadwal interview jika kamu memilih mengisinya, untuk membantu kami memprioritaskan pengiriman.',
+          'Pesanan Review Portfolio juga tampil di daftar Pesanan, dengan data yang sama seperti di bagian Review Portfolio.',
+        ],
+      },
+      {
         title: 'Portfolio',
         items: [
           'Semua isi yang kamu masukkan: profil, pengalaman kerja, pendidikan, proyek, sertifikasi, keahlian, tools, tautan media sosial, username GitHub, foto, logo, dan gambar yang kamu unggah, serta tema tampilan yang kamu pilih.',
@@ -133,7 +149,7 @@ const SECTIONS: LegalSection[] = [
       rows: [
         { term: 'Membuat akun, menjaga kamu tetap masuk, dan menjalankan fitur yang kamu pakai (course, simulator, portfolio, sertifikat, booking, Review Portfolio).', detail: 'Pemenuhan perjanjian layanan dengan kamu.' },
         { term: 'Meneruskan data booking dan hasil kerja yang direview ke mentor yang kamu pilih atau yang ditugaskan.', detail: 'Pemenuhan perjanjian layanan.' },
-        { term: 'Memverifikasi pembayaran Review Portfolio dan menyimpan catatan transaksi.', detail: 'Pemenuhan perjanjian dan kewajiban hukum (pembukuan dan perpajakan).' },
+        { term: 'Memverifikasi pembayaran (Review Portfolio dan pesanan lain), mengirim produk digital, dan menyimpan catatan transaksi.', detail: 'Pemenuhan perjanjian dan kewajiban hukum (pembukuan dan perpajakan).' },
         { term: 'Mengirim email layanan, misalnya status pembayaran, review selesai, atau revisi.', detail: 'Pemenuhan perjanjian layanan.' },
         { term: 'Mengirim email info fitur baru dan pengingat belajar.', detail: 'Kepentingan yang sah untuk membantu kamu menyelesaikan program. Kamu bisa berhenti kapan saja lewat link di setiap email.' },
         { term: 'Memberi rekomendasi program dari jawaban onboarding.', detail: 'Pemenuhan perjanjian layanan.' },
@@ -179,7 +195,7 @@ const SECTIONS: LegalSection[] = [
       {
         title: 'Admin Mentor.QA',
         items: [
-          'Admin bisa melihat data akun, booking, progres, feedback, dan Review Portfolio (termasuk bukti transfer) untuk keperluan pengelolaan, verifikasi pembayaran, dan dukungan. Akses dibatasi berdasarkan peran akun.',
+          'Admin bisa melihat data akun, booking, progres, feedback, Review Portfolio, dan pesanan (termasuk bukti transfer) untuk keperluan pengelolaan, verifikasi pembayaran, dan dukungan. Akses dibatasi berdasarkan peran akun.',
         ],
       },
     ],
@@ -231,7 +247,7 @@ const SECTIONS: LegalSection[] = [
       'Akun, profil, portfolio, progres belajar, sertifikat, booking, dan feedback: selama akunmu aktif, atau sampai kamu meminta penghapusan.',
       'Testimoni, termasuk yang dikirim tanpa akun: sampai kamu meminta penghapusan atau kami tidak lagi membutuhkannya.',
       'Sertifikat yang pernah terbit tetap tercatat supaya verifikasinya bisa dipertanggungjawabkan. Jika akun dihapus, sertifikatmu ikut dihapus sehingga kodenya tidak bisa diverifikasi lagi.',
-      'Bukti transfer, catatan pembayaran online, dan catatan transaksi Review Portfolio: selama diperlukan untuk pembukuan dan kewajiban perpajakan sesuai peraturan perundang-undangan.',
+      'Bukti transfer, catatan pembayaran online, dan catatan transaksi (Review Portfolio dan pesanan lain): selama diperlukan untuk pembukuan dan kewajiban perpajakan sesuai peraturan perundang-undangan.',
       'Riwayat pengiriman email dan daftar alamat yang tidak boleh dikirimi lagi: selama diperlukan untuk memastikan kami menghormati pilihan berhenti berlangganan.',
       'Data analitik dan laporan error: paling lama 1 tahun. Rekaman layar sesi: paling lama 30 hari. Setelah itu terhapus otomatis.',
       'Catatan pembatasan permintaan: ditimpa setiap periode waktu dan tidak dipakai untuk tujuan lain.',

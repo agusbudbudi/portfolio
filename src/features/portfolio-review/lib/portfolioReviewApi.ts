@@ -61,7 +61,7 @@ export function createReview(
   return request(BASE, token, { method: 'POST', body: JSON.stringify(input) }, 'Gagal membuat pengajuan');
 }
 
-function fileToBase64(file: File): Promise<string> {
+export function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -110,15 +110,20 @@ function readAsDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/** The transfer proof (owner or admin), fetched with the session token: it never has a public URL. */
-export async function fetchPaymentProof(id: string, token: string): Promise<PaymentProofFile> {
-  const res = await fetch(`${BASE}/${encodeURIComponent(id)}/payment-proof`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
+/** A private proof file at `url`, fetched with the session token (proofs never have a public URL). */
+export async function fetchProofFile(url: string, token: string, name: string): Promise<PaymentProofFile> {
+  const res = await fetch(url, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
   if (res.status === 401) throw new UnauthorizedError();
   if (!res.ok) throw new ApiError(res.status, `Gagal memuat bukti transfer (HTTP ${res.status}).`);
   const blob = await res.blob();
   const isImage = blob.type.startsWith('image/');
   const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[blob.type] ?? 'bin';
-  return { blob, isImage, previewUrl: isImage ? await readAsDataUrl(blob) : null, filename: `bukti-transfer-${id}.${ext}` };
+  return { blob, isImage, previewUrl: isImage ? await readAsDataUrl(blob) : null, filename: `bukti-transfer-${name}.${ext}` };
+}
+
+/** The transfer proof of a review (owner or admin). */
+export function fetchPaymentProof(id: string, token: string): Promise<PaymentProofFile> {
+  return fetchProofFile(`${BASE}/${encodeURIComponent(id)}/payment-proof`, token, id);
 }
 
 /** Save the proof to the device (a download is not subject to the page CSP, unlike opening a blob: URL). */

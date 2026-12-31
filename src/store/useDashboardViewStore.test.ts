@@ -16,6 +16,7 @@ describe('viewForPath', () => {
     expect(viewForPath('/dashboard/reviews/rv_1')).toBe('user');
     expect(viewForPath('/dashboard/reviews/new')).toBe('user');
     expect(viewForPath('/dashboard/courses/junior-qa-ready')).toBe('user');
+    expect(viewForPath('/dashboard/pesanan/ord_abc123def456gh')).toBe('user');
     expect(viewForPath('/dashboard/simulator')).toBe('user');
   });
 

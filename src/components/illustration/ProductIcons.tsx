@@ -57,6 +57,18 @@ export const ReviewMentorIcon: React.FC<IconProps> = (p) => (
   </Frame>
 );
 
+/** Orders (Pesanan) — a receipt with a torn edge and a blue price tag. */
+export const OrdersIcon: React.FC<IconProps> = (p) => (
+  <Frame {...p}>
+    <path d="M12 9.5h20a2 2 0 0 1 2 2V38l-3-2-3 2-3-2-3 2-3-2-3 2-3-2-3 2V11.5a2 2 0 0 1 2-2z" fill={C.white} stroke={C.graphite} strokeWidth="2" strokeLinejoin="round" />
+    <rect x="15" y="15" width="12" height="2.4" rx="1.2" fill={C.graphite} />
+    <rect x="15" y="20.4" width="9" height="2.2" rx="1.1" fill={C.ash} />
+    <rect x="15" y="25.4" width="10.5" height="2.2" rx="1.1" fill={C.ash} />
+    <path d="M30 24.5h7.6a1.6 1.6 0 0 1 1.6 1.6v4.6a1.6 1.6 0 0 1-.47 1.13l-4.9 4.9a1.6 1.6 0 0 1-2.26 0l-4.6-4.6a1.6 1.6 0 0 1 0-2.26l4.9-4.9A1.6 1.6 0 0 1 30 24.5z" fill={C.blue} />
+    <circle cx="35.6" cy="28.2" r="1.4" fill={C.white} />
+  </Frame>
+);
+
 /** QA Library — open book with a blue bookmark ribbon. */
 export const QaLibraryIcon: React.FC<IconProps> = (p) => (
   <Frame {...p}>

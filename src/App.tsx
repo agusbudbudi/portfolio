@@ -50,6 +50,7 @@ const QaPortfolioLandingPage = lazy(() => import('./features/saas-portfolio/page
 const PublicPortfolioPage = lazy(() => import('./features/saas-portfolio/pages/PublicPortfolioPage'));
 const QaLibraryIndexPage = lazy(() => import('./features/qa-library/pages/QaLibraryIndexPage'));
 const TestimonialPage = lazy(() => import('./features/testimonial/TestimonialPage'));
+const ProductLandingPage = lazy(() => import('./features/orders/pages/ProductLandingPage'));
 const FaqPage = lazy(() => import('./features/faq/pages/FaqPage'));
 const GlossaryIndexPage = lazy(() => import('./features/qa-reference/pages/GlossaryIndexPage'));
 const GlossaryTermPage = lazy(() => import('./features/qa-reference/pages/GlossaryTermPage'));
@@ -408,6 +409,23 @@ function App() {
             <LightdashLayout>
               {/* Seo rendered inside the page */}
               <PartnershipPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/kit-interview-qa"
+          element={
+            <LightdashLayout>
+              <Seo {...pageSeo('/kit-interview-qa')} />
+              <ProductLandingPage productId="interview-kit" />
+            </LightdashLayout>
+          }
+        />
+        <Route
+          path="/produk/:id"
+          element={
+            <LightdashLayout>
+              <ProductLandingPage />
             </LightdashLayout>
           }
         />

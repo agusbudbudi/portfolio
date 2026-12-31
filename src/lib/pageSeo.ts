@@ -40,6 +40,7 @@ export type OgImageName =
   | 'testimoni'
   | 'glosarium-qa'
   | 'interview-qa'
+  | 'kit-interview-qa'
   | 'personal-portfolio'
   | 'personal-about'
   | 'personal-projects'
@@ -77,6 +78,7 @@ export type PageSeoPath =
   | '/testimoni'
   | '/glosarium-qa'
   | '/interview-qa'
+  | '/kit-interview-qa'
   | '/personal-portfolio'
   | '/personal-portfolio/about'
   | '/personal-portfolio/projects'
@@ -201,6 +203,14 @@ export const PAGE_SEO: Record<PageSeoPath, PageSeo> = {
     shareTitle: 'Siap interview QA? Ini pertanyaan dan contoh jawabannya',
     shareDescription:
       'Pertanyaan yang sering muncul di interview QA Engineer, contoh jawaban, poin yang dinilai, dan kesalahan yang sering terjadi.',
+  }),
+  // Copy mirrors the kit product's default content (Admin › Produk can change the page text, not this SEO).
+  '/kit-interview-qa': page('/kit-interview-qa', 'kit-interview-qa', {
+    title: 'QA Interview & Portfolio Kit: Contoh Jawaban Interview | Mentor.QA',
+    description:
+      'Kit persiapan interview QA junior: 30 pertanyaan dengan contoh jawaban, satu project SplitBill dikerjakan lengkap, template test case dan bug report terisi.',
+    shareTitle: 'Siap jawab interview QA dengan contoh kerja nyata',
+    shareDescription: 'Pertanyaan interview, contoh jawaban, dan hasil kerja QA yang bisa kamu pelajari sebelum bertemu recruiter.',
   }),
   '/personal-portfolio': page('/personal-portfolio', 'personal-portfolio', {
     title: 'Agus Budiman | Portfolio QA Engineer & Automation Testing',

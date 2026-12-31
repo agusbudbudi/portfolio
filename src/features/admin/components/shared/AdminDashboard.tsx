@@ -5,6 +5,7 @@ import {
   Users, BookOpen, SlidersHorizontal, CalendarCheck, Menu, X,
   UserSquare2, Wrench, ClipboardCheck, LayoutDashboard, UserCog, Sparkles, Newspaper, Tag, GraduationCap, MessageSquareText, Mail, Award, HelpCircle, Megaphone, Quote,
   type LucideIcon,
+  ShoppingBag, Package,
 } from 'lucide-react';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { useAdminConfigStore } from '../../../../store/useAdminConfigStore';
@@ -28,6 +29,8 @@ import QaLibraryCategoriesTab from '../superadmin/QaLibraryCategoriesTab';
 import QaCoursesTab from '../superadmin/QaCoursesTab';
 import FeedbackTab from '../superadmin/feedback/FeedbackTab';
 import TestimonialsTab from '../superadmin/TestimonialsTab';
+import AdminOrdersTab from '../superadmin/orders/AdminOrdersTab';
+import AdminProductsTab from '../superadmin/orders/AdminProductsTab';
 import CertificatesTab from '../superadmin/CertificatesTab';
 import EmailCampaignsTab from '../superadmin/email/EmailCampaignsTab';
 import FaqTab from '../superadmin/faq/FaqTab';
@@ -38,7 +41,7 @@ import ProfilePage from '../../../profile/ProfilePage';
 
 type NavId =
   | 'home' | 'bookings' | 'mentors' | 'users' | 'topics' | 'rules' | 'portfolios' | 'tools' | 'skills'
-  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'certificates' | 'email-campaigns' | 'faq' | 'portfolio-reviews' | 'profil' | 'top-banner' | 'testimonials';
+  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'certificates' | 'email-campaigns' | 'faq' | 'portfolio-reviews' | 'profil' | 'top-banner' | 'testimonials' | 'orders' | 'products';
 
 interface NavSubItem {
   /** Path segment after the item's own path ('' = the item's main page). */
@@ -84,6 +87,14 @@ const NAV_GROUPS: NavGroup[] = [
           { slug: 'rekap-fee', label: 'Rekap fee mentor', description: 'Review terkirim per mentor per bulan, untuk pembayaran mentor' },
         ],
       },
+    ],
+  },
+  {
+    id: 'sales',
+    label: 'Penjualan',
+    items: [
+      { id: 'orders', label: 'Pesanan', description: 'Semua pesanan semua produk, cek bukti transfer, refund', icon: ShoppingBag },
+      { id: 'products', label: 'Produk', description: 'Katalog, harga dan isi halaman produk', icon: Package },
     ],
   },
   {
@@ -153,7 +164,7 @@ const AdminDashboard: React.FC = () => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
     const validIds: NavId[] = [
       'bookings', 'mentors', 'users', 'topics', 'rules', 'portfolios', 'tools', 'skills',
-      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'certificates', 'email-campaigns', 'faq', 'portfolio-reviews', 'profil', 'top-banner', 'testimonials',
+      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'certificates', 'email-campaigns', 'faq', 'portfolio-reviews', 'profil', 'top-banner', 'testimonials', 'orders', 'products',
     ];
     return (validIds as string[]).includes(seg) ? (seg as NavId) : 'home';
   })();
@@ -343,6 +354,8 @@ const AdminDashboard: React.FC = () => {
           {activeNav === 'faq' && <FaqTab />}
           {activeNav === 'top-banner' && <AnnouncementBannerTab />}
           {activeNav === 'testimonials' && <TestimonialsTab />}
+          {activeNav === 'orders' && <AdminOrdersTab />}
+          {activeNav === 'products' && <AdminProductsTab />}
           {activeNav === 'portfolio-reviews' && (
             <PortfolioReviewsTab key={subSlug} view={subSlug === 'pengaturan' ? 'settings' : subSlug === 'rekap-fee' ? 'fees' : 'queue'} />
           )}

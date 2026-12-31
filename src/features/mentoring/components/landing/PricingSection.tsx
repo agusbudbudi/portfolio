@@ -1,11 +1,14 @@
 import React from 'react';
 import { Check, ArrowRight, ThumbsUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { MENTORING_PLANS as plans } from '../../data/pricingPlans';
+import { mentoringPlansFrom } from '../../data/pricingPlans';
+import { useActiveProducts } from '../../../orders/hooks/useActiveProducts';
 import { useOfferViewed } from '../../../../hooks/useOfferViewed';
 
 const PricingSection: React.FC = () => {
   const offerRef = useOfferViewed<HTMLDivElement>('mentoring', 'mentoring_pricing');
+  // Prices from Admin › Produk; the code list until the catalog answers.
+  const plans = mentoringPlansFrom(useActiveProducts());
   return (
     <section id="pricing" className="scroll-mt-16 py-12 md:py-24 bg-ld-canvas font-ld-sans">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6">

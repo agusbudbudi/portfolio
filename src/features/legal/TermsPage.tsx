@@ -12,13 +12,13 @@ import { ADMIN_WHATSAPP_NUMBER, adminWhatsAppUrl } from '../../lib/contact';
 // app does: payment window, mentor deadlines, revision window, rename limit.
 // Update UPDATED_AT on every change.
 
-const UPDATED_AT = '27 Desember 2026';
+const UPDATED_AT = '31 Desember 2026';
 const CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
 const WHATSAPP_DISPLAY = `+${ADMIN_WHATSAPP_NUMBER.slice(0, 2)} ${ADMIN_WHATSAPP_NUMBER.slice(2, 5)}-${ADMIN_WHATSAPP_NUMBER.slice(5, 9)}-${ADMIN_WHATSAPP_NUMBER.slice(9)}`;
 
 const SUMMARY: string[] = [
   'Dengan membuat akun atau memakai Mentor.QA, kamu setuju dengan ketentuan ini dan Kebijakan Privasi.',
-  'QA Course, QA Simulator, QA Library, sertifikat, dan pembuat portfolio bisa dipakai gratis. Mentoring 1:1 dan Review Portfolio berbayar, dengan harga yang selalu ditampilkan sebelum kamu memesan.',
+  'QA Course, QA Simulator, QA Library, sertifikat, dan pembuat portfolio bisa dipakai gratis. Mentoring 1:1, Review Portfolio, dan produk digital seperti QA Interview Kit berbayar, dengan harga yang selalu ditampilkan sebelum kamu memesan.',
   'Kamu bisa membatalkan pesanan dan mendapat pengembalian dana sesuai aturan di bagian Pembatalan dan pengembalian dana.',
   'Isi yang kamu buat tetap milikmu. Materi Mentor.QA hanya untuk dipakai belajar sendiri, bukan untuk disebarkan atau dijual ulang.',
   'Sertifikat Mentor.QA adalah sertifikat penyelesaian program, bukan ijazah atau sertifikasi kompetensi resmi.',
@@ -26,6 +26,13 @@ const SUMMARY: string[] = [
 
 // Newest first. Add an entry (and bump UPDATED_AT) on every change.
 const CHANGELOG: LegalChange[] = [
+  {
+    date: '31 Desember 2026',
+    changes: [
+      'Ditambahkan produk digital (pertama: QA Interview & Portfolio Kit), termasuk pre-order, pengiriman lewat email, dan aturan pengembalian dananya.',
+      'Semua pembelian kini tercatat sebagai pesanan dan bisa dipantau di menu Pesanan di dashboard.',
+    ],
+  },
   {
     date: '27 Desember 2026',
     changes: [
@@ -99,6 +106,7 @@ const SECTIONS: LegalSection[] = [
         items: [
           'Mentoring 1:1: sesi diskusi daring selama 60 menit dengan Mentor pilihanmu.',
           'Review Portfolio: Mentor mereview satu proyek QA Simulator yang sudah selesai, termasuk akses kunci jawaban lengkap proyek itu.',
+          'Produk digital: materi belajar siap pakai, misalnya QA Interview & Portfolio Kit, yang dikirim lewat email.',
         ],
       },
     ],
@@ -133,6 +141,19 @@ const SECTIONS: LegalSection[] = [
     ],
   },
   {
+    id: 'produk-digital',
+    title: 'Produk digital',
+    items: [
+      'Produk digital dipesan dari halaman produknya. Isi, harga, dan tanggal kirim ditampilkan sebelum kamu memesan, dan yang berlaku adalah yang tampil saat pesanan dibuat.',
+      'Pre-order dikirim paling lambat pada tanggal kirim yang tertera. Pesanan setelah masa pre-order dikirim paling lambat 1 hari kerja setelah pembayaran dikonfirmasi.',
+      'Pembayaran harus diselesaikan dalam 48 jam sejak pesanan dibuat (atau sejak bukti transfer sebelumnya ditolak). Jika lewat, pesanan kedaluwarsa dan kamu bisa memesan ulang.',
+      'Produk dikirim ke email akunmu dalam bentuk tautan. Tautan itu untuk dipakai sendiri: jangan dibagikan, diunggah ulang, atau dijual.',
+      'Satu akun hanya bisa punya satu pesanan aktif atau lunas untuk produk yang sama, kecuali halaman produknya menyatakan lain.',
+      'Produk digital membantu persiapanmu, tetapi tidak menjamin hasil tertentu seperti lolos seleksi kerja.',
+      'Semua pesanan dan statusnya bisa dilihat di menu Pesanan di dashboard.',
+    ],
+  },
+  {
     id: 'pembayaran',
     title: 'Harga dan pembayaran',
     items: [
@@ -157,6 +178,15 @@ const SECTIONS: LegalSection[] = [
           'Jika Mentor sudah mulai mereview, pembatalan atas permintaanmu tidak lagi disertai pengembalian dana, kecuali ada alasan yang wajar yang kami nilai kasus per kasus.',
           'Jika review tidak dikirim dalam tenggat, kamu bisa memilih menunggu, meminta Mentor lain, atau meminta pengembalian dana penuh.',
           'Jika Mentor.QA membatalkan pengajuan yang sudah dibayar, dana dikembalikan penuh.',
+        ],
+      },
+      {
+        title: 'Produk digital',
+        items: [
+          'Sebelum pembayaran dikonfirmasi admin, kamu bisa membatalkan pesanan sendiri dari dashboard. Jika sudah transfer, dana dikembalikan penuh.',
+          'Setelah pembayaran dikonfirmasi tetapi produk belum dikirim, kamu bisa meminta pembatalan lewat email kontak dan dana dikembalikan penuh.',
+          'Jika Mentor.QA membatalkan pesanan atau tidak mengirim produk sampai tanggal kirim yang dijanjikan, dana dikembalikan penuh.',
+          'Setelah produk dikirim, dana dikembalikan penuh jika isinya tidak sesuai dengan yang dijelaskan di halaman produk. Ajukan lewat email kontak paling lambat 7 hari setelah produk dikirim.',
         ],
       },
       {

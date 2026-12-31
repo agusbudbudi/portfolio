@@ -1,5 +1,7 @@
-// Mentoring price list — single source for the /mentoring PricingSection and
-// the home page pricing section. Update prices here only.
+import type { PublicProduct } from '../../../types/commerce';
+// Mentoring price list: fallback copy of the mentoring products in the catalog
+// (Admin › Produk is the source for the pricing cards; see mentoringPlansFrom
+// below). Static copy (SEO, "Mulai Rp…") still reads these, so keep them in step.
 export interface MentoringPlan {
   name: string;
   originalPrice?: string;
@@ -71,4 +73,34 @@ export function planDiscount(plan: MentoringPlan): number | null {
   const original = rupiah(plan.originalPrice);
   const price = rupiah(plan.price);
   return original > price ? Math.round((1 - price / original) * 100) : null;
+}
+
+// ---- From the product catalog ------------------------------------------------
+// Mentoring prices now live in `products` (Admin › Produk). MENTORING_PLANS
+// above stays as the fallback and as the source for static copy (SEO, bot HTML,
+// "Mulai Rp…" lines), so keep the two in step when a price changes.
+
+
+const idr = (n: number) => `Rp${n.toLocaleString('id-ID')}`;
+
+/** A mentoring product as a pricing card. */
+export function planFromProduct(p: PublicProduct): MentoringPlan {
+  const discount = p.compareAtPrice && p.compareAtPrice > p.price ? Math.round((1 - p.price / p.compareAtPrice) * 100) : null;
+  return {
+    name: p.name,
+    price: idr(p.price),
+    originalPrice: p.compareAtPrice ? idr(p.compareAtPrice) : undefined,
+    unit: p.unit ?? '',
+    promoLabel: discount ? `Promo ${discount}%` : undefined,
+    description: p.content.subheadline ?? '',
+    features: p.content.features ?? [],
+    highlighted: !!p.content.highlighted,
+    cta: p.content.ctaLabel ?? `Booking ${p.name}`,
+  };
+}
+
+/** Catalog plans when the catalog answered with mentoring products, else the code list. */
+export function mentoringPlansFrom(products: PublicProduct[] | null): MentoringPlan[] {
+  const fromDb = (products ?? []).filter((p) => p.offer === 'mentoring').map(planFromProduct);
+  return fromDb.length ? fromDb : MENTORING_PLANS;
 }

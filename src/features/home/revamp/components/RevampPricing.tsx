@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { MENTORING_PLANS, planDiscount } from '../../../mentoring/data/pricingPlans';
+import { mentoringPlansFrom, planDiscount } from '../../../mentoring/data/pricingPlans';
+import { useActiveProducts } from '../../../orders/hooks/useActiveProducts';
 import DiscountBadge from '../../../../components/common/DiscountBadge';
 import SolidCheckIcon from '../../../../components/common/SolidCheckIcon';
 import PremiumBadge from '../../../../components/common/PremiumBadge';
@@ -112,7 +113,7 @@ const PlanCard: React.FC<PlanCardProps> = ({ Icon, name, tagline, badge, price, 
 };
 
 const RevampPricing: React.FC = () => {
-  const plan = MENTORING_PLANS[0];
+  const plan = mentoringPlansFrom(useActiveProducts())[0];
   // Straight into the booking wizard with the first mentor of the config
   // already selected (mentor order is set in /dashboard).
   const { config } = useConfig();

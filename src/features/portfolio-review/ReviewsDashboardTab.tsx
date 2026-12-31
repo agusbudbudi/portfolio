@@ -18,7 +18,7 @@ import { useLearnerSimulator } from '../qa-simulator/hooks/useLearnerSimulator';
 import { isPortfolioReady } from '../qa-simulator/lib/progress';
 import { track } from '../../lib/analytics';
 import {
-  formatRupiah, isEndedReview, isReviewSource, MENTEE_CANCELLABLE_STATUSES, MENTEE_NOTE_MAX, PAYMENT_PROOF_MAX_BYTES, PAYMENT_PROOF_TYPES,
+  formatRupiah, isEndedReview, isReviewSource, MENTEE_CANCELLABLE_STATUSES, MENTEE_NOTE_MAX,
   PAYMENT_CHOICE_LABELS, PAYMENT_UPLOAD_STATUSES, paymentDeadline, REVIEW_SLA_WORKING_DAYS, revisionDeadline, sortLearnerReviews,
 } from '../../lib/portfolioReview';
 import TabToggle from '../../components/common/TabToggle';
@@ -37,8 +37,7 @@ import NotReadyCard from './components/NotReadyCard';
 import {
   detailKey, invalidateReviewData, mentorQueueCache, mentorQueueLoader, myReviewsCache, myReviewsLoader, reviewDetailCache, reviewDetailLoader,
 } from './lib/reviewCache';
-import ProofDropzone from './components/ProofDropzone';
-import PaymentMethodPicker from './components/PaymentMethodPicker';
+import ManualTransferForm from '../orders/components/ManualTransferForm';
 import PersonAvatar from './components/PersonAvatar';
 import ProjectPhoneThumb from '../qa-simulator/components/ProjectPhoneThumb';
 import { dueLabel, formatReviewDate, nextStep, type NextStepTone } from './lib/reviewProgress';
@@ -467,25 +466,7 @@ const OnlinePayPane: React.FC<{ review: PortfolioReviewDetail; token: string; de
 
 const ManualPayPane: React.FC<{ review: PortfolioReviewDetail; token: string; methods: ReviewPaymentMethod[]; deadline: string; onDone: (r: PortfolioReview) => void }> = ({ review, token, methods, deadline, onDone }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
-  const user = useAdminAuthStore((s) => s.user);
-  const [methodId, setMethodId] = useState(methods[0]?.id ?? '');
-  const [file, setFile] = useState<File | null>(null);
-  const [sender, setSender] = useState(user?.name ?? '');
-  const [fileError, setFileError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const pick = (f: File | undefined) => {
-    setFileError(null);
-    if (!f) return;
-    if (!PAYMENT_PROOF_TYPES.includes(f.type)) { setFileError('File harus JPG, PNG, WebP atau PDF.'); return; }
-    if (f.size > PAYMENT_PROOF_MAX_BYTES) { setFileError('Ukuran file maksimal 2 MB.'); return; }
-    setFile(f);
-  };
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!file) { setFileError('Pilih file bukti transfer.'); return; }
-    setBusy(true);
+  const submit = async (methodId: string, file: File, sender: string) => {
     try {
       const updated = await uploadPaymentProof(review.id, methodId, file, sender, token);
       track('portfolio_review_payment_uploaded', { project_id: review.projectId, attempt: review.status === 'payment_rejected' ? 2 : 1 });
@@ -493,37 +474,20 @@ const ManualPayPane: React.FC<{ review: PortfolioReviewDetail; token: string; me
       onDone(updated);
     } catch (err) {
       showSnackbar(errorText(err, 'Gagal mengunggah bukti.'), 'error');
-    } finally {
-      setBusy(false);
     }
   };
-
   return (
-    <form id="manual-payment" onSubmit={submit} className="flex flex-col gap-4">
-      <p className="m-0 text-sm text-ld-slate">
-        Transfer lalu upload bukti sebelum {formatDate(deadline, true)}. Admin cek dalam 12 jam, lalu tenggat mentor ({REVIEW_SLA_WORKING_DAYS} hari kerja) mulai berjalan.
-      </p>
-      <PaymentMethodPicker methods={methods} selectedId={methodId} onSelect={setMethodId} price={review.price} />
-      <ProofDropzone file={file} error={fileError} onPick={pick} onClear={() => { setFile(null); setFileError(null); }} />
-      <label className="block">
-        <span className="block mb-1.5 text-sm font-medium text-ld-graphite">Nama pengirim <span className="text-red-600" aria-hidden="true">*</span></span>
-        <input
-          value={sender}
-          required
-          minLength={2}
-          maxLength={80}
-          autoComplete="name"
-          onChange={(e) => setSender(e.target.value)}
-          className="w-full box-border h-11 px-3.5 rounded-lg border border-ld-frost text-sm text-ld-onyx font-[inherit] focus:outline-none focus:border-ld-violet focus:ring-2 focus:ring-ld-violet/15"
-        />
-        <span className="block mt-1.5 text-xs text-ld-slate">Sesuai nama di rekening atau e-wallet yang kamu pakai, supaya admin mudah mencocokkan transfer.</span>
-      </label>
-      <p className="m-0 text-xs text-ld-slate leading-relaxed">
+    <ManualTransferForm
+      id="manual-payment"
+      methods={methods}
+      price={review.price}
+      onSubmit={submit}
+      intro={<>Transfer lalu upload bukti sebelum {formatDate(deadline, true)}. Admin cek dalam 12 jam, lalu tenggat mentor ({REVIEW_SLA_WORKING_DAYS} hari kerja) mulai berjalan.</>}
+      footnote={<>
         Pengajuan bisa dibatalkan sebelum pembayaran dikonfirmasi admin. Kalau kamu sudah transfer, dana dikembalikan penuh.{' '}
         <Link to="/syarat-ketentuan#pembatalan" target="_blank" rel="noopener noreferrer" className="text-ld-violet">Aturan pembatalan</Link>
-      </p>
-      <button type="submit" className={`${CARD_ACTION_PRIMARY} justify-center`} disabled={busy || !methodId}>{busy ? 'Mengirim…' : 'Kirim bukti transfer'}</button>
-    </form>
+      </>}
+    />
   );
 };
 
