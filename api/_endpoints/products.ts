@@ -1,7 +1,8 @@
 // Product catalog API.
 //
 //   GET /api/products                    public: { products: PublicProduct[] } (active only; ?offer= filters)
-//   GET  /api/products/:slug             public: PublicProduct + { saleState } (slug, or id; drafts: admins only)
+//   GET  /api/products/:slug             public: PublicProduct + { saleState } (slug, or id; active only, edge-cached 60s)
+//                                        ?preview=1 + admin session: drafts too, never cached
 //   GET  /api/products/admin             admin: { products: Product[] } (all statuses, delivery link included)
 //   POST /api/products/admin             admin: { type: digital|mentoring, name, slug, price } → 201 draft Product | 409 exists
 //   PUT  /api/products/admin/:id         admin: full replace of the editable fields; header x-product-updated-at,
@@ -29,14 +30,21 @@ async function handleList(req: VercelRequest, res: VercelResponse) {
 async function handleOne(req: VercelRequest, res: VercelResponse, slug: string) {
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'method_not_allowed' }); }
   const product = await readProductBySlug(slug);
-  res.setHeader('Cache-Control', 'no-store');
-  if (!product || product.status === 'archived') return res.status(404).json({ error: 'not_found' });
-  if (product.status === 'draft') {
-    // A draft is previewed by admins only (the page reads the same endpoint).
+  // ?preview=1 = an admin previewing a draft: personal, never cached. Without
+  // it the answer is the same for everyone, so the edge keeps it a minute.
+  const preview = req.query.preview === '1';
+  if (preview) {
+    res.setHeader('Cache-Control', 'no-store');
     const secret = process.env.SESSION_SECRET;
     const session = secret ? await requireSession(secret, req.headers.authorization) : null;
-    if (!session?.roles.includes('admin')) return res.status(404).json({ error: 'not_found' });
+    if (!product || product.status === 'archived' || !session?.roles.includes('admin')) return res.status(404).json({ error: 'not_found' });
+    return res.status(200).json({ ...toPublicProduct(product), saleState: productSaleState(product, Date.now()) });
   }
+  if (!product || product.status !== 'active') {
+    res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
+    return res.status(404).json({ error: 'not_found' });
+  }
+  res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
   return res.status(200).json({ ...toPublicProduct(product), saleState: productSaleState(product, Date.now()) });
 }
 

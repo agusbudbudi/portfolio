@@ -34,9 +34,14 @@ export async function fetchProducts(offer?: string): Promise<PublicProduct[]> {
   return body.products;
 }
 
-/** Token lets an admin preview a draft. */
-export function fetchProduct(id: string, token: string | null): Promise<ProductPage> {
-  return request(`/api/products/${encodeURIComponent(id)}?t=${Date.now()}`, token, {}, 'Gagal memuat produk');
+/** Public product (edge-cached). An admin who gets a 404 retries as a draft preview (personal, uncached). */
+export async function fetchProduct(slug: string, token: string | null, isAdmin = false): Promise<ProductPage> {
+  try {
+    return await request<ProductPage>(`/api/products/${encodeURIComponent(slug)}`, null, { cache: 'default' }, 'Gagal memuat produk');
+  } catch (err) {
+    if (!token || !isAdmin) throw err;
+    return request(`/api/products/${encodeURIComponent(slug)}?preview=1&t=${Date.now()}`, token, {}, 'Gagal memuat produk');
+  }
 }
 
 // ---- buyer -------------------------------------------------------------------

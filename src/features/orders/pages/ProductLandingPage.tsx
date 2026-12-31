@@ -10,7 +10,6 @@ import { fetchReviewPriceList, type ReviewPriceItem } from '../../portfolio-revi
 import { productJsonLd } from '../lib/productSeo';
 import { GlassCareerIcon, GlassChatIcon, GlassChecklistIcon, GlassSimulatorIcon } from '../../../components/illustration/GlassProgramIcons';
 import { CARD_ACTION_SECONDARY } from '../../admin/components/shared/DashboardCardHeader';
-import LoadingState from '../../../components/common/LoadingState';
 import HeroBadge from '../../../components/common/HeroBadge';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../../store/useSnackbarStore';
@@ -19,7 +18,7 @@ import { OrdersIcon } from '../../../components/illustration/ProductIcons';
 import { useOfferViewed } from '../../../hooks/useOfferViewed';
 import { track } from '../../../lib/analytics';
 import { formatRupiah } from '../../../lib/portfolioReview';
-import { formatDateWib, INTERVIEW_WINDOW_LABELS, ORDER_UPLOAD_STATUSES, orderCode, orderNextStep } from '../../../lib/orders';
+import { formatDateWib, INTERVIEW_WINDOW_LABELS, ORDER_UPLOAD_STATUSES, orderCode, orderNextStep, productSaleState } from '../../../lib/orders';
 import OrderStatusChip from '../components/OrderStatusChip';
 import OrderPaymentPanel from '../components/OrderPaymentPanel';
 import { createOrder, fetchOrderForProduct, fetchProduct, type ProductPage } from '../lib/ordersApi';
@@ -100,7 +99,7 @@ const OrderCard: React.FC<{ product: ProductPage }> = ({ product }) => {
       )}
 
       <div className="mt-5">
-        {order === undefined && <p className="m-0 flex items-center gap-2 text-sm text-ld-fog"><Loader2 size={15} className="animate-spin" /> Memuat…</p>}
+        {order === undefined && <CardBodySkeleton />}
 
         {order && token && (
           <div className="flex flex-col gap-4">
@@ -223,7 +222,7 @@ const ReviewCard: React.FC<{ product: ProductPage; prices: ReviewPriceItem[] | n
       <p className="m-0 mt-3 text-sm text-ld-graphite">Untuk 1 project QA Simulator yang sudah kamu selesaikan. Mentor membaca hasil kerjamu dan menulis catatan per tugas.</p>
       <div className="mt-5 flex flex-col gap-2">
         {prices === null ? (
-          <p className="m-0 flex items-center gap-2 text-sm text-ld-fog"><Loader2 size={15} className="animate-spin" /> Memuat…</p>
+          <CardBodySkeleton />
         ) : prices.length === 0 ? (
           <p className="m-0 flex items-start gap-2 text-sm text-ld-slate"><Info size={15} className="mt-0.5 shrink-0" />Review Portfolio sedang ditutup. Coba lagi nanti.</p>
         ) : (
@@ -327,20 +326,89 @@ const ProductNotFound: React.FC<{ slug: string; products: PublicProduct[] | null
   );
 };
 
+const Bone: React.FC<{ className: string }> = ({ className }) => <span className={`block rounded-md bg-ld-frost/80 ${className}`} />;
+
+/** Same layout as the loaded page (hero, "Yang kamu dapat", card), so nothing jumps when it arrives. */
+const ProductPageSkeleton: React.FC = () => (
+  <main className="font-ld-sans bg-ld-canvas" aria-busy="true" aria-label="Memuat produk">
+    <div className="max-w-[1120px] mx-auto px-4 sm:px-6 pt-24 md:pt-28 pb-16 md:pb-24 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_380px] items-start animate-pulse motion-reduce:animate-none">
+      <div className="flex flex-col gap-10">
+        <div>
+          <Bone className="h-7 w-56 rounded-full" />
+          <Bone className="mt-5 h-10 w-full max-w-[560px]" />
+          <Bone className="mt-3 h-10 w-3/4 max-w-[420px]" />
+          <Bone className="mt-5 h-4 w-full max-w-[600px]" />
+          <Bone className="mt-2 h-4 w-2/3 max-w-[460px]" />
+        </div>
+        <div className="rounded-3xl border border-ld-frost bg-white/70 p-5 sm:p-7">
+          <Bone className="h-6 w-44" />
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex gap-3.5 rounded-2xl bg-white p-4 ring-1 ring-ld-frost/70">
+                <Bone className="h-10 w-10 shrink-0 rounded-xl" />
+                <span className="flex-1">
+                  <Bone className="h-4 w-full" />
+                  <Bone className="mt-2 h-4 w-2/3" />
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className={`${CARD} p-5 sm:p-6`}>
+        <div className="flex items-center gap-3">
+          <Bone className="h-10 w-10 shrink-0 rounded-xl" />
+          <span className="flex-1">
+            <Bone className="h-3.5 w-32" />
+            <Bone className="mt-2 h-7 w-40" />
+          </span>
+        </div>
+        <Bone className="mt-4 h-4 w-full" />
+        <Bone className="mt-2 h-4 w-4/5" />
+        <Bone className="mt-6 h-12 w-full rounded-xl" />
+        <div className="mt-6 pt-4 border-t border-ld-frost">
+          <Bone className="h-3 w-full" />
+          <Bone className="mt-2 h-3 w-3/4" />
+        </div>
+      </div>
+    </div>
+  </main>
+);
+
+/** Inside a card while its own data loads (order status, review prices). */
+const CardBodySkeleton: React.FC = () => (
+  <div className="flex flex-col gap-3 animate-pulse motion-reduce:animate-none" aria-busy="true" aria-label="Memuat">
+    <Bone className="h-16 w-full rounded-xl" />
+    <Bone className="h-12 w-full rounded-xl" />
+  </div>
+);
+
 const DIFFICULTY_LABEL: Record<string, string> = { beginner: 'Pemula', intermediate: 'Menengah', advanced: 'Lanjutan' };
 
 const ProductLandingPage: React.FC = () => {
   const { slug = '' } = useParams();
   const token = useAdminAuthStore((s) => s.token);
-  const [product, setProduct] = useState<ProductPage | null | undefined>(undefined);
+  const isAdmin = useAdminAuthStore((s) => !!s.user?.roles.includes('admin'));
+  const [fetched, setFetched] = useState<{ slug: string; product: ProductPage | null } | null>(null);
   const catalog = useActiveProducts();
   const [reviewPrices, setReviewPrices] = useState<ReviewPriceItem[] | null>(null);
+  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     let cancelled = false;
-    fetchProduct(slug, token).then((p) => { if (!cancelled) setProduct(p); }).catch(() => { if (!cancelled) setProduct(null); });
+    fetchProduct(slug, token, isAdmin)
+      .then((p) => { if (!cancelled) setFetched({ slug, product: p }); })
+      .catch(() => { if (!cancelled) setFetched({ slug, product: null }); });
     return () => { cancelled = true; };
-  }, [slug, token]);
+  }, [slug, token, isAdmin]);
+
+  // Show the catalog's copy at once (opened from a card, a pricing section or
+  // a 404 suggestion); the detail request then refreshes it.
+  const fromCatalog = useMemo((): ProductPage | undefined => {
+    const p = (catalog ?? []).find((x) => x.slug === slug || x.id === slug);
+    return p ? { ...p, saleState: productSaleState(p, now) } : undefined;
+  }, [catalog, slug, now]);
+  const product: ProductPage | null | undefined = fetched?.slug === slug ? (fetched.product ?? fromCatalog ?? null) : fromCatalog;
 
   const isReview = product?.fulfillment === 'portfolio_review';
   useEffect(() => {
@@ -365,7 +433,7 @@ const ProductLandingPage: React.FC = () => {
     return [];
   }, [product, catalog, reviewPrices]);
 
-  if (product === undefined) return <LoadingState label="Memuat produk…" className="min-h-[60vh]" />;
+  if (product === undefined) return <ProductPageSkeleton />;
   if (product === null) return <ProductNotFound slug={slug} products={catalog} />;
   // An old link by id (or a renamed draft): show the canonical address.
   if (product.slug !== slug) return <Navigate to={`/produk/${product.slug}`} replace />;

@@ -95,7 +95,10 @@ describe('product catalog', () => {
     expect(list.json.products.map((p: { id: string }) => p.id)).toEqual(['portfolio-review', 'mentoring-single', 'mentoring-pack-3', 'mentoring-interview-prep']);
     expect(list.json.products.every((p: object) => !('deliveryUrl' in p))).toBe(true);
     expect((await call(products, 'GET', 'interview-kit')).status).toBe(404);
-    expect((await call(products, 'GET', 'interview-kit', { token: admin })).json).toMatchObject({ id: 'interview-kit', saleState: 'draft' });
+    // A draft is visible only as an admin preview (?preview=1), which is never cached.
+    expect((await call(products, 'GET', 'interview-kit', { token: admin })).status).toBe(404);
+    expect((await call(products, 'GET', 'interview-kit', { token: buyer, query: { preview: '1' } })).status).toBe(404);
+    expect((await call(products, 'GET', 'interview-kit', { token: admin, query: { preview: '1' } })).json).toMatchObject({ id: 'interview-kit', saleState: 'draft' });
   });
 
   it('lets only admins edit, with a version check', async () => {
