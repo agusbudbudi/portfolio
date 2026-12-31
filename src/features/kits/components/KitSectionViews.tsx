@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Download, ExternalLink, Eye, FileText, RotateCcw, Smartphone } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Download, ExternalLink, Eye, FileText, PanelLeftClose, PanelLeftOpen, RotateCcw, Smartphone } from 'lucide-react';
 import TabToggle from '../../../components/common/TabToggle';
 import SideDrawer from '../../../components/common/SideDrawer';
 import { GlassDocIcon, GlassLinkIcon } from '../../../components/illustration/GlassProgramIcons';
@@ -13,6 +13,7 @@ import { anchorItemsToPrd, type PrdSection } from '../lib/prdAnchors';
 import type { KitQaLevel, KitSectionView, KitWorkedProject } from '../../../types/kit';
 import type { SandboxPreset, SimulatorAnswerKeyItem } from '../../../types/qaSimulator';
 import LoadingState from '../../../components/common/LoadingState';
+import InfoButton from './InfoButton';
 
 // The kit reader's section views. Each one guides the reader through its
 // content (one assignment, one question, one step at a time) and lets them
@@ -61,6 +62,9 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
   const [assignmentIdx, setAssignmentIdx] = useState(0);
   const [prdOpen, setPrdOpen] = useState(false);
   const [taskOpen, setTaskOpen] = useState(true);
+  // Left menu: phases as an accordion with their tasks; collapsible on desktop to widen the content.
+  const [navOpen, setNavOpen] = useState(true);
+  const [openPhases, setOpenPhases] = useState<Set<number>>(() => new Set([0]));
   if (!project || project.phases.length === 0) return <p className="m-0 text-sm text-ld-slate">Project ini belum tersedia.</p>;
 
   const phase = project.phases[phaseIdx];
@@ -71,6 +75,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
     const t = flat[i];
     if (!t) return;
     setPhaseIdx(t.pi); setAssignmentIdx(t.ai); setTaskOpen(true);
+    setOpenPhases((prev) => (prev.has(t.pi) ? prev : new Set(prev).add(t.pi)));
     document.getElementById('kit-worked-top')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const next = () => { progress.set(`wp:${assignment.id}`, true); go(pos + 1); };
@@ -87,8 +92,11 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
       <div className={`${CARD} flex flex-wrap items-center gap-4 p-5 md:p-6 bg-gradient-to-br from-white to-ld-cloud/70`}>
         <div className="flex-1 min-w-[220px]">
           <p className={LABEL}>Studi kasus · {project.product}</p>
-          <p className="m-0 mt-1 text-[17px] font-semibold tracking-[-0.01em] text-ld-onyx">{project.title}</p>
-          <p className="m-0 mt-1.5 max-w-3xl text-[15px] leading-relaxed text-ld-slate">{project.summary}</p>
+          <p className="m-0 mt-1 flex items-center gap-1.5 text-[17px] font-semibold tracking-[-0.01em] text-ld-onyx">
+            {project.title}
+            <InfoButton title={`Studi kasus: ${project.product}`} body={project.summary} />
+          </p>
+
         </div>
         {project.prd && (
           <button type="button" onClick={() => setPrdOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-ld-frost bg-white px-3.5 py-2 text-sm font-medium text-ld-graphite cursor-pointer hover:border-ld-ash">
@@ -97,61 +105,78 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
         )}
       </div>
 
-      {/* Phase stepper */}
-      <div id="kit-worked-top" className="scroll-mt-[132px]">
-        <ol className="m-0 p-0 list-none flex gap-2 overflow-x-auto pb-1" aria-label="Phase project">
-          {project.phases.map((p, pi) => {
-            const active = pi === phaseIdx;
-            const complete = phaseDone(pi);
-            return (
-              <li key={p.id} className="shrink-0">
-                <button
-                  type="button"
-                  aria-current={active ? 'step' : undefined}
-                  onClick={() => { setPhaseIdx(pi); setAssignmentIdx(0); }}
-                  className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left cursor-pointer transition-colors ${active ? 'border-ld-violet bg-ld-lilac/40' : 'border-ld-frost bg-white hover:border-ld-ash'}`}
-                >
-                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${complete ? 'bg-emerald-500 text-white' : active ? 'bg-ld-violet text-white' : 'bg-ld-cloud text-ld-steel'}`}>
-                    {complete ? <Check size={15} strokeWidth={3} /> : pi + 1}
-                  </span>
-                  <span className="flex flex-col leading-tight">
-                    <span className="text-[11px] font-medium text-ld-steel">Phase {pi + 1}</span>
-                    <span className={`text-sm font-semibold whitespace-nowrap ${active ? 'text-ld-violet' : 'text-ld-onyx'}`}>{p.title}</span>
-                  </span>
+      <div id="kit-worked-top" className={`scroll-mt-[132px] grid gap-4 ${navOpen ? 'lg:grid-cols-[264px_minmax(0,1fr)]' : 'lg:grid-cols-[48px_minmax(0,1fr)]'}`}>
+        <aside className="self-start lg:sticky lg:top-[132px]" aria-label="Phase dan tugas">
+          {navOpen ? (
+            <nav className="rounded-2xl border border-ld-frost bg-white p-2 lg:max-h-[calc(100dvh-160px)] lg:overflow-y-auto">
+              <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-1">
+                <span className="text-[13px] font-medium text-ld-steel">Isi project</span>
+                <button type="button" onClick={() => setNavOpen(false)} aria-label="Sembunyikan menu" className="hidden lg:inline-flex rounded-md p-1.5 text-ld-fog hover:bg-ld-cloud hover:text-ld-graphite cursor-pointer border-none bg-transparent">
+                  <PanelLeftClose size={16} />
                 </button>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+              </div>
+              <ol className="m-0 p-0 list-none flex flex-col gap-1">
+                {project.phases.map((p, pi) => {
+                  const expanded = openPhases.has(pi);
+                  const complete = phaseDone(pi);
+                  const current = pi === phaseIdx;
+                  return (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        onClick={() => setOpenPhases((prev) => { const next = new Set(prev); if (next.has(pi)) next.delete(pi); else next.add(pi); return next; })}
+                        className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left cursor-pointer border-none transition-colors ${current ? 'bg-ld-cloud' : 'bg-transparent hover:bg-ld-cloud/70'}`}
+                      >
+                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${complete ? 'bg-emerald-500 text-white' : current ? 'bg-ld-violet text-white' : 'bg-ld-cloud text-ld-steel'}`}>
+                          {complete ? <Check size={15} strokeWidth={3} /> : pi + 1}
+                        </span>
+                        <span className="flex-1 min-w-0 leading-tight">
+                          <span className="block text-[11px] font-medium text-ld-steel">Phase {pi + 1}</span>
+                          <span className="block text-sm font-semibold text-ld-onyx">{p.title}</span>
+                        </span>
+                        <ChevronDown size={16} className={`shrink-0 text-ld-fog transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
+                      </button>
+                      <Collapse open={expanded}>
+                        <ul className="m-0 mt-1 mb-1.5 ml-[22px] p-0 list-none flex flex-col">
+                          {p.assignments.map((a, ai) => {
+                            const active = pi === phaseIdx && a.id === assignment.id;
+                            return (
+                              <li key={a.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => { setPhaseIdx(pi); setAssignmentIdx(ai); setTaskOpen(true); }}
+                                  aria-current={active ? 'true' : undefined}
+                                  className={`w-full flex items-start gap-2 border-l-[3px] border-y-0 border-r-0 rounded-r-lg px-3 py-2 text-left text-[13px] cursor-pointer transition-colors ${active ? 'border-l-ld-violet bg-ld-lilac/40' : 'border-l-ld-frost bg-transparent hover:bg-ld-cloud'}`}
+                                >
+                                  <DoneMark done={progress.has(`wp:${a.id}`)} size={16} />
+                                  <span className={`leading-snug ${active ? 'font-semibold text-ld-onyx' : 'text-ld-graphite'}`}>{a.title}</span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </Collapse>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+          ) : (
+            <button type="button" onClick={() => setNavOpen(true)} aria-label="Tampilkan menu phase dan tugas" className="hidden lg:flex h-11 w-11 items-center justify-center rounded-xl border border-ld-frost bg-white text-ld-graphite hover:border-ld-ash cursor-pointer">
+              <PanelLeftOpen size={18} />
+            </button>
+          )}
+        </aside>
 
-      <p className="m-0 -mt-1 text-[15px] leading-relaxed text-ld-slate">{phase.summary}</p>
-
-      <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-        {/* Assignments of this phase */}
-        <ul className="m-0 p-0 list-none flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible self-start lg:sticky lg:top-[132px]">
-          {phase.assignments.map((a, ai) => {
-            const active = a.id === assignment.id;
-            return (
-              <li key={a.id} className="shrink-0">
-                <button
-                  type="button"
-                  onClick={() => { setAssignmentIdx(ai); setTaskOpen(true); }}
-                  aria-current={active ? 'true' : undefined}
-                  className={`w-full flex items-start gap-2.5 rounded-r-lg border-l-[3px] px-3 py-2.5 text-left text-sm cursor-pointer border-y-0 border-r-0 transition-colors ${active ? 'border-l-ld-violet bg-ld-lilac/40' : 'border-l-ld-frost bg-transparent hover:bg-ld-cloud'}`}
-                >
-                  <DoneMark done={progress.has(`wp:${a.id}`)} size={18} />
-                  <span className={`leading-snug ${active ? 'font-semibold text-ld-onyx' : 'text-ld-graphite'}`}>{a.title}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-
+        <div className="min-w-0 flex flex-col gap-4">
         {/* Assignment */}
         <article className={`${CARD} p-5 md:p-7 flex flex-col gap-6`}>
           <div>
-            <p className={LABEL}>Tugas {assignmentIdx + 1} dari {phase.assignments.length} · Phase {phaseIdx + 1}</p>
+            <p className={`${LABEL} flex items-center gap-1`}>
+              Tugas {assignmentIdx + 1} dari {phase.assignments.length} · Phase {phaseIdx + 1}: {phase.title}
+              <InfoButton title={`Phase ${phaseIdx + 1}: ${phase.title}`} body={phase.summary} />
+            </p>
             <h4 className="m-0 mt-1 text-xl font-semibold tracking-[-0.015em] text-ld-onyx">{assignment.title}</h4>
           </div>
 
@@ -200,6 +225,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
             )}
           </div>
         </article>
+        </div>
       </div>
 
       {project.prd && (
@@ -217,6 +243,12 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
 
 type AnswerItem = SimulatorAnswerKeyItem;
 type AnswerView = 'list' | 'prd' | 'app';
+
+const VIEW_HINT: Record<AnswerView, string> = {
+  list: '',
+  prd: '**Lihat di PRD:** bagian PRD yang ditandai biru punya catatan di sampingnya. Klik catatan untuk menyorot bagiannya.',
+  app: '**Lihat di aplikasi:** aplikasi staging dibuka dalam kondisi saat bug terjadi, dan bagian yang salah ditandai merah. Aplikasi di dalam frame tetap bisa dicoba.',
+};
 
 /** Practice apps the kit can embed for bugs, by simulator project. */
 const SANDBOX_APPS: Record<string, React.LazyExoticComponent<React.FC<{ preset?: SandboxPreset; highlight?: string; embedded?: boolean }>>> = {
@@ -303,13 +335,13 @@ const AnswerKeyBlock: React.FC<{ answerKey: { intro?: string; items: AnswerItem[
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="m-0 text-base font-semibold text-ld-onyx">Jawaban lengkap</p>
         <span className="text-sm text-ld-steel">{answerKey.items.length} poin</span>
+        {(answerKey.intro || VIEW_HINT[view]) && <InfoButton title="Tentang jawaban ini" body={[answerKey.intro, VIEW_HINT[view]].filter(Boolean).join('\n\n')} />}
         {options.length > 1 && (
           <div className="ml-auto">
             <TabToggle<AnswerView> value={view} onChange={setView} animate={false} label="Tampilan jawaban" options={options} />
           </div>
         )}
       </div>
-      {answerKey.intro && <Markdown className="text-ld-slate">{answerKey.intro}</Markdown>}
       {view === 'app' && canShowApp ? (
         <AppBugView App={App} items={answerKey.items} focus={focus} onFocus={setFocus} />
       ) : view === 'prd' && anchors ? (
@@ -337,6 +369,49 @@ const AnswerKeyBlock: React.FC<{ answerKey: { intro?: string; items: AnswerItem[
   );
 };
 
+// iPhone 15 Pro: 393 × 852 pt screen. Rendered at real CSS size, then scaled, so the app lays out as on the device.
+const SCREEN_W = 393;
+const SCREEN_H = 852;
+const BEZEL = 12;
+const FRAME_SCALE = 0.8;
+
+const StatusIcons: React.FC = () => (
+  <span className="flex items-center gap-1.5 text-black" aria-hidden="true">
+    <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor" /><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor" /><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor" /></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2.4a9 9 0 0 1 6.2 2.5l1.3-1.4A11 11 0 0 0 8 .4 11 11 0 0 0 .5 3.5l1.3 1.4A9 9 0 0 1 8 2.4Zm0 3.7a5.4 5.4 0 0 1 3.7 1.5L13 6.2a7.3 7.3 0 0 0-10 0l1.3 1.4A5.4 5.4 0 0 1 8 6.1Zm0 3.6a2 2 0 0 1 1.3.5L8 11.6l-1.3-1.4A2 2 0 0 1 8 9.7Z" fill="currentColor" /></svg>
+    <svg width="27" height="13" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity="0.4" /><rect x="2" y="2" width="20" height="9" rx="2" fill="currentColor" /><rect x="25" y="4.5" width="1.6" height="4" rx="0.8" fill="currentColor" opacity="0.4" /></svg>
+  </span>
+);
+
+/** An iPhone frame (dynamic island, status bar, home indicator) around a scrollable screen. */
+const IPhoneFrame: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const outerW = SCREEN_W + BEZEL * 2;
+  const outerH = SCREEN_H + BEZEL * 2;
+  return (
+    <div className="relative mx-auto" style={{ width: outerW * FRAME_SCALE, height: outerH * FRAME_SCALE }}>
+      <div
+        className="absolute left-0 top-0 rounded-[68px] bg-[#1c1c1e] shadow-[0_30px_60px_rgba(15,23,42,0.28),inset_0_0_0_2px_#3a3a3c]"
+        style={{ width: outerW, height: outerH, padding: BEZEL, transform: `scale(${FRAME_SCALE})`, transformOrigin: 'top left' }}
+      >
+        {/* side buttons */}
+        <span aria-hidden="true" className="absolute -left-[3px] top-[180px] h-[34px] w-[3px] rounded-l bg-[#2c2c2e]" />
+        <span aria-hidden="true" className="absolute -left-[3px] top-[240px] h-[62px] w-[3px] rounded-l bg-[#2c2c2e]" />
+        <span aria-hidden="true" className="absolute -left-[3px] top-[318px] h-[62px] w-[3px] rounded-l bg-[#2c2c2e]" />
+        <span aria-hidden="true" className="absolute -right-[3px] top-[262px] h-[100px] w-[3px] rounded-r bg-[#2c2c2e]" />
+        <div className="relative h-full w-full overflow-hidden rounded-[56px] bg-white">
+          <div className="absolute inset-x-0 top-0 z-20 flex h-[54px] items-center justify-between bg-white px-9 pt-1.5 text-[16px] font-semibold text-black">
+            <span>9:41</span>
+            <StatusIcons />
+          </div>
+          <span aria-hidden="true" className="absolute left-1/2 top-[11px] z-30 h-[37px] w-[126px] -translate-x-1/2 rounded-full bg-black" />
+          <div className="absolute inset-x-0 bottom-0 top-[54px] overflow-y-auto overscroll-contain [scrollbar-width:none]">{children}</div>
+          <span aria-hidden="true" className="absolute bottom-2 left-1/2 z-30 h-[5px] w-[140px] -translate-x-1/2 rounded-full bg-black/85" />
+        </div>
+      </div>
+    </div>
+  );
+};
+
 /**
  * Bugs shown where they happen: a bug list, the real practice app in a phone
  * frame opened in that bug's state with the faulty element outlined, and the
@@ -352,9 +427,8 @@ const AppBugView: React.FC<{
   const pos = withScreen.findIndex((x) => x.i === sel);
   return (
     <div className="flex flex-col gap-3">
-      <p className="m-0 text-sm text-ld-slate">Aplikasi staging dibuka dalam kondisi bug-nya terjadi. Bagian yang salah ditandai merah. Kamu juga bisa mencoba langsung di dalam frame.</p>
-      <div className="grid gap-4 xl:grid-cols-[210px_360px_minmax(0,1fr)]">
-        <ul className="m-0 p-0 list-none flex gap-1.5 overflow-x-auto xl:flex-col xl:overflow-visible xl:max-h-[680px] xl:overflow-y-auto">
+      <div className="grid gap-5 xl:grid-cols-[210px_auto_minmax(0,1fr)]">
+        <ul className="m-0 p-0 list-none flex gap-1.5 overflow-x-auto xl:flex-col xl:overflow-visible xl:max-h-[700px] xl:overflow-y-auto">
           {withScreen.map(({ it, i }) => {
             const active = i === sel;
             return (
@@ -368,12 +442,12 @@ const AppBugView: React.FC<{
           })}
         </ul>
 
-        <div className="mx-auto w-full max-w-[360px]">
-          <div className="h-[640px] overflow-y-auto overscroll-contain rounded-[2.25rem] border-[10px] border-ld-onyx bg-slate-50 shadow-[0_20px_50px_rgba(15,23,42,0.18)] [scrollbar-width:thin]">
+        <div className="mx-auto">
+          <IPhoneFrame>
             <Suspense fallback={<LoadingState label="Memuat aplikasi…" />}>
               <App key={sel} preset={current.it.screen!.preset} highlight={current.it.screen!.anchor} embedded />
             </Suspense>
-          </div>
+          </IPhoneFrame>
           <div className="mt-3 flex items-center justify-between gap-2">
             <button type="button" disabled={pos <= 0} onClick={() => onFocus(withScreen[pos - 1].i)} className="inline-flex items-center gap-1 rounded-lg border border-ld-frost bg-white px-3 py-1.5 text-[13px] text-ld-graphite cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
               <ArrowLeft size={14} aria-hidden="true" /> Sebelumnya
@@ -434,7 +508,6 @@ const PrdCommentView: React.FC<{
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="m-0 text-sm text-ld-slate">Bagian PRD yang ditandai biru punya gap. Klik catatan untuk menyorot bagiannya.</p>
       {unplaced.length > 0 && (
         <div className="rounded-xl border border-ld-frost bg-ld-cloud/50 p-3">
           <p className="m-0 mb-2 text-[13px] font-medium text-ld-steel">Catatan untuk PRD secara umum</p>
@@ -446,7 +519,7 @@ const PrdCommentView: React.FC<{
           const has = section.items.length > 0;
           const active = focus !== null && section.items.includes(focus);
           return (
-            <div key={section.id} className="grid border-b border-ld-frost last:border-b-0 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <div key={section.id} className="grid border-b border-ld-frost last:border-b-0 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)]">
               <div className={`relative px-5 py-4 transition-colors ${active ? 'bg-ld-lilac/45' : has ? 'bg-ld-lilac/15' : 'bg-white'}`}>
                 {has && <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${active ? 'bg-ld-violet' : 'bg-ld-violet/40'}`} />}
                 <Markdown className="[&_h2]:mt-0 [&_h3]:mt-0">{section.markdown}</Markdown>

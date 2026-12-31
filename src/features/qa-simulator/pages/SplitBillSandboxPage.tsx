@@ -72,7 +72,9 @@ export const SplitBillApp: React.FC<SplitBillAppProps> = ({ preset, highlight, e
     const scroller = root?.parentElement;
     const el = root?.querySelector<HTMLElement>(`[data-qa-anchor="${highlight}"]`);
     if (!scroller || !el) return;
-    const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+    // The frame may be scaled (CSS transform): convert screen pixels back to the scroller's own pixels.
+    const scale = scroller.getBoundingClientRect().height / scroller.offsetHeight || 1;
+    const top = (el.getBoundingClientRect().top - scroller.getBoundingClientRect().top) / scale + scroller.scrollTop;
     scroller.scrollTo({ top: Math.max(0, top - scroller.clientHeight / 3), behavior: 'smooth' });
   }, [embedded, highlight, step]);
 

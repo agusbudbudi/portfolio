@@ -15,6 +15,7 @@ import { KIT_COUNT_UNITS, KIT_SECTION_LABELS } from '../../lib/kitValidation';
 import { fetchKitOutline, fetchKitSection, fetchMyKits, KitLockedError } from './lib/kitsApi';
 import { useKitProgress, type KitProgress } from './lib/kitProgress';
 import { KitSectionBody } from './components/KitSectionViews';
+import InfoButton from './components/InfoButton';
 import type { KitLockedInfo, KitOutline, KitOutlineSection, KitSectionKind, KitSectionView, MyKit } from '../../types/kit';
 
 // Kit Saya (/dashboard/kit) and the kit reader (/dashboard/kit/:slug[?bagian=<id>]).
@@ -181,8 +182,10 @@ const KitOverview: React.FC<{ outline: KitOutline; progress: KitProgress; onOpen
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="m-0 text-xl font-semibold tracking-[-0.01em] text-ld-onyx">Isi kit</h3>
-          <p className="m-0 mt-0.5 text-sm text-ld-slate">Kerjakan berurutan atau pilih yang kamu butuhkan dulu. Progres tersimpan di browser ini.</p>
+          <h3 className="m-0 flex items-center gap-1.5 text-xl font-semibold tracking-[-0.01em] text-ld-onyx">
+            Isi kit
+            <InfoButton title="Cara memakai kit" body={'Kerjakan bagian secara berurutan, atau buka dulu yang paling kamu butuhkan.\n\nTandai yang sudah kamu pelajari. Progres tersimpan di browser ini, jadi di perangkat lain progres mulai dari awal.'} />
+          </h3>
         </div>
         {firstUnfinished && (
           <button type="button" onClick={() => onOpen(firstUnfinished.id)} className="inline-flex items-center gap-1.5 rounded-lg bg-ld-violet px-4 py-2.5 text-sm font-medium text-white cursor-pointer border-none hover:bg-[#1f87e6]">
