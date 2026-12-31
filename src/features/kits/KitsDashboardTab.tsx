@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Eye, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Eye, ListOrdered, Lock, ShieldCheck } from 'lucide-react';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import DashboardCard from '../admin/components/shared/DashboardCard';
 import EmptyState from '../admin/components/shared/EmptyState';
@@ -147,10 +147,7 @@ const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: ()
           <ArrowLeft size={18} />
         </button>
         <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <PremiumChip><ShieldCheck size={12} aria-hidden="true" /> Akses pribadi</PremiumChip>
-          </div>
-          <h2 className={`m-0 mt-3 font-semibold tracking-[-0.02em] text-white ${compact ? 'text-xl' : 'text-2xl md:text-[32px] leading-tight'}`}>{outline.title}</h2>
+          <h2 className={`m-0 font-semibold tracking-[-0.02em] text-white ${compact ? 'text-xl' : 'text-2xl md:text-[32px] leading-tight'}`}>{outline.title}</h2>
           {!compact && outline.description && <p className="m-0 mt-2 max-w-2xl text-[15px] leading-relaxed text-white/75">{outline.description}</p>}
           {!compact && (
             <p className="m-0 mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/80">
@@ -169,7 +166,7 @@ const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: ()
           <ProgressBar value={done / total} tone="dark" />
         </div>
         <p className="m-0 inline-flex items-center gap-1.5 text-xs text-white/60">
-          <Lock size={12} aria-hidden="true" /> Lisensi untuk {who || 'akunmu'}
+          <ShieldCheck size={13} aria-hidden="true" /> Lisensi pribadi untuk {who || 'akunmu'}
         </p>
       </div>
     </header>
@@ -296,15 +293,28 @@ const KitReaderBody: React.FC<{
       {current && (
         <section className="flex flex-col gap-5">
           {/* Section switcher */}
-          <nav aria-label="Bagian kit" className="sticky top-16 z-20 -mx-3 md:-mx-4 -mt-5 flex items-center gap-1.5 overflow-x-auto border-b border-ld-frost/70 bg-white/95 px-3 md:px-6 py-2 backdrop-blur">
-            <button type="button" onClick={() => open(null)} className="shrink-0 rounded-lg px-3 py-1.5 text-sm text-ld-slate cursor-pointer border-none bg-transparent hover:bg-ld-cloud">Daftar isi</button>
+          <nav aria-label="Bagian kit" className="sticky top-16 z-20 -mx-3 md:-mx-4 -mt-5 flex items-stretch overflow-x-auto border-b border-ld-frost/70 bg-white/95 px-3 md:px-6 backdrop-blur">
+            <button type="button" onClick={() => open(null)} className="shrink-0 inline-flex items-center gap-2 border-b-2 border-transparent px-3 py-3 text-sm font-medium text-ld-slate cursor-pointer bg-transparent hover:text-ld-onyx">
+              <ListOrdered size={16} aria-hidden="true" /> Daftar isi
+            </button>
+            <span aria-hidden="true" className="my-3 mx-1 w-px shrink-0 bg-ld-frost" />
             {outline.sections.map((s, i) => {
               const p = sectionProgress(s, progress);
               const active = s.id === current.id;
+              const complete = p.done >= p.total;
               return (
-                <button key={s.id} type="button" aria-current={active ? 'true' : undefined} onClick={() => open(s.id)} className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm cursor-pointer border-none transition-colors ${active ? 'bg-ld-lilac font-semibold text-ld-violet' : 'bg-transparent text-ld-graphite hover:bg-ld-cloud'}`}>
-                  {p.done >= p.total ? <Check size={14} strokeWidth={3} className="text-emerald-500" aria-hidden="true" /> : <span className="text-xs tabular-nums text-ld-steel">{i + 1}</span>}
-                  {s.title}
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-current={active ? 'true' : undefined}
+                  onClick={() => open(s.id)}
+                  className={`shrink-0 inline-flex items-center gap-2 border-b-2 px-3 py-3 text-sm cursor-pointer bg-transparent transition-colors ${active ? 'border-ld-violet font-semibold text-ld-onyx' : 'border-transparent text-ld-slate hover:text-ld-onyx'}`}
+                >
+                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${complete ? 'bg-emerald-500 text-white' : active ? 'bg-ld-violet text-white' : 'bg-ld-cloud text-ld-steel'}`}>
+                    {complete ? <Check size={12} strokeWidth={3} aria-label="Selesai" /> : i + 1}
+                  </span>
+                  <span className="whitespace-nowrap">{s.title}</span>
+                  {!complete && p.done > 0 && <span className="text-xs font-normal tabular-nums text-ld-steel">{p.done}/{p.total}</span>}
                 </button>
               );
             })}
