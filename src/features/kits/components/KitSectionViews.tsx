@@ -125,7 +125,7 @@ const WorkedProjectView: React.FC<{ project: KitWorkedProject | null; progress: 
                   type="button"
                   onClick={() => { setAssignmentIdx(ai); setTaskOpen(true); }}
                   aria-current={active ? 'true' : undefined}
-                  className={`w-full flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm cursor-pointer border transition-colors ${active ? 'border-ld-violet bg-white shadow-[0_2px_10px_rgba(59,158,255,0.12)]' : 'border-transparent bg-ld-cloud/70 hover:bg-ld-cloud'}`}
+                  className={`w-full flex items-start gap-2.5 rounded-r-lg border-l-[3px] px-3 py-2.5 text-left text-sm cursor-pointer border-y-0 border-r-0 transition-colors ${active ? 'border-l-ld-violet bg-ld-lilac/40' : 'border-l-ld-frost bg-transparent hover:bg-ld-cloud'}`}
                 >
                   <DoneMark done={progress.has(`wp:${a.id}`)} size={18} />
                   <span className={`leading-snug ${active ? 'font-semibold text-ld-onyx' : 'text-ld-graphite'}`}>{a.title}</span>
@@ -277,7 +277,7 @@ const PrdCommentView: React.FC<{
         type="button"
         onClick={() => onFocus(active ? null : i)}
         aria-pressed={active}
-        className={`flex w-full gap-2.5 rounded-lg border border-l-[3px] p-3 text-left cursor-pointer transition-colors scroll-mt-40 ${active ? 'border-ld-frost border-l-ld-violet bg-white' : 'border-ld-frost border-l-transparent bg-white hover:border-ld-ash hover:border-l-ld-ash'}`}
+        className={`flex w-full gap-2.5 rounded-xl border p-3 text-left cursor-pointer transition-all scroll-mt-40 ${active ? 'border-ld-violet bg-white shadow-[0_6px_18px_rgba(59,158,255,0.18)]' : 'border-ld-frost bg-white hover:border-ld-ash'}`}
       >
         <NumberBadge n={i + 1} active={active} />
         <span className="min-w-0 flex-1">
