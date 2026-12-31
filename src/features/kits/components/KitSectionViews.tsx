@@ -495,6 +495,31 @@ const QaView: React.FC<{ section: Of<'qa'>; progress: KitProgress }> = ({ sectio
   };
 
   return (
+    <div className="flex flex-col gap-5">
+      {/* Header card, same as the worked project's case study card. */}
+      <div className={`${CARD} flex flex-wrap items-center gap-4 p-5 md:p-6 bg-gradient-to-br from-white to-ld-cloud/70`}>
+        <div className="flex-1 min-w-[220px]">
+          <p className={LABEL}>Latihan interview · {section.items.length} pertanyaan</p>
+          <p className="m-0 mt-1 flex items-center gap-1.5 text-[17px] font-semibold tracking-[-0.01em] text-ld-onyx">
+            {mode === 'read' ? 'Baca semua' : 'Latihan'}
+            <InfoButton
+              title={mode === 'read' ? 'Mode baca semua' : 'Mode latihan'}
+              body={mode === 'read'
+                ? 'Buka setiap pertanyaan untuk melihat contoh jawaban dan alasan pertanyaan itu ditanyakan. Tandai yang sudah kamu pelajari.'
+                : 'Satu pertanyaan per layar. Jawab dulu dengan kata-katamu sendiri, lalu buka contoh jawaban dan pilih Sudah paham atau Ulangi nanti.'}
+            />
+          </p>
+        </div>
+        <div className="w-full sm:w-56">
+          <div className="mb-1.5 flex items-baseline justify-between text-xs text-ld-slate">
+            <span>Dipelajari</span>
+            <span className="font-semibold text-ld-onyx">{doneCount} dari {section.items.length}</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-ld-frost" aria-hidden="true">
+            <div className={`h-full rounded-full transition-[width] duration-500 ${doneCount >= section.items.length ? 'bg-emerald-500' : 'bg-ld-violet'}`} style={{ width: `${section.items.length ? Math.round((doneCount / section.items.length) * 100) : 0}%` }} />
+          </div>
+        </div>
+      </div>
     <KitSidebarLayout
       anchorId="kit-qa-top"
       title="Pertanyaan interview"
@@ -530,22 +555,11 @@ const QaView: React.FC<{ section: Of<'qa'>; progress: KitProgress }> = ({ sectio
         </>
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="m-0 flex items-center gap-1.5 text-base font-semibold text-ld-onyx">
-          {mode === 'read' ? 'Baca semua' : 'Latihan'}
-          <InfoButton
-            title={mode === 'read' ? 'Mode baca semua' : 'Mode latihan'}
-            body={mode === 'read'
-              ? 'Buka setiap pertanyaan untuk melihat contoh jawaban dan alasan pertanyaan itu ditanyakan. Tandai yang sudah kamu pelajari.'
-              : 'Satu pertanyaan per layar. Jawab dulu dengan kata-katamu sendiri, lalu buka contoh jawaban dan pilih Sudah paham atau Ulangi nanti.'}
-          />
-        </p>
-        <span className="text-sm text-ld-slate"><span className="font-semibold text-ld-onyx">{doneCount}</span> dari {section.items.length} dipelajari</span>
-      </div>
       {mode === 'read'
         ? <QaReadList items={items} progress={progress} open={openId} setOpen={setOpenId} />
         : <QaPractice key={level} items={items} progress={progress} />}
     </KitSidebarLayout>
+    </div>
   );
 };
 
