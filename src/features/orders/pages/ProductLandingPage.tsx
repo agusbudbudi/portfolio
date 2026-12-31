@@ -105,7 +105,7 @@ const OrderCard: React.FC<{ product: ProductPage }> = ({ product }) => {
           <div className="flex flex-col gap-4">
             <div className="rounded-xl bg-ld-cloud/70 px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <OrderStatusChip status={order.status} />
+                <OrderStatusChip status={order.status} fulfillment={order.fulfillment} />
                 <span className="text-xs font-medium tabular-nums text-ld-slate">{orderCode(order.id)}</span>
               </div>
               <p className="m-0 mt-2 text-sm leading-relaxed text-ld-graphite">{orderNextStep(order).text}</p>

@@ -43,7 +43,7 @@ const OrderDrawerBody: React.FC<{ order: OrderDetail; token: string; onChanged: 
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<AdminOrderAction | null>(null);
-  const managedElsewhere = order.fulfillment === 'portfolio_review';
+  const managedElsewhere = order.fulfillment !== 'digital_delivery';
 
   useEffect(() => {
     if (!latest?.hasProof) return;
@@ -74,7 +74,7 @@ const OrderDrawerBody: React.FC<{ order: OrderDetail; token: string; onChanged: 
           <dt className="text-ld-slate">Pesanan</dt><dd className="m-0 text-ld-onyx">{orderCode(order.id)} <span className="text-ld-fog">({order.id})</span></dd>
           <dt className="text-ld-slate">Produk</dt><dd className="m-0 text-ld-onyx">{productLabel(order)}</dd>
           <dt className="text-ld-slate">Total</dt><dd className="m-0 text-ld-onyx">{formatRupiah(order.amount)}{order.snapshot.preorder ? ' · pre-order' : ''}</dd>
-          <dt className="text-ld-slate">Status</dt><dd className="m-0"><OrderStatusChip status={order.status} /></dd>
+          <dt className="text-ld-slate">Status</dt><dd className="m-0"><OrderStatusChip status={order.status} fulfillment={order.fulfillment} /></dd>
           {order.details.interviewWindow && <><dt className="text-ld-slate">Interview</dt><dd className="m-0 text-ld-onyx">{INTERVIEW_WINDOW_LABELS[order.details.interviewWindow]}</dd></>}
           <dt className="text-ld-slate">Dibuat</dt><dd className="m-0 text-ld-onyx">{formatDate(order.createdAt)}</dd>
           {order.expiresAt && <><dt className="text-ld-slate">Batas bayar</dt><dd className="m-0 text-ld-onyx">{formatDate(order.expiresAt)}</dd></>}
@@ -87,12 +87,17 @@ const OrderDrawerBody: React.FC<{ order: OrderDetail; token: string; onChanged: 
         )}
       </div>
 
-      {managedElsewhere && (
+      {managedElsewhere && (order.fulfillment === 'mentoring_booking' ? (
+        <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-slate">
+          Booking mentoring dikelola di menu Bookings (jadwal, mentor, status). Booking {order.refId}.{' '}
+          <Link to="/dashboard/bookings" className="font-medium text-ld-violet">Buka Bookings</Link>
+        </p>
+      ) : (
         <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-[13px] text-ld-slate">
           Pesanan Review Portfolio dikelola di menu Review Portfolio (pembayaran, mentor, tenggat).{' '}
           {order.refId && <Link to={`/dashboard/portfolio-reviews?review=${order.refId}`} className="font-medium text-ld-violet">Buka review</Link>}
         </p>
-      )}
+      ))}
 
       {latest?.hasProof && (
         <div className={SECTION}>
@@ -190,7 +195,7 @@ const AdminOrdersTab: React.FC = () => {
     () => (orders ?? []).filter((o) => (!product || o.productId === product) && (!status || o.status === status)),
     [orders, product, status],
   );
-  const toCheck = (orders ?? []).filter((o) => o.status === 'payment_submitted' && o.fulfillment !== 'portfolio_review').length;
+  const toCheck = (orders ?? []).filter((o) => o.status === 'payment_submitted' && o.fulfillment === 'digital_delivery').length;
   const { page, setPage, totalPages, pageItems, pageSize } = usePagination(visible);
 
   if (!token) return null;
@@ -223,7 +228,7 @@ const AdminOrdersTab: React.FC = () => {
                     <td className={TD}><span className="block text-ld-onyx">{o.buyerName}</span><span className="block text-xs text-ld-slate">{o.buyerEmail}</span></td>
                     <td className={TD}>{productLabel(o)}</td>
                     <td className={`${TD} tabular-nums`}>{formatRupiah(o.amount)}</td>
-                    <td className={TD}><OrderStatusChip status={o.status} /></td>
+                    <td className={TD}><OrderStatusChip status={o.status} fulfillment={o.fulfillment} /></td>
                     <td className={`${TD} whitespace-nowrap text-ld-slate`}>{formatDate(o.createdAt)}</td>
                   </tr>
                 ))}

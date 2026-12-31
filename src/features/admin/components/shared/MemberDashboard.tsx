@@ -52,6 +52,7 @@ import { EDITOR_BASE_PATH, sectionPath } from '../mentee/portfolio-editor/sectio
 import { AnimatePresence } from 'framer-motion';
 import PortfolioPublishedDialog from './PortfolioPublishedDialog';
 import SolidCheckIcon from '../../../../components/common/SolidCheckIcon';
+import { useActiveProducts } from '../../../orders/hooks/useActiveProducts';
 
 // Completeness checks shared with the portfolio editor (lib/portfolioSections).
 const PORTFOLIO_SECTION_COUNT = 9;
@@ -338,7 +339,16 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
   const mentorName = (id: string) => bookableMentors.find((m) => m.id === id)?.name ?? id;
   const mentorAvatar = (id: string) => bookableMentors.find((m) => m.id === id)?.avatar;
   const topicLabels = (ids: string[]) => ids.map((id) => topics.find((t) => t.id === id)?.label ?? id).join(', ');
-  const bookingDetail = myBookings.find((b) => b.id === bookingDetailId) ?? null;
+  // The mentoring plan (product) a booking was made for; an inactive one shows its id.
+  const catalog = useActiveProducts();
+  const planName = (id?: string) => (id ? catalog?.find((p) => p.id === id)?.name ?? id : '');
+  // ?booking=<id> (from Pesanan) opens that booking's detail until Back.
+  const linkedBookingId = new URLSearchParams(location.search).get('booking');
+  const bookingDetail = myBookings.find((b) => b.id === (bookingDetailId ?? linkedBookingId)) ?? null;
+  const closeBookingDetail = () => {
+    setBookingDetailId(null);
+    if (linkedBookingId) navigate(location.pathname, { replace: true });
+  };
   const assignedBookingDetail = assignedBookings.find((b) => b.id === assignedBookingDetailId) ?? null;
 
   // Mentor mode: the mentor's work only. User mode: learning, portfolio and
@@ -764,7 +774,8 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
                 </span>
               </div>
               <div className="p-3.5">
-                <p className="m-0 font-ld-display text-base font-semibold tracking-[-0.01em] text-ld-onyx mb-3">{topicLabels(booking.topics)}</p>
+                <p className={`m-0 font-ld-display text-base font-semibold tracking-[-0.01em] text-ld-onyx ${booking.productId ? 'mb-0.5' : 'mb-3'}`}>{topicLabels(booking.topics)}</p>
+                {booking.productId && <p className="m-0 mb-3 text-xs text-ld-slate">Paket {planName(booking.productId)}</p>}
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <img
@@ -799,7 +810,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
     return (
       <div className={ADMIN_CARD}>
         <DashboardCardHeader
-          onBack={() => setBookingDetailId(null)}
+          onBack={closeBookingDetail}
           stickyActionsOnMobile
           eyebrow="Detail booking"
           title={topicLabels(bookingDetail.topics) || 'Sesi mentoring'}
@@ -828,6 +839,12 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
                   {formatDateLabel(parseDateId(bookingDetail.date))} · {bookingDetail.time} WIB
                 </p>
               </div>
+              {bookingDetail.productId && (
+                <div>
+                  <p className="m-0 text-xs text-ld-fog mb-1">Paket</p>
+                  <p className="m-0 text-sm font-medium text-ld-onyx">{planName(bookingDetail.productId)}</p>
+                </div>
+              )}
               <div>
                 <p className="m-0 text-xs text-ld-fog mb-1.5">Topik</p>
                 <div className="flex flex-wrap gap-1.5">
@@ -942,6 +959,12 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
                 {formatDateLabel(parseDateId(assignedBookingDetail.date))} · {assignedBookingDetail.time} WIB
               </p>
             </div>
+            {assignedBookingDetail.productId && (
+              <div>
+                <p className="m-0 text-xs text-ld-fog mb-1">Paket</p>
+                <p className="m-0 text-sm font-medium text-ld-onyx">{planName(assignedBookingDetail.productId)}</p>
+              </div>
+            )}
             <div>
               <p className="m-0 text-xs text-ld-fog mb-1.5">Topik</p>
               <div className="flex flex-wrap gap-1.5">
@@ -1045,7 +1068,8 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
                 </span>
               </div>
               <div className="p-3.5">
-                <p className="m-0 font-ld-display text-base font-semibold tracking-[-0.01em] text-ld-onyx mb-3">{topicLabels(booking.topics)}</p>
+                <p className={`m-0 font-ld-display text-base font-semibold tracking-[-0.01em] text-ld-onyx ${booking.productId ? 'mb-0.5' : 'mb-3'}`}>{topicLabels(booking.topics)}</p>
+                {booking.productId && <p className="m-0 mb-3 text-xs text-ld-slate">Paket {planName(booking.productId)}</p>}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-8 h-8 rounded-md bg-ld-lilac text-ld-violet flex items-center justify-center text-sm font-semibold shrink-0">

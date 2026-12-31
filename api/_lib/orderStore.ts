@@ -1,11 +1,13 @@
 // Orders, their payment attempts and entitlements (src/types/commerce.ts).
 // Every status change is a conditional UPDATE on the expected status, so two
 // admins, two tabs or a webhook and a poll settle an order once. Portfolio
-// Review orders are mirrored from portfolio_reviews (syncReviewOrders): the
-// review flow stays the owner of their payment and delivery.
+// Review orders are mirrored from portfolio_reviews (syncReviewOrders) and
+// mentoring bookings with a plan from bookings (syncBookingOrders): those flows
+// stay the owner of their payment and delivery; only digital_delivery orders
+// are written here.
 import { getClient, migrate } from './turso.js';
 import {
-  ORDER_CANCELLABLE_STATUSES, ORDER_HOLDING_STATUSES, ORDER_UPLOAD_STATUSES, orderPaymentDeadline,
+  BOOKING_ORDER_PREFIX, ORDER_CANCELLABLE_STATUSES, ORDER_HOLDING_STATUSES, ORDER_UPLOAD_STATUSES, orderPaymentDeadline,
 } from '../../src/lib/orders.js';
 import type {
   AdminOrder, Entitlement, Order, OrderDetail, OrderDetails, OrderPayment, OrderSnapshot, OrderStatus,
@@ -81,7 +83,7 @@ export async function expireUnpaidOrders(nowIso?: string): Promise<void> {
   }
   await getClient().execute({
     sql: `UPDATE orders SET status = 'expired', active_key = NULL, updated_at = ?
-          WHERE fulfillment <> 'portfolio_review' AND status IN (${inList(ORDER_UPLOAD_STATUSES)}) AND expires_at IS NOT NULL AND expires_at < ?`,
+          WHERE fulfillment = 'digital_delivery' AND status IN (${inList(ORDER_UPLOAD_STATUSES)}) AND expires_at IS NOT NULL AND expires_at < ?`,
     args: [nowIso, nowIso],
   });
 }
@@ -131,6 +133,45 @@ export async function syncReviewOrders(userId?: string): Promise<void> {
     args: [userId ?? null, userId ?? null],
   });
 }
+
+/**
+ * Mirrors mentoring bookings made for a plan (`bookings.product_id`, signed-in
+ * mentee) into orders, `ref_type` 'booking'. Name and price are frozen from the
+ * product on the first sync; later syncs only follow the booking status.
+ * booked = payment_submitted (waiting for the mentor), confirmed = paid,
+ * completed = fulfilled, canceled = cancelled.
+ */
+export async function syncBookingOrders(userId?: string): Promise<void> {
+  await migrate();
+  await getClient().execute({
+    sql: `INSERT INTO orders
+            (id, user_id, product_id, variant_key, offer, fulfillment, snapshot, amount, status, active_key, ref_type, ref_id,
+             source, details, expires_at, reject_reason, paid_at, fulfilled_at, cancelled_at, created_at, updated_at)
+          SELECT
+            '${BOOKING_ORDER_PREFIX}' || b.id, b.mentee_user_id, b.product_id, '', p.offer, 'mentoring_booking',
+            json_object('productName', p.name, 'variantLabel', NULL, 'price', p.price, 'preorder', json('false'), 'deliveryDate', NULL),
+            p.price, ${BOOKING_ORDER_STATUS}, NULL, 'booking', b.id,
+            'mentoring_booking', '{}', NULL, NULL,
+            CASE WHEN b.status IN ('confirmed','completed') THEN b.updated_at ELSE NULL END,
+            CASE WHEN b.status = 'completed' THEN b.updated_at ELSE NULL END,
+            CASE WHEN b.status = 'canceled' THEN b.updated_at ELSE NULL END,
+            b.created_at, b.updated_at
+          FROM bookings b JOIN products p ON p.id = b.product_id
+          WHERE b.product_id IS NOT NULL AND b.mentee_user_id IS NOT NULL AND (? IS NULL OR b.mentee_user_id = ?)
+          ON CONFLICT(ref_type, ref_id) WHERE ref_id IS NOT NULL DO UPDATE SET
+            status = excluded.status, paid_at = COALESCE(orders.paid_at, excluded.paid_at),
+            fulfilled_at = COALESCE(orders.fulfilled_at, excluded.fulfilled_at),
+            cancelled_at = excluded.cancelled_at, updated_at = excluded.updated_at
+          WHERE orders.updated_at <> excluded.updated_at OR orders.status <> excluded.status`,
+    args: [userId ?? null, userId ?? null],
+  });
+}
+
+const BOOKING_ORDER_STATUS = `CASE b.status
+  WHEN 'booked' THEN 'payment_submitted'
+  WHEN 'confirmed' THEN 'paid'
+  WHEN 'completed' THEN 'fulfilled'
+  ELSE 'cancelled' END`;
 
 // ---------------------------------------------------------------------------
 // Create and read
@@ -199,6 +240,7 @@ export async function readOrderDetail(id: string, userId: string | null): Promis
 export async function listOrdersForUser(userId: string): Promise<Order[]> {
   await expireUnpaidOrders();
   await syncReviewOrders(userId);
+  await syncBookingOrders(userId);
   const result = await getClient().execute({
     sql: 'SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC',
     args: [userId],
@@ -221,6 +263,7 @@ export async function readHoldingOrder(userId: string, productId: string): Promi
 export async function listAdminOrders(filter: { productId?: string; status?: OrderStatus } = {}): Promise<AdminOrder[]> {
   await expireUnpaidOrders();
   await syncReviewOrders();
+  await syncBookingOrders();
   const where: string[] = [];
   const args: string[] = [];
   if (filter.productId) { where.push('o.product_id = ?'); args.push(filter.productId); }
@@ -281,7 +324,7 @@ export async function submitManualPayment(orderId: string, userId: string, input
   const [update] = await getClient().batch([
     {
       sql: `UPDATE orders SET status = 'payment_submitted', reject_reason = NULL, updated_at = ?
-            WHERE id = ? AND user_id = ? AND fulfillment <> 'portfolio_review'
+            WHERE id = ? AND user_id = ? AND fulfillment = 'digital_delivery'
               AND status IN (${inList(ORDER_UPLOAD_STATUSES)}) AND (expires_at IS NULL OR expires_at > ?)`,
       args: [now, orderId, userId, now],
     },
@@ -305,7 +348,7 @@ export async function confirmOrderPayment(orderId: string, adminId: string, nowI
   const [update] = await getClient().batch([
     {
       sql: `UPDATE orders SET status = 'paid', paid_at = ?, expires_at = NULL, updated_at = ?
-            WHERE id = ? AND status = 'payment_submitted' AND fulfillment <> 'portfolio_review'`,
+            WHERE id = ? AND status = 'payment_submitted' AND fulfillment = 'digital_delivery'`,
       args: [nowIso, nowIso, orderId],
     },
     {
@@ -330,7 +373,7 @@ export async function rejectOrderPayment(orderId: string, adminId: string, reaso
   const [update] = await getClient().batch([
     {
       sql: `UPDATE orders SET status = 'payment_rejected', reject_reason = ?, expires_at = ?, updated_at = ?
-            WHERE id = ? AND status = 'payment_submitted' AND fulfillment <> 'portfolio_review'`,
+            WHERE id = ? AND status = 'payment_submitted' AND fulfillment = 'digital_delivery'`,
       args: [reason, orderPaymentDeadline(nowIso), nowIso, orderId],
     },
     {
@@ -348,7 +391,7 @@ export async function cancelOrder(orderId: string, userId: string, nowIso = new 
   await migrate();
   const result = await getClient().execute({
     sql: `UPDATE orders SET status = 'cancelled', active_key = NULL, cancelled_at = ?, expires_at = NULL, updated_at = ?
-          WHERE id = ? AND user_id = ? AND fulfillment <> 'portfolio_review' AND status IN (${inList(ORDER_CANCELLABLE_STATUSES)})`,
+          WHERE id = ? AND user_id = ? AND fulfillment = 'digital_delivery' AND status IN (${inList(ORDER_CANCELLABLE_STATUSES)})`,
     args: [nowIso, nowIso, orderId, userId],
   });
   return result.rowsAffected > 0;
@@ -360,7 +403,7 @@ export async function refundOrder(orderId: string, note: string, nowIso = new Da
   const [update] = await getClient().batch([
     {
       sql: `UPDATE orders SET status = 'refunded', active_key = NULL, refunded_at = ?, refund_note = ?, expires_at = NULL, updated_at = ?
-            WHERE id = ? AND fulfillment <> 'portfolio_review' AND status IN ('payment_submitted','paid','fulfilled','cancelled')`,
+            WHERE id = ? AND fulfillment = 'digital_delivery' AND status IN ('payment_submitted','paid','fulfilled','cancelled')`,
       args: [nowIso, note, nowIso, orderId],
     },
     {

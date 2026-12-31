@@ -131,10 +131,12 @@ export async function createBooking(id: string, data: BookingData, menteeUserId:
 }
 
 // Per-row CAS, mirrors updatePortfolio/updateMentor.
+/** `productId`: undefined = keep the booked plan, string | null = set it (admin edit). */
 export async function updateBooking(
   id: string,
   data: BookingData,
-  expectedUpdatedAt: string
+  expectedUpdatedAt: string,
+  productId?: string | null,
 ): Promise<BookingWriteResult> {
   await migrate();
   const db = getClient();
@@ -142,12 +144,14 @@ export async function updateBooking(
   const result = await db.execute({
     sql: `UPDATE bookings SET
             mentee_name = ?, mentee_email = ?, mentee_whatsapp = ?, mentor_id = ?,
-            date = ?, time = ?, notes = ?, status = ?, topics = ?, updated_at = ?
+            date = ?, time = ?, notes = ?, status = ?, topics = ?, updated_at = ?,
+            product_id = CASE WHEN ? THEN ? ELSE product_id END
           WHERE id = ? AND updated_at IS ?
-          RETURNING created_at, mentee_user_id`,
+          RETURNING created_at, mentee_user_id, product_id`,
     args: [
       data.menteeName, data.menteeEmail, data.menteeWhatsapp, data.mentorId,
       data.date, data.time, data.notes, data.status, JSON.stringify(data.topics), updatedAt,
+      productId !== undefined ? 1 : 0, productId ?? null,
       id, expectedUpdatedAt,
     ],
   });
@@ -162,6 +166,15 @@ export async function updateBooking(
     booking: {
       id, ...data, createdAt: row.created_at as string, updatedAt,
       menteeUserId: (row.mentee_user_id as string | null) ?? undefined,
+      productId: (row.product_id as string | null) ?? undefined,
     },
   };
+}
+
+/** A booking's plan: only an active mentoring product counts (anything else is stored as none). */
+export async function resolveBookingProductId(raw: unknown): Promise<string | null> {
+  if (typeof raw !== 'string' || !raw) return null;
+  const { readProduct } = await import('./productStore.js');
+  const plan = await readProduct(raw);
+  return plan && plan.status === 'active' && plan.fulfillment === 'mentoring_booking' ? plan.id : null;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canTransitionOrder, lowestPrice, orderActiveKey, orderCode, orderNextStep, orderPaymentDeadline, productPrice, productSaleState,
+  canTransitionOrder, isMirroredOrder, lowestPrice, orderActiveKey, orderCode, orderNextStep, orderPaymentDeadline, orderStatusLabel, productPrice, productSaleState,
 } from './orders';
 import { PRODUCT_SEED } from './productSeed';
 
@@ -46,6 +46,7 @@ describe('prices and keys', () => {
   });
   it('formats a short code and a 48h deadline', () => {
     expect(orderCode('ord_k2m9x4abcdef12')).toBe('MQA-K2M9X4');
+    expect(orderCode('ord_bk_M20270105ab1')).toBe('M20270105AB1');
     expect(orderPaymentDeadline('2027-01-05T00:00:00.000Z')).toBe('2027-01-07T00:00:00.000Z');
   });
 });
@@ -54,5 +55,16 @@ describe('next step', () => {
   it('names the pre-order delivery date once paid', () => {
     const step = orderNextStep({ status: 'paid', fulfillment: 'digital_delivery', expiresAt: null, snapshot: { productName: 'Kit', variantLabel: null, price: 79000, preorder: true, deliveryDate: '2027-02-01' } });
     expect(step).toEqual({ tone: 'waiting', text: expect.stringContaining('1 Februari 2027') });
+  });
+});
+
+describe('mirrored mentoring bookings', () => {
+  const snapshot = { productName: 'Mentoring 1 Sesi', variantLabel: null, price: 99000, preorder: false, deliveryDate: null };
+  it('reads booked as waiting for the mentor, not as a proof check', () => {
+    expect(orderStatusLabel({ status: 'payment_submitted', fulfillment: 'mentoring_booking' })).toBe('Menunggu konfirmasi');
+    expect(orderStatusLabel({ status: 'payment_submitted', fulfillment: 'digital_delivery' })).toBe('Bukti sedang dicek');
+    expect(orderNextStep({ status: 'fulfilled', fulfillment: 'mentoring_booking', expiresAt: null, snapshot }).text).toBe('Sesi mentoring selesai.');
+    expect(isMirroredOrder({ fulfillment: 'mentoring_booking' })).toBe(true);
+    expect(isMirroredOrder({ fulfillment: 'digital_delivery' })).toBe(false);
   });
 });

@@ -261,3 +261,34 @@ describe('Pesanan list', () => {
     expect(adminList.json.orders).toHaveLength(1);
   });
 });
+
+describe('mentoring bookings in Pesanan', () => {
+  it('mirrors a booking made for a plan, following its status, managed in Bookings', async () => {
+    const db = getClient();
+    const plan = await readProduct('mentoring-single');
+    const insert = (id: string, productId: string | null, userId: string | null) => db.execute({
+      sql: `INSERT INTO bookings (id, mentee_name, mentee_email, mentee_whatsapp, mentor_id, date, time, notes, status, topics, created_at, updated_at, mentee_user_id, product_id)
+            VALUES (?, 'Rani', 'rani@example.com', '628123456789', 'agus', '2027-01-05', ?, 'notes', 'booked', '[]', ?, ?, ?, ?)`,
+      args: [id, `1${id.slice(-1)}:00`, now, now, userId, productId],
+    });
+    await insert('M20270105ab1', 'mentoring-single', 'u-buyer');
+    await insert('M20270105ab2', null, 'u-buyer'); // no plan: not an order
+    await insert('M20270105ab3', 'mentoring-single', null); // guest-era booking: no account
+
+    const list = await call(orders, 'GET', '', { token: buyer });
+    const mirrored = list.json.orders.filter((o: { refType: string }) => o.refType === 'booking');
+    expect(mirrored).toHaveLength(1);
+    expect(mirrored[0]).toMatchObject({
+      id: 'ord_bk_M20270105ab1', productId: 'mentoring-single', fulfillment: 'mentoring_booking',
+      status: 'payment_submitted', amount: plan!.price, snapshot: { productName: plan!.name },
+    });
+    expect((await call(orders, 'POST', `admin/${mirrored[0].id}/confirm`, { token: admin })).json.error).toBe('managed_elsewhere');
+    expect((await call(orders, 'POST', `${mirrored[0].id}/cancel`, { token: buyer })).status).not.toBe(200);
+
+    await db.execute({ sql: "UPDATE bookings SET status = 'completed', updated_at = ? WHERE id = 'M20270105ab1'", args: [new Date(Date.now() + 2000).toISOString()] });
+    const after = await call(orders, 'GET', '', { token: buyer });
+    const done = after.json.orders.find((o: { id: string }) => o.id === 'ord_bk_M20270105ab1');
+    expect(done.status).toBe('fulfilled');
+    expect(done.paidAt).toBeTruthy();
+  });
+});

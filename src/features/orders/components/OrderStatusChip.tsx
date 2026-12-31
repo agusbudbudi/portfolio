@@ -1,6 +1,6 @@
 import React from 'react';
-import type { OrderStatus } from '../../../types/commerce';
-import { ORDER_STATUS_LABELS } from '../../../lib/orders';
+import type { OrderStatus, ProductFulfillment } from '../../../types/commerce';
+import { orderStatusLabel } from '../../../lib/orders';
 import StatusBadge, { type StatusBadgeTone } from '../../admin/components/shared/StatusBadge';
 
 const TONE: Record<OrderStatus, StatusBadgeTone> = {
@@ -14,8 +14,9 @@ const TONE: Record<OrderStatus, StatusBadgeTone> = {
   refunded: 'slate',
 };
 
-const OrderStatusChip: React.FC<{ status: OrderStatus }> = ({ status }) => (
-  <StatusBadge tone={TONE[status]} className="whitespace-nowrap">{ORDER_STATUS_LABELS[status]}</StatusBadge>
+/** `fulfillment` adjusts the label for mirrored orders (a mentoring booking has no payment step). */
+const OrderStatusChip: React.FC<{ status: OrderStatus; fulfillment?: ProductFulfillment }> = ({ status, fulfillment = 'digital_delivery' }) => (
+  <StatusBadge tone={TONE[status]} className="whitespace-nowrap">{orderStatusLabel({ status, fulfillment })}</StatusBadge>
 );
 
 export default OrderStatusChip;

@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { resolveAdminSession } from './_lib/auth.js';
 import { readTopics } from './_lib/configStore.js';
 import { listMentors } from './_lib/mentorStore.js';
-import { createBooking, isBookingIdTaken, isSlotTaken, listBookings } from './_lib/bookingStore.js';
+import { createBooking, isBookingIdTaken, isSlotTaken, listBookings, resolveBookingProductId } from './_lib/bookingStore.js';
 import { validateBookingData } from '../src/lib/configValidation.js';
 
 // Unlike topics/mentors/booking-rules, booking records contain mentee PII
@@ -40,7 +40,7 @@ async function handlePost(req: VercelRequest, res: VercelResponse) {
     return res.status(409).json({ error: 'slot_taken', errors: ['Slot ini sudah dipakai booking lain.'] });
   }
 
-  const booking = await createBooking(id, result.booking, null);
+  const booking = await createBooking(id, result.booking, null, await resolveBookingProductId(body.productId));
   res.setHeader('Cache-Control', 'no-store');
   return res.status(201).json(booking);
 }

@@ -13,6 +13,7 @@ import Pagination from '../shared/Pagination';
 import { ADMIN_CARD, ADMIN_CARD_HEADER, ADMIN_CARD_BODY } from '../shared/adminCard';
 import StatusBadge, { type StatusBadgeTone } from '../shared/StatusBadge';
 import { confirmAction } from '../../../../store/useConfirmStore';
+import { useActiveProducts } from '../../../orders/hooks/useActiveProducts';
 
 const STATUS_TONE: Record<BookingStatus, StatusBadgeTone> = {
   booked: 'sky',
@@ -49,6 +50,9 @@ const BookingsTab: React.FC = () => {
     load();
   }, [load]);
 
+  const products = useActiveProducts();
+  const plans = products?.filter((p) => p.fulfillment === 'mentoring_booking') ?? null;
+  const planName = (id?: string) => (id ? products?.find((p) => p.id === id)?.name ?? id : '');
   const mentorName = (id: string) => mentors.find((m) => m.id === id)?.name ?? id;
   const topicLabels = (ids: string[]) => ids.map((id) => topics.find((t) => t.id === id)?.label ?? id).join(', ');
 
@@ -95,6 +99,7 @@ const BookingsTab: React.FC = () => {
         maxTopicsSelectable={bookingRules.maxTopicsSelectable}
         sessionDurationMinutes={bookingRules.sessionDurationMinutes}
         occupiedSlots={occupiedSlots}
+        plans={plans}
       />
     );
   }
@@ -126,6 +131,7 @@ const BookingsTab: React.FC = () => {
                 <th className="px-4 py-3 text-xs font-medium text-ld-steel whitespace-nowrap">ID</th>
                 <th className="px-4 py-3 text-xs font-medium text-ld-steel whitespace-nowrap">Mentee</th>
                 <th className="px-4 py-3 text-xs font-medium text-ld-steel whitespace-nowrap">Mentor</th>
+                <th className="px-4 py-3 text-xs font-medium text-ld-steel whitespace-nowrap">Paket</th>
                 <th className="px-4 py-3 text-xs font-medium text-ld-steel">Topic</th>
                 <th className="px-4 py-3 text-xs font-medium text-ld-steel whitespace-nowrap">Jadwal</th>
                 <th className="px-4 py-3 text-xs font-medium text-ld-steel whitespace-nowrap">Status</th>
@@ -152,6 +158,7 @@ const BookingsTab: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-4 py-3 align-top text-xs text-ld-slate whitespace-nowrap">{mentorName(booking.mentorId)}</td>
+                  <td className="px-4 py-3 align-top text-xs text-ld-slate whitespace-nowrap">{planName(booking.productId) || <span className="text-ld-fog">-</span>}</td>
                   <td className="px-4 py-3 align-top text-xs text-ld-fog">
                     <span className="min-w-[160px] block">{topicLabels(booking.topics)}</span>
                   </td>
@@ -204,7 +211,7 @@ const BookingsTab: React.FC = () => {
               ))}
               {sorted.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-sm text-ld-fog">Belum ada booking.</td>
+                  <td colSpan={8} className="px-4 py-8 text-center text-sm text-ld-fog">Belum ada booking.</td>
                 </tr>
               )}
             </tbody>

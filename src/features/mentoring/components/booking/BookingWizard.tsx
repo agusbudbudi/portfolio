@@ -5,10 +5,10 @@
 // step. The step lives in the URL (?langkah=2) so the browser Back button
 // walks back through the steps; a step can't be reached before the ones
 // before it are valid.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Stepper from '../../../../components/common/Stepper';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Calendar, CalendarCheck, Check, Clock, Loader2, Pencil, User as UserIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar, CalendarCheck, Check, Clock, Loader2, Package, Pencil, User as UserIcon } from 'lucide-react';
 import { track } from '../../../../lib/analytics';
 import type { MentoringConfig, MentorConfig } from '../../../../hooks/useConfig';
 import { useDraft } from '../../../../hooks/useDraft';
@@ -22,6 +22,7 @@ import { validateForm, type ValidationErrors } from '../../../../lib/validation'
 import { useBookingStore } from '../../../../store/useBookingStore';
 import { MENTORING_PLANS, planDiscount, planFromProduct } from '../../data/pricingPlans';
 import { useActiveProducts } from '../../../orders/hooks/useActiveProducts';
+import PlanField from './PlanField';
 import DiscountBadge from '../../../../components/common/DiscountBadge';
 import { mergePrefillTopic, PREFILL_PARAMS, readBookingPrefill } from '../../lib/bookingPrefill';
 import DateField from './DateField';
@@ -118,14 +119,9 @@ interface BookingWizardProps {
 const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   const { bookingRules, topics, mentors, availableDays } = config;
   const [searchParams, setSearchParams] = useSearchParams();
-  // Plan = the mentoring product picked on /produk/:slug or a pricing card (?paket=<slug>);
-  // else the first active mentoring product; the code price list until the catalog answers.
   const activeProducts = useActiveProducts();
+  // ?paket=<slug|id> from a product page or pricing card; applied once the catalog answers.
   const [planKey] = useState(() => searchParams.get('paket'));
-  const mentoringProducts = (activeProducts ?? []).filter((p) => p.fulfillment === 'mentoring_booking');
-  const planProduct = mentoringProducts.find((p) => p.slug === planKey || p.id === planKey) ?? mentoringProducts[0] ?? null;
-  const SESSION_PLAN = planProduct ? planFromProduct(planProduct) : MENTORING_PLANS[0];
-  const SESSION_DISCOUNT = planDiscount(SESSION_PLAN);
   const requestedStep = parseStep(searchParams.get('langkah'));
 
   const defaultDate = getNextAvailableDate(availableDays, mentors, bookingRules.daysInAdvanceMin, bookingRules.daysInAdvanceMax) ?? '';
@@ -166,9 +162,23 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   });
 
   const {
-    date, selectedTopics, mentorId, time, introduction,
-    setDate, setSelectedTopics, setMentorId, setTime, setIntroduction, resetForm,
+    date, selectedTopics, mentorId, time, introduction, productId,
+    setDate, setSelectedTopics, setMentorId, setTime, setIntroduction, setProductId, resetForm,
   } = useBookingStore();
+
+  // Plan = the chosen mentoring product (preselected from ?paket, changeable in step 1);
+  // the first active plan when none is chosen; the code price list until the catalog answers.
+  const mentoringProducts = useMemo(() => (activeProducts ?? []).filter((p) => p.fulfillment === 'mentoring_booking'), [activeProducts]);
+  const appliedPlanKey = useRef(false);
+  useEffect(() => {
+    if (appliedPlanKey.current || !planKey || mentoringProducts.length === 0) return;
+    appliedPlanKey.current = true;
+    const match = mentoringProducts.find((p) => p.slug === planKey || p.id === planKey);
+    if (match) setProductId(match.id);
+  }, [planKey, mentoringProducts, setProductId]);
+  const planProduct = mentoringProducts.find((p) => p.id === productId) ?? mentoringProducts[0] ?? null;
+  const SESSION_PLAN = planProduct ? planFromProduct(planProduct) : MENTORING_PLANS[0];
+  const SESSION_DISCOUNT = planDiscount(SESSION_PLAN);
 
   const [errors, setErrors] = useState<ValidationErrors>(NO_ERRORS);
   const navigate = useNavigate();
@@ -200,8 +210,8 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   // Auto-save every change (skip the first render: that's the restore).
   useEffect(() => {
     if (!hasMounted.current) { hasMounted.current = true; return; }
-    save({ date, topics: selectedTopics, mentorId, time, introduction });
-  }, [date, selectedTopics, mentorId, time, introduction]); // eslint-disable-line react-hooks/exhaustive-deps
+    save({ date, topics: selectedTopics, mentorId, time, introduction, productId });
+  }, [date, selectedTopics, mentorId, time, introduction, productId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mentor = mentors.find((m) => m.id === mentorId) ?? null;
   const topicLabels = selectedTopics.map((id) => topics.find((t) => t.id === id)?.label ?? id);
@@ -498,6 +508,7 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
   const summary = (
     <div className={`${CARD_SURFACE} p-4 flex flex-col gap-3.5`}>
       <p className="m-0 text-[10px] font-medium tracking-widest uppercase text-ld-violet">Ringkasan booking</p>
+      <SummaryRow icon={<Package size={15} />} label="Paket">{SESSION_PLAN.name}</SummaryRow>
       <SummaryRow icon={<UserIcon size={15} />} label="Mentor">
         {mentor ? (
           <span className="flex items-center gap-2"><MentorAvatar mentor={mentor} size={24} /> {mentor.name}</span>
@@ -563,6 +574,11 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
         <div className="min-w-0 lg:col-start-1">
           {step === 1 && (
             <section className="flex flex-col gap-6" aria-labelledby="step-1-title">
+              {mentoringProducts.length > 0 && (
+                <div className={CARD}>
+                  <PlanField plans={mentoringProducts} value={planProduct?.id ?? ''} onChange={setProductId} />
+                </div>
+              )}
               <div className={CARD}>
                 <MentorField
                   mentors={mentors}
@@ -623,6 +639,10 @@ const BookingWizard: React.FC<BookingWizardProps> = ({ config }) => {
           {step === 3 && mentor && (
             <section className="flex flex-col gap-6" aria-labelledby="step-3-title">
               <dl className={`m-0 ${CARD_SURFACE} divide-y divide-ld-frost`}>
+                <ConfirmRow label="Paket" onEdit={() => goTo(1)}>
+                  <span className="font-medium text-ld-onyx">{SESSION_PLAN.name}</span>
+                  <span className="block text-ld-slate">{SESSION_PLAN.price} {SESSION_PLAN.unit}</span>
+                </ConfirmRow>
                 <ConfirmRow label="Mentor" onEdit={() => goTo(1)}>
                   <span className="flex items-center gap-2.5"><MentorAvatar mentor={mentor} size={32} /><span className="font-medium text-ld-onyx">{mentor.name}</span></span>
                 </ConfirmRow>

@@ -33,7 +33,11 @@ const TONE_TEXT: Record<OrderStepTone, string> = {
 const productLabel = (o: Order) => (o.snapshot.variantLabel ? `${o.snapshot.productName} · ${o.snapshot.variantLabel}` : o.snapshot.productName);
 
 /** Where a row opens: the review page for reviews, else the order detail. */
-const orderHref = (o: Order) => (o.refType === 'portfolio_review' && o.refId ? `/dashboard/reviews/${o.refId}` : `${BASE}/${o.id}`);
+const orderHref = (o: Order) => {
+  if (o.refType === 'portfolio_review' && o.refId) return `/dashboard/reviews/${o.refId}`;
+  if (o.refType === 'booking' && o.refId) return `/dashboard/booking?booking=${encodeURIComponent(o.refId)}`;
+  return `${BASE}/${o.id}`;
+};
 
 const OrderRow: React.FC<{ order: Order }> = ({ order }) => {
   const step = orderNextStep(order);
@@ -43,7 +47,7 @@ const OrderRow: React.FC<{ order: Order }> = ({ order }) => {
       <span className="flex-1 min-w-0">
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-[15px] font-semibold text-ld-onyx truncate">{productLabel(order)}</span>
-          <OrderStatusChip status={order.status} />
+          <OrderStatusChip status={order.status} fulfillment={order.fulfillment} />
         </span>
         <span className="block mt-0.5 text-xs text-ld-slate">
           {orderCode(order.id)} · {formatReviewDate(order.createdAt)} · {formatRupiah(order.amount)}
@@ -117,7 +121,7 @@ const OrderDetailView: React.FC<{ id: string; token: string }> = ({ id, token })
       onBack={() => navigate(BASE)}
       eyebrow={`Pesanan ${orderCode(order.id)}`}
       title={productLabel(order)}
-      badge={<OrderStatusChip status={order.status} />}
+      badge={<OrderStatusChip status={order.status} fulfillment={order.fulfillment} />}
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div>

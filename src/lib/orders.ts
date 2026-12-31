@@ -53,7 +53,8 @@ export function isInterviewWindow(value: unknown): value is InterviewWindow {
   return typeof value === 'string' && value in INTERVIEW_WINDOW_LABELS;
 }
 
-export const ORDER_ID_PATTERN = /^ord_[a-z0-9]{12,40}$/;
+/** Own orders, or a mirrored booking (ord_bk_ + booking id). */
+export const ORDER_ID_PATTERN = /^ord_(?:[a-z0-9]{12,40}|bk_[A-Za-z0-9]{6,40})$/;
 const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
 export function newOrderId(random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): string {
@@ -61,8 +62,29 @@ export function newOrderId(random: (n: number) => Uint8Array = (n) => crypto.get
 }
 
 /** Short code people quote on WhatsApp or in a transfer note: ord_k2m9x… → MQA-K2M9X4. */
+/** Mirrored mentoring bookings: order id = BOOKING_ORDER_PREFIX + booking id. */
+export const BOOKING_ORDER_PREFIX = 'ord_bk_';
+
 export function orderCode(id: string): string {
+  if (id.startsWith(BOOKING_ORDER_PREFIX)) return id.slice(BOOKING_ORDER_PREFIX.length).toUpperCase();
   return `MQA-${id.replace(/^ord_/, '').slice(0, 6).toUpperCase()}`;
+}
+
+/** Orders whose payment and delivery another flow owns (Portfolio Review, mentoring booking). */
+export function isMirroredOrder(order: Pick<Order, 'fulfillment'>): boolean {
+  return order.fulfillment !== 'digital_delivery';
+}
+
+// A mentoring booking has no payment step here: booked = waiting for the mentor
+// (stored as payment_submitted), confirmed = paid, completed = fulfilled.
+const BOOKING_STATUS_LABELS: Partial<Record<OrderStatus, string>> = {
+  payment_submitted: 'Menunggu konfirmasi',
+  paid: 'Terkonfirmasi',
+  fulfilled: 'Sesi selesai',
+};
+
+export function orderStatusLabel(order: Pick<Order, 'status' | 'fulfillment'>): string {
+  return (order.fulfillment === 'mentoring_booking' && BOOKING_STATUS_LABELS[order.status]) || ORDER_STATUS_LABELS[order.status];
 }
 
 /** Unpaid orders expire 48h after creation, or after a rejected proof (same window as Portfolio Review). */
@@ -108,6 +130,12 @@ export type OrderStepTone = 'action' | 'waiting' | 'done' | 'ended' | 'problem';
 
 /** What happens next, for the buyer (Pesanan list and detail). */
 export function orderNextStep(order: Pick<Order, 'status' | 'snapshot' | 'fulfillment' | 'expiresAt'>): { tone: OrderStepTone; text: string } {
+  if (order.fulfillment === 'mentoring_booking') {
+    if (order.status === 'payment_submitted') return { tone: 'waiting', text: 'Menunggu mentor mengonfirmasi jadwal.' };
+    if (order.status === 'paid') return { tone: 'waiting', text: 'Jadwal dikonfirmasi. Sampai ketemu di sesi.' };
+    if (order.status === 'fulfilled') return { tone: 'done', text: 'Sesi mentoring selesai.' };
+    if (order.status === 'cancelled') return { tone: 'ended', text: 'Booking dibatalkan.' };
+  }
   switch (order.status) {
     case 'awaiting_payment':
       return { tone: 'action', text: 'Transfer lalu upload bukti pembayaran.' };

@@ -160,7 +160,7 @@ async function handlePayment(req: VercelRequest, res: VercelResponse, id: string
 
   const current = await readOrderDetail(id, session.userId);
   if (!current) return res.status(404).json({ error: 'not_found' });
-  if (current.fulfillment === 'portfolio_review' || (current.status !== 'awaiting_payment' && current.status !== 'payment_rejected')) {
+  if (current.fulfillment !== 'digital_delivery' || (current.status !== 'awaiting_payment' && current.status !== 'payment_rejected')) {
     return res.status(409).json({ error: 'invalid_status', message: 'Bukti transfer tidak bisa diunggah di status ini.' });
   }
   const method = (await paymentMethods()).find((m) => m.id === b.methodId);
@@ -248,8 +248,11 @@ async function handleAdminAction(req: VercelRequest, res: VercelResponse, id: st
   if (!session) return;
   const before = await readOrderDetail(id, null);
   if (!before) return res.status(404).json({ error: 'not_found' });
-  if (before.fulfillment === 'portfolio_review') {
-    return res.status(409).json({ error: 'managed_elsewhere', message: 'Pesanan Review Portfolio dikelola di menu Review Portfolio.' });
+  if (before.fulfillment !== 'digital_delivery') {
+    const message = before.fulfillment === 'mentoring_booking'
+      ? 'Booking mentoring dikelola di menu Bookings.'
+      : 'Pesanan Review Portfolio dikelola di menu Review Portfolio.';
+    return res.status(409).json({ error: 'managed_elsewhere', message });
   }
 
   let ok = false;

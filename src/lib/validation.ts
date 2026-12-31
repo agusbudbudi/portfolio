@@ -6,6 +6,8 @@ export interface FormData {
   mentorId: string;
   time: string;
   introduction: string;
+  /** Mentoring product (plan) id; optional, older drafts have none. */
+  productId?: string;
 }
 
 export interface ValidationErrors {
