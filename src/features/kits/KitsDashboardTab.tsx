@@ -37,13 +37,58 @@ const KIND_ICON: Record<KitSectionKind, React.FC<GlassIconProps>> = {
 /** The dark band at the top of kit pages: the paid, personal feel. */
 const HERO = 'relative overflow-hidden bg-ld-midnight text-white bg-[radial-gradient(ellipse_80%_120%_at_100%_0%,rgba(59,158,255,0.38),transparent_60%),radial-gradient(ellipse_60%_80%_at_0%_100%,rgba(99,102,241,0.25),transparent_65%)]';
 
-const PremiumChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-medium text-white/90 backdrop-blur">
-    {children}
-  </span>
-);
-
 // ---- list --------------------------------------------------------------------
+
+/** Totals per kind in a fixed order, questions first: "30 pertanyaan", "6 tugas project", … */
+const STAT_UNIT: Record<KitSectionKind, string> = { qa: 'pertanyaan', worked_project: 'tugas project', guide: 'langkah panduan', links: 'template', files: 'file PDF' };
+const STAT_ORDER: KitSectionKind[] = ['qa', 'worked_project', 'guide', 'links', 'files'];
+function kitStats(counts: Partial<Record<KitSectionKind, number>>): string[] {
+  return STAT_ORDER.filter((k) => (counts[k] ?? 0) > 0).map((k) => `${counts[k]} ${STAT_UNIT[k]}`);
+}
+
+/** ISO time → date in WIB (YYYY-MM-DD). */
+const wibDay = (iso: string) => new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 10);
+
+const KitCard: React.FC<{ kit: MyKit }> = ({ kit }) => {
+  const locked = !!kit.availableFrom;
+  const stats = kitStats(kit.counts);
+  return (
+    <Link
+      to={`${BASE}/${kit.slug}`}
+      className="group flex h-full flex-col overflow-hidden rounded-xl border border-ld-frost bg-white no-underline shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-12px_rgba(30,27,75,0.22)] focus-visible:outline-2 focus-visible:outline-ld-violet"
+    >
+      <div className={`${HERO} p-5`}>
+        <div className="flex items-start justify-between gap-3">
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${locked ? 'border border-white/20 bg-white/10 text-white/90 backdrop-blur' : 'bg-emerald-500 text-white'}`}>
+            {locked ? <><Lock size={12} aria-hidden="true" /> Dibuka {formatDateWib(kit.availableFrom!)}</> : <><Check size={12} aria-hidden="true" /> Siap dibaca</>}
+          </span>
+          <KitIcon size={44} />
+        </div>
+        <p className="m-0 mt-5 text-xs font-medium text-white/60">Kit digital · {kit.sectionCount} bagian</p>
+        <h3 className="m-0 mt-1 text-lg font-semibold leading-snug tracking-[-0.01em] text-white">{kit.title}</h3>
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        {kit.description && <p className="m-0 text-sm leading-relaxed text-ld-slate line-clamp-2">{kit.description}</p>}
+        {stats.length > 0 && (
+          <ul className="m-0 mt-4 p-0 list-none flex flex-wrap gap-1.5" aria-label="Isi kit">
+            {stats.map((st) => <li key={st} className="rounded-md bg-ld-cloud px-2 py-1 text-xs font-medium text-ld-graphite">{st}</li>)}
+          </ul>
+        )}
+        <div className="mt-auto pt-5" />
+        <div className="flex items-center justify-between gap-3 border-t border-ld-frost pt-4">
+          <span className="text-xs text-ld-slate">Dibeli {formatDateWib(wibDay(kit.purchasedAt))}</span>
+          {locked ? (
+            <span className="inline-flex items-center gap-1 rounded-lg border border-ld-frost px-3.5 py-2 text-sm font-semibold text-ld-graphite transition-colors group-hover:bg-ld-cloud">Lihat detail <ChevronRight size={15} aria-hidden="true" /></span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-ld-midnight px-3.5 py-2 text-sm font-semibold text-white transition-colors group-hover:bg-ld-onyx">
+              Buka kit <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </span>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+};
 
 const KitList: React.FC<{ token: string }> = ({ token }) => {
   const [kits, setKits] = useState<MyKit[] | null>(null);
@@ -68,26 +113,8 @@ const KitList: React.FC<{ token: string }> = ({ token }) => {
         />
       )}
       {kits && kits.length > 0 && (
-        <ul className="m-0 p-0 list-none grid gap-4 md:grid-cols-2">
-          {kits.map((k) => (
-            <li key={k.slug}>
-              <Link to={`${BASE}/${k.slug}`} className="group flex h-full flex-col overflow-hidden rounded-xl border border-ld-frost bg-white no-underline transition-shadow hover:shadow-[0_12px_32px_rgba(30,27,75,0.10)]">
-                <div className={`${HERO} p-5`}>
-                  <div className="flex items-center justify-between gap-3">
-                    <PremiumChip><ShieldCheck size={12} aria-hidden="true" /> Akses pribadi</PremiumChip>
-                    <KitIcon size={44} />
-                  </div>
-                  <p className="m-0 mt-6 text-lg font-semibold tracking-[-0.01em] text-white">{k.title}</p>
-                </div>
-                <div className="flex flex-1 flex-col gap-3 p-5">
-                  {k.description && <p className="m-0 text-sm leading-relaxed text-ld-slate line-clamp-3">{k.description}</p>}
-                  <span className={`mt-auto inline-flex items-center gap-1.5 text-sm font-semibold ${k.availableFrom ? 'text-ld-graphite' : 'text-ld-violet'}`}>
-                    {k.availableFrom ? <><Lock size={14} aria-hidden="true" /> Dibuka {formatDateWib(k.availableFrom)}</> : <>Buka kit <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></>}
-                  </span>
-                </div>
-              </Link>
-            </li>
-          ))}
+        <ul className="m-0 p-0 list-none grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {kits.map((k) => <li key={k.slug}><KitCard kit={k} /></li>)}
         </ul>
       )}
     </DashboardCard>
@@ -145,9 +172,7 @@ const KitHero: React.FC<{ outline: KitOutline; progress: KitProgress; onBack: ()
   // Added up per kind: "30 pertanyaan · 6 tugas · 20 langkah panduan · 2 template".
   const totals = new Map<KitSectionKind, number>();
   outline.sections.forEach((s) => totals.set(s.kind, (totals.get(s.kind) ?? 0) + s.count));
-  const STAT_UNIT: Record<KitSectionKind, string> = { qa: 'pertanyaan', worked_project: 'tugas project', guide: 'langkah panduan', links: 'template', files: 'file PDF' };
-  const STAT_ORDER: KitSectionKind[] = ['qa', 'worked_project', 'guide', 'links', 'files'];
-  const stats = STAT_ORDER.filter((k) => totals.has(k)).map((k) => `${totals.get(k)} ${STAT_UNIT[k]}`);
+  const stats = kitStats(Object.fromEntries(totals));
   const who = [outline.licensee.name, outline.licensee.email].filter(Boolean).join(' · ');
   return (
     // Flush under the dashboard header, full width of the main column (cancels main's p-3 md:p-4, like DashboardBanner).

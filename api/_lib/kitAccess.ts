@@ -48,10 +48,11 @@ export async function resolveKitAccess(kit: Kit, userId: string, isAdmin: boolea
 }
 
 /** "Kit Saya": kits the user holds through an active entitlement (drafts left out). */
-export async function listMyKits(userId: string, nowMs = Date.now()): Promise<MyKit[]> {
+/** Kit Saya rows; `kitId` is internal (the endpoint adds the section counts) and is not sent. */
+export async function listMyKits(userId: string, nowMs = Date.now()): Promise<(Omit<MyKit, 'counts' | 'sectionCount'> & { kitId: string })[]> {
   await migrate();
   const r = await getClient().execute({
-    sql: `SELECT k.slug, k.title, k.description, p.name AS product_name, p.delivery_date, MIN(e.granted_at) AS granted_at
+    sql: `SELECT k.id AS kit_id, k.slug, k.title, k.description, p.name AS product_name, p.delivery_date, MIN(e.granted_at) AS granted_at
           FROM entitlements e
           JOIN products p ON e.kind = 'product:' || p.id
           JOIN kits k ON k.id = p.kit_id
@@ -65,6 +66,8 @@ export async function listMyKits(userId: string, nowMs = Date.now()): Promise<My
     description: (row.description as string) ?? '',
     productName: row.product_name as string,
     availableFrom: kitAvailableFrom((row.delivery_date as string | null) ?? null, nowMs),
+    purchasedAt: row.granted_at as string,
+    kitId: row.kit_id as string,
   }));
 }
 

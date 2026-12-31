@@ -159,6 +159,11 @@ export interface MyKit {
   productName: string;
   /** YYYY-MM-DD when a pre-order kit opens; null = open now. */
   availableFrom: string | null;
+  /** When the buyer got access (first entitlement). */
+  purchasedAt: string;
+  /** Totals per section kind, e.g. { qa: 30, worked_project: 6 } (counts only, no content). */
+  counts: Partial<Record<KitSectionKind, number>>;
+  sectionCount: number;
 }
 
 /** 403 body of a kit the caller can't open. */

@@ -31,7 +31,7 @@ import { loadAnswerKeys } from '../_lib/answerKeys.js';
 import { readUserById } from '../_lib/userStore.js';
 import { KIT_ID_RE, KIT_ITEM_ID_RE, KIT_LIMITS, kitSectionCount, newKitId, validateKitEdit } from '../../src/lib/kitValidation.js';
 import { isProductSlug } from '../../src/lib/productValidation.js';
-import type { Kit, KitOutline, KitSection, KitSectionView, KitWorkedProject } from '../../src/types/kit.js';
+import type { Kit, KitOutline, KitSection, KitSectionView, KitWorkedProject, MyKit } from '../../src/types/kit.js';
 
 const body = (req: VercelRequest) => (typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {});
 
@@ -78,7 +78,15 @@ async function handleMine(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
   const session = await resolveSession(req, res);
   if (!session) return;
-  return res.status(200).json({ kits: await listMyKits(session.userId) });
+  const rows = await listMyKits(session.userId);
+  const kits: MyKit[] = await Promise.all(rows.map(async ({ kitId, ...row }) => {
+    const kit = await readKit(kitId);
+    const sections = kit ? await Promise.all(kit.sections.map(outlineSection)) : [];
+    const counts: MyKit['counts'] = {};
+    for (const sec of sections) counts[sec.kind] = (counts[sec.kind] ?? 0) + sec.count;
+    return { ...row, counts, sectionCount: sections.length };
+  }));
+  return res.status(200).json({ kits });
 }
 
 async function workedProject(projectId: string): Promise<KitWorkedProject | null> {
