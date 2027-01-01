@@ -102,3 +102,20 @@ export const EMAIL_LIMITS = {
 export const EMPTY_RECIPIENT_COUNTS: EmailRecipientCounts = {
   total: 0, queued: 0, sent: 0, failed: 0, bounced: 0, complained: 0,
 };
+
+/**
+ * The editable content of a campaign, for "Duplikat jadi draft". The subject
+ * is kept as is (a "Salinan:" prefix would reach recipients if forgotten);
+ * status, recipients, test send and dates stay with the original.
+ */
+export function campaignDraftCopy(campaign: EmailCampaign): EmailCampaignData {
+  const { subject, preheader, bodyMd, ctaLabel, ctaUrl } = campaign;
+  const segment: EmailSegment = campaign.segment.kind === 'manual'
+    ? { kind: 'manual', emails: [...campaign.segment.emails] }
+    : { ...campaign.segment };
+  return {
+    subject, preheader, bodyMd, segment,
+    ...(ctaLabel ? { ctaLabel } : {}),
+    ...(ctaUrl ? { ctaUrl } : {}),
+  };
+}

@@ -8,8 +8,8 @@ import Pagination from '../../shared/Pagination';
 import { usePagination } from '../../../../../hooks/usePagination';
 import { useAdminAuthStore } from '../../../../../store/useAdminAuthStore';
 import { apiListQaCoursesAdmin, UnauthorizedError } from '../../../../../lib/adminApi';
-import { apiGetEmailCampaign, apiListEmailCampaigns } from '../../../../../lib/emailCampaignApi';
-import type { EmailCampaign } from '../../../../../types/emailCampaign';
+import { apiCreateEmailCampaign, apiGetEmailCampaign, apiListEmailCampaigns } from '../../../../../lib/emailCampaignApi';
+import { campaignDraftCopy, type EmailCampaign } from '../../../../../types/emailCampaign';
 import type { QaCourseSummary } from '../../../../../types/qaCourse';
 import EmailCampaignEditor from './EmailCampaignEditor';
 import EmailCampaignReport from './EmailCampaignReport';
@@ -70,6 +70,27 @@ const EmailCampaignsTab: React.FC = () => {
   }, []);
 
   const sender = useEmailSending(upsert);
+
+  // "Duplikat jadi draft": same content and segment in a new draft, opened in
+  // the editor (a test send is needed again before it can go out).
+  const [duplicating, setDuplicating] = useState(false);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
+  const duplicate = useCallback(async (c: EmailCampaign) => {
+    if (!token || duplicating) return;
+    setDuplicating(true);
+    setDuplicateError(null);
+    try {
+      const copy = await apiCreateEmailCampaign(campaignDraftCopy(c), token);
+      upsert(copy);
+      setCurrent(copy);
+      navigate(`${EMAIL_BASE}/${copy.id}`);
+    } catch (err) {
+      if (err instanceof UnauthorizedError) return logout();
+      setDuplicateError(err instanceof Error ? err.message : 'Gagal menduplikat campaign.');
+    } finally {
+      setDuplicating(false);
+    }
+  }, [token, duplicating, upsert, navigate, logout]);
   const courseTitles = useMemo(() => Object.fromEntries(courses.map((c) => [c.id, c.title])), [courses]);
   const toList = () => navigate(EMAIL_BASE);
 
@@ -122,6 +143,9 @@ const EmailCampaignsTab: React.FC = () => {
         sending={sender.isSending(current.id)}
         sendError={sender.errorFor(current.id)}
         otherSending={sender.busy && !sender.isSending(current.id)}
+        onDuplicate={duplicate}
+        duplicating={duplicating}
+        duplicateError={duplicateError}
       />
     );
   }
