@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Package } from 'lucide-react';
 import DashboardCard from '../../admin/components/shared/DashboardCard';
 import { LIST_ACTION_NEUTRAL, LIST_ACTION_PRIMARY } from '../../admin/components/shared/DashboardCardHeader';
 import { ListItemPerson } from '../../admin/components/shared/ListItemCard';
@@ -17,8 +16,9 @@ import { BOOKING_STATUS_LABEL, BOOKING_STATUS_TONE, DEFAULT_MENTOR_AVATAR } from
 import {
   formatDateWib, INTERVIEW_WINDOW_LABELS, ORDER_PAID_STATUSES, orderCode, orderNextStep, orderStatusLabel, type OrderStepTone,
 } from '../../../lib/orders';
-import type { OrderDetail, OrderItem, ProductOffer } from '../../../types/commerce';
-import { OFFER_ICON, OFFER_LABEL, productLabel, TONE_TEXT } from '../lib/orderDisplay';
+import type { OrderDetail, OrderItem } from '../../../types/commerce';
+import { OFFER_LABEL, productLabel, TONE_TEXT } from '../lib/orderDisplay';
+import ProductGlassIcon from '../../../components/illustration/ProductGlassIcon';
 
 // One order detail page for every kind of purchase (kit, Portfolio Review,
 // mentoring): what was bought on the left, the transaction on the right.
@@ -59,30 +59,22 @@ const Panel: React.FC<{ title: string; children: React.ReactNode }> = ({ title, 
 // ---- left: the product ------------------------------------------------------
 
 /**
- * What was bought, as one card for every kind: a thumbnail (kit cover) or the
- * offer icon, the type, name and one line under it, and an optional footer row
+ * What was bought, as one card for every kind: the product's glass icon
+ * (same as its pricing card), the type, name and one line under it, and an optional footer row
  * (the mentor). Details stay on the product page / review / booking.
  */
 const ProductCard: React.FC<{
-  offer: ProductOffer;
+  order: OrderDetail;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
-  image?: { url: string; alt: string } | null;
   footer?: React.ReactNode;
-}> = ({ offer, title, subtitle, image, footer }) => {
-  const Icon = OFFER_ICON[offer] ?? Package;
+}> = ({ order, title, subtitle, footer }) => {
   return (
     <div className="rounded-xl border border-ld-frost bg-white overflow-hidden">
       <div className="flex items-start gap-3.5 p-4">
-        {image ? (
-          <img src={image.url} alt={image.alt} width={112} height={63} className="w-28 aspect-video shrink-0 rounded-lg object-cover bg-ld-cloud" />
-        ) : (
-          <span className="w-11 h-11 shrink-0 rounded-lg bg-ld-lilac text-ld-violet flex items-center justify-center" aria-hidden="true">
-            <Icon size={20} />
-          </span>
-        )}
+        <ProductGlassIcon productId={order.productId} offer={order.offer} size={44} className="shrink-0" />
         <div className="min-w-0">
-          <p className="m-0 mb-0.5 text-xs font-medium text-ld-slate">{OFFER_LABEL[offer] ?? 'Produk'}</p>
+          <p className="m-0 mb-0.5 text-xs font-medium text-ld-slate">{OFFER_LABEL[order.offer] ?? 'Produk'}</p>
           <p className="m-0 font-ld-display text-base font-semibold tracking-[-0.01em] text-ld-onyx leading-snug">{title}</p>
           {subtitle && <p className="m-0 mt-0.5 text-sm text-ld-slate leading-relaxed line-clamp-2">{subtitle}</p>}
         </div>
@@ -109,10 +101,9 @@ const DigitalProduct: React.FC<{ order: OrderDetail; item: Extract<OrderItem, { 
   return (
     <>
       <ProductCard
-        offer={order.offer}
+        order={order}
         title={productLabel(order)}
         subtitle={item.subheadline}
-        image={item.cover}
         footer={<p className="m-0 text-sm text-ld-graphite">{access}</p>}
       />
       {(kitOpen || item.productSlug) && (
@@ -128,7 +119,7 @@ const DigitalProduct: React.FC<{ order: OrderDetail; item: Extract<OrderItem, { 
 const ReviewProduct: React.FC<{ order: OrderDetail; item: Extract<OrderItem, { kind: 'portfolio_review' }> }> = ({ order, item }) => (
   <>
     <ProductCard
-      offer={order.offer}
+      order={order}
       title={item.projectTitle}
       subtitle={`Project QA Simulator ${item.appName}`}
       footer={<MentorFooter name={item.mentorName} avatar={item.mentorAvatar} />}
@@ -154,7 +145,7 @@ const BookingProduct: React.FC<{ order: OrderDetail; item: Extract<OrderItem, { 
   return (
     <>
       <ProductCard
-        offer={order.offer}
+        order={order}
         title={productLabel(order)}
         subtitle={item.topics.map(topicLabel).join(', ') || undefined}
         footer={<MentorFooter name={item.mentorName} avatar={item.mentorAvatar} />}
@@ -186,7 +177,7 @@ const ProductInfo: React.FC<{ order: OrderDetail }> = ({ order }) => {
   if (item?.kind === 'booking') return <BookingProduct order={order} item={item} />;
   return (
     <>
-      <ProductCard offer={order.offer} title={productLabel(order)} subtitle="Detail produk ini tidak tersedia lagi. Data transaksinya tetap tersimpan." />
+      <ProductCard order={order} title={productLabel(order)} subtitle="Detail produk ini tidak tersedia lagi. Data transaksinya tetap tersimpan." />
     </>
   );
 };

@@ -606,6 +606,24 @@ export const GlassGiftIcon: React.FC<GlassIconProps> = (p) => (
   </Duo>
 );
 
+/** Kit (paid content): a box with a band and a padlock tag. */
+export const GlassKitIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        <rect x="7" y="19" width="34" height="23" rx="3.5" {...LIGHT} />
+        <rect x="5" y="11" width="38" height="10" rx="3" fill={g} />
+        <rect x="16" y="11" width="6" height="31" fill={g} />
+        <path d="M9.5 16h4" stroke="#fff" strokeOpacity="0.7" strokeWidth="2" strokeLinecap="round" />
+        <path d="M30 29.5v-3a4 4 0 0 1 8 0v3" fill="none" style={ACCENT} strokeWidth="2.4" strokeLinecap="round" />
+        <rect x="27" y="29" width="14" height="11" rx="2.8" fill={g} />
+        <circle cx="34" cy="33.6" r="1.6" fill="#fff" />
+        <path d="M34 34.5v2.2" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+      </>
+    )}
+  </Duo>
+);
+
 /** Test plan & risk: clipboard with a target (scope) and a risk flag. */
 export const GlassTestPlanIcon: React.FC<GlassIconProps> = (p) => (
   <Duo {...p}>

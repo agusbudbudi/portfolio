@@ -3,16 +3,11 @@ import { mentoringPlansFrom, planDiscount } from '../../data/pricingPlans';
 import { useActiveProducts } from '../../../orders/hooks/useActiveProducts';
 import { useOfferViewed } from '../../../../hooks/useOfferViewed';
 import PricingPlanCard, { RecommendedBadge } from '../../../../components/pricing/PricingPlanCard';
-import { GlassLayersIcon, GlassMentoringIcon, GlassCvIcon, type GlassIconProps } from '../../../../components/illustration/GlassProgramIcons';
+import { productGlassIcon } from '../../../../components/illustration/productIconMap';
 
 // "Harga Mentoring" on /mentoring: one card per active mentoring product
 // (Admin › Produk; the code list until the catalog answers), same card as the
 // home pricing. Each CTA opens the booking wizard with that plan picked.
-
-const ICONS: Record<string, React.FC<GlassIconProps>> = {
-  'mentoring-pack-3': GlassLayersIcon,
-  'mentoring-interview-prep': GlassCvIcon,
-};
 
 const PricingSection: React.FC = () => {
   // One offer_viewed for the whole price list, as before.
@@ -34,7 +29,7 @@ const PricingSection: React.FC = () => {
           {plans.map((plan) => (
             <PricingPlanCard
               key={plan.id}
-              Icon={ICONS[plan.id] ?? GlassMentoringIcon}
+              Icon={productGlassIcon(plan.id, 'mentoring')}
               name={plan.name}
               tagline="1-on-1 dengan mentor"
               badges={plan.highlighted ? [<RecommendedBadge key="recommended" />] : undefined}

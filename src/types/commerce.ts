@@ -190,7 +190,6 @@ export type OrderItem =
       /** Product page, null when the product is no longer public. */
       productSlug: string | null;
       subheadline: string | null;
-      cover: ProductImage | null;
       /** Kit Saya page of a non-draft kit this product opens. */
       kitSlug: string | null;
       /** YYYY-MM-DD while the kit is not open yet (pre-order), else null. */
