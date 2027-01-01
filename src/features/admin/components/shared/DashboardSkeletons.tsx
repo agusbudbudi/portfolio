@@ -96,3 +96,77 @@ export const ShortcutCardSkeleton: React.FC<{ label: string }> = ({ label }) => 
     </div>
   </div>
 );
+
+/** One ListItemCard row: header strip (icon, code, status, meta), title, subtitle, footer + action. */
+const ListItemBone: React.FC = () => (
+  <div className="rounded-xl border border-ld-frost overflow-hidden">
+    <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-ld-cloud/60 border-b border-ld-frost">
+      <div className="flex items-center gap-2">
+        <Bone className="w-3.5 h-3.5" />
+        <Bone className="h-3 w-24" />
+        <Bone className="h-4 w-20" />
+      </div>
+      <Bone className="h-3 w-24" />
+    </div>
+    <div className="p-3.5">
+      <Bone className="h-4 w-2/3" />
+      <Bone className="h-3 w-32 mt-2" />
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <Bone className="h-3 w-1/2" />
+        <Bone className="h-9 w-24 rounded-lg" />
+      </div>
+    </div>
+  </div>
+);
+
+/** A list built from ListItemCard (Pesanan, bookings). */
+export const ListItemCardSkeleton: React.FC<{ label: string; count?: number }> = ({ label, count = 3 }) => (
+  <SkeletonCard label={label}>
+    <div className="flex flex-col gap-3">
+      {Array.from({ length: count }, (_, i) => <ListItemBone key={i} />)}
+    </div>
+  </SkeletonCard>
+);
+
+const RowsBone: React.FC<{ rows: number }> = ({ rows }) => (
+  <div className="rounded-xl border border-ld-frost px-4 py-1.5">
+    {Array.from({ length: rows }, (_, i) => (
+      <div key={i} className="flex justify-between gap-4 py-3 border-t border-ld-frost first:border-t-0">
+        <Bone className="h-3 w-24" />
+        <Bone className="h-3 w-28" />
+      </div>
+    ))}
+  </div>
+);
+
+/** Order detail: product card + facts on the left, next step + transaction rows on the right. */
+export const OrderDetailSkeleton: React.FC = () => (
+  <SkeletonCard label="Memuat pesanan">
+    <div className="grid gap-8 lg:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="flex flex-col gap-4">
+        <Bone className="h-3.5 w-16" />
+        <div className="rounded-xl border border-ld-frost overflow-hidden">
+          <div className="flex items-start gap-3.5 p-4">
+            <Bone className="w-11 h-11 rounded-xl shrink-0" />
+            <div className="flex-1">
+              <Bone className="h-3 w-24" />
+              <Bone className="h-4 w-2/3 mt-2" />
+              <Bone className="h-3 w-1/2 mt-2" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5 px-4 py-3 border-t border-ld-frost">
+            <Bone className="w-8 h-8 shrink-0" />
+            <Bone className="h-3 w-32" />
+          </div>
+        </div>
+        <RowsBone rows={2} />
+        <Bone className="h-9 w-32 rounded-lg" />
+      </div>
+      <div className="flex flex-col gap-4">
+        <Bone className="h-3.5 w-20" />
+        <Bone className="h-12 w-full rounded-xl" />
+        <RowsBone rows={5} />
+      </div>
+    </div>
+  </SkeletonCard>
+);

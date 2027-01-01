@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronDown, Copy, Plus, RotateCcw, Share2, Trash2, Users, X } from 'lucide-react';
 import Seo from '../../../components/common/Seo';
 import SplitBillLogo from '../components/SplitBillLogo';
+import type { SandboxPreset } from '../../../types/qaSimulator';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // QA Simulator practice target: "SplitBill staging build v2.0.0-rc1".
@@ -30,28 +31,52 @@ const num = (s: string) => {
 const INPUT = 'w-full rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100';
 const PRIMARY = 'inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-medium border-none cursor-pointer transition-colors';
 
-const SplitBillSandboxPage: React.FC = () => {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [participants, setParticipants] = useState<Participant[]>([{ id: ME_ID, name: 'Gua' }]);
+interface SplitBillAppProps {
+  /** Start in this state (the kit opens a bug's screen). */
+  preset?: SandboxPreset;
+  /** `data-qa-anchor` of the element to outline and scroll to. */
+  highlight?: string;
+  /** Inside the kit: no page SEO, no back link, no window scrolling. */
+  embedded?: boolean;
+}
+
+/** The staging app itself. The page below renders it full screen; the kit embeds it in a phone frame. */
+export const SplitBillApp: React.FC<SplitBillAppProps> = ({ preset, highlight, embedded = false }) => {
+  const [step, setStep] = useState<1 | 2 | 3>(preset?.step ?? 1);
+  const [participants, setParticipants] = useState<Participant[]>(preset?.participants ?? [{ id: ME_ID, name: 'Gua' }]);
   const [nameInput, setNameInput] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
 
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItems] = useState<Item[]>(preset?.items ?? []);
   const [itemName, setItemName] = useState('');
   const [itemPrice, setItemPrice] = useState('');
   const [itemQty, setItemQty] = useState('1');
   const [itemAssignees, setItemAssignees] = useState<string[]>([]);
   const [itemError, setItemError] = useState<string | null>(null);
 
-  const [service, setService] = useState('');
-  const [tax, setTax] = useState('');
-  const [discount, setDiscount] = useState('');
-  const [method, setMethod] = useState<Method>('proportional');
-  const [activity, setActivity] = useState('');
+  const [service, setService] = useState(preset?.service ?? '');
+  const [tax, setTax] = useState(preset?.tax ?? '');
+  const [discount, setDiscount] = useState(preset?.discount ?? '');
+  const [method, setMethod] = useState<Method>(preset?.method ?? 'proportional');
+  const [activity, setActivity] = useState(preset?.activity ?? '');
   const [feeError, setFeeError] = useState<string | null>(null);
 
-  const [showMessage, setShowMessage] = useState(false);
+  const [showMessage, setShowMessage] = useState(preset?.showMessage ?? false);
   const [copied, setCopied] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Embedded with a highlight: bring the outlined element into view inside the frame (never scroll the page).
+  useEffect(() => {
+    if (!embedded || !highlight) return;
+    const root = rootRef.current;
+    const scroller = root?.parentElement;
+    const el = root?.querySelector<HTMLElement>(`[data-qa-anchor="${highlight}"]`);
+    if (!scroller || !el) return;
+    // The frame may be scaled (CSS transform): convert screen pixels back to the scroller's own pixels.
+    const scale = scroller.getBoundingClientRect().height / scroller.offsetHeight || 1;
+    const top = (el.getBoundingClientRect().top - scroller.getBoundingClientRect().top) / scale + scroller.scrollTop;
+    scroller.scrollTo({ top: Math.max(0, top - scroller.clientHeight / 3), behavior: 'smooth' });
+  }, [embedded, highlight, step]);
 
   const nameOf = (id: string) => participants.find((p) => p.id === id)?.name;
 
@@ -105,7 +130,7 @@ const SplitBillSandboxPage: React.FC = () => {
     if (items.length === 0) return setFeeError('Tambahkan minimal 1 item.');
     setFeeError(null);
     setStep(3);
-    window.scrollTo(0, 0);
+    if (!embedded) window.scrollTo(0, 0);
   };
 
   // ── Step 3: calculation ─────────────────────────────────────────────────
@@ -164,15 +189,19 @@ const SplitBillSandboxPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-ld-sans">
-      <Seo path="/qa-simulator/sandbox/splitbill" title="SplitBill Staging (Simulasi) | QA Simulator" description="Environment latihan bug hunting QA Simulator." noindex />
+    <div ref={rootRef} className={`${embedded ? 'min-h-full' : 'min-h-screen'} bg-slate-50 font-ld-sans`}>
+      {highlight && (
+        <style>{`[data-qa-anchor="${highlight.replace(/[^a-z0-9-]/gi, '')}"]{outline:2px solid #f43f5e;outline-offset:3px;border-radius:8px;box-shadow:0 0 0 6px rgba(244,63,94,.14)}`}</style>
+      )}
 
       <div className="sticky top-0 z-50 bg-amber-400 text-amber-950 text-xs">
         <div className="max-w-md mx-auto px-4 py-2 flex items-center justify-between gap-3">
           <span className="font-semibold tracking-wide">STAGING · v2.0.0-rc1</span>
-          <Link to="/qa-simulator/splitbill?phase=bug-hunting" className="inline-flex items-center gap-1 text-amber-950 no-underline font-medium hover:underline">
-            <ArrowLeft size={12} /> QA Simulator
-          </Link>
+          {!embedded && (
+            <Link to="/qa-simulator/splitbill?phase=bug-hunting" className="inline-flex items-center gap-1 text-amber-950 no-underline font-medium hover:underline">
+              <ArrowLeft size={12} /> QA Simulator
+            </Link>
+          )}
         </div>
       </div>
       <p className="m-0 max-w-md mx-auto px-4 pt-2 text-[11px] text-slate-500">
@@ -222,7 +251,7 @@ const SplitBillSandboxPage: React.FC = () => {
             <div className="mt-4 flex items-center gap-1.5 text-xs text-slate-500">
               <Users size={13} /> {participants.length} Teman · min. 2
             </div>
-            <ul className="m-0 mt-2 p-0 list-none flex flex-wrap gap-2">
+            <ul data-qa-anchor="participants" className="m-0 mt-2 p-0 list-none flex flex-wrap gap-2">
               {participants.map((p) => (
                 <li key={p.id} className="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-md bg-slate-50 text-slate-800 text-sm border border-slate-200">
                   <span className="whitespace-pre">{p.name}</span>
@@ -238,6 +267,7 @@ const SplitBillSandboxPage: React.FC = () => {
             </ul>
 
             <button
+              data-qa-anchor="continue"
               className={`${PRIMARY} w-full mt-6`}
               disabled={participants.length < 1} // PLANTED BUG-08: should be < 2
               onClick={() => setStep(2)}
@@ -289,7 +319,7 @@ const SplitBillSandboxPage: React.FC = () => {
               </div>
 
               {items.length > 0 && (
-                <ul className="m-0 mt-4 p-0 list-none divide-y divide-slate-100">
+                <ul data-qa-anchor="items" className="m-0 mt-4 p-0 list-none divide-y divide-slate-100">
                   {items.map((it) => {
                     const names = it.assignees.map(nameOf).filter(Boolean);
                     return (
@@ -356,19 +386,19 @@ const SplitBillSandboxPage: React.FC = () => {
             <section className="bg-white rounded-lg p-5 border border-slate-200">
               <p className="m-0 text-xs font-medium text-slate-500">{activity.trim() || 'Split Bill'}</p>
               <p className="m-0 mt-1 text-xs text-slate-500">Grand Total</p>
-              <p className="m-0 text-3xl font-bold text-slate-900 tabular-nums">{idr(calc.grand)}</p>
-              <dl className="m-0 mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-y-1 text-xs text-slate-700">
-                <dt className="text-slate-400">Subtotal</dt><dd className="m-0 text-right tabular-nums">{idr(calc.subtotal)}</dd>
-                {calc.disc !== 0 && <><dt className="text-slate-400">Diskon</dt><dd className="m-0 text-right tabular-nums">−{idr(calc.disc)}</dd></>}
-                <dt className="text-slate-400">Service ({num(service)}%)</dt><dd className="m-0 text-right tabular-nums">{idr(calc.serviceAmount)}</dd>
-                <dt className="text-slate-400">Pajak ({num(tax)}%)</dt><dd className="m-0 text-right tabular-nums">{idr(calc.taxAmount)}</dd>
+              <p data-qa-anchor="grand-total" className="m-0 inline-block text-3xl font-bold text-slate-900 tabular-nums">{idr(calc.grand)}</p>
+              <dl className="m-0 mt-4 pt-3 border-t border-slate-100 flex flex-col gap-1 text-xs text-slate-700">
+                <div className="flex justify-between gap-3"><dt className="text-slate-400">Subtotal</dt><dd className="m-0 tabular-nums">{idr(calc.subtotal)}</dd></div>
+                {calc.disc !== 0 && <div data-qa-anchor="discount-row" className="flex justify-between gap-3"><dt className="text-slate-400">Diskon</dt><dd className="m-0 tabular-nums">−{idr(calc.disc)}</dd></div>}
+                <div data-qa-anchor="service-row" className="flex justify-between gap-3"><dt className="text-slate-400">Service ({num(service)}%)</dt><dd className="m-0 tabular-nums">{idr(calc.serviceAmount)}</dd></div>
+                <div data-qa-anchor="tax-row" className="flex justify-between gap-3"><dt className="text-slate-400">Pajak ({num(tax)}%)</dt><dd className="m-0 tabular-nums">{idr(calc.taxAmount)}</dd></div>
               </dl>
               <p className="m-0 mt-3 text-[11px] text-slate-500">Metode: {method === 'proportional' ? 'Proporsional' : 'Bagi rata'}</p>
             </section>
 
-            <ul className="m-0 p-0 list-none space-y-2.5">
+            <ul data-qa-anchor="rows" className="m-0 p-0 list-none space-y-2.5">
               {calc.rows.map((r) => (
-                <li key={r.participant.id} className="bg-white rounded-lg p-4 border border-slate-200">
+                <li key={r.participant.id} data-qa-anchor={`row-${r.participant.id}`} className="bg-white rounded-lg p-4 border border-slate-200">
                   <div className="flex items-center justify-between gap-3">
                     {/* PLANTED BUG-12 (layout): no truncate/min-w-0 — long names overflow the card */}
                     <span className="text-sm font-semibold text-slate-900 whitespace-pre">{r.participant.name}</span>
@@ -411,7 +441,7 @@ const SplitBillSandboxPage: React.FC = () => {
                 Lihat isi pesan <ChevronDown size={13} className={showMessage ? 'rotate-180' : ''} />
               </button>
               {showMessage && (
-                <div className="relative">
+                <div data-qa-anchor="share-message" className="relative">
                   <pre className="m-0 p-3 rounded-md bg-slate-50 border border-slate-200 text-xs text-slate-700 whitespace-pre-wrap font-ld-mono">{shareMessage}</pre>
                   <button onClick={copyMessage} className="absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-slate-200 text-[11px] text-slate-600 cursor-pointer">
                     {copied ? <Check size={11} /> : <Copy size={11} />} {copied ? 'Tersalin' : 'Salin'}
@@ -427,5 +457,12 @@ const SplitBillSandboxPage: React.FC = () => {
     </div>
   );
 };
+
+const SplitBillSandboxPage: React.FC = () => (
+  <>
+    <Seo path="/qa-simulator/sandbox/splitbill" title="SplitBill Staging (Simulasi) | QA Simulator" description="Environment latihan bug hunting QA Simulator." noindex />
+    <SplitBillApp />
+  </>
+);
 
 export default SplitBillSandboxPage;

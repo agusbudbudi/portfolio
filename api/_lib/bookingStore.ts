@@ -28,6 +28,7 @@ function rowToBooking(row: Row): BookingConfig {
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
     menteeUserId: (row.mentee_user_id as string | null) ?? undefined,
+    productId: (row.product_id as string | null) ?? undefined,
   };
 }
 
@@ -112,28 +113,30 @@ export type BookingData = Omit<BookingConfig, 'id' | 'createdAt' | 'updatedAt' |
 // human-readable "M20260711xyz" format (see generateBookingId in
 // src/lib/bookingId.ts), pre-checked via
 // isBookingIdTaken before this is called.
-export async function createBooking(id: string, data: BookingData, menteeUserId: string | null): Promise<BookingConfig> {
+export async function createBooking(id: string, data: BookingData, menteeUserId: string | null, productId: string | null = null): Promise<BookingConfig> {
   await migrate();
   const db = getClient();
   const now = new Date().toISOString();
   await db.execute({
     sql: `INSERT INTO bookings
-            (id, mentee_name, mentee_email, mentee_whatsapp, mentor_id, date, time, notes, status, topics, mentee_user_id, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            (id, mentee_name, mentee_email, mentee_whatsapp, mentor_id, date, time, notes, status, topics, mentee_user_id, product_id, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
       id, data.menteeName, data.menteeEmail, data.menteeWhatsapp, data.mentorId,
       data.date, data.time, data.notes, data.status, JSON.stringify(data.topics),
-      menteeUserId, now, now,
+      menteeUserId, productId, now, now,
     ],
   });
-  return { id, ...data, createdAt: now, updatedAt: now, menteeUserId: menteeUserId ?? undefined };
+  return { id, ...data, createdAt: now, updatedAt: now, menteeUserId: menteeUserId ?? undefined, productId: productId ?? undefined };
 }
 
 // Per-row CAS, mirrors updatePortfolio/updateMentor.
+/** `productId`: undefined = keep the booked plan, string | null = set it (admin edit). */
 export async function updateBooking(
   id: string,
   data: BookingData,
-  expectedUpdatedAt: string
+  expectedUpdatedAt: string,
+  productId?: string | null,
 ): Promise<BookingWriteResult> {
   await migrate();
   const db = getClient();
@@ -141,12 +144,14 @@ export async function updateBooking(
   const result = await db.execute({
     sql: `UPDATE bookings SET
             mentee_name = ?, mentee_email = ?, mentee_whatsapp = ?, mentor_id = ?,
-            date = ?, time = ?, notes = ?, status = ?, topics = ?, updated_at = ?
+            date = ?, time = ?, notes = ?, status = ?, topics = ?, updated_at = ?,
+            product_id = CASE WHEN ? THEN ? ELSE product_id END
           WHERE id = ? AND updated_at IS ?
-          RETURNING created_at, mentee_user_id`,
+          RETURNING created_at, mentee_user_id, product_id`,
     args: [
       data.menteeName, data.menteeEmail, data.menteeWhatsapp, data.mentorId,
       data.date, data.time, data.notes, data.status, JSON.stringify(data.topics), updatedAt,
+      productId !== undefined ? 1 : 0, productId ?? null,
       id, expectedUpdatedAt,
     ],
   });
@@ -161,6 +166,15 @@ export async function updateBooking(
     booking: {
       id, ...data, createdAt: row.created_at as string, updatedAt,
       menteeUserId: (row.mentee_user_id as string | null) ?? undefined,
+      productId: (row.product_id as string | null) ?? undefined,
     },
   };
+}
+
+/** A booking's plan: only an active mentoring product counts (anything else is stored as none). */
+export async function resolveBookingProductId(raw: unknown): Promise<string | null> {
+  if (typeof raw !== 'string' || !raw) return null;
+  const { readProduct } = await import('./productStore.js');
+  const plan = await readProduct(raw);
+  return plan && plan.status === 'active' && plan.fulfillment === 'mentoring_booking' ? plan.id : null;
 }

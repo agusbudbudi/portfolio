@@ -307,6 +307,125 @@ async function runMigrate(): Promise<void> {
       `CREATE INDEX IF NOT EXISTS portfolio_reviews_mentee ON portfolio_reviews(mentee_user_id, created_at)`,
       `CREATE UNIQUE INDEX IF NOT EXISTS portfolio_reviews_active_unique ON portfolio_reviews(mentee_user_id, project_id)
         WHERE status IN ('awaiting_payment','payment_submitted','payment_rejected','submitted','in_review','reviewed','revision_submitted')`,
+      // Online payments through the gateway (Mayar; src/lib/onlinePayment.ts).
+      // One row per checkout; `purpose` + `ref_id` point at what is being paid
+      // (phase 1: a portfolio review). `fulfilled_at` = the paid thing was
+      // granted; paid but never fulfilled = refund by hand.
+      `CREATE TABLE IF NOT EXISTS payments (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        purpose TEXT NOT NULL,
+        ref_id TEXT NOT NULL,
+        amount INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        provider_payment_id TEXT,
+        provider_tx_id TEXT,
+        checkout_url TEXT,
+        payment_method TEXT,
+        expires_at TEXT NOT NULL,
+        paid_at TEXT,
+        fulfilled_at TEXT,
+        last_checked_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS payments_provider_unique ON payments(provider, provider_payment_id)`,
+      `CREATE INDEX IF NOT EXISTS payments_provider_tx ON payments(provider, provider_tx_id)`,
+      `CREATE INDEX IF NOT EXISTS payments_ref ON payments(purpose, ref_id, created_at)`,
+      // Commerce (src/types/commerce.ts): one catalog, one order list for every
+      // paid thing. Products are seeded once from src/lib/productSeed.ts and then
+      // edited in Admin › Produk (CAS on updated_at).
+      `CREATE TABLE IF NOT EXISTS products (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        offer TEXT NOT NULL,
+        fulfillment TEXT NOT NULL,
+        status TEXT NOT NULL,
+        price INTEGER NOT NULL,
+        compare_at_price INTEGER,
+        unit TEXT,
+        variants TEXT NOT NULL DEFAULT '[]',
+        max_per_user INTEGER,
+        sale_starts_at TEXT,
+        sale_ends_at TEXT,
+        preorder_until TEXT,
+        delivery_date TEXT,
+        content TEXT NOT NULL DEFAULT '{}',
+        delivery_url TEXT,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+      // One row per purchase. `snapshot` freezes name/price/terms at order time.
+      // `active_key` = user:product:variant while the order holds a one-per-user
+      // slot (products.max_per_user = 1), NULL otherwise, so the database itself
+      // refuses a second active order (two tabs included). `ref_type`/`ref_id`
+      // point at the fulfilled record (a portfolio_reviews row, later a booking).
+      `CREATE TABLE IF NOT EXISTS orders (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        product_id TEXT NOT NULL,
+        variant_key TEXT NOT NULL DEFAULT '',
+        offer TEXT NOT NULL,
+        fulfillment TEXT NOT NULL,
+        snapshot TEXT NOT NULL,
+        amount INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        active_key TEXT,
+        ref_type TEXT,
+        ref_id TEXT,
+        source TEXT,
+        details TEXT NOT NULL DEFAULT '{}',
+        expires_at TEXT,
+        reject_reason TEXT,
+        paid_at TEXT,
+        fulfilled_at TEXT,
+        cancelled_at TEXT,
+        refunded_at TEXT,
+        refund_note TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS orders_active_key ON orders(active_key) WHERE active_key IS NOT NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS orders_ref ON orders(ref_type, ref_id) WHERE ref_id IS NOT NULL`,
+      `CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id, created_at)`,
+      `CREATE INDEX IF NOT EXISTS orders_product_status ON orders(product_id, status)`,
+      // What a paid order gives the buyer; access checks read this, not products.
+      `CREATE TABLE IF NOT EXISTS entitlements (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        order_id TEXT NOT NULL,
+        granted_at TEXT NOT NULL,
+        used_at TEXT,
+        revoked_at TEXT
+      )`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS entitlements_order_kind ON entitlements(order_id, kind)`,
+      `CREATE INDEX IF NOT EXISTS entitlements_user_kind ON entitlements(user_id, kind)`,
+      // Kits (src/types/kit.ts): paid content a product opens (products.kit_id).
+      `CREATE TABLE IF NOT EXISTS kits (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL,
+        sections TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+      // Every kit read and PDF download, for spotting shared accounts.
+      `CREATE TABLE IF NOT EXISTS kit_access (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kit_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        action TEXT NOT NULL,
+        item_id TEXT,
+        ip_hash TEXT,
+        ua_hash TEXT,
+        created_at TEXT NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS kit_access_kit_user ON kit_access(kit_id, user_id, created_at)`,
     ],
     'write'
   );
@@ -359,6 +478,33 @@ async function runMigrate(): Promise<void> {
   await ensureColumn(db, 'portfolio_reviews', 'revision_result', 'TEXT');
   // Which payment method the proof was for (snapshot: id, kind, name).
   await ensureColumn(db, 'portfolio_reviews', 'payment_method', 'TEXT');
+
+  // payments: manual transfer attempts of an order live next to online checkouts
+  // (provider 'manual_transfer', purpose 'order', ref_id = order id). Statuses:
+  // online pending → paid | expired | cancelled; manual submitted → paid | rejected.
+  await ensureColumn(db, 'payments', 'proof_path', 'TEXT');
+  await ensureColumn(db, 'payments', 'proof_type', 'TEXT');
+  await ensureColumn(db, 'payments', 'sender', 'TEXT');
+  await ensureColumn(db, 'payments', 'method', 'TEXT');
+  await ensureColumn(db, 'payments', 'submitted_at', 'TEXT');
+  await ensureColumn(db, 'payments', 'reviewed_by', 'TEXT');
+  await ensureColumn(db, 'payments', 'reviewed_at', 'TEXT');
+  await ensureColumn(db, 'payments', 'reject_reason', 'TEXT');
+
+  // Product pages are /produk/<slug>; the id stays the stable key. Rows seeded
+  // before slugs existed get slug = id; a product that is or was active has
+  // published_at set (locks the slug).
+  await ensureColumn(db, 'products', 'slug', 'TEXT');
+  await ensureColumn(db, 'products', 'seo_title', 'TEXT');
+  await ensureColumn(db, 'products', 'seo_description', 'TEXT');
+  await ensureColumn(db, 'products', 'og_image_url', 'TEXT');
+  await ensureColumn(db, 'products', 'published_at', 'TEXT');
+  await db.execute('UPDATE products SET slug = id WHERE slug IS NULL');
+  await db.execute("UPDATE products SET published_at = updated_at WHERE published_at IS NULL AND status = 'active'");
+  await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS products_slug ON products(slug) WHERE slug IS NOT NULL');
+  // Bookings remember which mentoring product (plan) was booked; NULL = before plans were products.
+  await ensureColumn(db, 'bookings', 'product_id', 'TEXT');
+  await ensureColumn(db, 'products', 'kit_id', 'TEXT');
 
   await carryOverLegacyMentors(db);
 }

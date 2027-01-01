@@ -61,7 +61,8 @@ export async function apiLogin(credential: string): Promise<{ token: string; exp
   const res = await fetch('/api/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ credential }),
+    // `from` = page the sign-in started on, for the server's account_created event.
+    body: JSON.stringify({ credential, from: window.location.pathname }),
   });
   if (res.status === 401) throw new UnauthorizedError();
   if (!res.ok) throw new ApiError(res.status, `Login gagal (HTTP ${res.status}).`);
@@ -382,7 +383,7 @@ export async function apiCheckSlug(slug: string, excludeId?: string): Promise<{ 
   return res.json();
 }
 
-export type UploadFeature = 'mentor' | 'portfolio' | 'cv' | 'tools' | 'qaLibrary' | 'topics' | 'email' | 'payment' | 'banner';
+export type UploadFeature = 'mentor' | 'portfolio' | 'cv' | 'tools' | 'qaLibrary' | 'topics' | 'email' | 'payment' | 'banner' | 'product';
 
 export async function apiUploadImage(
   file: { filename: string; contentType: string; dataBase64: string; feature: UploadFeature },

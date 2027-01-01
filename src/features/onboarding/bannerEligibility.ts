@@ -36,6 +36,7 @@ export function useBannerEligible(): boolean {
   // /career-path embeds the same questionnaire and the home page has its own
   // invite card (RevampPersonalizeCard), so no strip there. /kerjasama talks to
   // partners, not learners. /testimoni is a form for people who already know us.
+  // Product pages open on a full-bleed gallery right under the header.
   const path = pathname.replace(/\/+$/, '') || '/';
-  return !signedIn && !dismissed && !answered && !BANNER_HIDDEN_PATHS.has(path);
+  return !signedIn && !dismissed && !answered && !BANNER_HIDDEN_PATHS.has(path) && !path.startsWith('/produk/');
 }

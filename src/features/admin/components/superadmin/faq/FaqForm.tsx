@@ -6,8 +6,9 @@ import TabToggle from '../../../../../components/common/TabToggle';
 import FaqAccordion from '../../../../../components/common/FaqAccordion';
 import { ADMIN_CARD, ADMIN_CARD_HEADER, ADMIN_CARD_BODY } from '../../shared/adminCard';
 import { faqSlugify, publishedLandingCounts, validateFaq } from '../../../../../lib/faqValidation';
+import { useFaqLandingOptions } from './useFaqLandingOptions';
 import {
-  FAQ_CATEGORIES, FAQ_CATEGORY_LABEL, FAQ_LANDINGS, FAQ_LANDING_META, FAQ_LANDING_WARN_LIMIT, FAQ_LIMITS,
+  FAQ_CATEGORIES, FAQ_CATEGORY_LABEL, FAQ_LANDING_WARN_LIMIT, FAQ_LIMITS,
   type Faq, type FaqData, type FaqLanding, type FaqStatus,
 } from '../../../../../types/faq';
 
@@ -35,12 +36,13 @@ const FaqForm: React.FC<FaqFormProps> = ({ faq, allFaqs, onClose, onSubmit }) =>
   const [saving, setSaving] = useState(false);
 
   const counts = useMemo(() => publishedLandingCounts(allFaqs, faq?.id ?? null, form), [allFaqs, faq, form]);
-  const crowded = form.status === 'published' ? form.landings.filter((l) => counts[l] > FAQ_LANDING_WARN_LIMIT) : [];
+  const { options: landingOptions, labelOf } = useFaqLandingOptions();
+  const crowded = form.status === 'published' ? form.landings.filter((l) => (counts[l] ?? 0) > FAQ_LANDING_WARN_LIMIT) : [];
 
   const set = <K extends keyof FaqData>(key: K, value: FaqData[K]) => setForm((f) => ({ ...f, [key]: value }));
   const setQuestion = (question: string) => setForm((f) => ({ ...f, question, slug: slugTouched ? f.slug : faqSlugify(question) }));
   const toggleLanding = (landing: FaqLanding, on: boolean) =>
-    setForm((f) => ({ ...f, landings: FAQ_LANDINGS.filter((l) => (l === landing ? on : f.landings.includes(l))) }));
+    setForm((f) => ({ ...f, landings: on ? (f.landings.includes(landing) ? f.landings : [...f.landings, landing]) : f.landings.filter((l) => l !== landing) }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,15 +140,15 @@ const FaqForm: React.FC<FaqFormProps> = ({ faq, allFaqs, onClose, onSubmit }) =>
             <fieldset className="m-0 p-0 border-none">
               <legend className={labelClass}>Tampil di landing</legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {FAQ_LANDINGS.map((l) => (
+                {landingOptions.map((o) => (
                   <Checkbox
-                    key={l}
-                    checked={form.landings.includes(l)}
-                    onChange={(on) => toggleLanding(l, on)}
-                    description={`${FAQ_LANDING_META[l].path} · ${counts[l]} FAQ tampil`}
+                    key={o.value}
+                    checked={form.landings.includes(o.value)}
+                    onChange={(on) => toggleLanding(o.value, on)}
+                    description={`${o.path} · ${counts[o.value] ?? 0} FAQ tampil`}
                     size="sm"
                   >
-                    {FAQ_LANDING_META[l].label}
+                    {o.label}
                   </Checkbox>
                 ))}
               </div>
@@ -155,7 +157,7 @@ const FaqForm: React.FC<FaqFormProps> = ({ faq, allFaqs, onClose, onSubmit }) =>
                 <p className="m-0 mt-3 flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
                   <AlertTriangle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
-                    {crowded.map((l) => `Landing ${FAQ_LANDING_META[l].label} akan menampilkan ${counts[l]} FAQ`).join('. ')}.
+                    {crowded.map((l) => `Landing ${labelOf(l)} akan menampilkan ${counts[l]} FAQ`).join('. ')}.
                     {' '}Disarankan maksimal {FAQ_LANDING_WARN_LIMIT}.
                   </span>
                 </p>

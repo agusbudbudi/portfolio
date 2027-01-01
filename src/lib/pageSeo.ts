@@ -38,6 +38,9 @@ export type OgImageName =
   | 'faq'
   | 'kerjasama'
   | 'testimoni'
+  | 'glosarium-qa'
+  | 'interview-qa'
+  | 'kit-interview-qa'
   | 'personal-portfolio'
   | 'personal-about'
   | 'personal-projects'
@@ -73,6 +76,8 @@ export type PageSeoPath =
   | '/faq'
   | '/kerjasama'
   | '/testimoni'
+  | '/glosarium-qa'
+  | '/interview-qa'
   | '/personal-portfolio'
   | '/personal-portfolio/about'
   | '/personal-portfolio/projects'
@@ -181,6 +186,22 @@ export const PAGE_SEO: Record<PageSeoPath, PageSeo> = {
       'Ceritakan pengalamanmu belajar di Mentor.QA: beri rating dan tulis testimoni singkat. Bisa tanpa login.',
     shareTitle: 'Gimana pengalamanmu di Mentor.QA?',
     shareDescription: 'Beri rating dan ceritakan singkat. Sekitar 1 menit, bisa tanpa login.',
+  }),
+  '/glosarium-qa': page('/glosarium-qa', 'glosarium-qa', {
+    title: 'Glosarium QA: Istilah Software Testing & Contohnya | Mentor.QA',
+    description:
+      'Kamus istilah QA dan software testing berbahasa Indonesia: test case, boundary value, regression, severity vs priority, sampai API testing. Lengkap dengan contoh.',
+    shareTitle: 'Glosarium QA: istilah testing dijelaskan dengan contoh',
+    shareDescription:
+      'Dari test case dan BVA sampai regression dan Go / No-Go. Penjelasan singkat dan contoh nyata untuk tiap istilah.',
+  }),
+  '/interview-qa': page('/interview-qa', 'interview-qa', {
+    title: 'Pertanyaan Interview QA Engineer & Contoh Jawabannya | Mentor.QA',
+    description:
+      'Pertanyaan interview QA Engineer untuk junior dan mid-level, dengan contoh jawaban, poin yang dinilai pewawancara, dan jawaban yang sebaiknya dihindari.',
+    shareTitle: 'Siap interview QA? Ini pertanyaan dan contoh jawabannya',
+    shareDescription:
+      'Pertanyaan yang sering muncul di interview QA Engineer, contoh jawaban, poin yang dinilai, dan kesalahan yang sering terjadi.',
   }),
   '/personal-portfolio': page('/personal-portfolio', 'personal-portfolio', {
     title: 'Agus Budiman | Portfolio QA Engineer & Automation Testing',

@@ -30,8 +30,31 @@ export interface SimulatorRubricItem {
 
 export interface SimulatorAnswerKeyItem {
   title: string;
+  /** Markdown. */
   detail: string;
   tag?: string;
+  /** PRD sections the item is about ("US-03", "NFR"): anchors it in the kit's PRD view. */
+  refs?: string[];
+  /** Where a bug shows in the practice app: the kit opens the app in this state and outlines the element. */
+  screen?: SimulatorScreenRef;
+}
+
+/** A sandbox state (SplitBill for now) plus the `data-qa-anchor` of the element to outline. */
+export interface SimulatorScreenRef {
+  anchor: string;
+  preset: SandboxPreset;
+}
+
+export interface SandboxPreset {
+  step: 1 | 2 | 3;
+  participants?: { id: string; name: string }[];
+  items?: { id: string; name: string; price: number; qty: number; assignees: string[] }[];
+  service?: string;
+  tax?: string;
+  discount?: string;
+  method?: 'proportional' | 'equal';
+  activity?: string;
+  showMessage?: boolean;
 }
 
 export interface SimulatorAssignment {

@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { signSession } from '../_lib/auth.js';
 import { upsertUserByGoogleSub } from '../_lib/userStore.js';
+import { captureServerEvent, cleanSourcePath } from '../_lib/analytics.js';
 
 const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 const GOOGLE_ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
@@ -43,6 +44,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const avatarUrl = typeof payload.picture === 'string' ? payload.picture : null;
 
   const user = await upsertUserByGoogleSub({ googleSub, email, name, avatarUrl });
+  // First login = the insert branch of the upsert: both timestamps are the same `now`.
+  if (user.createdAt === user.updatedAt) {
+    const from = (req.body as { from?: unknown }).from;
+    await captureServerEvent({ event: 'account_created', distinctId: user.id, properties: { source_path: cleanSourcePath(from) } });
+  }
   const { token, expiresAt } = await signSession(sessionSecret, user.id, user.roles, user.email);
 
   res.setHeader('Cache-Control', 'no-store');

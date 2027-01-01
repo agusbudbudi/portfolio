@@ -57,6 +57,27 @@ export const ReviewMentorIcon: React.FC<IconProps> = (p) => (
   </Frame>
 );
 
+/** Orders (Pesanan) — a receipt with a torn edge and a blue price tag. */
+export const OrdersIcon: React.FC<IconProps> = (p) => (
+  <Frame {...p}>
+    <path d="M12 9.5h20a2 2 0 0 1 2 2V38l-3-2-3 2-3-2-3 2-3-2-3 2-3-2-3 2V11.5a2 2 0 0 1 2-2z" fill={C.white} stroke={C.graphite} strokeWidth="2" strokeLinejoin="round" />
+    <rect x="15" y="15" width="12" height="2.4" rx="1.2" fill={C.graphite} />
+    <rect x="15" y="20.4" width="9" height="2.2" rx="1.1" fill={C.ash} />
+    <rect x="15" y="25.4" width="10.5" height="2.2" rx="1.1" fill={C.ash} />
+    <path d="M30 24.5h7.6a1.6 1.6 0 0 1 1.6 1.6v4.6a1.6 1.6 0 0 1-.47 1.13l-4.9 4.9a1.6 1.6 0 0 1-2.26 0l-4.6-4.6a1.6 1.6 0 0 1 0-2.26l4.9-4.9A1.6 1.6 0 0 1 30 24.5z" fill={C.blue} />
+    <circle cx="35.6" cy="28.2" r="1.4" fill={C.white} />
+  </Frame>
+);
+
+/** Kit — a closed box with a blue band and a lock tag (paid content). */
+export const KitIcon: React.FC<IconProps> = (p) => (
+  <Frame {...p}>
+    <path d="M9.5 17.5 24 11l14.5 6.5v15.2a2 2 0 0 1-1.2 1.84L24 40.5l-13.3-5.96a2 2 0 0 1-1.2-1.84z" fill={C.white} stroke={C.graphite} strokeWidth="2" strokeLinejoin="round" />
+    <path d="M9.5 17.5 24 24l14.5-6.5M24 24v16.5" fill="none" stroke={C.graphite} strokeWidth="2" strokeLinejoin="round" />
+    <path d="m16.4 14.4 14.6 6.5v5.4l-3 1.35V22.3l-14.4-6.45z" fill={C.blue} />
+  </Frame>
+);
+
 /** QA Library — open book with a blue bookmark ribbon. */
 export const QaLibraryIcon: React.FC<IconProps> = (p) => (
   <Frame {...p}>

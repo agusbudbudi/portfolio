@@ -22,10 +22,12 @@ export const CARD_ACTION_DANGER = `${ACTION_BASE} px-4 border border-red-200 bg-
 // Smaller buttons for actions inside list items (booking rows etc.), one
 // size for every tone so rows line up.
 const LIST_ACTION_BASE =
-  'inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg border bg-white text-sm font-medium no-underline cursor-pointer transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed';
-export const LIST_ACTION_NEUTRAL = `${LIST_ACTION_BASE} border-ld-frost text-ld-graphite hover:bg-ld-cloud`;
-export const LIST_ACTION_SUCCESS = `${LIST_ACTION_BASE} border-emerald-200 text-emerald-700 hover:bg-emerald-50`;
-export const LIST_ACTION_DANGER = `${LIST_ACTION_BASE} border-red-200 text-red-600 hover:bg-red-50`;
+  'inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg border text-sm font-medium no-underline cursor-pointer transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed';
+export const LIST_ACTION_NEUTRAL = `${LIST_ACTION_BASE} bg-white border-ld-frost text-ld-graphite hover:bg-ld-cloud`;
+export const LIST_ACTION_SUCCESS = `${LIST_ACTION_BASE} bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-50`;
+export const LIST_ACTION_DANGER = `${LIST_ACTION_BASE} bg-white border-red-200 text-red-600 hover:bg-red-50`;
+/** The one thing the row asks the user to do next (e.g. pay an order). */
+export const LIST_ACTION_PRIMARY = `${LIST_ACTION_BASE} bg-ld-violet border-ld-violet text-white hover:bg-[#1f87e6] hover:border-[#1f87e6]`;
 
 export interface DashboardCardHeaderProps {
   /** Brand icon, rendered at 44px (e.g. `<QaPortfolioIcon size={44} />`). Omit for secondary/sub-section cards. */

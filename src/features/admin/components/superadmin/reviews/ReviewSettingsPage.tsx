@@ -20,7 +20,9 @@ import PersonAvatar from '../../../../portfolio-review/components/PersonAvatar';
 // Admin › Review Portfolio › Pengaturan, one section under another:
 // 1. Harga per project: rows of (simulator project, price); add any project
 //    from the simulator index, so a new project only needs a price here.
-// 2. Metode pembayaran: bank accounts, e-wallets and static QRIS images; the
+// 2. Pembayaran online (Mayar): on/off; confirmed automatically, no proof.
+//    Needs MAYAR_API_KEY + MAYAR_WEBHOOK_TOKEN on the deployment.
+// 3. Metode pembayaran: bank accounts, e-wallets and static QRIS images; the
 //    learner picks one in a modal when uploading the transfer proof.
 // 3. Mentor: cards with photo; tick who takes reviews and set their quota.
 
@@ -212,7 +214,7 @@ const PaymentSection: React.FC<{ draft: PortfolioReviewSettings; setDraft: (d: P
   return (
     <Section
       title="Metode pembayaran"
-      description="Mentee memilih salah satu saat mengunggah bukti transfer. Minimal satu metode agar pengajuan dibuka."
+      description="Transfer manual: mentee memilih salah satu saat mengunggah bukti, admin mengecek. Boleh kosong kalau pembayaran online aktif."
       actions={draft.paymentMethods.length < PAYMENT_METHODS_MAX && (
         <div className="flex flex-wrap gap-2">
           {PAYMENT_METHOD_KINDS.map((kind) => (
@@ -236,7 +238,28 @@ const PaymentSection: React.FC<{ draft: PortfolioReviewSettings; setDraft: (d: P
   );
 };
 
-// ---- 3. mentors --------------------------------------------------------------------
+// ---- 2. online payment ----------------------------------------------------------------
+
+const OnlinePaymentSection: React.FC<{ draft: PortfolioReviewSettings; setDraft: (d: PortfolioReviewSettings) => void; available: boolean }> = ({ draft, setDraft, available }) => (
+  <Section title="Pembayaran online (Mayar)" description="QRIS, virtual account dan e-wallet lewat halaman Mayar. Lunas terdeteksi otomatis, review langsung masuk antrian mentor tanpa cek bukti.">
+    <div className="flex flex-col gap-3">
+      <Checkbox checked={draft.onlinePayment} onChange={(on) => setDraft({ ...draft, onlinePayment: on })}>
+        Tawarkan pembayaran online ke mentee
+      </Checkbox>
+      {!available && (
+        <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+          Belum aktif di server ini: isi env MAYAR_API_KEY, MAYAR_API_BASE dan MAYAR_WEBHOOK_TOKEN, lalu daftarkan URL webhook
+          <span className="font-mono"> /api/payments/mayar/webhook/&lt;token&gt;</span> di Mayar. Sampai itu, mentee hanya melihat transfer manual.
+        </p>
+      )}
+      {available && draft.onlinePayment && draft.paymentMethods.length > 0 && (
+        <p className="m-0 text-xs text-ld-slate">Transfer manual tetap tersedia sebagai pilihan kedua.</p>
+      )}
+    </div>
+  </Section>
+);
+
+// ---- 4. mentors --------------------------------------------------------------------
 
 const MentorsSection: React.FC<{ draft: PortfolioReviewSettings; setDraft: (d: PortfolioReviewSettings) => void }> = ({ draft, setDraft }) => {
   const mentors = useAdminMentorStore((s) => s.mentors);
@@ -301,12 +324,13 @@ const ReviewSettingsPage: React.FC<{ token: string }> = ({ token }) => {
   const showSnackbar = useSnackbarStore((s) => s.show);
   const [draft, setDraft] = useState<PortfolioReviewSettings | null>(null);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [onlineAvailable, setOnlineAvailable] = useState(false);
   const [projects, setProjects] = useState<SimulatorProjectSummary[]>([]);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
   useEffect(() => {
-    fetchReviewSettings(token).then((r) => { setDraft(r.settings); setUpdatedAt(r.updatedAt); }).catch(() => setDraft(null));
+    fetchReviewSettings(token).then((r) => { setDraft(r.settings); setUpdatedAt(r.updatedAt); setOnlineAvailable(r.onlineAvailable); }).catch(() => setDraft(null));
     fetchSimulatorIndex().then((i) => setProjects(i.projects)).catch(() => {});
   }, [token]);
 
@@ -319,6 +343,7 @@ const ReviewSettingsPage: React.FC<{ token: string }> = ({ token }) => {
       const r = await saveReviewSettings(draft, updatedAt, token);
       setDraft(r.settings);
       setUpdatedAt(r.updatedAt);
+      setOnlineAvailable(r.onlineAvailable);
       showSnackbar('Pengaturan review tersimpan.', 'success');
     } catch (err) {
       if (err instanceof ConflictError) {
@@ -336,15 +361,18 @@ const ReviewSettingsPage: React.FC<{ token: string }> = ({ token }) => {
     }
   };
 
-  const open = reviewsOpen(draft);
+  // What learners get: online payment counts only once the server is configured.
+  const open = reviewsOpen({ ...draft, onlinePayment: draft.onlinePayment && onlineAvailable });
+  const ways = [draft.onlinePayment && onlineAvailable ? 'bayar online' : '', draft.paymentMethods.length > 0 ? `${draft.paymentMethods.length} metode transfer` : ''].filter(Boolean).join(' + ');
   return (
     <div className="flex flex-col gap-4 pb-24">
       <p className={`m-0 rounded-xl px-4 py-3 text-sm ${open ? 'bg-emerald-50 text-emerald-800 border border-emerald-100' : 'bg-amber-50 text-amber-900 border border-amber-100'}`}>
         {open
-          ? `Pengajuan review dibuka · ${Object.keys(draft.prices).length} project · ${draft.paymentMethods.length} metode pembayaran · ${draft.mentors.length} mentor.`
-          : 'Pengajuan review belum dibuka: tambahkan minimal satu metode pembayaran dan satu mentor.'}
+          ? `Pengajuan review dibuka · ${Object.keys(draft.prices).length} project · ${ways} · ${draft.mentors.length} mentor.`
+          : 'Pengajuan review belum dibuka: aktifkan pembayaran online atau tambahkan metode transfer, dan pilih minimal satu mentor.'}
       </p>
       <PricesSection draft={draft} setDraft={setDraft} projects={projects} />
+      <OnlinePaymentSection draft={draft} setDraft={setDraft} available={onlineAvailable} />
       <PaymentSection draft={draft} setDraft={setDraft} token={token} />
       <MentorsSection draft={draft} setDraft={setDraft} />
 

@@ -76,7 +76,20 @@ const QaSimulatorProjectPage: React.FC = () => {
 };
 
 const ProjectWorkspace: React.FC<{ project: SimulatorProject }> = ({ project }) => {
-  const { progress, status, error, updateAssignment, loggedIn, flush } = useSimulatorProgress(project.id);
+  const { progress, status, error, updateAssignment, loggedIn, flush } = useSimulatorProgress(project.id, {
+    // Funnel step "mission started": a first entry, not opening the page.
+    onFirstEntry: (assignmentId, isLoggedIn) => {
+      const phaseIndex = project.phases.findIndex((p) => p.assignments.some((a) => a.id === assignmentId));
+      track('mission_started', {
+        project_id: project.id,
+        phase_id: project.phases[phaseIndex]?.id,
+        phase_index: phaseIndex,
+        assignment_id: assignmentId,
+        logged_in: isLoggedIn,
+        course_slug: new URLSearchParams(window.location.search).get('course'),
+      });
+    },
+  });
   // Same rule as a review request (isPortfolioReady): phases added after the learner finished are waived.
   const phaseProgress = useMemo(() => {
     const required = portfolioPhases(project, progress);
@@ -119,6 +132,11 @@ const ProjectWorkspace: React.FC<{ project: SimulatorProject }> = ({ project }) 
         });
       }
     });
+    // Funnel step "project completed": the last open phase just finished.
+    const total = project.phases.length;
+    if (now.size === total && before.size < total) {
+      track('project_completed', { project_id: project.id, phases: total, course_slug: courseSlug, logged_in: loggedIn });
+    }
   }, [completedPhases, status, project, courseSlug, loggedIn]);
   const requested = project.phases.findIndex((p) => p.id === searchParams.get('phase'));
   const targetIndex = requested >= 0 && states[requested] !== 'locked' ? requested : defaultPhaseIndex(states);

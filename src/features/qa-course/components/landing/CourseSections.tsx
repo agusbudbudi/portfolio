@@ -19,6 +19,9 @@ import { QA_COURSE_LEVEL_LABEL } from '../../../../types/qaCourse';
 import { COMING_SOON } from './content';
 import { coursePath } from '../../lib/coursePath';
 import ComingSoonArt from './ComingSoonArt';
+import { useActiveProduct } from '../../../orders/hooks/useActiveProducts';
+import { productSaleState } from '../../../../lib/orders';
+import { formatRupiah } from '../../../../lib/portfolioReview';
 import {
   COURSE_COMPARE, COURSE_COMPARE_HEADING, COURSE_FINAL_CTA, COURSE_LIST_HEADING, COURSE_PROOF, COURSE_STEPS, COURSE_STEPS_HEADING,
 } from '../../data/landingContent';
@@ -165,19 +168,36 @@ const CourseCardSkeleton: React.FC = () => (
 
 // Same anatomy as CourseCard (16:9 thumbnail slot, then body) so all cards in
 // the row line up.
-const ComingSoonCard: React.FC<(typeof COMING_SOON)[number]> = ({ slug, level, title, description }) => (
-  <div aria-disabled="true" className="flex flex-col h-full rounded-2xl border border-dashed border-ld-ash bg-white/70 overflow-hidden">
-    <ComingSoonArt slug={slug} />
-    <div className="flex flex-col flex-1 p-6">
-      <span className="self-start px-2.5 py-1 rounded-md text-[11px] font-semibold uppercase tracking-widest bg-ld-cloud text-ld-slate">{level}</span>
-      <h3 className="m-0 mt-4 text-lg font-semibold leading-snug text-ld-graphite">{title}</h3>
-      <p className="m-0 mt-2 text-sm leading-relaxed text-ld-slate flex-1">{description}</p>
-      <div className="mt-5 pt-4 border-t border-ld-frost/70">
-        <span className="text-sm font-medium text-ld-steel">Segera hadir</span>
+const ComingSoonCard: React.FC<(typeof COMING_SOON)[number]> = ({ slug, level, title, description, productId }) => {
+  // A product on sale turns the placeholder into a link to its page.
+  const product = useActiveProduct(productId);
+  const [now] = useState(() => Date.now());
+  const state = product ? productSaleState(product, now) : null;
+  const onSale = !!product && (state === 'preorder' || state === 'open');
+  const body = (
+    <>
+      <ComingSoonArt slug={slug} />
+      <div className="flex flex-col flex-1 p-6">
+        <span className="self-start px-2.5 py-1 rounded-md text-[11px] font-semibold uppercase tracking-widest bg-ld-cloud text-ld-slate">{level}</span>
+        <h3 className="m-0 mt-4 text-lg font-semibold leading-snug text-ld-graphite">{title}</h3>
+        <p className="m-0 mt-2 text-sm leading-relaxed text-ld-slate flex-1">{description}</p>
+        <div className="mt-5 pt-4 border-t border-ld-frost/70">
+          {onSale
+            ? <span className="text-sm font-semibold text-ld-violet">{state === 'preorder' ? 'Pre-order' : 'Lihat kit'} · {formatRupiah(product.price)}</span>
+            : <span className="text-sm font-medium text-ld-steel">Segera hadir</span>}
+        </div>
       </div>
-    </div>
-  </div>
-);
+    </>
+  );
+  if (onSale) {
+    return (
+      <Link to={`/produk/${product.slug}`} className="flex flex-col h-full rounded-2xl border border-ld-frost bg-white overflow-hidden no-underline hover:border-ld-violet/50 transition-colors">
+        {body}
+      </Link>
+    );
+  }
+  return <div aria-disabled="true" className="flex flex-col h-full rounded-2xl border border-dashed border-ld-ash bg-white/70 overflow-hidden">{body}</div>;
+};
 
 // Horizontal, scroll-snapping slider at every breakpoint (same pattern as the
 // QA Simulator projects band): native scroll so swipe/trackpad/keyboard work,

@@ -8,7 +8,9 @@ import { useAnswerKeyAccess } from '../hooks/useAnswerKeyAccess';
 import { fetchReviewOffer, fetchReviewPricing } from '../../portfolio-review/lib/portfolioReviewApi';
 import { formatRupiah } from '../../../lib/portfolioReview';
 import { GlassClockIcon, GlassLockIcon } from '../../../components/illustration/GlassProgramIcons';
+import { useOfferViewed } from '../../../hooks/useOfferViewed';
 import { track } from '../../../lib/analytics';
+import Markdown from './Markdown';
 
 /** Phases a review needs (portfolioPhases) and how many are done; ready = isPortfolioReady. */
 export interface PhaseProgress {
@@ -45,7 +47,8 @@ const ItemBody: React.FC<{ item: SimulatorAnswerKeyItem; blurDetail?: boolean }>
       <span className="inline-block mb-1 px-1.5 py-0.5 rounded-md bg-ld-cloud text-[10px] font-semibold text-ld-slate uppercase tracking-wide">{item.tag}</span>
     )}
     <p className="m-0 text-sm font-medium text-ld-onyx leading-snug">{item.title}</p>
-    <p className={`m-0 mt-1 text-xs text-ld-slate leading-relaxed ${blurDetail ? 'blur-[2px]' : ''}`}>{item.detail}</p>
+    {/* Details are Markdown (test case steps, bug report sections, tables). */}
+    <Markdown className={`mt-1 text-xs text-ld-slate [&_p]:my-1.5 [&_table]:text-xs ${blurDetail ? 'blur-[2px]' : ''}`}>{item.detail}</Markdown>
   </div>
 );
 
@@ -102,6 +105,8 @@ const Paywall: React.FC<PaywallProps> = ({ projectId, lockedCount, token, pendin
   const reviewUrl = answerKeyReviewUrl(projectId, pending);
   const trackCta = () => track('portfolio_review_cta_clicked', { placement: 'answer_key', project_id: projectId });
   const priceLabel = offer?.price != null ? (offer.kind === 'from' ? `Mulai ${formatRupiah(offer.price)}` : formatRupiah(offer.price)) : null;
+  const offerState = pending ? 'unpaid' : finished ? 'finished' : 'unfinished';
+  const offerRef = useOfferViewed<HTMLDivElement>('portfolio_review', 'answer_key', { project_id: projectId, state: offerState });
 
   // Proof uploaded: nothing to do but wait for the admin.
   if (pending?.status === 'payment_submitted') {
@@ -123,7 +128,7 @@ const Paywall: React.FC<PaywallProps> = ({ projectId, lockedCount, token, pendin
   if (pending) {
     const rejected = pending.status === 'payment_rejected';
     return (
-      <div className={CARD}>
+      <div ref={offerRef} className={CARD}>
         <div className="flex items-center gap-3">
           <GlassLockIcon size={40} className="shrink-0" />
           <p className="m-0 text-base font-semibold text-ld-onyx leading-snug">Satu langkah lagi untuk membuka {lockedCount} kunci jawaban</p>
@@ -144,7 +149,7 @@ const Paywall: React.FC<PaywallProps> = ({ projectId, lockedCount, token, pendin
   if (!finished) {
     const pct = phases.total ? Math.round((phases.done / phases.total) * 100) : 0;
     return (
-      <div className={CARD}>
+      <div ref={offerRef} className={CARD}>
         <div className="flex items-center gap-3">
           <GlassLockIcon size={40} className="shrink-0" />
           <p className="m-0 text-base font-semibold text-ld-onyx leading-snug">{lockedCount} kunci jawaban lainnya terkunci</p>
@@ -175,7 +180,7 @@ const Paywall: React.FC<PaywallProps> = ({ projectId, lockedCount, token, pendin
 
   const closed = offer !== null && !offer.open;
   return (
-    <div className={CARD}>
+    <div ref={offerRef} className={CARD}>
       <div className="flex items-center gap-3">
         <GlassLockIcon size={40} className="shrink-0" />
         <p className="m-0 text-base font-semibold text-ld-onyx leading-snug">Buka {lockedCount} kunci jawaban lainnya</p>

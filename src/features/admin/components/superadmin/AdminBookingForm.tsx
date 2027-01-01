@@ -1,5 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, User, Mail, Phone } from 'lucide-react';
+import { ArrowLeft, User, Mail, Phone, Package } from 'lucide-react';
+import Select from '../../../../components/common/Select';
+import { formatRupiah } from '../../../../lib/portfolioReview';
+import type { PublicProduct } from '../../../../types/commerce';
 import { WEEKDAYS, type BookingConfig, type MentorConfig, type TopicConfig } from '../../../../types/mentoring';
 import { getAvailableDates } from '../../../../lib/dates';
 import DateField from '../../../mentoring/components/booking/DateField';
@@ -22,6 +25,8 @@ interface AdminBookingFormProps {
   sessionDurationMinutes: number;
   // mentorId|date|time -> booking id occupying that slot (excludes canceled).
   occupiedSlots: Map<string, string>;
+  /** Active mentoring products (Admin › Produk); null while loading. */
+  plans: PublicProduct[] | null;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -58,7 +63,7 @@ type FieldErrors = Partial<Record<
 >>;
 
 const AdminBookingForm: React.FC<AdminBookingFormProps> = ({
-  onClose, onSubmit, booking, mentors, topics, maxTopicsSelectable, sessionDurationMinutes, occupiedSlots,
+  onClose, onSubmit, booking, mentors, topics, maxTopicsSelectable, sessionDurationMinutes, occupiedSlots, plans,
 }) => {
   const isEdit = booking !== null;
   const [form, setForm] = useState<BookingConfig>(booking ?? emptyBooking());
@@ -107,7 +112,8 @@ const AdminBookingForm: React.FC<AdminBookingFormProps> = ({
     setErrors({});
     setSubmitError(null);
     setSaving(true);
-    const result = await onSubmit({ ...form, updatedAt: new Date().toISOString() });
+    // '' = no plan; sent explicitly so the API clears it on an edit.
+    const result = await onSubmit({ ...form, productId: form.productId ?? '', updatedAt: new Date().toISOString() });
     setSaving(false);
     if (!result.ok) {
       setSubmitError(result.reason ?? 'Gagal menyimpan booking.');
@@ -142,6 +148,25 @@ const AdminBookingForm: React.FC<AdminBookingFormProps> = ({
               <p className="text-[10px] font-medium tracking-widest uppercase text-ld-violet m-0">Sesi &amp; Jadwal</p>
             </div>
             <div className="rounded-b-xl border border-ld-frost p-4 md:p-5 bg-white flex flex-col gap-4">
+              <div>
+                <span className="flex items-center gap-1.5 text-sm font-medium text-ld-graphite mb-1.5">
+                  <Package size={14} className="text-ld-violet" /> Paket
+                </span>
+                <Select
+                  value={form.productId ?? ''}
+                  onChange={(v) => setForm({ ...form, productId: v || undefined })}
+                  options={[
+                    { value: '', label: 'Tanpa paket' },
+                    ...(plans ?? []).map((p) => ({ value: p.id, label: `${p.name} · ${formatRupiah(p.price)}` })),
+                    // A plan that is no longer active stays selectable on the booking that has it.
+                    ...(form.productId && plans && !plans.some((p) => p.id === form.productId)
+                      ? [{ value: form.productId, label: `${form.productId} (tidak aktif)` }]
+                      : []),
+                  ]}
+                  className={inputClass}
+                  aria-label="Paket mentoring"
+                />
+              </div>
               <TopicsSelect
                 topics={topics}
                 selected={form.topics}

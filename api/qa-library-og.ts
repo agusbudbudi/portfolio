@@ -18,10 +18,20 @@ import { coursesBotHtml, coursesJsonLd } from '../src/features/qa-course/data/co
 import { courseHeroImage } from '../src/features/qa-course/data/courseHeroImages.js';
 import { readReviewSettings } from './_lib/portfolioReviewStore.js';
 import { lowestReviewPrice } from '../src/lib/portfolioReview.js';
+import { mayarConfigured } from './_lib/mayar.js';
 import { listPublishedFaqs } from './_lib/faqStore.js';
-import { faqsForLanding } from '../src/lib/faqValidation.js';
+import { faqAnswerToPlainText, faqPageJsonLd, faqsForLanding } from '../src/lib/faqValidation.js';
+import { readProductBySlug } from './_lib/productStore.js';
+import { productJsonLd } from '../src/features/orders/lib/productSeo.js';
+import { productFaqLanding } from '../src/types/faq.js';
+import { formatRupiah } from '../src/lib/portfolioReview.js';
 import { absoluteImageUrl, pageImages, type BotImage } from './_lib/pageImages.js';
 import { HOME_VIDEO, homeVideoJsonLd } from '../src/features/home/data/homeVideo.js';
+import {
+  findGlossaryTerm, findInterviewQuestion, glossaryIndexBotHtml, glossaryIndexJsonLd, glossaryIndexSeo,
+  glossaryTermBotHtml, glossaryTermJsonLd, glossaryTermSeo, interviewIndexBotHtml, interviewIndexJsonLd,
+  interviewIndexSeo, interviewQuestionBotHtml, interviewQuestionJsonLd, interviewQuestionSeo,
+} from '../src/features/qa-reference/data/referenceSeo.js';
 
 // Bot-only HTML shell for /qa-library/:slug — vercel.json rewrites requests
 // whose User-Agent matches a known crawler (social preview bots + search
@@ -211,6 +221,35 @@ function handlePage(res: VercelResponse, path: string) {
   }), CACHE_PUBLIC);
 }
 
+// /glosarium-qa[/:slug] and /interview-qa[/:slug]: static data in
+// src/features/qa-reference/data, the same copy the SPA renders.
+const CACHE_REFERENCE = 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400';
+
+function handleReference(res: VercelResponse, kind: 'glossary' | 'interview', slug: string) {
+  if (kind === 'glossary') {
+    const term = slug ? findGlossaryTerm(slug) : null;
+    if (slug && !term) return sendHtml(res, 404, notFoundHtml(), 'no-store');
+    const seo = term ? glossaryTermSeo(term) : glossaryIndexSeo();
+    return sendHtml(res, 200, renderOgHtml({
+      url: `${SITE_URL}${seo.path}`, title: seo.title, description: seo.description,
+      shareTitle: seo.shareTitle, shareDescription: seo.shareDescription, image: seo.image,
+      type: term ? 'article' : 'website',
+      jsonLd: term ? glossaryTermJsonLd(term) : glossaryIndexJsonLd(),
+      bodyHtml: term ? glossaryTermBotHtml(term) : glossaryIndexBotHtml(),
+    }), CACHE_REFERENCE);
+  }
+  const question = slug ? findInterviewQuestion(slug) : null;
+  if (slug && !question) return sendHtml(res, 404, notFoundHtml(), 'no-store');
+  const seo = question ? interviewQuestionSeo(question) : interviewIndexSeo();
+  return sendHtml(res, 200, renderOgHtml({
+    url: `${SITE_URL}${seo.path}`, title: seo.title, description: seo.description,
+    shareTitle: seo.shareTitle, shareDescription: seo.shareDescription, image: seo.image,
+    type: question ? 'article' : 'website',
+    jsonLd: question ? interviewQuestionJsonLd(question) : interviewIndexJsonLd(),
+    bodyHtml: question ? interviewQuestionBotHtml(question) : interviewIndexBotHtml(),
+  }), CACHE_REFERENCE);
+}
+
 // /mentor/:slug — same visibility as the public page (verified mentors only).
 async function handleMentor(res: VercelResponse, id: string) {
   const mentor = id ? (await listMentors({ verifiedOnly: true })).find((m) => m.id === id) : undefined;
@@ -277,7 +316,8 @@ async function handleSimulatorLanding(req: VercelRequest, res: VercelResponse, k
     known ?? fetchSimulatorProjects(req),
     listPublishedFaqs().then((all) => faqsForLanding(all, 'qa-simulator')).catch(() => []),
     // same rule as the SPA's "Setelah simulasi" (public pricing endpoint)
-    readReviewSettings().then(({ settings }) => lowestReviewPrice(settings) !== null).catch(() => false),
+    // online payment counts only when the gateway is configured here (offerSettings in the API)
+    readReviewSettings().then(({ settings }) => lowestReviewPrice({ ...settings, onlinePayment: settings.onlinePayment && mayarConfigured() }) !== null).catch(() => false),
   ]);
   return sendHtml(res, 200, renderOgHtml({
     url: `${SITE_URL}${seo.path}`,
@@ -406,11 +446,41 @@ function notFoundHtml(): string {
   return '<!doctype html><html lang="id"><head><meta charset="UTF-8" /><meta name="robots" content="noindex, nofollow" /><title>Halaman tidak ditemukan | Mentor.QA</title></head><body>Halaman tidak ditemukan.</body></html>';
 }
 
+// Product page (/produk/:slug) for bots: real title, description, price,
+// what's included and its FAQ, plus Product + FAQPage JSON-LD. Active only.
+async function handleProduct(res: VercelResponse, slug: string) {
+  const product = slug ? await readProductBySlug(slug).catch(() => null) : null;
+  if (!product || product.status !== 'active') return sendHtml(res, 404, notFoundHtml(), 'no-store');
+  const path = `/produk/${product.slug}`;
+  const url = `${SITE_URL}${path}`;
+  const c = product.content;
+  const description = product.seoDescription || c.subheadline || product.name;
+  const faqs = await listPublishedFaqs().then((all) => faqsForLanding(all, productFaqLanding(product.id))).catch(() => []);
+  const bullets = c.includes?.length ? c.includes : c.features ?? [];
+  const prices = product.variants.length
+    ? `<ul>${product.variants.map((v) => `<li>${escapeHtml(v.label)}: ${escapeHtml(formatRupiah(v.price))}</li>`).join('')}</ul>`
+    : `<p>Harga: ${escapeHtml(formatRupiah(product.price))}${product.unit ? ` ${escapeHtml(product.unit)}` : ''}</p>`;
+  return sendHtml(res, 200, renderOgHtml({
+    url,
+    title: product.seoTitle || `${product.name} | Mentor.QA`,
+    description,
+    image: ogImage(product.ogImageUrl ?? c.images?.[0]?.url, DEFAULT_OG_IMAGE),
+    type: 'website',
+    jsonLd: [...productJsonLd(product, path), ...(faqs.length ? [faqPageJsonLd(faqs)] : [])],
+    bodyHtml: `<main><h1>${escapeHtml(c.headline || product.name)}</h1><p>${escapeHtml(description)}</p>${imagesHtml((c.images ?? []).map((im) => ({ src: im.url, alt: im.alt })))}${prices}${
+      bullets.length ? `<h2>Yang kamu dapat</h2><ul>${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>` : ''
+    }${c.sample ? `<h2>${escapeHtml(c.sample.title)}</h2><p>${escapeHtml(c.sample.question)}</p>${c.sample.answer.map((a) => `<p>${escapeHtml(a)}</p>`).join('')}` : ''}${
+      faqs.length ? `<h2>Pertanyaan umum</h2>${faqs.map((f) => `<h3>${escapeHtml(f.question)}</h3><p>${escapeHtml(faqAnswerToPlainText(f.answer))}</p>`).join('')}` : ''
+    }</main>`,
+  }), 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // One function serves every bot-only preview (Hobby plan function cap):
   // ?type=course&slug=… · ?type=share&shareId=… · ?type=page&path=… ·
   // ?type=mentor&slug=… · ?type=portfolio&slug=… · ?type=project&id=… ·
   // ?type=certificate&code=… · ?type=certificate-file&code=…&format=og|png|pdf ·
+  // ?type=glossary[&slug=…] · ?type=interview[&slug=…] · ?type=product&slug=… ·
   // default: library article.
   const type = firstParam(req.query.type);
   if (type === 'course') return handleCourse(res, firstParam(req.query.slug));
@@ -427,6 +497,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (type === 'project') return handleProject(req, res, firstParam(req.query.id));
   if (type === 'certificate') return handleCertificate(res, firstParam(req.query.code));
   if (type === 'certificate-file') return handleCertificateFile(req, res);
+  if (type === 'glossary' || type === 'interview') return handleReference(res, type, firstParam(req.query.slug));
+  if (type === 'product') return handleProduct(res, firstParam(req.query.slug));
 
   const slugParam = req.query.slug;
   const slug = typeof slugParam === 'string' ? slugParam : Array.isArray(slugParam) ? slugParam[0] : '';

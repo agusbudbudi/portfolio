@@ -112,6 +112,8 @@ export interface BookingConfig {
   // Set for self-serve bookings created by a logged-in mentee; undefined for
   // admin-created bookings (no owning account).
   menteeUserId?: string;
+  /** Mentoring product (plan) booked, e.g. 'mentoring-single'; undefined for older bookings. */
+  productId?: string;
 }
 
 export const WEEKDAYS = [

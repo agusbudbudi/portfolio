@@ -18,13 +18,13 @@ import { useLearnerSimulator } from '../qa-simulator/hooks/useLearnerSimulator';
 import { isPortfolioReady } from '../qa-simulator/lib/progress';
 import { track } from '../../lib/analytics';
 import {
-  formatRupiah, isEndedReview, isReviewSource, MENTEE_CANCELLABLE_STATUSES, MENTEE_NOTE_MAX, PAYMENT_PROOF_MAX_BYTES, PAYMENT_PROOF_TYPES,
-  PAYMENT_METHOD_LABELS, PAYMENT_UPLOAD_STATUSES, paymentDeadline, REVIEW_SLA_WORKING_DAYS, revisionDeadline, sortLearnerReviews,
+  formatRupiah, isEndedReview, isReviewSource, MENTEE_CANCELLABLE_STATUSES, MENTEE_NOTE_MAX,
+  PAYMENT_CHOICE_LABELS, PAYMENT_UPLOAD_STATUSES, paymentDeadline, REVIEW_SLA_WORKING_DAYS, revisionDeadline, sortLearnerReviews,
 } from '../../lib/portfolioReview';
 import TabToggle from '../../components/common/TabToggle';
 import type { PortfolioReview, PortfolioReviewDetail, ReviewPaymentMethod } from '../../types/portfolioReview';
 import {
-  cancelReview, createReview, downloadPaymentProof, fetchPaymentProof, fetchReviewOffer, uploadPaymentProof,
+  cancelReview, createReview, downloadPaymentProof, fetchPaymentProof, fetchReviewOffer, startReviewCheckout, syncReviewCheckout, uploadPaymentProof,
   type ReviewOfferResponse,
 } from './lib/portfolioReviewApi';
 import ReviewStatusChip from './components/ReviewStatusChip';
@@ -37,8 +37,7 @@ import NotReadyCard from './components/NotReadyCard';
 import {
   detailKey, invalidateReviewData, mentorQueueCache, mentorQueueLoader, myReviewsCache, myReviewsLoader, reviewDetailCache, reviewDetailLoader,
 } from './lib/reviewCache';
-import ProofDropzone from './components/ProofDropzone';
-import PaymentMethodPicker from './components/PaymentMethodPicker';
+import ManualTransferForm from '../orders/components/ManualTransferForm';
 import PersonAvatar from './components/PersonAvatar';
 import ProjectPhoneThumb from '../qa-simulator/components/ProjectPhoneThumb';
 import { dueLabel, formatReviewDate, nextStep, type NextStepTone } from './lib/reviewProgress';
@@ -365,34 +364,109 @@ const RequestWizard: React.FC<{ token: string }> = ({ token }) => {
 
 // ---- detail ------------------------------------------------------------------
 
-const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDone: (r: PortfolioReview) => void; onCancel: () => void }> = ({ review, token, onDone, onCancel }) => {
+/** After returning from the Mayar checkout (`?bayar=selesai`): poll this long for the payment to land. */
+const SYNC_POLL_MS = 4000;
+const SYNC_POLL_FOR_MS = 3 * 60 * 1000;
+
+/**
+ * Checks the online payment with the server (which asks Mayar). Once on mount
+ * when a checkout is open (the learner may have paid and closed the tab), and
+ * every few seconds for a while after the checkout sends them back here.
+ */
+function useCheckoutSync(review: PortfolioReviewDetail, token: string, onPaid: () => void) {
+  const [params, setParams] = useSearchParams();
+  const returned = params.get('bayar') === 'selesai';
   const showSnackbar = useSnackbarStore((s) => s.show);
-  const user = useAdminAuthStore((s) => s.user);
-  const [methods, setMethods] = useState<ReviewPaymentMethod[] | null>(null);
-  const [methodId, setMethodId] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [sender, setSender] = useState(user?.name ?? '');
-  const [fileError, setFileError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const watch = returned || !!review.onlineCheckout;
+
+  const check = useCallback(async (manual = false) => {
+    setChecking(true);
+    try {
+      const { outcome } = await syncReviewCheckout(review.id, token);
+      if (outcome === 'fulfilled' || outcome === 'already_fulfilled') {
+        track('portfolio_review_payment_confirmed', { project_id: review.projectId, channel: 'online', hours_to_confirm: 0 });
+        showSnackbar('Pembayaran berhasil. Review masuk antrian mentor.', 'success');
+        setParams((cur) => { const p = new URLSearchParams(cur); p.delete('bayar'); return p; }, { replace: true });
+        onPaid();
+        return true;
+      }
+      if (outcome === 'needs_refund') showSnackbar('Pembayaran diterima, tapi pengajuan ini sudah berakhir. Admin akan menghubungimu untuk pengembalian dana.', 'info');
+      else if (manual) showSnackbar('Pembayaran belum terdeteksi. Kalau baru saja bayar, tunggu sebentar lalu cek lagi.', 'info');
+    } catch (err) {
+      if (manual) showSnackbar(errorText(err, 'Gagal mengecek pembayaran.'), 'error');
+    } finally {
+      setChecking(false);
+    }
+    return false;
+  }, [review.id, review.projectId, token, showSnackbar, setParams, onPaid]);
 
   useEffect(() => {
-    fetchReviewOffer(review.projectId, token)
-      .then((o) => { setMethods(o.paymentMethods); setMethodId((cur) => cur || o.paymentMethods[0]?.id || ''); })
-      .catch(() => setMethods([]));
-  }, [review.projectId, token]);
+    if (!watch) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const until = Date.now() + (returned ? SYNC_POLL_FOR_MS : 0);
+    const run = async () => {
+      const paid = await check();
+      if (stopped || paid || Date.now() >= until) return;
+      timer = setTimeout(() => { void run(); }, SYNC_POLL_MS);
+    };
+    void run();
+    return () => { stopped = true; if (timer) clearTimeout(timer); };
+    // Only on mount / return: later checks are the learner's "Cek status" button.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watch, returned]);
 
-  const pick = (f: File | undefined) => {
-    setFileError(null);
-    if (!f) return;
-    if (!PAYMENT_PROOF_TYPES.includes(f.type)) { setFileError('File harus JPG, PNG, WebP atau PDF.'); return; }
-    if (f.size > PAYMENT_PROOF_MAX_BYTES) { setFileError('Ukuran file maksimal 2 MB.'); return; }
-    setFile(f);
-  };
+  return { returned, checking, check: () => check(true) };
+}
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!file) { setFileError('Pilih file bukti transfer.'); return; }
+const OnlinePayPane: React.FC<{ review: PortfolioReviewDetail; token: string; deadline: string; onPaid: () => void }> = ({ review, token, deadline, onPaid }) => {
+  const showSnackbar = useSnackbarStore((s) => s.show);
+  const [busy, setBusy] = useState(false);
+  const { returned, checking, check } = useCheckoutSync(review, token, onPaid);
+  const pay = async () => {
     setBusy(true);
+    try {
+      const { url } = await startReviewCheckout(review.id, token);
+      track('portfolio_review_checkout_started', { project_id: review.projectId, price: review.price, resumed: !!review.onlineCheckout });
+      window.location.assign(url);
+    } catch (err) {
+      showSnackbar(errorText(err, 'Gagal membuka pembayaran.'), 'error');
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="m-0 text-sm text-ld-slate leading-relaxed">
+        Bayar lewat QRIS, virtual account, atau e-wallet di halaman pembayaran Mayar sebelum {formatDate(deadline, true)}.
+        Pembayaran dicek otomatis, review langsung masuk antrian mentor ({REVIEW_SLA_WORKING_DAYS} hari kerja).
+      </p>
+      {(returned || review.onlineCheckout) && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-ld-frost bg-ld-cloud/60 px-4 py-3 text-sm text-ld-graphite">
+          <span className="flex-1 min-w-[12rem]">
+            {checking ? 'Mengecek pembayaran…' : returned ? 'Menunggu konfirmasi dari Mayar. Biasanya beberapa detik.' : 'Kamu sudah membuka halaman pembayaran. Lanjutkan, atau cek kalau sudah bayar.'}
+          </span>
+          <button type="button" className={CARD_ACTION_SECONDARY} disabled={checking} onClick={() => { void check(); }}>Cek status pembayaran</button>
+        </div>
+      )}
+      <div className="flex items-center justify-between rounded-xl border border-ld-frost px-4 py-3">
+        <span className="text-sm text-ld-slate">Total</span>
+        <span className="text-base font-semibold text-ld-onyx">{formatRupiah(review.price)}</span>
+      </div>
+      <p className="m-0 text-xs text-ld-slate leading-relaxed">
+        Pembayaran diproses oleh Mayar. Pengajuan yang sudah dibayar tidak bisa dibatalkan sendiri; pengembalian dana mengikuti{' '}
+        <Link to="/syarat-ketentuan#pembatalan" target="_blank" rel="noopener noreferrer" className="text-ld-violet">aturan pembatalan</Link>.
+      </p>
+      <button type="button" className={`${CARD_ACTION_PRIMARY} justify-center`} disabled={busy} onClick={pay}>
+        {busy ? 'Membuka pembayaran…' : review.onlineCheckout ? 'Lanjutkan pembayaran' : `Bayar ${formatRupiah(review.price)}`}
+      </button>
+    </div>
+  );
+};
+
+const ManualPayPane: React.FC<{ review: PortfolioReviewDetail; token: string; methods: ReviewPaymentMethod[]; deadline: string; onDone: (r: PortfolioReview) => void }> = ({ review, token, methods, deadline, onDone }) => {
+  const showSnackbar = useSnackbarStore((s) => s.show);
+  const submit = async (methodId: string, file: File, sender: string) => {
     try {
       const updated = await uploadPaymentProof(review.id, methodId, file, sender, token);
       track('portfolio_review_payment_uploaded', { project_id: review.projectId, attempt: review.status === 'payment_rejected' ? 2 : 1 });
@@ -400,48 +474,65 @@ const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDo
       onDone(updated);
     } catch (err) {
       showSnackbar(errorText(err, 'Gagal mengunggah bukti.'), 'error');
-    } finally {
-      setBusy(false);
     }
   };
-
-  const deadlineFrom = review.status === 'payment_rejected' ? review.updatedAt : review.createdAt;
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      {review.status === 'payment_rejected' && (
-        <p role="alert" className="m-0 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          Bukti sebelumnya ditolak: {review.paymentRejectReason}. Upload ulang bukti yang benar.
-        </p>
-      )}
-      <p className="m-0 text-sm text-ld-slate">
-        Transfer lalu upload bukti sebelum {formatDate(paymentDeadline(deadlineFrom), true)}. Admin cek dalam 12 jam, lalu tenggat mentor ({REVIEW_SLA_WORKING_DAYS} hari kerja) mulai berjalan.
-      </p>
-      {methods === null
-        ? <p className="m-0 text-sm text-ld-fog">Memuat metode pembayaran…</p>
-        : <PaymentMethodPicker methods={methods} selectedId={methodId} onSelect={setMethodId} price={review.price} />}
-      <ProofDropzone file={file} error={fileError} onPick={pick} onClear={() => { setFile(null); setFileError(null); }} />
-      <label className="block">
-        <span className="block mb-1.5 text-sm font-medium text-ld-graphite">Nama pengirim <span className="text-red-600" aria-hidden="true">*</span></span>
-        <input
-          value={sender}
-          required
-          minLength={2}
-          maxLength={80}
-          autoComplete="name"
-          onChange={(e) => setSender(e.target.value)}
-          className="w-full box-border h-11 px-3.5 rounded-lg border border-ld-frost text-sm text-ld-onyx font-[inherit] focus:outline-none focus:border-ld-violet focus:ring-2 focus:ring-ld-violet/15"
-        />
-        <span className="block mt-1.5 text-xs text-ld-slate">Sesuai nama di rekening atau e-wallet yang kamu pakai, supaya admin mudah mencocokkan transfer.</span>
-      </label>
-      <p className="m-0 text-xs text-ld-slate leading-relaxed">
+    <ManualTransferForm
+      id="manual-payment"
+      methods={methods}
+      price={review.price}
+      onSubmit={submit}
+      intro={<>Transfer lalu upload bukti sebelum {formatDate(deadline, true)}. Admin cek dalam 12 jam, lalu tenggat mentor ({REVIEW_SLA_WORKING_DAYS} hari kerja) mulai berjalan.</>}
+      footnote={<>
         Pengajuan bisa dibatalkan sebelum pembayaran dikonfirmasi admin. Kalau kamu sudah transfer, dana dikembalikan penuh.{' '}
         <Link to="/syarat-ketentuan#pembatalan" target="_blank" rel="noopener noreferrer" className="text-ld-violet">Aturan pembatalan</Link>
-      </p>
-      <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-4 border-t border-ld-frost">
-        <button type="button" className={`${CARD_ACTION_DANGER} justify-center`} onClick={onCancel}>Batalkan pengajuan</button>
-        <button type="submit" className={`${CARD_ACTION_PRIMARY} justify-center`} disabled={busy || !methodId}>{busy ? 'Mengirim…' : 'Kirim bukti transfer'}</button>
+      </>}
+    />
+  );
+};
+
+type PayChannel = 'online' | 'manual';
+
+const PaymentForm: React.FC<{ review: PortfolioReviewDetail; token: string; onDone: () => void; onCancel: () => void }> = ({ review, token, onDone, onCancel }) => {
+  const [offer, setOffer] = useState<{ online: boolean; methods: ReviewPaymentMethod[] } | null>(null);
+  const [channel, setChannel] = useState<PayChannel>('online');
+
+  useEffect(() => {
+    fetchReviewOffer(review.projectId, token)
+      .then((o) => {
+        setOffer({ online: o.onlinePayment, methods: o.paymentMethods });
+        // A rejected transfer proof: the learner was paying by transfer, start there.
+        setChannel(o.onlinePayment && (review.status !== 'payment_rejected' || o.paymentMethods.length === 0) ? 'online' : 'manual');
+      })
+      .catch(() => setOffer({ online: false, methods: [] }));
+  }, [review.projectId, review.status, token]);
+
+  const deadline = paymentDeadline(review.status === 'payment_rejected' ? review.updatedAt : review.createdAt);
+  const both = !!offer && offer.online && offer.methods.length > 0;
+  const active: PayChannel | null = !offer ? null : offer.online && (channel === 'online' || offer.methods.length === 0) ? 'online' : offer.methods.length > 0 ? 'manual' : null;
+  return (
+    <div className="flex flex-col gap-4">
+      {review.status === 'payment_rejected' && (
+        <p role="alert" className="m-0 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          Bukti sebelumnya ditolak: {review.paymentRejectReason}. {offer?.online ? 'Upload ulang bukti yang benar, atau bayar online.' : 'Upload ulang bukti yang benar.'}
+        </p>
+      )}
+      {both && (
+        <TabToggle
+          label="Cara bayar"
+          value={channel}
+          onChange={setChannel}
+          options={[{ value: 'online', label: 'Bayar online' }, { value: 'manual', label: 'Transfer manual' }]}
+        />
+      )}
+      {offer === null && <p className="m-0 text-sm text-ld-fog">Memuat metode pembayaran…</p>}
+      {offer !== null && active === null && <p className="m-0 text-sm text-ld-slate">Metode pembayaran belum tersedia. Hubungi admin Mentor.QA.</p>}
+      {active === 'online' && <OnlinePayPane review={review} token={token} deadline={deadline} onPaid={onDone} />}
+      {active === 'manual' && offer && <ManualPayPane review={review} token={token} methods={offer.methods} deadline={deadline} onDone={() => onDone()} />}
+      <div className="flex pt-4 border-t border-ld-frost">
+        <button type="button" className={`${CARD_ACTION_DANGER} justify-center w-full sm:w-auto`} onClick={onCancel}>Batalkan pengajuan</button>
       </div>
-    </form>
+    </div>
   );
 };
 
@@ -552,12 +643,14 @@ const RequestSummaryCard: React.FC<{ review: PortfolioReviewDetail; onViewProof:
 
 /** Tab "Detail pengajuan" once the result is out: payment details, terms, and the request summary. */
 const RequestDetailView: React.FC<{ review: PortfolioReviewDetail; onViewProof: () => void }> = ({ review, onViewProof }) => {
+  const paidOnline = review.paymentMethod?.kind === 'online';
   const rows: { label: string; value: React.ReactNode }[] = [
     { label: 'Total', value: <span className="font-semibold">{formatRupiah(review.price)}</span> },
-    ...(review.paymentMethod ? [{ label: 'Metode', value: <>{review.paymentMethod.name} <span className="text-ld-slate">({PAYMENT_METHOD_LABELS[review.paymentMethod.kind]})</span></> }] : []),
+    ...(review.paymentMethod ? [{ label: 'Metode', value: <>{review.paymentMethod.name} <span className="text-ld-slate">({PAYMENT_CHOICE_LABELS[review.paymentMethod.kind]})</span></> }] : []),
     ...(review.paymentSender ? [{ label: 'Nama pengirim', value: review.paymentSender }] : []),
-    { label: 'Bukti diunggah', value: formatDateTime(review.paymentSubmittedAt) },
-    { label: 'Dikonfirmasi admin', value: formatDateTime(review.submittedAt) },
+    ...(paidOnline
+      ? [{ label: 'Dibayar', value: formatDateTime(review.submittedAt) }]
+      : [{ label: 'Bukti diunggah', value: formatDateTime(review.paymentSubmittedAt) }, { label: 'Dikonfirmasi admin', value: formatDateTime(review.submittedAt) }]),
     { label: 'Review dikirim', value: formatDateTime(review.reviewedAt) },
     ...(review.closedAt ? [{ label: 'Ditutup', value: formatDateTime(review.closedAt) }] : []),
   ];
@@ -569,7 +662,7 @@ const RequestDetailView: React.FC<{ review: PortfolioReviewDetail; onViewProof: 
             <GlassBankIcon size={36} />
             <div>
               <h2 id="payment-detail" className="m-0 text-base font-semibold text-ld-onyx">Rincian pembayaran</h2>
-              <p className="m-0 text-xs text-ld-slate">Pembayaran sudah dikonfirmasi admin.</p>
+              <p className="m-0 text-xs text-ld-slate">{paidOnline ? 'Dibayar online lewat Mayar.' : 'Pembayaran sudah dikonfirmasi admin.'}</p>
             </div>
             <span className="ml-auto px-2 py-0.5 rounded-md border border-emerald-200 bg-emerald-50 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Lunas</span>
           </div>
@@ -678,7 +771,7 @@ const ReviewDetail: React.FC<{ id: string; token: string }> = ({ id, token }) =>
           <div className={`${REVIEW_SPLIT} items-start`}>
             <div className={`${ADMIN_CARD} ${ADMIN_CARD_BODY} min-w-0 flex flex-col gap-4`}>
               {PAYMENT_UPLOAD_STATUSES.includes(review.status)
-                ? <PaymentForm review={review} token={token} onDone={() => load()} onCancel={cancel} />
+                ? <PaymentForm review={review} token={token} onDone={load} onCancel={cancel} />
                 : (
                   <StatusPanel
                     review={review}

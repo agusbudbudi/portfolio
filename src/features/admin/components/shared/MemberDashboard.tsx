@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import NewBadge from '../../../../components/common/NewBadge';
-import { track } from '../../../../lib/analytics';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, Building2, CalendarCheck, Check, Copy, ExternalLink, Eye, EyeOff,
@@ -26,16 +25,23 @@ import ProfilePage from '../../../profile/ProfilePage';
 import SimulatorDashboardTab from '../../../qa-simulator/components/SimulatorDashboardTab';
 import ReviewsDashboardTab from '../../../portfolio-review/ReviewsDashboardTab';
 import { prefetchReviewData } from '../../../portfolio-review/lib/reviewCache';
+import { myOrdersCache } from '../../../orders/lib/orderCache';
+import { fetchMyOrders } from '../../../orders/lib/ordersApi';
 import CourseDashboardTab from '../../../qa-course/components/CourseDashboardTab';
 import HomeLearningCards from './HomeLearningCards';
 import { ShortcutCardSkeleton } from './DashboardSkeletons';
-import { DashboardIcon, MentorIcon, MentoringIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, ReviewMentorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
+import { DashboardIcon, KitIcon, MentorIcon, MentoringIcon, OrdersIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, ReviewMentorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
+import OrdersDashboardTab from '../../../orders/OrdersDashboardTab';
+import KitsDashboardTab from '../../../kits/KitsDashboardTab';
+import { fetchMyKits } from '../../../kits/lib/kitsApi';
 import EmptyCalendarIllustration from '../../../../components/illustration/EmptyCalendarIllustration';
 import EmptyPortfolioIllustration from '../../../../components/illustration/EmptyPortfolioIllustration';
 import EmptyInboxIllustration from '../../../../components/illustration/EmptyInboxIllustration';
 import EmptyState from './EmptyState';
 import { ADMIN_CARD, ADMIN_CARD_BODY } from '../shared/adminCard';
 import StatusBadge, { type StatusBadgeTone } from './StatusBadge';
+import ListItemCard, { ListItemPerson } from './ListItemCard';
+import { BOOKING_STATUS_LABEL, BOOKING_STATUS_TONE, DEFAULT_MENTOR_AVATAR } from '../../../mentoring/lib/bookingStatus';
 import DashboardCard from './DashboardCard';
 import DashboardCardHeader from './DashboardCardHeader';
 import DashboardShortcutCard from './DashboardShortcutCard';
@@ -52,6 +58,7 @@ import { EDITOR_BASE_PATH, sectionPath } from '../mentee/portfolio-editor/sectio
 import { AnimatePresence } from 'framer-motion';
 import PortfolioPublishedDialog from './PortfolioPublishedDialog';
 import SolidCheckIcon from '../../../../components/common/SolidCheckIcon';
+import { useActiveProducts } from '../../../orders/hooks/useActiveProducts';
 
 // Completeness checks shared with the portfolio editor (lib/portfolioSections).
 const PORTFOLIO_SECTION_COUNT = 9;
@@ -62,23 +69,7 @@ const PORTFOLIO_STATUS_TONE: Record<'draft' | 'published', StatusBadgeTone> = {
   published: 'emerald',
 };
 
-const BOOKING_STATUS_TONE: Record<BookingStatus, StatusBadgeTone> = {
-  booked: 'sky',
-  confirmed: 'emerald',
-  completed: 'slate',
-  canceled: 'red',
-};
-
-const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
-  booked: 'Booked',
-  confirmed: 'Confirmed',
-  completed: 'Completed',
-  canceled: 'Canceled',
-};
-
 type UserRole = 'Mentor' | 'Mentee';
-
-const DEFAULT_MENTOR_AVATAR = '/admin/img/default-avatar-mentor.webp';
 
 const DAY_LABELS: Record<string, string> = {
   monday: 'Senin', tuesday: 'Selasa', wednesday: 'Rabu', thursday: 'Kamis',
@@ -106,7 +97,7 @@ function formatMonth(value?: string): string {
   return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
 }
 
-type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses' | 'reviews' | 'profil';
+type NavId = 'home' | 'booking' | 'mentor' | 'portfolios' | 'simulator' | 'courses' | 'reviews' | 'profil' | 'pesanan' | 'kit';
 
 const SIDEBAR_COLLAPSED_KEY = 'dashboard-sidebar-collapsed';
 
@@ -166,7 +157,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
   const navigate = useNavigate();
   const activeNav: NavId = (() => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
-    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'reviews' || seg === 'profil' ? seg : 'home';
+    return seg === 'portfolios' || seg === 'booking' || seg === 'mentor' || seg === 'simulator' || seg === 'courses' || seg === 'reviews' || seg === 'profil' || seg === 'pesanan' || seg === 'kit' ? seg : 'home';
   })();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -189,6 +180,16 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
   // Warm Review Mentor's list and mentor queue (shared SWR cache) so opening
   // that tab renders at once, like QA Course / QA Simulator.
   useEffect(() => { if (token) prefetchReviewData(token, requestedMode); }, [token, requestedMode]);
+  // Pesanan opens from cache too (learner view only; mentors have no orders tab).
+  useEffect(() => { if (token && requestedMode === 'user') myOrdersCache.prefetch(token, () => fetchMyOrders(token), 'Gagal memuat pesanan.'); }, [token, requestedMode]);
+  // "Kit Saya" shows once the account owns a kit.
+  const [hasKits, setHasKits] = useState(false);
+  useEffect(() => {
+    if (!token || requestedMode === 'mentor') return;
+    let cancelled = false;
+    fetchMyKits(token).then((k) => { if (!cancelled) setHasKits(k.length > 0); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [token, requestedMode]);
 
   // Mobile drawer: close on Escape and lock page scroll while open.
   useEffect(() => {
@@ -249,8 +250,8 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
         setPublishing(false);
         if (!result.ok) { showSnackbar(result.reason || 'Gagal mengubah status portfolio.', 'error'); return; }
         if (publish) {
+          // portfolio_published is sent by the API (every publish path, once per draft → published).
           setPublishedUrl(portfolioUrl);
-          track('portfolio_published', { source: 'status_toggle' });
         }
         else showSnackbar('Portfolio dijadikan draft. Link publik tidak bisa dibuka.', 'success');
       },
@@ -338,7 +339,16 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
   const mentorName = (id: string) => bookableMentors.find((m) => m.id === id)?.name ?? id;
   const mentorAvatar = (id: string) => bookableMentors.find((m) => m.id === id)?.avatar;
   const topicLabels = (ids: string[]) => ids.map((id) => topics.find((t) => t.id === id)?.label ?? id).join(', ');
-  const bookingDetail = myBookings.find((b) => b.id === bookingDetailId) ?? null;
+  // The mentoring plan (product) a booking was made for; an inactive one shows its id.
+  const catalog = useActiveProducts();
+  const planName = (id?: string) => (id ? catalog?.find((p) => p.id === id)?.name ?? id : '');
+  // ?booking=<id> (from Pesanan) opens that booking's detail until Back.
+  const linkedBookingId = new URLSearchParams(location.search).get('booking');
+  const bookingDetail = myBookings.find((b) => b.id === (bookingDetailId ?? linkedBookingId)) ?? null;
+  const closeBookingDetail = () => {
+    setBookingDetailId(null);
+    if (linkedBookingId) navigate(location.pathname, { replace: true });
+  };
   const assignedBookingDetail = assignedBookings.find((b) => b.id === assignedBookingDetailId) ?? null;
 
   // Mentor mode: the mentor's work only. User mode: learning, portfolio and
@@ -357,6 +367,9 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
     { id: 'portfolios', label: 'Portfolio', icon: QaPortfolioIcon },
     { id: 'reviews', label: 'Review Mentor', icon: ReviewMentorIcon, badge: 'New' },
     { id: 'booking', label: 'Mentoring', icon: MentoringIcon },
+    { id: 'pesanan', label: 'Pesanan', icon: OrdersIcon },
+    // Only for accounts that own a kit (or while one is open, e.g. an admin preview).
+    ...(hasKits || activeNav === 'kit' ? [{ id: 'kit' as const, label: 'Kit Saya', icon: KitIcon }] : []),
     ...(mentor && !isVerifiedMentor ? [{ id: 'mentor' as const, label: 'Aplikasi Mentor', icon: MentorIcon }] : []),
   ];
 
@@ -748,45 +761,21 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
       ) : (
         <div className="flex flex-col gap-3">
           {myBookings.map((booking) => (
-            <div key={booking.id} className="rounded-xl border border-ld-frost overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3.5 py-2.5 bg-ld-cloud/60 border-b border-ld-frost">
-                <div className="flex items-center gap-2 min-w-0">
-                  <CalendarCheck size={14} className="text-ld-violet shrink-0" />
-                  <span className="text-xs font-medium text-ld-graphite truncate uppercase">{booking.id}</span>
-                  <span className="text-xs text-ld-ash shrink-0">|</span>
-                  <StatusBadge tone={BOOKING_STATUS_TONE[booking.status]} className="shrink-0">
-                    {BOOKING_STATUS_LABEL[booking.status]}
-                  </StatusBadge>
-                </div>
-                <span className="text-xs font-semibold text-ld-onyx shrink-0">
-                  {formatDateLabel(parseDateId(booking.date))} · {booking.time} WIB
-                </span>
-              </div>
-              <div className="p-3.5">
-                <p className="m-0 font-ld-display text-base font-semibold tracking-[-0.01em] text-ld-onyx mb-3">{topicLabels(booking.topics)}</p>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <img
-                      src={mentorAvatar(booking.mentorId) || DEFAULT_MENTOR_AVATAR}
-                      alt={mentorName(booking.mentorId)}
-                      width={32}
-                      height={32}
-                      className="w-8 h-8 rounded-md object-cover shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <p className="m-0 text-xs text-ld-fog leading-tight">Mentor:</p>
-                      <p className="m-0 text-sm font-medium text-ld-onyx truncate leading-tight">{mentorName(booking.mentorId)}</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setBookingDetailId(booking.id)}
-                    className={LIST_ACTION_NEUTRAL}
-                  >
-                    Lihat Detail
-                  </button>
-                </div>
-              </div>
-            </div>
+            <ListItemCard
+              key={booking.id}
+              icon={<CalendarCheck size={14} />}
+              code={booking.id}
+              status={<StatusBadge tone={BOOKING_STATUS_TONE[booking.status]}>{BOOKING_STATUS_LABEL[booking.status]}</StatusBadge>}
+              meta={<>{formatDateLabel(parseDateId(booking.date))} · {booking.time} WIB</>}
+              title={topicLabels(booking.topics)}
+              subtitle={booking.productId ? `Paket ${planName(booking.productId)}` : undefined}
+              footer={<ListItemPerson label="Mentor:" name={mentorName(booking.mentorId)} avatarUrl={mentorAvatar(booking.mentorId) || DEFAULT_MENTOR_AVATAR} />}
+              actions={(
+                <button onClick={() => setBookingDetailId(booking.id)} className={LIST_ACTION_NEUTRAL}>
+                  Lihat Detail
+                </button>
+              )}
+            />
           ))}
         </div>
       )}
@@ -798,7 +787,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
     return (
       <div className={ADMIN_CARD}>
         <DashboardCardHeader
-          onBack={() => setBookingDetailId(null)}
+          onBack={closeBookingDetail}
           stickyActionsOnMobile
           eyebrow="Detail booking"
           title={topicLabels(bookingDetail.topics) || 'Sesi mentoring'}
@@ -827,6 +816,12 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
                   {formatDateLabel(parseDateId(bookingDetail.date))} · {bookingDetail.time} WIB
                 </p>
               </div>
+              {bookingDetail.productId && (
+                <div>
+                  <p className="m-0 text-xs text-ld-fog mb-1">Paket</p>
+                  <p className="m-0 text-sm font-medium text-ld-onyx">{planName(bookingDetail.productId)}</p>
+                </div>
+              )}
               <div>
                 <p className="m-0 text-xs text-ld-fog mb-1.5">Topik</p>
                 <div className="flex flex-wrap gap-1.5">
@@ -941,6 +936,12 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
                 {formatDateLabel(parseDateId(assignedBookingDetail.date))} · {assignedBookingDetail.time} WIB
               </p>
             </div>
+            {assignedBookingDetail.productId && (
+              <div>
+                <p className="m-0 text-xs text-ld-fog mb-1">Paket</p>
+                <p className="m-0 text-sm font-medium text-ld-onyx">{planName(assignedBookingDetail.productId)}</p>
+              </div>
+            )}
             <div>
               <p className="m-0 text-xs text-ld-fog mb-1.5">Topik</p>
               <div className="flex flex-wrap gap-1.5">
@@ -1029,74 +1030,58 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
       ) : (
         <div className="flex flex-col gap-3">
           {assignedBookings.map((booking) => (
-            <div key={booking.id} className="rounded-xl border border-ld-frost overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3.5 py-2.5 bg-ld-cloud/60 border-b border-ld-frost">
-                <div className="flex items-center gap-2 min-w-0">
-                  <CalendarCheck size={14} className="text-ld-violet shrink-0" />
-                  <span className="text-xs font-medium text-ld-graphite truncate uppercase">{booking.id}</span>
-                  <span className="text-xs text-ld-ash shrink-0">|</span>
-                  <StatusBadge tone={BOOKING_STATUS_TONE[booking.status]} className="shrink-0">
-                    {BOOKING_STATUS_LABEL[booking.status]}
-                  </StatusBadge>
-                </div>
-                <span className="text-xs font-semibold text-ld-onyx shrink-0">
-                  {formatDateLabel(parseDateId(booking.date))} · {booking.time} WIB
-                </span>
-              </div>
-              <div className="p-3.5">
-                <p className="m-0 font-ld-display text-base font-semibold tracking-[-0.01em] text-ld-onyx mb-3">{topicLabels(booking.topics)}</p>
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-md bg-ld-lilac text-ld-violet flex items-center justify-center text-sm font-semibold shrink-0">
-                      {booking.menteeName.charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="m-0 text-xs text-ld-fog leading-tight">Mentee:</p>
-                      <p className="m-0 text-sm font-medium text-ld-onyx truncate leading-tight">{booking.menteeName}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-wrap sm:shrink-0 max-sm:[&>*]:flex-1">
+            <ListItemCard
+              key={booking.id}
+              icon={<CalendarCheck size={14} />}
+              code={booking.id}
+              status={<StatusBadge tone={BOOKING_STATUS_TONE[booking.status]}>{BOOKING_STATUS_LABEL[booking.status]}</StatusBadge>}
+              meta={<>{formatDateLabel(parseDateId(booking.date))} · {booking.time} WIB</>}
+              title={topicLabels(booking.topics)}
+              subtitle={booking.productId ? `Paket ${planName(booking.productId)}` : undefined}
+              footer={<ListItemPerson label="Mentee:" name={booking.menteeName} />}
+              stackActionsOnMobile
+              actions={(
+                <>
+                  <button
+                    onClick={() => {
+                      setAssignedBookingDetailId(booking.id);
+                      // From the mentor home: the detail lives on the Sesi Mentoring tab.
+                      if (activeNav !== 'booking') navigate(navPath('booking'));
+                    }}
+                    className={LIST_ACTION_NEUTRAL}
+                  >
+                    Lihat Detail
+                  </button>
+                  {booking.status === 'booked' && (
                     <button
-                      onClick={() => {
-                        setAssignedBookingDetailId(booking.id);
-                        // From the mentor home: the detail lives on the Sesi Mentoring tab.
-                        if (activeNav !== 'booking') navigate(navPath('booking'));
-                      }}
+                      onClick={() => handleAssignedTransition(booking, 'confirmed')}
+                      disabled={assignedTransitioningId === booking.id}
+                      className={LIST_ACTION_SUCCESS}
+                    >
+                      Confirm
+                    </button>
+                  )}
+                  {booking.status === 'confirmed' && (
+                    <button
+                      onClick={() => handleAssignedTransition(booking, 'completed')}
+                      disabled={assignedTransitioningId === booking.id}
                       className={LIST_ACTION_NEUTRAL}
                     >
-                      Lihat Detail
+                      Complete
                     </button>
-                    {booking.status === 'booked' && (
-                      <button
-                        onClick={() => handleAssignedTransition(booking, 'confirmed')}
-                        disabled={assignedTransitioningId === booking.id}
-                        className={LIST_ACTION_SUCCESS}
-                      >
-                        Confirm
-                      </button>
-                    )}
-                    {booking.status === 'confirmed' && (
-                      <button
-                        onClick={() => handleAssignedTransition(booking, 'completed')}
-                        disabled={assignedTransitioningId === booking.id}
-                        className={LIST_ACTION_NEUTRAL}
-                      >
-                        Complete
-                      </button>
-                    )}
-                    {(booking.status === 'booked' || booking.status === 'confirmed') && (
-                      <button
-                        onClick={() => handleAssignedTransition(booking, 'canceled')}
-                        disabled={assignedTransitioningId === booking.id}
-                        className={LIST_ACTION_DANGER}
-                      >
-                        Cancel
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
+                  )}
+                  {(booking.status === 'booked' || booking.status === 'confirmed') && (
+                    <button
+                      onClick={() => handleAssignedTransition(booking, 'canceled')}
+                      disabled={assignedTransitioningId === booking.id}
+                      className={LIST_ACTION_DANGER}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </>
+              )}
+            />
           ))}
         </div>
       )}
@@ -1313,6 +1298,8 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
           {activeNav === 'courses' && <CourseDashboardTab />}
           {activeNav === 'simulator' && <SimulatorDashboardTab />}
           {activeNav === 'reviews' && <ReviewsDashboardTab audience={isMentorMode ? 'mentor' : 'user'} />}
+          {activeNav === 'pesanan' && <OrdersDashboardTab />}
+          {activeNav === 'kit' && <KitsDashboardTab />}
 
           {activeNav === 'portfolios' && (
             // A failed load shows the status card (with the error), never the create step.

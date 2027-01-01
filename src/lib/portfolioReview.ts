@@ -30,9 +30,10 @@ export const REVIEW_STATUS_LABELS: Record<PortfolioReviewStatus, string> = {
 };
 
 const TRANSITIONS: Record<PortfolioReviewStatus, readonly PortfolioReviewStatus[]> = {
-  awaiting_payment: ['payment_submitted', 'expired', 'cancelled'],
+  // → submitted directly: paid online (Mayar), no proof to check.
+  awaiting_payment: ['payment_submitted', 'submitted', 'expired', 'cancelled'],
   payment_submitted: ['submitted', 'payment_rejected', 'cancelled'],
-  payment_rejected: ['payment_submitted', 'expired', 'cancelled'],
+  payment_rejected: ['payment_submitted', 'submitted', 'expired', 'cancelled'],
   submitted: ['in_review', 'submitted', 'cancelled'],
   in_review: ['reviewed', 'submitted', 'cancelled'],
   reviewed: ['revision_submitted', 'closed'],
@@ -58,10 +59,13 @@ export const DEFAULT_REVIEW_SETTINGS: PortfolioReviewSettings = {
   prices: { splitbill: 49000, ewallet: 79000, ecommerce: 79000 },
   paymentMethods: [],
   mentors: [],
+  onlinePayment: false,
 };
 
 export const PAYMENT_METHOD_KINDS: readonly PaymentMethodKind[] = ['bank', 'ewallet', 'qris'];
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethodKind, string> = { bank: 'Transfer bank', ewallet: 'E-wallet', qris: 'QRIS' };
+/** Label of how a review was paid (manual kinds + online). */
+export const PAYMENT_CHOICE_LABELS: Record<PaymentMethodKind | 'online', string> = { ...PAYMENT_METHOD_LABELS, online: 'Bayar online' };
 export const PAYMENT_METHODS_MAX = 10;
 
 /**
@@ -77,7 +81,7 @@ export function normalizeReviewSettings(raw: unknown): PortfolioReviewSettings {
   if (!Array.isArray(r.paymentMethods) && bank?.bankName && bank.accountNumber && bank.accountName) {
     paymentMethods = [{ id: 'legacybank', kind: 'bank', name: bank.bankName, accountNumber: bank.accountNumber, accountName: bank.accountName }];
   }
-  return { prices, paymentMethods, mentors };
+  return { prices, paymentMethods, mentors, onlinePayment: r.onlinePayment === true };
 }
 
 export const REVIEW_ID_PATTERN = /^rv_[a-z0-9]{12}$/;
@@ -246,12 +250,17 @@ export function validateReviewSettings(input: unknown): SettingsCheck {
     mentors.push({ mentorId, quota });
   }
 
-  return errors.length > 0 ? { ok: false, errors } : { ok: true, settings: { prices, paymentMethods, mentors } };
+  const onlinePayment = raw.onlinePayment === true;
+  return errors.length > 0 ? { ok: false, errors } : { ok: true, settings: { prices, paymentMethods, mentors, onlinePayment } };
 }
 
-/** Requests can be opened: at least one way to pay and at least one mentor. */
+/**
+ * Requests can be opened: at least one way to pay (online payment or a manual
+ * method) and at least one mentor. The API passes settings with
+ * `onlinePayment` already off when the gateway isn't configured.
+ */
 export function reviewsOpen(settings: PortfolioReviewSettings): boolean {
-  return settings.paymentMethods.length > 0 && settings.mentors.length > 0;
+  return (settings.onlinePayment || settings.paymentMethods.length > 0) && settings.mentors.length > 0;
 }
 
 /**

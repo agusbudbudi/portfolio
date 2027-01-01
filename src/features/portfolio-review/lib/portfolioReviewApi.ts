@@ -1,7 +1,7 @@
 // Fetch wrappers for /api/portfolio-reviews (see api/_endpoints/portfolio-reviews.ts).
 import { ApiError, ConflictError, UnauthorizedError } from '../../../lib/adminApi';
 import type {
-  AdminPortfolioReview, MentorQueueItem, MentorReview, PortfolioReview, PortfolioReviewDetail, PortfolioReviewSettings,
+  AdminPortfolioReview, MentorQueueItem, MentorReview, OnlineCheckout, PortfolioReview, PortfolioReviewDetail, PortfolioReviewSettings,
   PortfolioReviewSource, PublicReviewBadge, ReviewOffer, RevisionResult,
 } from '../../../types/portfolioReview';
 
@@ -15,6 +15,8 @@ export interface ReviewOfferResponse extends ReviewOffer {
 export interface ReviewSettingsResponse {
   settings: PortfolioReviewSettings;
   updatedAt: string | null;
+  /** MAYAR_API_KEY + MAYAR_WEBHOOK_TOKEN are set on this deployment. */
+  onlineAvailable: boolean;
 }
 
 const BASE = '/api/portfolio-reviews';
@@ -59,7 +61,7 @@ export function createReview(
   return request(BASE, token, { method: 'POST', body: JSON.stringify(input) }, 'Gagal membuat pengajuan');
 }
 
-function fileToBase64(file: File): Promise<string> {
+export function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -79,6 +81,18 @@ export async function uploadPaymentProof(id: string, methodId: string, file: Fil
   }, 'Gagal mengunggah bukti');
 }
 
+/** Open (or reuse) the Mayar checkout for this review; the caller sends the learner to `url`. */
+export function startReviewCheckout(id: string, token: string): Promise<OnlineCheckout> {
+  return request(`${BASE}/${encodeURIComponent(id)}/checkout`, token, { method: 'POST' }, 'Gagal membuka pembayaran');
+}
+
+export type CheckoutOutcome = 'fulfilled' | 'already_fulfilled' | 'needs_refund' | 'unpaid';
+
+/** Ask the server to check the payment with Mayar (after returning from the checkout). */
+export function syncReviewCheckout(id: string, token: string): Promise<{ outcome: CheckoutOutcome; review: PortfolioReviewDetail | null }> {
+  return request(`${BASE}/${encodeURIComponent(id)}/checkout/sync`, token, { method: 'POST' }, 'Gagal mengecek pembayaran');
+}
+
 export interface PaymentProofFile {
   blob: Blob;
   isImage: boolean;
@@ -96,15 +110,20 @@ function readAsDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/** The transfer proof (owner or admin), fetched with the session token: it never has a public URL. */
-export async function fetchPaymentProof(id: string, token: string): Promise<PaymentProofFile> {
-  const res = await fetch(`${BASE}/${encodeURIComponent(id)}/payment-proof`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
+/** A private proof file at `url`, fetched with the session token (proofs never have a public URL). */
+export async function fetchProofFile(url: string, token: string, name: string): Promise<PaymentProofFile> {
+  const res = await fetch(url, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
   if (res.status === 401) throw new UnauthorizedError();
   if (!res.ok) throw new ApiError(res.status, `Gagal memuat bukti transfer (HTTP ${res.status}).`);
   const blob = await res.blob();
   const isImage = blob.type.startsWith('image/');
   const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[blob.type] ?? 'bin';
-  return { blob, isImage, previewUrl: isImage ? await readAsDataUrl(blob) : null, filename: `bukti-transfer-${id}.${ext}` };
+  return { blob, isImage, previewUrl: isImage ? await readAsDataUrl(blob) : null, filename: `bukti-transfer-${name}.${ext}` };
+}
+
+/** The transfer proof of a review (owner or admin). */
+export function fetchPaymentProof(id: string, token: string): Promise<PaymentProofFile> {
+  return fetchProofFile(`${BASE}/${encodeURIComponent(id)}/payment-proof`, token, id);
 }
 
 /** Save the proof to the device (a download is not subject to the page CSP, unlike opening a blob: URL). */
@@ -241,5 +260,19 @@ export async function fetchCertificateReviewBadge(code: string): Promise<PublicR
     return ((await res.json()) as { badge: PublicReviewBadge | null }).badge;
   } catch {
     return null;
+  }
+}
+
+export interface ReviewPriceItem { projectId: string; title: string; difficulty: string; price: number }
+
+/** Review price per simulator project (public; empty while reviews are closed). */
+export async function fetchReviewPriceList(): Promise<ReviewPriceItem[]> {
+  try {
+    const res = await fetch('/api/portfolio-reviews/public/pricing');
+    if (!res.ok) return [];
+    const body = (await res.json()) as { items?: ReviewPriceItem[] };
+    return Array.isArray(body.items) ? body.items : [];
+  } catch {
+    return [];
   }
 }

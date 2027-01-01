@@ -635,6 +635,52 @@ const FaqVisual = () => {
   );
 };
 
+const GlossaryVisual = () => {
+  const letters = ['A', 'B', 'E', 'R', 'S', 'T'];
+  return (
+    <div style={{ width: 470, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={row({ gap: 8, marginBottom: 4 })}>
+        {letters.map((l, i) => (
+          <span key={l} style={{ width: 40, height: 40, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, background: i === 1 ? T.violet : T.white, color: i === 1 ? T.white : T.slate, border: i === 1 ? 'none' : `1px solid ${T.frost}` }}>{l}</span>
+        ))}
+      </div>
+      <div style={card({ padding: '18px 20px', border: `1px solid ${T.lavender}` })}>
+        <span style={{ fontSize: 13, fontWeight: 600, color: T.violet, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Teknik test design</span>
+        <div style={{ marginTop: 6, fontSize: 24, fontWeight: 700, color: T.graphite }}>Boundary Value Analysis</div>
+        <div style={{ marginTop: 8, fontSize: 15, lineHeight: 1.5, color: T.slate }}>Menguji nilai tepat di batas, sedikit di bawah, dan sedikit di atasnya.</div>
+        <div style={row({ gap: 8, marginTop: 14 })}>
+          {['Rp9.999', 'Rp10.000', 'Rp10.000.001'].map((v) => (
+            <Pill key={v} bg={T.cloud} fg={T.graphite} style={{ fontSize: 13 }}>{v}</Pill>
+          ))}
+        </div>
+      </div>
+      {['Regression Testing', 'Severity'].map((t) => (
+        <div key={t} style={card({ padding: '14px 18px', border: `1px solid ${T.frost}` })}>
+          <span style={{ fontSize: 17, fontWeight: 600, color: T.graphite }}>{t}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const InterviewVisual = () => (
+  <div style={{ width: 470, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={card({ padding: '18px 20px', border: `1px solid ${T.lavender}` })}>
+      <span style={{ fontSize: 13, fontWeight: 600, color: T.violet, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Pertanyaan interview</span>
+      <div style={{ marginTop: 6, fontSize: 21, fontWeight: 700, lineHeight: 1.3, color: T.graphite }}>Apa beda severity dan priority? Beri contohnya.</div>
+      <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${T.frost}`, fontSize: 15, lineHeight: 1.5, color: T.slate }}>Severity = dampak ke pengguna. Priority = seberapa cepat harus diperbaiki.</div>
+    </div>
+    <div style={card({ padding: '16px 18px' })}>
+      {['Contoh jawaban', 'Poin yang dinilai', 'Jawaban yang kurang tepat'].map((t, i) => (
+        <div key={t} style={row({ gap: 10, marginTop: i ? 10 : 0 })}>
+          <Check size={22} bg={i === 2 ? T.fog : T.violet} />
+          <span style={{ fontSize: 16, fontWeight: 600, color: T.graphite }}>{t}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 const KerjasamaVisual = () => {
   const offers = ['Training perusahaan', 'Hiring partner', 'Jadi mentor', 'Kampus & bootcamp'];
   return (
@@ -688,6 +734,9 @@ const SPECS: Spec[] = [
   { name: 'faq', icon: QaLibraryIcon, label: 'FAQ', headline: ['Pertanyaan seputar belajar ', ['QA Engineer']], sub: 'Biaya, login, sertifikat, sampai cara booking mentoring.', path: '/faq', visual: <FaqVisual /> },
   { name: 'kerjasama', icon: DashboardIcon, label: 'Kerjasama', headline: ['Kolaborasi untuk talenta QA yang ', ['siap kerja']], sub: 'Training tim QA, hiring partner, jadi mentor, kampus, dan komunitas.', path: '/kerjasama', visual: <KerjasamaVisual /> },
   { name: 'testimoni', icon: DashboardIcon, label: 'Testimoni', headline: ['Gimana pengalamanmu di ', ['Mentor.QA?']], sub: 'Beri rating dan ceritakan singkat. Bisa tanpa login.', path: '/testimoni', visual: <TestimoniVisual /> },
+  { name: 'glosarium-qa', icon: QaLibraryIcon, label: 'Glosarium QA', badge: FREE, headline: ['Istilah QA, dijelaskan ', ['dengan contoh']], sub: 'Dari test case dan BVA sampai regression dan Go / No-Go.', path: '/glosarium-qa', visual: <GlossaryVisual /> },
+  { name: 'kit-interview-qa', icon: QaLibraryIcon, label: 'QA Interview Kit', headline: ['Siap jawab interview QA ', ['dengan contoh nyata']], sub: '30 pertanyaan, contoh jawaban, dan satu project dikerjakan lengkap.', path: '/produk/interview-kit', visual: <InterviewVisual /> },
+  { name: 'interview-qa', icon: QaLibraryIcon, label: 'Interview QA', badge: FREE, headline: ['Pertanyaan interview QA dan ', ['contoh jawabannya']], sub: 'Lengkap dengan poin yang dinilai dan jawaban yang kurang tepat.', path: '/interview-qa', visual: <InterviewVisual /> },
   { name: 'mentoring-booking', icon: MentoringIcon, label: 'Booking mentoring', badge: PAID, headline: ['Pilih mentor, topik, dan ', ['jadwalmu']], sub: 'Sesi 60 menit, termasuk akhir pekan. Konfirmasi lewat WhatsApp.', path: '/mentoring/booking', visual: <BookingVisual /> },
   { name: 'personal-portfolio', icon: QaPortfolioIcon, label: 'Portfolio pribadi', headline: ['Agus Budiman, ', ['QA Engineer']], sub: '6+ tahun di automation, manual, dan API testing.', path: '/personal-portfolio', visual: <PersonalVisual v="base" /> },
   { name: 'personal-about', icon: QaPortfolioIcon, label: 'Tentang', headline: ['Perjalanan karier sebagai ', ['QA Engineer']], sub: 'Pengalaman kerja, pendidikan, dan cerita di baliknya.', path: '/personal-portfolio/about', visual: <PersonalVisual v="about" /> },

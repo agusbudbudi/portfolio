@@ -81,6 +81,6 @@ export function viewForPath(pathname: string): DashboardView | null {
     if (sub) return 'user'; // a learner's request (or the request wizard)
     return null;
   }
-  if (section === 'courses' || section === 'simulator') return 'user';
+  if (section === 'courses' || section === 'simulator' || section === 'pesanan' || section === 'kit') return 'user';
   return null;
 }

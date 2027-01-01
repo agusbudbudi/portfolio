@@ -3,7 +3,7 @@ import { isResourceOwner, resolveSession } from '../_lib/auth.js';
 import { readBookingRules, readTopics } from '../_lib/configStore.js';
 import { listMentors, readMentorByUserId } from '../_lib/mentorStore.js';
 import {
-  createBooking, isBookingIdTaken, isSlotTaken, readBookingById, readBookingsByMenteeUserId,
+  createBooking, resolveBookingProductId, isBookingIdTaken, isSlotTaken, readBookingById, readBookingsByMenteeUserId,
   readBookingsByMentorId, readOccupiedTimes, updateBooking, type BookingData,
 } from '../_lib/bookingStore.js';
 import { ALLOWED_BOOKING_TRANSITIONS, validateBookingData } from '../../src/lib/configValidation.js';
@@ -123,7 +123,10 @@ async function handleMinePost(req: VercelRequest, res: VercelResponse) {
     return res.status(409).json({ error: 'slot_taken', errors: ['Slot ini sudah dipakai booking lain.'] });
   }
 
-  const booking = await createBooking(id, result.booking, session.userId);
+  // The mentoring plan picked in the wizard (only an active mentoring product counts).
+  const productId = await resolveBookingProductId(body.productId);
+
+  const booking = await createBooking(id, result.booking, session.userId, productId);
   res.setHeader('Cache-Control', 'no-store');
   return res.status(201).json(booking);
 }
@@ -219,7 +222,9 @@ async function handleById(req: VercelRequest, res: VercelResponse, id: string) {
   const clientVersion = req.headers['x-booking-updated-at'];
   const expectedUpdatedAt = typeof clientVersion === 'string' ? clientVersion : existing.updatedAt;
 
-  const write = await updateBooking(id, result.booking, expectedUpdatedAt);
+  // Admins may change the booked plan; mentors and mentees only change the status.
+  const productId = isAdmin && 'productId' in body ? await resolveBookingProductId(body.productId) : undefined;
+  const write = await updateBooking(id, result.booking, expectedUpdatedAt, productId);
   if (!write.ok) {
     if (write.reason === 'not_found') return res.status(404).json({ error: 'not_found' });
     return res.status(409).json({ error: 'conflict', current: write.current });

@@ -6,6 +6,7 @@
 import { createSwrCache } from '../../../lib/swrCache';
 import type { MentorQueueItem, PortfolioReview, PortfolioReviewDetail } from '../../../types/portfolioReview';
 import { fetchMentorQueue, fetchMyReviews, fetchReview } from './portfolioReviewApi';
+import { invalidateOrderData } from '../../orders/lib/orderCache';
 
 const TTL_MS = 60_000;
 
@@ -24,6 +25,8 @@ export function invalidateReviewData(): void {
   myReviewsCache.invalidate();
   mentorQueueCache.invalidate();
   reviewDetailCache.invalidate();
+  // Reviews are mirrored into Pesanan.
+  invalidateOrderData();
 }
 
 /** Warm what the dashboard view shows: the learner's requests, or the mentor queue. */

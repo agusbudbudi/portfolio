@@ -12,13 +12,13 @@ import { ADMIN_WHATSAPP_NUMBER, adminWhatsAppUrl } from '../../lib/contact';
 // app does: payment window, mentor deadlines, revision window, rename limit.
 // Update UPDATED_AT on every change.
 
-const UPDATED_AT = '26 Desember 2026';
+const UPDATED_AT = '31 Desember 2026';
 const CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
 const WHATSAPP_DISPLAY = `+${ADMIN_WHATSAPP_NUMBER.slice(0, 2)} ${ADMIN_WHATSAPP_NUMBER.slice(2, 5)}-${ADMIN_WHATSAPP_NUMBER.slice(5, 9)}-${ADMIN_WHATSAPP_NUMBER.slice(9)}`;
 
 const SUMMARY: string[] = [
   'Dengan membuat akun atau memakai Mentor.QA, kamu setuju dengan ketentuan ini dan Kebijakan Privasi.',
-  'QA Course, QA Simulator, QA Library, sertifikat, dan pembuat portfolio bisa dipakai gratis. Mentoring 1:1 dan Review Portfolio berbayar, dengan harga yang selalu ditampilkan sebelum kamu memesan.',
+  'QA Course, QA Simulator, QA Library, sertifikat, dan pembuat portfolio bisa dipakai gratis. Mentoring 1:1, Review Portfolio, dan produk digital seperti QA Interview Kit berbayar, dengan harga yang selalu ditampilkan sebelum kamu memesan.',
   'Kamu bisa membatalkan pesanan dan mendapat pengembalian dana sesuai aturan di bagian Pembatalan dan pengembalian dana.',
   'Isi yang kamu buat tetap milikmu. Materi Mentor.QA hanya untuk dipakai belajar sendiri, bukan untuk disebarkan atau dijual ulang.',
   'Sertifikat Mentor.QA adalah sertifikat penyelesaian program, bukan ijazah atau sertifikasi kompetensi resmi.',
@@ -26,6 +26,21 @@ const SUMMARY: string[] = [
 
 // Newest first. Add an entry (and bump UPDATED_AT) on every change.
 const CHANGELOG: LegalChange[] = [
+  {
+    date: '31 Desember 2026',
+    changes: [
+      'Ditambahkan produk digital (pertama: QA Interview & Portfolio Kit), termasuk pre-order, pengiriman lewat email, dan aturan pengembalian dananya.',
+      'Kit dibuka di menu Kit Saya dengan akun pembeli, dengan lisensi pribadi, tanda nama dan email di halaman dan file, dan aturan jika isinya dibagikan.',
+      'Semua pembelian kini tercatat sebagai pesanan dan bisa dipantau di menu Pesanan di dashboard.',
+    ],
+  },
+  {
+    date: '27 Desember 2026',
+    changes: [
+      'Review Portfolio bisa dibayar online lewat Mayar (QRIS, virtual account, e-wallet) dan langsung terkonfirmasi otomatis, selain transfer manual.',
+      'Ditambahkan aturan untuk pembayaran online yang masuk setelah pengajuan dibatalkan atau kedaluwarsa.',
+    ],
+  },
   { date: '26 Desember 2026', changes: ['Versi pertama Syarat & Ketentuan.'] },
 ];
 
@@ -92,6 +107,7 @@ const SECTIONS: LegalSection[] = [
         items: [
           'Mentoring 1:1: sesi diskusi daring selama 60 menit dengan Mentor pilihanmu.',
           'Review Portfolio: Mentor mereview satu proyek QA Simulator yang sudah selesai, termasuk akses kunci jawaban lengkap proyek itu.',
+          'Produk digital: materi belajar siap pakai, misalnya QA Interview & Portfolio Kit, yang dibuka di menu Kit Saya di dashboard atau dikirim lewat email.',
         ],
       },
     ],
@@ -116,9 +132,9 @@ const SECTIONS: LegalSection[] = [
     title: 'Review Portfolio',
     items: [
       'Review Portfolio bisa diajukan untuk satu proyek QA Simulator yang sudah kamu selesaikan. Satu proyek hanya bisa punya satu pengajuan aktif dalam satu waktu.',
-      'Harga per proyek dan metode pembayaran (transfer bank, e-wallet, atau QRIS) ditampilkan sebelum kamu mengajukan. Hasil kerjamu disalin saat pengajuan dibuat, dan salinan itulah yang direview.',
-      'Bukti transfer harus diunggah dalam 48 jam sejak pengajuan dibuat (atau sejak bukti sebelumnya ditolak). Jika lewat, pengajuan otomatis kedaluwarsa dan kamu bisa mengajukan ulang.',
-      'Admin memeriksa bukti transfer. Jika ditolak, kamu diberi tahu alasannya dan bisa mengunggah bukti yang benar.',
+      'Harga per proyek dan cara bayar yang tersedia (pembayaran online lewat Mayar, atau transfer manual ke rekening, e-wallet, atau QRIS) ditampilkan sebelum kamu membayar. Hasil kerjamu disalin saat pengajuan dibuat, dan salinan itulah yang direview.',
+      'Pembayaran harus diselesaikan dalam 48 jam sejak pengajuan dibuat (atau sejak bukti transfer sebelumnya ditolak). Jika lewat, pengajuan otomatis kedaluwarsa dan kamu bisa mengajukan ulang.',
+      'Pembayaran online terkonfirmasi otomatis setelah Mayar menyatakannya lunas. Untuk transfer manual, admin memeriksa bukti transfer; jika ditolak, kamu diberi tahu alasannya dan bisa mengunggah bukti yang benar.',
       'Setelah pembayaran dikonfirmasi, Mentor mengirim hasil review paling lambat 3 hari kerja (WIB). Jika Mentor diganti, tenggat dihitung ulang dari penggantian.',
       'Hasil review berisi catatan per tugas, penilaian, ringkasan, dan daftar tindak lanjut. Setelah pembayaran dikonfirmasi, kamu juga mendapat akses kunci jawaban lengkap proyek tersebut.',
       'Dalam 14 hari sejak review dikirim, kamu bisa mengajukan satu kali revisi. Mentor memeriksa revisi paling lambat 2 hari kerja. Jika tidak ada revisi dalam 14 hari, review otomatis ditutup.',
@@ -126,12 +142,27 @@ const SECTIONS: LegalSection[] = [
     ],
   },
   {
+    id: 'produk-digital',
+    title: 'Produk digital',
+    items: [
+      'Produk digital dipesan dari halaman produknya. Isi, harga, dan tanggal kirim ditampilkan sebelum kamu memesan, dan yang berlaku adalah yang tampil saat pesanan dibuat.',
+      'Pre-order dikirim paling lambat pada tanggal kirim yang tertera. Pesanan setelah masa pre-order dikirim paling lambat 1 hari kerja setelah pembayaran dikonfirmasi.',
+      'Pembayaran harus diselesaikan dalam 48 jam sejak pesanan dibuat (atau sejak bukti transfer sebelumnya ditolak). Jika lewat, pesanan kedaluwarsa dan kamu bisa memesan ulang.',
+      'Produk dikirim ke email akunmu dalam bentuk tautan. Untuk produk berupa kit, tautan itu membuka halaman kit yang hanya bisa dibaca setelah kamu masuk dengan akun yang membelinya.',
+      'Kamu mendapat lisensi pribadi untuk memakai isi produk digital untuk belajar sendiri. Isinya, termasuk file PDF, tidak boleh dibagikan, diunggah ulang, atau dijual. Halaman kit dan setiap file yang kamu unduh diberi nama dan email akunmu.',
+      'Jika ada tanda kuat akun atau isi kit dibagikan ke orang lain (misalnya akun dibuka dari banyak tempat dalam waktu singkat), kami bisa menghubungimu dan, bila terbukti, mencabut akses kit tersebut.',
+      'Satu akun hanya bisa punya satu pesanan aktif atau lunas untuk produk yang sama, kecuali halaman produknya menyatakan lain.',
+      'Produk digital membantu persiapanmu, tetapi tidak menjamin hasil tertentu seperti lolos seleksi kerja.',
+      'Semua pesanan dan statusnya bisa dilihat di menu Pesanan di dashboard.',
+    ],
+  },
+  {
     id: 'pembayaran',
     title: 'Harga dan pembayaran',
     items: [
       'Semua harga dalam Rupiah dan ditampilkan sebelum kamu memesan. Harga promo berlaku sesuai periode dan syarat yang ditampilkan.',
-      'Pembayaran dilakukan dengan transfer manual ke rekening, e-wallet, atau QRIS atas nama yang ditampilkan di halaman pembayaran atau dikonfirmasi admin. Jangan membayar ke rekening lain di luar itu.',
-      'Biaya transfer antarbank atau biaya dari penyedia pembayaranmu ditanggung pengirim.',
+      'Pembayaran online diproses oleh Mayar sebagai penyedia jasa pembayaran, di halaman pembayaran Mayar yang dibuka dari dashboard Mentor.QA. Kamu membayar sebesar harga yang ditampilkan; Mentor.QA tidak menambahkan biaya. Ketentuan Mayar juga berlaku untuk transaksi tersebut.',
+      'Transfer manual dilakukan ke rekening, e-wallet, atau QRIS atas nama yang ditampilkan di halaman pembayaran atau dikonfirmasi admin. Jangan membayar ke rekening lain di luar itu. Biaya transfer antarbank atau biaya dari penyedia pembayaranmu ditanggung pengirim.',
       'Mentor.QA tidak meminta dan tidak menyimpan data kartu, PIN, password, atau kode OTP. Jangan pernah membagikannya kepada siapa pun yang mengaku dari Mentor.QA.',
       'Bukti transfer disimpan secara privat dan hanya dipakai untuk verifikasi pembayaran dan pembukuan.',
       'Bukti pembayaran atau rincian transaksi bisa kamu minta lewat email kontak.',
@@ -144,11 +175,21 @@ const SECTIONS: LegalSection[] = [
       {
         title: 'Review Portfolio',
         items: [
-          'Sebelum pembayaran dikonfirmasi admin, kamu bisa membatalkan pengajuan sendiri dari dashboard. Jika sudah transfer, dana dikembalikan penuh.',
+          'Sebelum pembayaran terkonfirmasi (otomatis untuk pembayaran online, oleh admin untuk transfer manual), kamu bisa membatalkan pengajuan sendiri dari dashboard. Jika sudah transfer, dana dikembalikan penuh.',
+          'Jika pembayaran online masuk setelah pengajuan kedaluwarsa, pengajuan dilanjutkan otomatis bila proyek yang sama belum punya pengajuan aktif lain. Jika pembayaran masuk setelah pengajuan dibatalkan, atau tidak bisa dilanjutkan, dana dikembalikan penuh.',
           'Setelah pembayaran dikonfirmasi tetapi Mentor belum mulai mereview, kamu bisa meminta pembatalan lewat email kontak dan dana dikembalikan penuh.',
           'Jika Mentor sudah mulai mereview, pembatalan atas permintaanmu tidak lagi disertai pengembalian dana, kecuali ada alasan yang wajar yang kami nilai kasus per kasus.',
           'Jika review tidak dikirim dalam tenggat, kamu bisa memilih menunggu, meminta Mentor lain, atau meminta pengembalian dana penuh.',
           'Jika Mentor.QA membatalkan pengajuan yang sudah dibayar, dana dikembalikan penuh.',
+        ],
+      },
+      {
+        title: 'Produk digital',
+        items: [
+          'Sebelum pembayaran dikonfirmasi admin, kamu bisa membatalkan pesanan sendiri dari dashboard. Jika sudah transfer, dana dikembalikan penuh.',
+          'Setelah pembayaran dikonfirmasi tetapi produk belum dikirim, kamu bisa meminta pembatalan lewat email kontak dan dana dikembalikan penuh.',
+          'Jika Mentor.QA membatalkan pesanan atau tidak mengirim produk sampai tanggal kirim yang dijanjikan, dana dikembalikan penuh.',
+          'Setelah produk dikirim, dana dikembalikan penuh jika isinya tidak sesuai dengan yang dijelaskan di halaman produk. Ajukan lewat email kontak paling lambat 7 hari setelah produk dikirim.',
         ],
       },
       {

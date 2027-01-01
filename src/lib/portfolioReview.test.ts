@@ -68,8 +68,14 @@ describe('status transitions', () => {
     expect(canTransition('submitted', 'submitted')).toBe(true);
   });
 
+  it('goes straight to the mentor queue when paid online (no proof to check)', () => {
+    expect(canTransition('awaiting_payment', 'submitted')).toBe(true);
+    expect(canTransition('payment_rejected', 'submitted')).toBe(true);
+  });
+
   it('refuses skipping payment or leaving a final status', () => {
-    expect(canTransition('awaiting_payment', 'submitted')).toBe(false);
+    expect(canTransition('awaiting_payment', 'in_review')).toBe(false);
+    expect(canTransition('awaiting_payment', 'reviewed')).toBe(false);
     expect(canTransition('payment_submitted', 'in_review')).toBe(false);
     expect(canTransition('reviewed', 'cancelled')).toBe(false);
     expect(canTransition('closed', 'in_review')).toBe(false);
@@ -180,8 +186,14 @@ describe('settings', () => {
           { id: 'qris00001', kind: 'qris', name: 'QRIS Mentor.QA', imageUrl: 'https://x.public.blob.vercel-storage.com/q.png' },
         ],
         mentors: [{ mentorId: 'agus', quota: 3 }, { mentorId: 'rina', quota: 5 }],
+        onlinePayment: false,
       },
     });
+    const online = validateReviewSettings({ prices: {}, paymentMethods: [], mentors: [], onlinePayment: true });
+    expect(online.ok && online.settings.onlinePayment).toBe(true);
+    // Anything but a real true stays off.
+    const truthy = validateReviewSettings({ onlinePayment: 'yes' });
+    expect(truthy.ok && truthy.settings.onlinePayment).toBe(false);
   });
 
   it('lowest public price: cheapest project, only while requests are open', () => {
@@ -208,9 +220,10 @@ describe('settings', () => {
 
   it('turns a legacy single bank account into one bank method', () => {
     expect(normalizeReviewSettings({ prices: { splitbill: 49000 }, bank: { bankName: 'BCA', accountNumber: '1', accountName: 'A' }, mentors: [] }))
-      .toEqual({ prices: { splitbill: 49000 }, paymentMethods: [{ id: 'legacybank', kind: 'bank', name: 'BCA', accountNumber: '1', accountName: 'A' }], mentors: [] });
+      .toEqual({ prices: { splitbill: 49000 }, paymentMethods: [{ id: 'legacybank', kind: 'bank', name: 'BCA', accountNumber: '1', accountName: 'A' }], mentors: [], onlinePayment: false });
     expect(normalizeReviewSettings({ bank: { bankName: '', accountNumber: '', accountName: '' } }).paymentMethods).toEqual([]);
-    expect(normalizeReviewSettings(null)).toEqual({ prices: {}, paymentMethods: [], mentors: [] });
+    expect(normalizeReviewSettings(null)).toEqual({ prices: {}, paymentMethods: [], mentors: [], onlinePayment: false });
+    expect(normalizeReviewSettings({ onlinePayment: true }).onlinePayment).toBe(true);
   });
 
   it('opens only with a payment method and a mentor', () => {
@@ -218,6 +231,9 @@ describe('settings', () => {
     const paymentMethods = [{ id: 'bank00001', kind: 'bank' as const, name: 'BCA', accountNumber: '1', accountName: 'A' }];
     expect(reviewsOpen({ ...DEFAULT_REVIEW_SETTINGS, paymentMethods })).toBe(false);
     expect(reviewsOpen({ ...DEFAULT_REVIEW_SETTINGS, paymentMethods, mentors: [{ mentorId: 'agus', quota: 1 }] })).toBe(true);
+    // Online payment alone is a way to pay.
+    expect(reviewsOpen({ ...DEFAULT_REVIEW_SETTINGS, onlinePayment: true, mentors: [{ mentorId: 'agus', quota: 1 }] })).toBe(true);
+    expect(reviewsOpen({ ...DEFAULT_REVIEW_SETTINGS, onlinePayment: true })).toBe(false);
   });
 
   it('checks mentor capacity and formats rupiah', () => {

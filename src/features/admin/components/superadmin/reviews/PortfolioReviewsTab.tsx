@@ -11,7 +11,7 @@ import ReviewStatusChip from '../../../../portfolio-review/components/ReviewStat
 import {
   cancelReview, confirmReviewPayment, downloadPaymentProof, fetchAdminReviews, fetchPaymentProof, fetchReviewSettings, reassignReview, rejectReviewPayment,
 } from '../../../../portfolio-review/lib/portfolioReviewApi';
-import { MENTOR_LOAD_STATUSES, PAYMENT_METHOD_LABELS, formatRupiah, mentorFeeRecap } from '../../../../../lib/portfolioReview';
+import { MENTOR_LOAD_STATUSES, PAYMENT_CHOICE_LABELS, formatRupiah, mentorFeeRecap } from '../../../../../lib/portfolioReview';
 import ReviewSettingsPage from './ReviewSettingsPage';
 import { REVIEW_SPLIT } from '../../../../portfolio-review/lib/reviewLayout';
 import PersonAvatar from '../../../../portfolio-review/components/PersonAvatar';
@@ -160,6 +160,23 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; capac
         </div>
       )}
 
+      {review.onlinePayment && (
+        <div className={`${SECTION} ${review.onlinePayment.needsRefund ? 'bg-amber-50/40' : ''}`}>
+          <p className={SECTION_TITLE}>Pembayaran online (Mayar)</p>
+          {review.onlinePayment.needsRefund && (
+            <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+              Ada pembayaran yang masuk setelah pengajuan dibatalkan atau berakhir. Kembalikan dana lewat dashboard Mayar, lalu kabari mentee.
+            </p>
+          )}
+          <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+            <dt className="text-ld-slate">Nominal</dt><dd className="m-0 text-ld-onyx">{formatRupiah(review.onlinePayment.amount)}</dd>
+            <dt className="text-ld-slate">Metode</dt><dd className="m-0 text-ld-onyx">{review.onlinePayment.method ?? 'Tidak dilaporkan Mayar'}</dd>
+            <dt className="text-ld-slate">Dibayar</dt><dd className="m-0 text-ld-onyx">{formatDate(review.onlinePayment.paidAt)}</dd>
+            {review.onlinePayment.providerPaymentId && <><dt className="text-ld-slate">ID Mayar</dt><dd className="m-0 font-mono text-[11px] text-ld-onyx break-all">{review.onlinePayment.providerPaymentId}</dd></>}
+          </dl>
+        </div>
+      )}
+
       {review.hasPaymentProof && (
         <div className={SECTION}>
           <p className={SECTION_TITLE}>Bukti transfer</p>
@@ -171,7 +188,7 @@ const ReviewPanel: React.FC<{ review: AdminPortfolioReview; token: string; capac
           {proof && !proof.isImage && <p className="m-0 rounded-lg bg-ld-cloud px-3 py-2 text-xs text-ld-slate">Bukti berupa PDF. Unduh untuk membukanya.</p>}
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
             <dt className="text-ld-slate">Pengirim</dt><dd className="m-0 text-ld-onyx break-words">{review.paymentSender}</dd>
-            {review.paymentMethod && <><dt className="text-ld-slate">Metode</dt><dd className="m-0 text-ld-onyx">{review.paymentMethod.name} <span className="text-ld-slate">({PAYMENT_METHOD_LABELS[review.paymentMethod.kind]})</span></dd></>}
+            {review.paymentMethod && <><dt className="text-ld-slate">Metode</dt><dd className="m-0 text-ld-onyx">{review.paymentMethod.name} <span className="text-ld-slate">({PAYMENT_CHOICE_LABELS[review.paymentMethod.kind]})</span></dd></>}
             <dt className="text-ld-slate">Diunggah</dt><dd className="m-0 text-ld-onyx">{formatDate(review.paymentSubmittedAt)}{hours !== null && review.status === 'payment_submitted' ? <span className="text-ld-slate"> ({hours} jam lalu)</span> : null}</dd>
           </dl>
           {proof && (
@@ -337,7 +354,8 @@ const PortfolioReviewsTab: React.FC<{ view?: ReviewsAdminView }> = ({ view = 'qu
   const [quotas, setQuotas] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('action');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // ?review=<id> opens that review (link from Admin › Pesanan).
+  const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('review'));
   // Overdue is judged against the time the list was loaded.
   const [now, setNow] = useState(() => Date.now());
 

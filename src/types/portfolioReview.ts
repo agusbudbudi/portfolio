@@ -66,10 +66,14 @@ export interface ReviewPaymentMethod {
   imageUrl?: string;
 }
 
-/** What a submitted proof says it paid with (snapshot of the chosen method). */
+/**
+ * How a review was paid: a snapshot of the manual method the proof says it used,
+ * or `kind: 'online'` for a payment through the gateway (Mayar), `name` = the
+ * channel Mayar reports ("QRIS", "BCA Virtual Account") or "Pembayaran online".
+ */
 export interface ReviewPaymentChoice {
   id: string;
-  kind: PaymentMethodKind;
+  kind: PaymentMethodKind | 'online';
   name: string;
 }
 
@@ -85,6 +89,8 @@ export interface PortfolioReviewSettings {
   prices: Record<string, number>;
   paymentMethods: ReviewPaymentMethod[];
   mentors: ReviewMentorSlot[];
+  /** Offer online payment through the gateway (Mayar); confirmed automatically, no proof. */
+  onlinePayment: boolean;
 }
 
 export interface ReviewMentorOption {
@@ -100,8 +106,10 @@ export interface ReviewMentorOption {
 export interface ReviewOffer {
   open: boolean;
   price: number | null;
-  /** Empty unless the offer is open. */
+  /** Manual transfer methods (proof upload). */
   paymentMethods: ReviewPaymentMethod[];
+  /** Online payment (Mayar) is on in the settings and configured on the server. */
+  onlinePayment: boolean;
   mentors: ReviewMentorOption[];
 }
 
@@ -181,6 +189,23 @@ export interface PortfolioReviewDetail extends PortfolioReview {
   rating: number | null;
   ratingComment: string | null;
   badgeHidden: boolean;
+  /** Learner only: an open online checkout (Mayar link) that can still be paid. */
+  onlineCheckout?: OnlineCheckout | null;
+}
+
+export interface OnlineCheckout {
+  url: string;
+  expiresAt: string;
+}
+
+/** Admin only: the review's online payment, when one was paid. */
+export interface ReviewOnlinePayment {
+  amount: number;
+  paidAt: string;
+  method: string | null;
+  providerPaymentId: string | null;
+  /** Paid after the request was cancelled or expired and couldn't be revived: refund by hand. */
+  needsRefund: boolean;
 }
 
 /** The mentor's check of the revision: per action item, done or not, plus a closing note. */
@@ -210,4 +235,5 @@ export interface AdminPortfolioReview extends PortfolioReview {
   paymentReviewedAt: string | null;
   rating: number | null;
   ratingComment: string | null;
+  onlinePayment: ReviewOnlinePayment | null;
 }

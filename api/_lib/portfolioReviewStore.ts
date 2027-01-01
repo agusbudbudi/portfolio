@@ -77,6 +77,7 @@ function toAdmin(row: Row): AdminPortfolioReview {
     paymentReviewedAt: str(row.payment_reviewed_at),
     rating: row.rating === null || row.rating === undefined ? null : Number(row.rating),
     ratingComment: str(row.rating_comment),
+    onlinePayment: null,
   };
 }
 
@@ -315,6 +316,58 @@ export async function cancelByMentee(id: string, userId: string): Promise<boolea
   return result.rowsAffected > 0;
 }
 
+/**
+ * Paid online (verified with the gateway): straight to the mentor's queue, no
+ * proof to check; the mentor's working-day clock starts now. Also revives a
+ * request that expired while the learner was paying (the money arrived). False
+ * when the request was cancelled, is already paid, or a newer active request
+ * of the same project exists: the caller flags the payment for a refund.
+ */
+export async function confirmOnlinePayment(id: string, method: ReviewPaymentChoice, nowIso = new Date().toISOString()): Promise<boolean> {
+  await migrate();
+  const due = addWorkingDaysWib(nowIso, REVIEW_SLA_WORKING_DAYS);
+  try {
+    const result = await getClient().execute({
+      sql: `UPDATE portfolio_reviews
+              SET status = 'submitted', payment_method = ?, payment_reviewed_by = NULL, payment_reviewed_at = ?, payment_reject_reason = NULL,
+                  submitted_at = ?, sla_due_at = ?, updated_at = ?
+            WHERE id = ? AND status IN ('awaiting_payment','payment_submitted','payment_rejected','expired')`,
+      args: [JSON.stringify(method), nowIso, nowIso, due, nowIso, id],
+    });
+    return result.rowsAffected > 0;
+  } catch (err) {
+    // Reviving an expired request clashes with a newer active one of the same project.
+    if (err instanceof Error && /UNIQUE/i.test(err.message)) return false;
+    throw err;
+  }
+}
+
+/** Owner, status and payment window of a review (online checkout). */
+export async function readReviewPaymentContext(id: string): Promise<{
+  menteeUserId: string; status: PortfolioReviewStatus; price: number; projectId: string; product: string;
+  createdAt: string; paymentReviewedAt: string | null; menteeName: string; menteeEmail: string;
+} | null> {
+  await expireUnpaid();
+  const result = await getClient().execute({
+    sql: `SELECT r.mentee_user_id, r.status, r.price, r.project_id, r.snapshot, r.created_at, r.payment_reviewed_at, u.name AS mentee_name, u.email AS mentee_email
+            FROM portfolio_reviews r LEFT JOIN users u ON u.id = r.mentee_user_id WHERE r.id = ?`,
+    args: [id],
+  });
+  const row = result.rows[0] as Row | undefined;
+  if (!row) return null;
+  return {
+    menteeUserId: row.mentee_user_id as string,
+    status: row.status as PortfolioReviewStatus,
+    price: Number(row.price),
+    projectId: row.project_id as string,
+    product: snapshotOf(row).product,
+    createdAt: row.created_at as string,
+    paymentReviewedAt: str(row.payment_reviewed_at),
+    menteeName: str(row.mentee_name) ?? '',
+    menteeEmail: str(row.mentee_email) ?? '',
+  };
+}
+
 // ---- admin -----------------------------------------------------------------
 
 export async function listAdminReviews(): Promise<AdminPortfolioReview[]> {
@@ -340,6 +393,22 @@ export async function confirmPayment(id: string, adminId: string, nowIso = new D
     args: [adminId, nowIso, nowIso, due, nowIso, id],
   });
   return result.rowsAffected > 0;
+}
+
+/** Facts for the purchase analytics events: who paid, for what, how much. No personal data. */
+export async function readPurchaseFacts(id: string): Promise<{ menteeUserId: string; projectId: string; price: number } | null> {
+  await migrate();
+  const result = await getClient().execute({
+    sql: 'SELECT mentee_user_id, project_id, price FROM portfolio_reviews WHERE id = ?',
+    args: [id],
+  });
+  const row = result.rows[0] as Row | undefined;
+  if (!row) return null;
+  return {
+    menteeUserId: row.mentee_user_id as string,
+    projectId: row.project_id as string,
+    price: Number(row.price) || 0,
+  };
 }
 
 export async function rejectPayment(id: string, adminId: string, reason: string): Promise<boolean> {
