@@ -38,6 +38,7 @@ import EmptyInboxIllustration from '../../../../components/illustration/EmptyInb
 import EmptyState from './EmptyState';
 import { ADMIN_CARD, ADMIN_CARD_BODY } from '../shared/adminCard';
 import StatusBadge, { type StatusBadgeTone } from './StatusBadge';
+import ListItemCard, { ListItemPerson } from './ListItemCard';
 import DashboardCard from './DashboardCard';
 import DashboardCardHeader from './DashboardCardHeader';
 import DashboardShortcutCard from './DashboardShortcutCard';
@@ -771,46 +772,21 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
       ) : (
         <div className="flex flex-col gap-3">
           {myBookings.map((booking) => (
-            <div key={booking.id} className="rounded-xl border border-ld-frost overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3.5 py-2.5 bg-ld-cloud/60 border-b border-ld-frost">
-                <div className="flex items-center gap-2 min-w-0">
-                  <CalendarCheck size={14} className="text-ld-violet shrink-0" />
-                  <span className="text-xs font-medium text-ld-graphite truncate uppercase">{booking.id}</span>
-                  <span className="text-xs text-ld-ash shrink-0">|</span>
-                  <StatusBadge tone={BOOKING_STATUS_TONE[booking.status]} className="shrink-0">
-                    {BOOKING_STATUS_LABEL[booking.status]}
-                  </StatusBadge>
-                </div>
-                <span className="text-xs font-semibold text-ld-onyx shrink-0">
-                  {formatDateLabel(parseDateId(booking.date))} · {booking.time} WIB
-                </span>
-              </div>
-              <div className="p-3.5">
-                <p className={`m-0 font-ld-display text-base font-semibold tracking-[-0.01em] text-ld-onyx ${booking.productId ? 'mb-0.5' : 'mb-3'}`}>{topicLabels(booking.topics)}</p>
-                {booking.productId && <p className="m-0 mb-3 text-xs text-ld-slate">Paket {planName(booking.productId)}</p>}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <img
-                      src={mentorAvatar(booking.mentorId) || DEFAULT_MENTOR_AVATAR}
-                      alt={mentorName(booking.mentorId)}
-                      width={32}
-                      height={32}
-                      className="w-8 h-8 rounded-md object-cover shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <p className="m-0 text-xs text-ld-fog leading-tight">Mentor:</p>
-                      <p className="m-0 text-sm font-medium text-ld-onyx truncate leading-tight">{mentorName(booking.mentorId)}</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setBookingDetailId(booking.id)}
-                    className={LIST_ACTION_NEUTRAL}
-                  >
-                    Lihat Detail
-                  </button>
-                </div>
-              </div>
-            </div>
+            <ListItemCard
+              key={booking.id}
+              icon={<CalendarCheck size={14} />}
+              code={booking.id}
+              status={<StatusBadge tone={BOOKING_STATUS_TONE[booking.status]}>{BOOKING_STATUS_LABEL[booking.status]}</StatusBadge>}
+              meta={<>{formatDateLabel(parseDateId(booking.date))} · {booking.time} WIB</>}
+              title={topicLabels(booking.topics)}
+              subtitle={booking.productId ? `Paket ${planName(booking.productId)}` : undefined}
+              footer={<ListItemPerson label="Mentor:" name={mentorName(booking.mentorId)} avatarUrl={mentorAvatar(booking.mentorId) || DEFAULT_MENTOR_AVATAR} />}
+              actions={(
+                <button onClick={() => setBookingDetailId(booking.id)} className={LIST_ACTION_NEUTRAL}>
+                  Lihat Detail
+                </button>
+              )}
+            />
           ))}
         </div>
       )}
@@ -1065,75 +1041,58 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
       ) : (
         <div className="flex flex-col gap-3">
           {assignedBookings.map((booking) => (
-            <div key={booking.id} className="rounded-xl border border-ld-frost overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3.5 py-2.5 bg-ld-cloud/60 border-b border-ld-frost">
-                <div className="flex items-center gap-2 min-w-0">
-                  <CalendarCheck size={14} className="text-ld-violet shrink-0" />
-                  <span className="text-xs font-medium text-ld-graphite truncate uppercase">{booking.id}</span>
-                  <span className="text-xs text-ld-ash shrink-0">|</span>
-                  <StatusBadge tone={BOOKING_STATUS_TONE[booking.status]} className="shrink-0">
-                    {BOOKING_STATUS_LABEL[booking.status]}
-                  </StatusBadge>
-                </div>
-                <span className="text-xs font-semibold text-ld-onyx shrink-0">
-                  {formatDateLabel(parseDateId(booking.date))} · {booking.time} WIB
-                </span>
-              </div>
-              <div className="p-3.5">
-                <p className={`m-0 font-ld-display text-base font-semibold tracking-[-0.01em] text-ld-onyx ${booking.productId ? 'mb-0.5' : 'mb-3'}`}>{topicLabels(booking.topics)}</p>
-                {booking.productId && <p className="m-0 mb-3 text-xs text-ld-slate">Paket {planName(booking.productId)}</p>}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-md bg-ld-lilac text-ld-violet flex items-center justify-center text-sm font-semibold shrink-0">
-                      {booking.menteeName.charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="m-0 text-xs text-ld-fog leading-tight">Mentee:</p>
-                      <p className="m-0 text-sm font-medium text-ld-onyx truncate leading-tight">{booking.menteeName}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-wrap sm:shrink-0 max-sm:[&>*]:flex-1">
+            <ListItemCard
+              key={booking.id}
+              icon={<CalendarCheck size={14} />}
+              code={booking.id}
+              status={<StatusBadge tone={BOOKING_STATUS_TONE[booking.status]}>{BOOKING_STATUS_LABEL[booking.status]}</StatusBadge>}
+              meta={<>{formatDateLabel(parseDateId(booking.date))} · {booking.time} WIB</>}
+              title={topicLabels(booking.topics)}
+              subtitle={booking.productId ? `Paket ${planName(booking.productId)}` : undefined}
+              footer={<ListItemPerson label="Mentee:" name={booking.menteeName} />}
+              stackActionsOnMobile
+              actions={(
+                <>
+                  <button
+                    onClick={() => {
+                      setAssignedBookingDetailId(booking.id);
+                      // From the mentor home: the detail lives on the Sesi Mentoring tab.
+                      if (activeNav !== 'booking') navigate(navPath('booking'));
+                    }}
+                    className={LIST_ACTION_NEUTRAL}
+                  >
+                    Lihat Detail
+                  </button>
+                  {booking.status === 'booked' && (
                     <button
-                      onClick={() => {
-                        setAssignedBookingDetailId(booking.id);
-                        // From the mentor home: the detail lives on the Sesi Mentoring tab.
-                        if (activeNav !== 'booking') navigate(navPath('booking'));
-                      }}
+                      onClick={() => handleAssignedTransition(booking, 'confirmed')}
+                      disabled={assignedTransitioningId === booking.id}
+                      className={LIST_ACTION_SUCCESS}
+                    >
+                      Confirm
+                    </button>
+                  )}
+                  {booking.status === 'confirmed' && (
+                    <button
+                      onClick={() => handleAssignedTransition(booking, 'completed')}
+                      disabled={assignedTransitioningId === booking.id}
                       className={LIST_ACTION_NEUTRAL}
                     >
-                      Lihat Detail
+                      Complete
                     </button>
-                    {booking.status === 'booked' && (
-                      <button
-                        onClick={() => handleAssignedTransition(booking, 'confirmed')}
-                        disabled={assignedTransitioningId === booking.id}
-                        className={LIST_ACTION_SUCCESS}
-                      >
-                        Confirm
-                      </button>
-                    )}
-                    {booking.status === 'confirmed' && (
-                      <button
-                        onClick={() => handleAssignedTransition(booking, 'completed')}
-                        disabled={assignedTransitioningId === booking.id}
-                        className={LIST_ACTION_NEUTRAL}
-                      >
-                        Complete
-                      </button>
-                    )}
-                    {(booking.status === 'booked' || booking.status === 'confirmed') && (
-                      <button
-                        onClick={() => handleAssignedTransition(booking, 'canceled')}
-                        disabled={assignedTransitioningId === booking.id}
-                        className={LIST_ACTION_DANGER}
-                      >
-                        Cancel
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
+                  )}
+                  {(booking.status === 'booked' || booking.status === 'confirmed') && (
+                    <button
+                      onClick={() => handleAssignedTransition(booking, 'canceled')}
+                      disabled={assignedTransitioningId === booking.id}
+                      className={LIST_ACTION_DANGER}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </>
+              )}
+            />
           ))}
         </div>
       )}

@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { CalendarCheck, ClipboardCheck, Layers, Package, type LucideIcon } from 'lucide-react';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import DashboardCard from '../admin/components/shared/DashboardCard';
+import ListItemCard from '../admin/components/shared/ListItemCard';
+import { LIST_ACTION_NEUTRAL, LIST_ACTION_PRIMARY } from '../admin/components/shared/DashboardCardHeader';
 import { OrdersIcon } from '../../components/illustration/ProductIcons';
 import LoadingState from '../../components/common/LoadingState';
 import OrderStatusChip from './components/OrderStatusChip';
@@ -14,7 +16,7 @@ import { fetchMyOrders, fetchOrder } from './lib/ordersApi';
 import { formatRupiah } from '../../lib/portfolioReview';
 import { formatReviewDate } from '../portfolio-review/lib/reviewProgress';
 import { INTERVIEW_WINDOW_LABELS, ORDER_STATUS_LABELS, orderCode, orderNextStep, type OrderStepTone } from '../../lib/orders';
-import type { Order, OrderDetail } from '../../types/commerce';
+import type { Order, OrderDetail, ProductOffer } from '../../types/commerce';
 
 // Pesanan: every order the account made, any product (kit, Portfolio Review,
 // later mentoring and bundles). Detail = the one place to pay a manual-transfer
@@ -39,23 +41,35 @@ const orderHref = (o: Order) => {
   return `${BASE}/${o.id}`;
 };
 
+const OFFER_ICON: Record<ProductOffer, LucideIcon> = {
+  kit: Package,
+  portfolio_review: ClipboardCheck,
+  mentoring: CalendarCheck,
+  bundle: Layers,
+};
+
+/** Same row as Booking Saya (ListItemCard): header with code, status and order date, then product, price and next step. */
 const OrderRow: React.FC<{ order: Order }> = ({ order }) => {
   const step = orderNextStep(order);
+  const Icon = OFFER_ICON[order.offer] ?? Package;
+  // A digital order waiting for the buyer's transfer gets a clear call to pay; everything else just opens.
+  const toPay = order.fulfillment !== 'mentoring_booking' && (step.tone === 'action' || step.tone === 'problem');
+  const subtitle = [formatRupiah(order.amount), order.snapshot.preorder ? 'Pre-order' : null].filter(Boolean).join(' · ');
   return (
-    <Link to={orderHref(order)} className="group flex items-center gap-3 rounded-xl border border-ld-frost bg-white p-3.5 md:p-4 no-underline hover:border-ld-ash transition-colors">
-      <OrdersIcon size={40} className="shrink-0" />
-      <span className="flex-1 min-w-0">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-[15px] font-semibold text-ld-onyx truncate">{productLabel(order)}</span>
-          <OrderStatusChip status={order.status} fulfillment={order.fulfillment} />
-        </span>
-        <span className="block mt-0.5 text-xs text-ld-slate">
-          {orderCode(order.id)} · {formatReviewDate(order.createdAt)} · {formatRupiah(order.amount)}
-        </span>
-        <span className={`block mt-1 text-[13px] ${TONE_TEXT[step.tone]}`}>{step.text}</span>
-      </span>
-      <ChevronRight size={18} className="shrink-0 text-ld-fog group-hover:text-ld-graphite" aria-hidden="true" />
-    </Link>
+    <ListItemCard
+      icon={<Icon size={14} />}
+      code={orderCode(order.id)}
+      status={<OrderStatusChip status={order.status} fulfillment={order.fulfillment} />}
+      meta={formatReviewDate(order.createdAt)}
+      title={productLabel(order)}
+      subtitle={subtitle}
+      footer={<p className={`m-0 text-[13px] leading-snug ${TONE_TEXT[step.tone]}`}>{step.text}</p>}
+      actions={(
+        <Link to={orderHref(order)} className={toPay ? LIST_ACTION_PRIMARY : LIST_ACTION_NEUTRAL}>
+          {toPay ? 'Bayar sekarang' : 'Lihat Detail'}
+        </Link>
+      )}
+    />
   );
 };
 
@@ -74,7 +88,7 @@ const OrderList: React.FC<{ token: string }> = ({ token }) => {
   }, [token]);
 
   return (
-    <DashboardCard icon={<OrdersIcon size={44} />} title="Pesanan" actions={orders ? <span className="text-sm text-ld-slate">{orders.length} pesanan</span> : undefined}>
+    <DashboardCard icon={<OrdersIcon size={44} />} eyebrow="Pembelian kamu" title="Pesanan" actions={orders ? <span className="text-sm text-ld-slate">{orders.length} pesanan</span> : undefined}>
       {!orders && !error && <LoadingState label="Memuat pesanan…" />}
       {error && <p className="m-0 text-sm text-red-600">{error}</p>}
       {orders && orders.length === 0 && (
@@ -88,9 +102,9 @@ const OrderList: React.FC<{ token: string }> = ({ token }) => {
         />
       )}
       {orders && orders.length > 0 && (
-        <ul className="m-0 p-0 list-none flex flex-col gap-3">
-          {orders.map((o) => <li key={o.id}><OrderRow order={o} /></li>)}
-        </ul>
+        <div className="flex flex-col gap-3">
+          {orders.map((o) => <OrderRow key={o.id} order={o} />)}
+        </div>
       )}
     </DashboardCard>
   );
@@ -139,7 +153,7 @@ const OrderDetailView: React.FC<{ id: string; token: string }> = ({ id, token })
           {order.refundNote && <p className="m-0 mt-3 text-sm text-ld-slate">Catatan pengembalian: {order.refundNote}</p>}
           {order.payments.length > 0 && (
             <div className="mt-5">
-              <p className="m-0 mb-2 text-xs font-semibold uppercase tracking-wider text-ld-steel">Riwayat pembayaran</p>
+              <p className="m-0 mb-2 text-sm font-semibold text-ld-onyx">Riwayat pembayaran</p>
               <ul className="m-0 p-0 list-none flex flex-col gap-2">
                 {order.payments.map((p) => (
                   <li key={p.id} className="text-sm text-ld-graphite">
