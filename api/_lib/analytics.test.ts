@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildCapturePayload, captureServerEvent, cleanSourcePath, serverAnalyticsKey } from './analytics';
+const waitUntil = vi.fn();
+vi.mock('@vercel/functions', () => ({ waitUntil: (p: Promise<unknown>) => waitUntil(p) }));
+
+const { buildCapturePayload, captureServerEvent, cleanSourcePath, serverAnalyticsKey } = await import('./analytics');
 
 const PROD = { VERCEL_ENV: 'production', VITE_POSTHOG_KEY: 'phc_test' };
 
@@ -34,6 +37,19 @@ describe('buildCapturePayload', () => {
 });
 
 describe('captureServerEvent', () => {
+  it('on Vercel hands the send to waitUntil instead of holding up the response', async () => {
+    let release!: (v: { ok: boolean; status: number }) => void;
+    const fetchMock = vi.fn(() => new Promise((r) => { release = r; }));
+    vi.stubGlobal('fetch', fetchMock);
+    waitUntil.mockClear();
+    // Resolves although PostHog hasn't answered yet.
+    await captureServerEvent({ event: 'order_created', distinctId: 'u1' }, { ...PROD, VERCEL: '1' });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(waitUntil).toHaveBeenCalledOnce();
+    release({ ok: true, status: 200 });
+    await waitUntil.mock.calls[0][0];
+  });
+
   it('posts to the capture endpoint', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal('fetch', fetchMock);

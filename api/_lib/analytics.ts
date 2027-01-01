@@ -8,9 +8,12 @@
 // - Only production deployments send (VERCEL_ENV=production), unless
 //   POSTHOG_SERVER_DEBUG=1, so previews and tests stay out of the real data.
 // - Best effort: a short timeout, errors are logged, never thrown. A request
-//   must never fail or wait long because analytics is down.
+//   must never fail or wait because analytics is slow: on Vercel the send is
+//   handed to waitUntil (runs after the response); elsewhere it is awaited.
 // - Properties carry ids, amounts and labels only. Never names, emails, phone
 //   numbers, bank details or written answers (PRD 1, A3).
+
+import { waitUntil } from '@vercel/functions';
 
 export type ServerEventProps = Record<string, string | number | boolean | null | undefined>;
 
@@ -48,8 +51,22 @@ export function buildCapturePayload(apiKey: string, e: ServerEvent, now = new Da
   };
 }
 
-/** Sends one event. Resolves when sent, skipped or failed; never rejects. */
+/**
+ * Sends one event without holding up the response: on Vercel it runs through
+ * waitUntil (the function stays alive until it settles); locally and in tests
+ * (no request context, where waitUntil does nothing) it is awaited. Never rejects.
+ */
 export async function captureServerEvent(e: ServerEvent, env: Env = process.env): Promise<void> {
+  const sending = sendServerEvent(e, env);
+  if (env.VERCEL === '1') {
+    waitUntil(sending);
+    return;
+  }
+  await sending;
+}
+
+/** The send itself. Resolves when sent, skipped or failed; never rejects. */
+async function sendServerEvent(e: ServerEvent, env: Env): Promise<void> {
   const key = serverAnalyticsKey(env);
   if (!key || !e.distinctId) return;
   const host = (env.POSTHOG_HOST || DEFAULT_HOST).replace(/\/+$/, '');
