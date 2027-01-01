@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import SimTaskModal from './SimTaskModal';
+import SimTaskIcon from './SimTaskIcon';
 import { SIM_TASKS, type SimTask } from './simTasks';
 import { trackSimTaskOpened } from './landingAnalytics';
 
@@ -11,11 +12,6 @@ import { trackSimTaskOpened } from './landingAnalytics';
 // projects. The two tasks every project shares are the wide tiles.
 
 const HOVER_EASE = 'duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]';
-
-// Big bare duotone icon as the tile's focal point; grows a little on hover.
-const TaskIcon: React.FC<{ task: SimTask; wide?: boolean }> = ({ task, wide }) => (
-  <task.Icon size={wide ? 56 : 52}className={`shrink-0 transition-[scale] ${HOVER_EASE} group-hover:scale-110 motion-reduce:transition-none`} />
-);
 
 const TaskTile: React.FC<{ task: SimTask; onOpen: (t: SimTask) => void }> = ({ task, onOpen }) => {
   const { title, wide } = task;
@@ -27,7 +23,7 @@ const TaskTile: React.FC<{ task: SimTask; onOpen: (t: SimTask) => void }> = ({ t
         aria-haspopup="dialog"
         className={`group w-full h-full flex items-center gap-3 sm:gap-4 rounded-2xl border border-ld-frost bg-white p-3.5 sm:p-4 text-left cursor-pointer transition-[border-color,box-shadow,translate] ${HOVER_EASE} hover:-translate-y-0.5 hover:border-ld-lavender hover:shadow-[0_10px_24px_-14px_rgba(16,60,120,0.3)] focus-visible:outline-2 focus-visible:outline-ld-violet motion-reduce:hover:translate-y-0`}
       >
-        <TaskIcon task={task} wide={wide} />
+        <SimTaskIcon task={task} wide={wide} />
         <span className="flex-1 min-w-0">
           <span className={`block font-semibold leading-snug text-ld-graphite transition-colors ${HOVER_EASE} group-hover:text-ld-violet ${wide ? 'text-base' : 'text-[13px] sm:text-[15px]'}`}>{title}</span>
           {wide && <span className="block mt-1 text-xs text-ld-steel">Ada di semua project</span>}

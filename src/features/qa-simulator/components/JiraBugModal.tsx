@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { AlertCircle, ChevronDown, Lock, User, X } from 'lucide-react';
 import type { SimulatorField, SimulatorInputSpec } from '../../../types/qaSimulator';
 import FieldControl from './FieldControl';
+import JiraBugIcon from '../../../components/illustration/JiraBugIcon';
 
 type ListSpec = Extract<SimulatorInputSpec, { type: 'list' }>;
 
@@ -39,13 +40,6 @@ const J_INVALID = 'border-red-400 focus:border-red-400 focus:ring-red-100';
 const J_LABEL = 'block mb-1 text-xs font-semibold text-[#44546f]';
 const J_BTN_SUBTLE = 'px-3 py-1.5 rounded-md bg-transparent hover:bg-[#091e420f] text-sm font-medium text-[#44546f] border-none cursor-pointer';
 const J_BTN_PRIMARY = 'px-3 py-1.5 rounded-md bg-[#0c66e4] hover:bg-[#0055cc] text-sm font-medium text-white border-none cursor-pointer';
-
-const BugIcon: React.FC<{ size?: number }> = ({ size = 16 }) => (
-  <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" className="shrink-0">
-    <rect width="16" height="16" rx="3" fill="#e2483d" />
-    <circle cx="8" cy="8" r="3.5" fill="#fff" />
-  </svg>
-);
 
 const ProjectAvatar: React.FC<{ color: string; label: string; size?: number }> = ({ color, label, size = 20 }) => (
   <span
@@ -161,7 +155,7 @@ const JiraBugModal: React.FC<JiraBugModalProps> = ({
                 <div>
                   <span className={J_LABEL}>Issue type <span className="text-[#c9372c]">*</span></span>
                   <div className={`${J_INPUT} flex items-center gap-2 !bg-ld-cloud !border-ld-frost cursor-default`}>
-                    <BugIcon /> Bug
+                    <JiraBugIcon /> Bug
                     <Lock size={12} className="ml-auto text-[#626f86]" />
                   </div>
                 </div>
@@ -198,7 +192,7 @@ const JiraBugModal: React.FC<JiraBugModalProps> = ({
                 <ProjectAvatar color={project.color} label={project.name} size={16} />
                 <span className="truncate">{project.name}</span>
                 <span className="text-[#8590a2]">/</span>
-                <BugIcon size={14} />
+                <JiraBugIcon size={14} />
                 <span id="jira-modal-title" className="font-medium text-[#44546f]">{issueKey}</span>
               </nav>
               <button type="button" onClick={requestClose} aria-label="Tutup" className={`${J_BTN_SUBTLE} !p-1.5`}><X size={18} /></button>

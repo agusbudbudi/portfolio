@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import ReactDOM from 'react-dom';
 import ReactMarkdown from 'react-markdown';
-import { ArrowUpRight, FlaskConical, BarChart3, Receipt, Briefcase, Camera, ExternalLink, X } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, X } from 'lucide-react';
+import ProjectIcon from './ProjectIcon';
 
 interface Tool {
   name: string;
@@ -23,16 +24,6 @@ interface ProjectCardProps {
   project: Project;
   buttonText?: string;
 }
-
-const ProjectIcon: React.FC<{ icon: string; size: number }> = ({ icon, size }) => (
-  <>
-    {icon === 'uil-flask' && <FlaskConical size={size} />}
-    {icon === 'uil-graph-bar' && <BarChart3 size={size} />}
-    {icon === 'uil-bill' && <Receipt size={size} />}
-    {icon === 'uil-briefcase-alt' && <Briefcase size={size} />}
-    {icon === 'uil-camera-rps' && <Camera size={size} />}
-  </>
-);
 
 const ProjectCard: React.FC<ProjectCardProps> = ({ project, buttonText = 'See Project' }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
