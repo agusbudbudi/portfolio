@@ -5,7 +5,7 @@ import {
   Users, BookOpen, SlidersHorizontal, CalendarCheck, Menu, X,
   UserSquare2, Wrench, ClipboardCheck, LayoutDashboard, UserCog, Sparkles, Newspaper, Tag, GraduationCap, MessageSquareText, Mail, Award, HelpCircle, Megaphone, Quote,
   type LucideIcon,
-  ShoppingBag, Package,
+  ShoppingBag, Package, ChevronDown,
 } from 'lucide-react';
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { useAdminConfigStore } from '../../../../store/useAdminConfigStore';
@@ -178,6 +178,19 @@ const AdminDashboard: React.FC = () => {
   const navPath = (id: NavId) => (id === 'home' ? '/dashboard' : `/dashboard/${id}`);
   const subSlug = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[1] ?? '';
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Menus with sub pages only expand/collapse on click; the sub page is what
+  // navigates. The menu holding the current page opens itself on arrival.
+  const [expanded, setExpanded] = useState<ReadonlySet<NavId>>(() => new Set([activeNav]));
+  const [expandedFor, setExpandedFor] = useState(activeNav);
+  if (expandedFor !== activeNav) {
+    setExpandedFor(activeNav);
+    if (!expanded.has(activeNav)) setExpanded(new Set(expanded).add(activeNav));
+  }
+  const toggleExpanded = (id: NavId) => setExpanded((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
 
   // Prefetch so tabs that don't fetch mentors themselves (BookingRulesTab,
   // BookingsTab) have them available — mentors has its own loading state
@@ -248,23 +261,37 @@ const AdminDashboard: React.FC = () => {
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const active = activeNav === item.id;
+                const hasSubs = !!item.subItems?.length;
+                const open = hasSubs && expanded.has(item.id);
+                const subsId = `admin-nav-${item.id}-subs`;
                 const button = (
                   <button
-                    aria-current={active && !item.subItems ? 'page' : undefined}
-                    onClick={() => { navigate(navPath(item.id)); setSidebarOpen(false); }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left cursor-pointer border-none transition-colors ${active
-                      ? 'bg-white text-ld-violet shadow-[0_4px_12px_-4px_rgba(16,60,120,0.35)]'
-                      : 'bg-transparent text-white/80 hover:bg-white/10 hover:text-white'
+                    type="button"
+                    aria-current={active && !hasSubs ? 'page' : undefined}
+                    aria-expanded={hasSubs ? open : undefined}
+                    aria-controls={hasSubs ? subsId : undefined}
+                    onClick={() => {
+                      if (hasSubs) { toggleExpanded(item.id); return; }
+                      navigate(navPath(item.id)); setSidebarOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left cursor-pointer border-none transition-colors ${active && !hasSubs
+                      ? 'bg-white/20 text-white'
+                      : active
+                        ? 'bg-transparent text-white hover:bg-white/10'
+                        : 'bg-transparent text-white/80 hover:bg-white/10 hover:text-white'
                       }`}
                   >
                     <Icon size={17} className="shrink-0" />
-                    <span className={`text-sm ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
+                    <span className={`flex-1 text-sm ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
+                    {hasSubs && (
+                      <ChevronDown size={15} aria-hidden className={`shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+                    )}
                   </button>
                 );
-                const subs = item.subItems && active ? (
-                  <div className="mt-1 ml-[22px] pl-3 border-l border-white/25 space-y-0.5">
+                const subs = item.subItems && open ? (
+                  <div id={subsId} className="mt-1 ml-[22px] pl-3 border-l border-white/25 space-y-0.5">
                     {item.subItems.map((sub) => {
-                      const subActive = activeSub?.slug === sub.slug;
+                      const subActive = active && activeSub?.slug === sub.slug;
                       return (
                         <button
                           key={sub.slug || 'main'}
