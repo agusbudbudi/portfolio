@@ -7,9 +7,9 @@ const SIZES = {
   md: { tile: 'w-14 h-14 rounded-xl', icon: 38 },
 } as const;
 
-/** The purchase's glass icon on a soft sky tile (same tile colours as the flat product icons). */
+/** The purchase's glass icon in a bordered tile (no fill). */
 const OrderIconTile: React.FC<{ offer: ProductOffer; size?: keyof typeof SIZES }> = ({ offer, size = 'md' }) => (
-  <span className={`${SIZES[size].tile} shrink-0 bg-ld-lilac border border-[#c9e4ff] flex items-center justify-center`} aria-hidden="true">
+  <span className={`${SIZES[size].tile} shrink-0 bg-white border border-ld-frost flex items-center justify-center`} aria-hidden="true">
     {React.createElement(orderGlassIcon(offer), { size: SIZES[size].icon })}
   </span>
 );
