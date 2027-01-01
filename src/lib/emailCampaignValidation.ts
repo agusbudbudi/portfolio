@@ -23,6 +23,7 @@ export function validateEmailSegment(input: unknown): EmailValidationResult<Emai
     case 'all':
     case 'no_simulator':
     case 'no_course':
+    case 'graduated_no_order':
       return { ok: true, value: { kind: s.kind } };
     case 'course_incomplete': {
       const errors: string[] = [];

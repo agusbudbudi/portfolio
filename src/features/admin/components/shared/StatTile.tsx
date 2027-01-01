@@ -48,18 +48,7 @@ const StatTile: React.FC<StatTileProps> = ({ icon: Icon, tone, label, value, del
   const DeltaIcon = direction < 0 ? TrendingDown : TrendingUp;
 
   return (
-    <div className="relative rounded-xl border border-ld-frost/70 p-4 bg-white flex items-center gap-3">
-      {onViewAll && (
-        <button
-          onClick={onViewAll}
-          className="absolute top-2.5 right-2.5 inline-flex items-center gap-0.5 text-[10px] font-medium text-ld-violet hover:underline cursor-pointer border-none bg-transparent p-0"
-        >
-          Lihat semua <ArrowRight size={10} />
-        </button>
-      )}
-      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${ICON_TONE_CLASSES[tone]}`}>
-        <Icon size={18} />
-      </div>
+    <div className="rounded-xl border border-ld-frost/70 p-4 bg-white flex items-start justify-between gap-3">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <p className="m-0 text-2xl font-semibold text-ld-onyx tabular-nums">{value}</p>
@@ -77,6 +66,18 @@ const StatTile: React.FC<StatTileProps> = ({ icon: Icon, tone, label, value, del
             {breakdown.map((item) => `${item.value} ${item.label}`).join(' · ')}
           </p>
         )}
+        {onViewAll && (
+          <button
+            type="button"
+            onClick={onViewAll}
+            className="mt-1.5 inline-flex items-center gap-0.5 text-[11px] font-medium text-ld-violet hover:underline cursor-pointer border-none bg-transparent p-0"
+          >
+            Lihat semua <ArrowRight size={11} />
+          </button>
+        )}
+      </div>
+      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${ICON_TONE_CLASSES[tone]}`}>
+        <Icon size={18} />
       </div>
     </div>
   );

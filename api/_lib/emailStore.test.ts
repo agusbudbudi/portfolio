@@ -38,6 +38,8 @@ beforeEach(async () => {
     `CREATE TABLE qa_courses (id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT 'Course', status TEXT NOT NULL, modules TEXT NOT NULL)`,
     `CREATE TABLE qa_course_progress (user_id TEXT, course_id TEXT, article_id TEXT, completed_at TEXT, PRIMARY KEY (user_id, course_id, article_id))`,
     `CREATE TABLE qa_simulator_progress (user_id TEXT, project_id TEXT, PRIMARY KEY (user_id, project_id))`,
+    `CREATE TABLE certificates (user_id TEXT, revoked_at TEXT)`,
+    `CREATE TABLE orders (id TEXT PRIMARY KEY, user_id TEXT)`,
     ...EMAIL_SCHEMA,
   ], 'write');
   await db.batch([
@@ -74,6 +76,17 @@ describe('segments', () => {
     expect(await countRecipients(db, { kind: 'course_incomplete', courseId: 'c1', inactiveDays: 7 }, NOW)).toBe(1);
     expect(await countRecipients(db, { kind: 'course_incomplete', courseId: 'c-draft' }, NOW)).toBe(0);
     expect(await countRecipients(db, { kind: 'course_incomplete', courseId: 'missing' }, NOW)).toBe(0);
+  });
+
+  it('graduated_no_order: an active certificate and no order ever', async () => {
+    await db.batch([
+      { sql: 'INSERT INTO certificates VALUES (?, ?)', args: ['budi', null] },
+      { sql: 'INSERT INTO certificates VALUES (?, ?)', args: ['cici', null] },
+      { sql: 'INSERT INTO certificates VALUES (?, ?)', args: ['dedi', daysAgo(1)] },
+      { sql: 'INSERT INTO orders VALUES (?, ?)', args: ['o1', 'cici'] },
+    ], 'write');
+    // budi: certificate, no order. cici: has an order. dedi: certificate revoked. ani: none.
+    expect(await countRecipients(db, { kind: 'graduated_no_order' }, NOW)).toBe(1);
   });
 
   it('manual: only registered, sendable addresses, matched case-insensitively', async () => {

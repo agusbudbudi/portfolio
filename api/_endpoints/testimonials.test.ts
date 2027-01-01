@@ -46,7 +46,10 @@ beforeAll(async () => {
   await migrate();
   const user = await upsertUserByGoogleSub({ googleSub: 'sub-1', email: 'rina@example.com', name: 'Rina Pratama', avatarUrl: 'https://lh3.googleusercontent.com/a/rina' });
   member = (await signSession('test-secret', user.id, ['mentee'])).token;
-  admin = (await signSession('test-secret', 'admin-id', ['admin'])).token;
+  // Roles come from the users row (api/_lib/auth.ts), so the admin must exist as an account.
+  const adminUser = await upsertUserByGoogleSub({ googleSub: 'sub-admin', email: 'admin@example.com', name: 'Admin', avatarUrl: null });
+  await getClient().execute({ sql: `UPDATE users SET roles = '["admin"]' WHERE id = ?`, args: [adminUser.id] });
+  admin = (await signSession('test-secret', adminUser.id, ['admin'])).token;
 });
 
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

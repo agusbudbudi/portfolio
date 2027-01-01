@@ -18,7 +18,7 @@
 //   GET  /api/orders/admin/:id                         OrderDetail
 //   POST /api/orders/admin/:id/confirm | reject { reason } | refund { note } | deliver
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { BlobError, del, get, put } from '@vercel/blob';
+import { blobPut, blobGet, blobDel, blobErrorMessage } from '../_lib/blob.js';
 import { resolveAdminSession, resolveSession } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
 import { captureServerEvent } from '../_lib/analytics.js';
@@ -174,12 +174,12 @@ async function handlePayment(req: VercelRequest, res: VercelResponse, id: string
 
   let url: string;
   try {
-    const blob = await put(`OrderProof/${id}/${Date.now()}.${proof.ext}`, proof.buffer, {
+    const blob = await blobPut(`OrderProof/${id}/${Date.now()}.${proof.ext}`, proof.buffer, {
       access: 'private', token, contentType: proof.contentType, addRandomSuffix: true,
     });
     url = blob.url;
   } catch (err) {
-    const message = err instanceof BlobError ? err.message : 'Gagal menyimpan bukti transfer.';
+    const message = (await blobErrorMessage(err)) ?? 'Gagal menyimpan bukti transfer.';
     return res.status(500).json({ error: 'blob_upload_failed', message });
   }
 
@@ -190,7 +190,7 @@ async function handlePayment(req: VercelRequest, res: VercelResponse, id: string
   });
   if (!updated) {
     // The order changed between the check and the write (cancelled, expired, a second upload): drop the file just stored.
-    await del(url, { token }).catch((err) => console.warn('order proof cleanup failed', id, err));
+    await blobDel(url, { token }).catch((err) => console.warn('order proof cleanup failed', id, err));
     return res.status(409).json({ error: 'invalid_status', message: 'Status pesanan berubah. Muat ulang halaman.' });
   }
   await captureServerEvent({
@@ -209,7 +209,7 @@ async function handleProof(req: VercelRequest, res: VercelResponse, id: string, 
   if (!token) return res.status(500).json({ error: 'server_not_configured' });
   const proof = await readPaymentProofRef(id, paymentId);
   if (!proof || (proof.userId !== session.userId && !session.roles.includes('admin'))) return res.status(404).json({ error: 'not_found' });
-  const file = await get(proof.path, { access: 'private', token });
+  const file = await blobGet(proof.path, { access: 'private', token });
   if (!file || file.statusCode !== 200) return res.status(404).json({ error: 'not_found' });
   const bytes = Buffer.from(await new Response(file.stream).arrayBuffer());
   res.setHeader('Content-Type', proof.contentType);

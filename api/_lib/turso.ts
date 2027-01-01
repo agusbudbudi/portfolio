@@ -430,91 +430,99 @@ async function runMigrate(): Promise<void> {
     'write'
   );
 
-  await ensureColumn(db, 'portfolios', 'owner_id', 'TEXT');
-  // Visible time from the first question to Kirim (first submission only).
-  await ensureColumn(db, 'feedback_responses', 'duration_ms', 'INTEGER');
-  // Statement for the public answer summary on the course page (NULL = not public).
-  await ensureColumn(db, 'feedback_questions', 'public_label', 'TEXT');
-  // A database that ran an early version of the branch has the table without it.
-  await ensureColumn(db, 'testimonials', 'show_on_landing', 'INTEGER NOT NULL DEFAULT 0');
-  await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS portfolios_owner_id_unique ON portfolios(owner_id)');
-  await ensureColumn(db, 'bookings', 'mentee_user_id', 'TEXT');
-  await ensureColumn(db, 'qa_library_articles', 'author_user_id', 'TEXT');
-  await ensureColumn(db, 'qa_library_articles', 'author_avatar_url', 'TEXT');
-  await ensureColumn(db, 'qa_library_articles', 'view_count', 'INTEGER NOT NULL DEFAULT 0');
-  await ensureColumn(db, 'qa_library_articles', 'visibility', "TEXT NOT NULL DEFAULT 'library'");
-  // Deliberately no DEFAULT: rows that existed before onboarding shipped stay
-  // NULL and are read as 'completed' (they never see onboarding); new users
-  // are inserted with 'pending' explicitly in userStore.
-  await ensureColumn(db, 'users', 'onboarding_status', 'TEXT');
-  await ensureColumn(db, 'users', 'onboarding_completed_at', 'TEXT');
-  // Editable account name (Profile): google_name = the latest name from
-  // Google, refreshed on every login; name_edited_at set = the user chose
-  // their own `name`, so login stops overwriting it. NULL = follow Google.
-  await ensureColumn(db, 'users', 'google_name', 'TEXT');
-  await ensureColumn(db, 'users', 'name_edited_at', 'TEXT');
-  // The account's CV (public Blob URL): the one source for Profile and the
-  // portfolio. portfolioStore reads it into data.profile.cvUrl and writes it
-  // back here; rows saved before this keep their old copy in the portfolio
-  // JSON as a fallback until the next save.
-  await ensureColumn(db, 'users', 'cv_url', 'TEXT');
-  // One /send batch per campaign at a time (see emailStore.acquireSendLock).
-  await ensureColumn(db, 'email_campaigns', 'send_lock_until', 'TEXT');
-  // Public share link for a finished QA Simulator portfolio. NULL = private
-  // (the default); a random token = anyone with the link can view it. Turning
-  // sharing off clears it, turning it back on mints a new token, so a leaked
-  // old link stays dead.
-  await ensureColumn(db, 'qa_simulator_progress', 'share_id', 'TEXT');
-  await db.execute(
-    'CREATE UNIQUE INDEX IF NOT EXISTS qa_simulator_progress_share_id ON qa_simulator_progress(share_id) WHERE share_id IS NOT NULL'
+  // Columns added after a table first shipped. Checked in one batch (one
+  // round trip to Turso instead of one per column); ALTER only for missing ones.
+  await ensureColumns(db, [
+    ['portfolios', 'owner_id', 'TEXT'],
+    // Visible time from the first question to Kirim (first submission only).
+    ['feedback_responses', 'duration_ms', 'INTEGER'],
+    // Statement for the public answer summary on the course page (NULL = not public).
+    ['feedback_questions', 'public_label', 'TEXT'],
+    // A database that ran an early version of the branch has the table without it.
+    ['testimonials', 'show_on_landing', 'INTEGER NOT NULL DEFAULT 0'],
+    ['bookings', 'mentee_user_id', 'TEXT'],
+    ['qa_library_articles', 'author_user_id', 'TEXT'],
+    ['qa_library_articles', 'author_avatar_url', 'TEXT'],
+    ['qa_library_articles', 'view_count', 'INTEGER NOT NULL DEFAULT 0'],
+    ['qa_library_articles', 'visibility', "TEXT NOT NULL DEFAULT 'library'"],
+    // Deliberately no DEFAULT: rows that existed before onboarding shipped stay
+    // NULL and are read as 'completed' (they never see onboarding); new users
+    // are inserted with 'pending' explicitly in userStore.
+    ['users', 'onboarding_status', 'TEXT'],
+    ['users', 'onboarding_completed_at', 'TEXT'],
+    // Editable account name (Profile): google_name = the latest name from
+    // Google, refreshed on every login; name_edited_at set = the user chose
+    // their own `name`, so login stops overwriting it. NULL = follow Google.
+    ['users', 'google_name', 'TEXT'],
+    ['users', 'name_edited_at', 'TEXT'],
+    // The account's CV (public Blob URL): the one source for Profile and the
+    // portfolio. portfolioStore reads it into data.profile.cvUrl and writes it
+    // back here; rows saved before this keep their old copy in the portfolio
+    // JSON as a fallback until the next save.
+    ['users', 'cv_url', 'TEXT'],
+    // One /send batch per campaign at a time (see emailStore.acquireSendLock).
+    ['email_campaigns', 'send_lock_until', 'TEXT'],
+    // Public share link for a finished QA Simulator portfolio. NULL = private
+    // (the default); a random token = anyone with the link can view it. Turning
+    // sharing off clears it, turning it back on mints a new token, so a leaked
+    // old link stays dead.
+    ['qa_simulator_progress', 'share_id', 'TEXT'],
+    // Portfolio Review stage 2: action items the learner ticked (learner-owned,
+    // kept apart from the mentor-owned `review` JSON).
+    ['portfolio_reviews', 'actions_done', "TEXT NOT NULL DEFAULT '{}'"],
+    // Stage 3: the revision round (resubmitted work + the mentor's check).
+    ['portfolio_reviews', 'revision_snapshot', 'TEXT'],
+    ['portfolio_reviews', 'revision_submitted_at', 'TEXT'],
+    ['portfolio_reviews', 'revision_result', 'TEXT'],
+    // Which payment method the proof was for (snapshot: id, kind, name).
+    ['portfolio_reviews', 'payment_method', 'TEXT'],
+    // payments: manual transfer attempts of an order live next to online checkouts
+    // (provider 'manual_transfer', purpose 'order', ref_id = order id). Statuses:
+    // online pending → paid | expired | cancelled; manual submitted → paid | rejected.
+    ['payments', 'proof_path', 'TEXT'],
+    ['payments', 'proof_type', 'TEXT'],
+    ['payments', 'sender', 'TEXT'],
+    ['payments', 'method', 'TEXT'],
+    ['payments', 'submitted_at', 'TEXT'],
+    ['payments', 'reviewed_by', 'TEXT'],
+    ['payments', 'reviewed_at', 'TEXT'],
+    ['payments', 'reject_reason', 'TEXT'],
+    // Product pages are /produk/<slug>; the id stays the stable key. Rows seeded
+    // before slugs existed get slug = id; a product that is or was active has
+    // published_at set (locks the slug).
+    ['products', 'slug', 'TEXT'],
+    ['products', 'seo_title', 'TEXT'],
+    ['products', 'seo_description', 'TEXT'],
+    ['products', 'og_image_url', 'TEXT'],
+    ['products', 'published_at', 'TEXT'],
+    // Bookings remember which mentoring product (plan) was booked; NULL = before plans were products.
+    ['bookings', 'product_id', 'TEXT'],
+    ['products', 'kit_id', 'TEXT'],
+  ]);
+  // Indexes and backfills that need those columns: one write batch.
+  await db.batch(
+    [
+      'CREATE UNIQUE INDEX IF NOT EXISTS portfolios_owner_id_unique ON portfolios(owner_id)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS qa_simulator_progress_share_id ON qa_simulator_progress(share_id) WHERE share_id IS NOT NULL',
+      'UPDATE products SET slug = id WHERE slug IS NULL',
+      "UPDATE products SET published_at = updated_at WHERE published_at IS NULL AND status = 'active'",
+      'CREATE UNIQUE INDEX IF NOT EXISTS products_slug ON products(slug) WHERE slug IS NOT NULL',
+    ],
+    'write'
   );
-
-  // Portfolio Review stage 2: action items the learner ticked (learner-owned,
-  // kept apart from the mentor-owned `review` JSON).
-  await ensureColumn(db, 'portfolio_reviews', 'actions_done', "TEXT NOT NULL DEFAULT '{}'");
-  // Stage 3: the revision round (resubmitted work + the mentor's check).
-  await ensureColumn(db, 'portfolio_reviews', 'revision_snapshot', 'TEXT');
-  await ensureColumn(db, 'portfolio_reviews', 'revision_submitted_at', 'TEXT');
-  await ensureColumn(db, 'portfolio_reviews', 'revision_result', 'TEXT');
-  // Which payment method the proof was for (snapshot: id, kind, name).
-  await ensureColumn(db, 'portfolio_reviews', 'payment_method', 'TEXT');
-
-  // payments: manual transfer attempts of an order live next to online checkouts
-  // (provider 'manual_transfer', purpose 'order', ref_id = order id). Statuses:
-  // online pending → paid | expired | cancelled; manual submitted → paid | rejected.
-  await ensureColumn(db, 'payments', 'proof_path', 'TEXT');
-  await ensureColumn(db, 'payments', 'proof_type', 'TEXT');
-  await ensureColumn(db, 'payments', 'sender', 'TEXT');
-  await ensureColumn(db, 'payments', 'method', 'TEXT');
-  await ensureColumn(db, 'payments', 'submitted_at', 'TEXT');
-  await ensureColumn(db, 'payments', 'reviewed_by', 'TEXT');
-  await ensureColumn(db, 'payments', 'reviewed_at', 'TEXT');
-  await ensureColumn(db, 'payments', 'reject_reason', 'TEXT');
-
-  // Product pages are /produk/<slug>; the id stays the stable key. Rows seeded
-  // before slugs existed get slug = id; a product that is or was active has
-  // published_at set (locks the slug).
-  await ensureColumn(db, 'products', 'slug', 'TEXT');
-  await ensureColumn(db, 'products', 'seo_title', 'TEXT');
-  await ensureColumn(db, 'products', 'seo_description', 'TEXT');
-  await ensureColumn(db, 'products', 'og_image_url', 'TEXT');
-  await ensureColumn(db, 'products', 'published_at', 'TEXT');
-  await db.execute('UPDATE products SET slug = id WHERE slug IS NULL');
-  await db.execute("UPDATE products SET published_at = updated_at WHERE published_at IS NULL AND status = 'active'");
-  await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS products_slug ON products(slug) WHERE slug IS NOT NULL');
-  // Bookings remember which mentoring product (plan) was booked; NULL = before plans were products.
-  await ensureColumn(db, 'bookings', 'product_id', 'TEXT');
-  await ensureColumn(db, 'products', 'kit_id', 'TEXT');
 
   await carryOverLegacyMentors(db);
 }
 
 // ALTER TABLE ADD COLUMN has no "IF NOT EXISTS" — re-running it on an
 // already-migrated table errors, so check PRAGMA table_info first.
-async function ensureColumn(db: Client, table: string, column: string, ddlType: string): Promise<void> {
-  const info = await db.execute(`PRAGMA table_info(${table})`);
-  const exists = info.rows.some((row) => row.name === column);
-  if (!exists) await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddlType}`);
+async function ensureColumns(db: Client, columns: [table: string, column: string, ddlType: string][]): Promise<void> {
+  const tables = [...new Set(columns.map(([table]) => table))];
+  const infos = await db.batch(tables.map((table) => `PRAGMA table_info(${table})`), 'read');
+  const existing = new Map(tables.map((table, i) => [table, new Set(infos[i].rows.map((row) => String(row.name)))]));
+  for (const [table, column, ddlType] of columns) {
+    if (!existing.get(table)?.has(column)) await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddlType}`);
+  }
 }
 
 // One-time carryover from the pre-Phase-2 whole-document `mentors` key in

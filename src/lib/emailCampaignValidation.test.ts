@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { parseEmailList, validateEmailCampaignData, validateEmailSegment } from './emailCampaignValidation';
+import { campaignDraftCopy, EMPTY_RECIPIENT_COUNTS, type EmailCampaign } from '../types/emailCampaign';
 
 const base = { subject: 'Halo', preheader: '', bodyMd: 'Isi', segment: { kind: 'all' } };
 
 describe('validateEmailSegment', () => {
   it('accepts the plain kinds and drops unknown fields', () => {
     expect(validateEmailSegment({ kind: 'no_course', extra: 1 })).toEqual({ ok: true, value: { kind: 'no_course' } });
+    expect(validateEmailSegment({ kind: 'graduated_no_order' })).toEqual({ ok: true, value: { kind: 'graduated_no_order' } });
   });
 
   it('needs whole days in range for registered_recent', () => {
@@ -84,5 +86,35 @@ describe('course progress variables', () => {
     expect(validateEmailCampaignData({ ...base, segment: { kind: 'course_incomplete' } }).ok).toBe(false);
     expect(validateEmailCampaignData({ ...base, subject: '{{course_done}} selesai', bodyMd: 'x', segment: { kind: 'all' } }).ok).toBe(false);
     expect(validateEmailCampaignData({ ...base, bodyMd: 'x', segment: { kind: 'all' } }).ok).toBe(true);
+  });
+});
+
+describe('campaignDraftCopy', () => {
+  const sent: EmailCampaign = {
+    id: 'c1', slug: 'c1', status: 'sent', createdBy: 'u1', createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-02T00:00:00Z',
+    testSentAt: '2026-12-02T00:00:00Z', sentAt: '2026-12-03T00:00:00Z', counts: { ...EMPTY_RECIPIENT_COUNTS, total: 2, sent: 2 },
+    subject: 'Halo', preheader: 'Pra', bodyMd: 'Isi {{first_name}}', ctaLabel: 'Buka', ctaUrl: 'https://www.mentorqa.com/courses',
+    segment: { kind: 'manual', emails: ['a@b.co'] },
+  };
+
+  it('keeps only the content and passes validation as a new draft', () => {
+    const copy = campaignDraftCopy(sent);
+    expect(copy).toEqual({
+      subject: 'Halo', preheader: 'Pra', bodyMd: 'Isi {{first_name}}', ctaLabel: 'Buka', ctaUrl: 'https://www.mentorqa.com/courses',
+      segment: { kind: 'manual', emails: ['a@b.co'] },
+    });
+    expect(validateEmailCampaignData(copy).ok).toBe(true);
+  });
+
+  it('does not share the segment with the original', () => {
+    const copy = campaignDraftCopy(sent);
+    expect(copy.segment).not.toBe(sent.segment);
+    if (copy.segment.kind === 'manual' && sent.segment.kind === 'manual') expect(copy.segment.emails).not.toBe(sent.segment.emails);
+  });
+
+  it('leaves out empty CTA fields', () => {
+    const copy = campaignDraftCopy({ ...sent, ctaLabel: undefined, ctaUrl: undefined, segment: { kind: 'all' } });
+    expect(copy).not.toHaveProperty('ctaLabel');
+    expect(copy).not.toHaveProperty('ctaUrl');
   });
 });

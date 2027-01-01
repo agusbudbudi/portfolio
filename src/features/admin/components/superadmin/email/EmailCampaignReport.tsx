@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, MailX, Search, Send, Users } from 'lucide-react';
-import { ADMIN_BTN_PRIMARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER } from '../../shared/adminCard';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, Copy, MailX, Search, Send, Users } from 'lucide-react';
+import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER } from '../../shared/adminCard';
 import StatusBadge from '../../shared/StatusBadge';
 import Pagination from '../../shared/Pagination';
 import LoadingState from '../../../../../components/common/LoadingState';
@@ -9,6 +9,8 @@ import { useAdminAuthStore } from '../../../../../store/useAdminAuthStore';
 import { UnauthorizedError } from '../../../../../lib/adminApi';
 import { apiListEmailRecipients, apiPreviewEmail } from '../../../../../lib/emailCampaignApi';
 import type { EmailCampaign, EmailRecipientRow, EmailRecipientStatus } from '../../../../../types/emailCampaign';
+import TabToggle from '../../../../../components/common/TabToggle';
+import EmailContentText from './EmailContentText';
 import { CAMPAIGN_STATUS, formatDateTime, INPUT_CLASS, RECIPIENT_STATUS, segmentSummary } from './emailUi';
 
 interface Props {
@@ -20,6 +22,10 @@ interface Props {
   sendError: string | null;
   /** Another campaign's send loop is running; continue this one after it. */
   otherSending?: boolean;
+  /** Creates a new draft with this campaign's content and opens it. */
+  onDuplicate: (campaign: EmailCampaign) => Promise<void>;
+  duplicating: boolean;
+  duplicateError: string | null;
 }
 
 const FILTERS: (EmailRecipientStatus | 'all')[] = ['all', 'sent', 'failed', 'bounced', 'complained', 'queued'];
@@ -31,7 +37,7 @@ const Stat: React.FC<{ icon: React.ElementType; label: string; value: number; to
   </div>
 );
 
-const EmailCampaignReport: React.FC<Props> = ({ campaign, courseTitles, onBack, onContinue, sending, sendError, otherSending = false }) => {
+const EmailCampaignReport: React.FC<Props> = ({ campaign, courseTitles, onBack, onContinue, sending, sendError, otherSending = false, onDuplicate, duplicating, duplicateError }) => {
   const token = useAdminAuthStore((s) => s.token);
   const logout = useAdminAuthStore((s) => s.logout);
   const [recipients, setRecipients] = useState<EmailRecipientRow[] | null>(null);
@@ -40,6 +46,7 @@ const EmailCampaignReport: React.FC<Props> = ({ campaign, courseTitles, onBack, 
   const [query, setQuery] = useState('');
   const [showContent, setShowContent] = useState(false);
   const [html, setHtml] = useState<string | null>(null);
+  const [contentView, setContentView] = useState<'display' | 'text'>('display');
 
   // Reload whenever the counts move (each sent batch updates the campaign).
   const countsKey = JSON.stringify(campaign.counts);
@@ -95,10 +102,22 @@ const EmailCampaignReport: React.FC<Props> = ({ campaign, courseTitles, onBack, 
               </p>
             </div>
           </div>
-          <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+          <div className="flex items-center gap-2 shrink-0">
+            <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+            <button
+              type="button"
+              onClick={() => onDuplicate(campaign)}
+              disabled={duplicating}
+              title="Buat draft baru dengan isi dan penerima yang sama"
+              className={`${ADMIN_BTN_SECONDARY} inline-flex items-center gap-1.5 hover:bg-ld-cloud disabled:opacity-60 disabled:cursor-not-allowed`}
+            >
+              <Copy size={14} /> {duplicating ? 'Menduplikat…' : 'Duplikat jadi draft'}
+            </button>
+          </div>
         </div>
 
         <div className={`${ADMIN_CARD_BODY} space-y-4`}>
+          {duplicateError && <p className="m-0 px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600">{duplicateError}</p>}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <Stat icon={Users} label="Penerima" value={c.total} tone="text-ld-violet" />
             <Stat icon={CheckCircle2} label="Terkirim" value={c.sent} tone="text-emerald-600" />
@@ -129,10 +148,19 @@ const EmailCampaignReport: React.FC<Props> = ({ campaign, courseTitles, onBack, 
             {showContent ? 'Sembunyikan isi email' : 'Lihat isi email'}
           </button>
           {showContent && (
-            <div className="bg-ld-cloud p-3 rounded-xl">
-              {html
-                ? <iframe title="Isi email" srcDoc={html} sandbox="" className="w-full h-[560px] bg-white border border-ld-frost rounded-lg" />
-                : <LoadingState label="Memuat isi email…" />}
+            <div className="bg-ld-cloud p-3 rounded-xl space-y-3">
+              <TabToggle
+                value={contentView}
+                onChange={setContentView}
+                label="Tampilan isi email"
+                animate={false}
+                options={[{ value: 'display', label: 'Tampilan' }, { value: 'text', label: 'Teks' }]}
+              />
+              {contentView === 'text'
+                ? <EmailContentText data={campaign} />
+                : html
+                  ? <iframe title="Isi email" srcDoc={html} sandbox="" className="w-full h-[560px] bg-white border border-ld-frost rounded-lg" />
+                  : <LoadingState label="Memuat isi email…" />}
             </div>
           )}
         </div>

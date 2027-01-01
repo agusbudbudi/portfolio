@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import NewBadge from '../../../../components/common/NewBadge';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -21,18 +21,12 @@ import LoadingState from '../../../../components/common/LoadingState';
 import MentorForm from '../mentor/MentorForm';
 import { clearPortfolioClaim, readPortfolioClaim } from '../../../../lib/portfolioClaim';
 import ProfileMenu from './ProfileMenu';
-import ProfilePage from '../../../profile/ProfilePage';
-import SimulatorDashboardTab from '../../../qa-simulator/components/SimulatorDashboardTab';
-import ReviewsDashboardTab from '../../../portfolio-review/ReviewsDashboardTab';
 import { prefetchReviewData } from '../../../portfolio-review/lib/reviewCache';
 import { myOrdersCache } from '../../../orders/lib/orderCache';
 import { fetchMyOrders } from '../../../orders/lib/ordersApi';
-import CourseDashboardTab from '../../../qa-course/components/CourseDashboardTab';
 import HomeLearningCards from './HomeLearningCards';
 import { ShortcutCardSkeleton } from './DashboardSkeletons';
 import { DashboardIcon, KitIcon, MentorIcon, MentoringIcon, OrdersIcon, QaCourseIcon, QaPortfolioIcon, QaSimulatorIcon, ReviewMentorIcon, type IconProps } from '../../../../components/illustration/ProductIcons';
-import OrdersDashboardTab from '../../../orders/OrdersDashboardTab';
-import KitsDashboardTab from '../../../kits/KitsDashboardTab';
 import { fetchMyKits } from '../../../kits/lib/kitsApi';
 import EmptyCalendarIllustration from '../../../../components/illustration/EmptyCalendarIllustration';
 import EmptyPortfolioIllustration from '../../../../components/illustration/EmptyPortfolioIllustration';
@@ -59,6 +53,14 @@ import { AnimatePresence } from 'framer-motion';
 import PortfolioPublishedDialog from './PortfolioPublishedDialog';
 import SolidCheckIcon from '../../../../components/common/SolidCheckIcon';
 import { useActiveProducts } from '../../../orders/hooks/useActiveProducts';
+
+// Tabs load on first visit (own chunks), so the dashboard home paints sooner.
+const ProfilePage = lazy(() => import('../../../profile/ProfilePage'));
+const SimulatorDashboardTab = lazy(() => import('../../../qa-simulator/components/SimulatorDashboardTab'));
+const ReviewsDashboardTab = lazy(() => import('../../../portfolio-review/ReviewsDashboardTab'));
+const CourseDashboardTab = lazy(() => import('../../../qa-course/components/CourseDashboardTab'));
+const OrdersDashboardTab = lazy(() => import('../../../orders/OrdersDashboardTab'));
+const KitsDashboardTab = lazy(() => import('../../../kits/KitsDashboardTab'));
 
 // Completeness checks shared with the portfolio editor (lib/portfolioSections).
 const PORTFOLIO_SECTION_COUNT = 9;
@@ -1157,6 +1159,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
         </header>
 
         <main className={`flex-1 w-full ${isMentorWorkspace ? 'p-2 md:p-3' : 'p-3 md:p-4'}`}>
+          <Suspense fallback={<LoadingState label="Memuat halaman…" />}>
           {activeNav === 'home' && isMentorMode && (
             <div className="space-y-5">
               <ReviewsDashboardTab audience="mentor" />
@@ -1327,6 +1330,7 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
               )
             ) : portfolioStatusCard
           )}
+          </Suspense>
         </main>
       </div>
       <AnimatePresence>

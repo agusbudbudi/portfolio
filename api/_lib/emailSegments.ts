@@ -61,6 +61,13 @@ export async function segmentWhere(db: Client, segment: EmailSegment, now = new 
       return { sql: 'NOT EXISTS (SELECT 1 FROM qa_course_progress p WHERE p.user_id = u.id)', args: [] };
     case 'course_incomplete':
       return courseIncompleteWhere(db, segment, now);
+    case 'graduated_no_order':
+      // Same rule as the Insights "Calon pembeli" count (src/lib/adminStats.ts).
+      return {
+        sql: `EXISTS (SELECT 1 FROM certificates c WHERE c.user_id = u.id AND c.revoked_at IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id)`,
+        args: [],
+      };
     case 'registered_recent':
       return { sql: 'u.created_at >= ?', args: [daysAgo(now, segment.days)] };
     case 'manual':

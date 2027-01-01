@@ -1,15 +1,19 @@
-import React, { useEffect } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 import {
   resolveDashboardView, selectDashboardView, useDashboardViewStore, viewForPath, type DashboardView,
 } from '../../../store/useDashboardViewStore';
 import { useMentorProfileStore } from '../../../store/useMentorProfileStore';
-import AdminDashboard from '../components/shared/AdminDashboard';
-import MemberDashboard from '../components/shared/MemberDashboard';
 import { Snackbar } from '../components/shared/Snackbar';
 import { ConfirmationDialog } from '../components/shared/ConfirmationDialog';
 import Seo from '../../../components/common/Seo';
+import LoadingState from '../../../components/common/LoadingState';
+
+// Separate chunks: members never download the admin screens, admins only get
+// the member dashboard when they switch to it.
+const AdminDashboard = lazy(() => import('../components/shared/AdminDashboard'));
+const MemberDashboard = lazy(() => import('../components/shared/MemberDashboard'));
 
 // Sections that only exist in the user (member) view. Links from the public
 // pages (course/simulator headers, onboarding) point here, so an admin who
@@ -60,7 +64,9 @@ const AdminPage: React.FC = () => {
         noindex
       />
       {/* key: remount on switch so each view starts from its own fresh state. */}
-      {showAdmin ? <AdminDashboard key="admin" /> : <MemberDashboard key={view} mode={view === 'mentor' ? 'mentor' : 'user'} />}
+      <Suspense fallback={<LoadingState label="Memuat dashboard…" className="min-h-screen" />}>
+        {showAdmin ? <AdminDashboard key="admin" /> : <MemberDashboard key={view} mode={view === 'mentor' ? 'mentor' : 'user'} />}
+      </Suspense>
       <Snackbar />
       <ConfirmationDialog />
     </div>

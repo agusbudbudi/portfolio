@@ -5,7 +5,7 @@ import {
   apiUpdateQaLibraryArticle, ApiError, ConflictError, type QaLibraryArticleWritePayload, UnauthorizedError,
 } from '../lib/adminApi';
 import { useAdminAuthStore } from './useAdminAuthStore';
-import { dedupeInFlight, type InFlightHolder } from '../lib/dedupeInFlight';
+import { dedupeInFlight, markStale, type InFlightHolder } from '../lib/dedupeInFlight';
 
 export type ActionResult = { ok: boolean; reason?: string };
 
@@ -84,6 +84,7 @@ export const useAdminQaLibraryStore = create<AdminQaLibraryState>((set, get) => 
     if (!token) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };
     try {
       await apiCreateQaLibraryArticle(payload, token);
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {
@@ -101,6 +102,7 @@ export const useAdminQaLibraryStore = create<AdminQaLibraryState>((set, get) => 
     try {
       const saved = await apiUpdateQaLibraryArticle(currentSlug, payload, expectedUpdatedAt, token);
       set({ current: saved });
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {
@@ -120,6 +122,7 @@ export const useAdminQaLibraryStore = create<AdminQaLibraryState>((set, get) => 
     if (!token) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };
     try {
       await apiDeleteQaLibraryArticle(slug, token);
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {

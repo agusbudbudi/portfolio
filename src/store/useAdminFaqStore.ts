@@ -6,7 +6,7 @@ import {
 } from '../lib/adminApi';
 import { compareFaqs } from '../lib/faqValidation';
 import { useAdminAuthStore } from './useAdminAuthStore';
-import { dedupeInFlight, type InFlightHolder } from '../lib/dedupeInFlight';
+import { dedupeInFlight, markStale, type InFlightHolder } from '../lib/dedupeInFlight';
 
 export type ActionResult = { ok: boolean; reason?: string };
 
@@ -54,6 +54,7 @@ export const useAdminFaqStore = create<AdminFaqState>((set, get) => {
         return { ok: false, reason: SESSION_ENDED };
       }
       if (err instanceof ConflictError) {
+        markStale(loadRef);
         await get().load();
         return { ok: false, reason: CONFLICT };
       }
@@ -119,7 +120,10 @@ export const useAdminFaqStore = create<AdminFaqState>((set, get) => {
       set({ faqs: [...faqs].sort(compareFaqs) });
       });
       // Undo the optimistic swap on any failure (a conflict already reloaded).
-      if (!result.ok && result.reason !== CONFLICT) await get().load();
+      if (!result.ok && result.reason !== CONFLICT) {
+        markStale(loadRef);
+        await get().load();
+      }
       return result;
     },
 

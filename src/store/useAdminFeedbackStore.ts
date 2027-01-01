@@ -8,7 +8,7 @@ import {
   apiUpdateFeedbackQuestion, ApiError, ConflictError, UnauthorizedError,
 } from '../lib/adminApi';
 import { useAdminAuthStore } from './useAdminAuthStore';
-import { dedupeInFlight, type InFlightHolder } from '../lib/dedupeInFlight';
+import { dedupeInFlight, markStale, type InFlightHolder } from '../lib/dedupeInFlight';
 
 export type ActionResult = { ok: boolean; reason?: string; id?: string };
 
@@ -54,6 +54,7 @@ export const useAdminFeedbackStore = create<AdminFeedbackState>((set, get) => {
     if (!token) return { ok: false, reason: SESSION_ENDED };
     try {
       const out = await fn(token);
+      markStale(loadRef);
       await get().load();
       return { ok: true, id: out && 'id' in out ? out.id : undefined };
     } catch (err) {
