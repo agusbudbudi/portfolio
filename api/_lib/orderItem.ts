@@ -56,7 +56,6 @@ export async function readOrderItem(order: Order, nowMs = Date.now()): Promise<O
     kind: 'digital',
     productSlug: product.status === 'active' ? product.slug : null,
     subheadline: product.content.subheadline ?? null,
-    includes: product.content.includes ?? [],
     cover: product.content.images?.[0] ?? null,
     kitSlug: openKit?.slug ?? null,
     kitAvailableFrom: openKit ? kitAvailableFrom(product.deliveryDate, nowMs) : null,

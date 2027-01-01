@@ -180,7 +180,8 @@ describe('kit order flow', () => {
 
   it('describes what was bought on the detail (left side of the page)', async () => {
     const detail = await call(orders, 'GET', orderId, { token: buyer });
-    expect(detail.json.item).toMatchObject({ kind: 'digital', includes: expect.any(Array) });
+    expect(detail.json.item).toMatchObject({ kind: 'digital', productSlug: 'interview-kit' });
+    expect(detail.json.item).not.toHaveProperty('includes');
     expect((await call(orders, 'GET', `admin/${orderId}`, { token: admin })).json.item).toMatchObject({ kind: 'digital' });
   });
 
