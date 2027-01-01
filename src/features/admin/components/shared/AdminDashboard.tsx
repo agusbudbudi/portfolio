@@ -10,16 +10,12 @@ import {
 import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { useAdminConfigStore } from '../../../../store/useAdminConfigStore';
 import { useAdminMentorStore } from '../../../../store/useAdminMentorStore';
-import { useAdminBookingsStore } from '../../../../store/useAdminBookingsStore';
-import { useAdminPortfolioStore } from '../../../../store/useAdminPortfolioStore';
-import { useAdminUsersStore } from '../../../../store/useAdminUsersStore';
-import { useAdminQaLibraryCategoriesStore } from '../../../../store/useAdminQaLibraryCategoriesStore';
 import LoadingState from '../../../../components/common/LoadingState';
 import ProfileMenu from './ProfileMenu';
 
 // Each tab is its own chunk: the shell paints without downloading every
 // admin screen, and a tab loads on first visit.
-const AdminHomeTab = lazy(() => import('../superadmin/AdminHomeTab'));
+const AdminInsightsTab = lazy(() => import('../superadmin/insights/AdminInsightsTab'));
 const BookingRulesTab = lazy(() => import('../superadmin/BookingRulesTab'));
 const TopicsTab = lazy(() => import('../superadmin/TopicsTab'));
 const MentorsTab = lazy(() => import('../mentor/MentorsTab'));
@@ -77,7 +73,7 @@ const NAV_GROUPS: NavGroup[] = [
     id: 'overview',
     label: 'Overview',
     items: [
-      { id: 'home', label: 'Dashboard', description: 'Ringkasan aktivitas mentoring', icon: LayoutDashboard },
+      { id: 'home', label: 'Dashboard', description: 'Insights: tindakan, penjualan dan progres belajar', icon: LayoutDashboard },
     ],
   },
   {
@@ -167,10 +163,6 @@ const AdminDashboard: React.FC = () => {
   const user = useAdminAuthStore((s) => s.user);
   const { loading, loadError, load } = useAdminConfigStore();
   const loadMentors = useAdminMentorStore((s) => s.load);
-  const loadBookings = useAdminBookingsStore((s) => s.load);
-  const loadPortfolios = useAdminPortfolioStore((s) => s.load);
-  const loadUsers = useAdminUsersStore((s) => s.load);
-  const loadQaLibraryCategories = useAdminQaLibraryCategoriesStore((s) => s.load);
   const location = useLocation();
   const navigate = useNavigate();
   const activeNav: NavId = (() => {
@@ -198,19 +190,14 @@ const AdminDashboard: React.FC = () => {
     return next;
   });
 
-  // Prefetch so tabs that don't fetch mentors themselves (BookingRulesTab,
-  // BookingsTab) have them available — mentors has its own loading state
-  // now (see MentorsTab), so it doesn't block the whole dashboard shell.
-  // Bookings/portfolios/users are also prefetched so the home tab's stats
-  // are ready regardless of which tab the admin lands on first.
+  // Prefetch what tabs read without loading it themselves: the mentoring
+  // config and mentors (BookingRulesTab, BookingsTab). Every other tab loads
+  // its own data, and the home (Insights) has its own endpoint, so nothing
+  // else is fetched up front.
   useEffect(() => {
     load();
     loadMentors();
-    loadBookings();
-    loadPortfolios();
-    loadUsers();
-    loadQaLibraryCategories();
-  }, [load, loadMentors, loadBookings, loadPortfolios, loadUsers, loadQaLibraryCategories]);
+  }, [load, loadMentors]);
 
   // Only the tabs that read the mentoring config (topics, booking rules) wait
   // for it; the shell and every other tab render right away.
@@ -377,7 +364,7 @@ const AdminDashboard: React.FC = () => {
           {configGate ?? (
           <Suspense fallback={<LoadingState label="Memuat halaman…" />}>
           {activeNav === 'profil' && <ProfilePage view="admin" />}
-          {activeNav === 'home' && <AdminHomeTab onNavigate={(id) => navigate(navPath(id))} />}
+          {activeNav === 'home' && <AdminInsightsTab onNavigate={(id, subPath) => navigate(subPath ? `${navPath(id)}/${subPath}` : navPath(id))} />}
           {activeNav === 'bookings' && <BookingsTab />}
           {activeNav === 'mentors' && <MentorsTab />}
           {activeNav === 'users' && <UsersTab />}

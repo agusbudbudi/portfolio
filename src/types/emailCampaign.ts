@@ -10,6 +10,8 @@ export type EmailSegment =
   /** Finished at least one article of a published course but not all of them. */
   | { kind: 'course_incomplete'; courseId?: string; inactiveDays?: number }
   | { kind: 'registered_recent'; days: number }
+  /** Has an active certificate (course or simulator) and has never made an order: warm leads for paid offers. */
+  | { kind: 'graduated_no_order' }
   /** Specific registered users by email (lowercased, deduped). Unknown addresses are never mailed. */
   | { kind: 'manual'; emails: string[] };
 
@@ -21,6 +23,7 @@ export const EMAIL_SEGMENT_LABEL: Record<EmailSegmentKind, string> = {
   no_course: 'Belum mulai QA Course',
   course_incomplete: 'Course belum selesai',
   registered_recent: 'Daftar dalam N hari terakhir',
+  graduated_no_order: 'Sudah lulus, belum pernah pesan',
   manual: 'Email tertentu',
 };
 

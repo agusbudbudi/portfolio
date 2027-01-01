@@ -34,6 +34,8 @@ interface Props {
   sendError: string | null;
   /** Another campaign's send loop is running; start one at a time. */
   otherSending?: boolean;
+  /** New draft only: segment picked up front (e.g. from an Insights link). */
+  initialSegmentKind?: EmailSegmentKind;
 }
 
 interface FormState {
@@ -68,8 +70,8 @@ const EMPTY_FORM: FormState = {
   manualEmails: '',
 };
 
-function toForm(c: EmailCampaign | null): FormState {
-  if (!c) return EMPTY_FORM;
+function toForm(c: EmailCampaign | null, initialSegmentKind?: EmailSegmentKind): FormState {
+  if (!c) return initialSegmentKind ? { ...EMPTY_FORM, segmentKind: initialSegmentKind } : EMPTY_FORM;
   const s = c.segment;
   return {
     subject: c.subject,
@@ -125,12 +127,12 @@ function useDebounced<T>(key: string | null, delay: number, fn: () => Promise<T>
   }, [key]);
 }
 
-const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCreated, onChange, onDeleted, onSend, sending, sendError, otherSending = false }) => {
+const EmailCampaignEditor: React.FC<Props> = ({ campaign, courses, onBack, onCreated, onChange, onDeleted, onSend, sending, sendError, otherSending = false, initialSegmentKind }) => {
   const token = useAdminAuthStore((s) => s.token);
   const logout = useAdminAuthStore((s) => s.logout);
   const showSnackbar = useSnackbarStore((s) => s.show);
   const openConfirm = useConfirmStore((s) => s.open);
-  const [form, setForm] = useState<FormState>(() => toForm(campaign));
+  const [form, setForm] = useState<FormState>(() => toForm(campaign, initialSegmentKind));
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);

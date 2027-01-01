@@ -7,6 +7,7 @@ const base = { subject: 'Halo', preheader: '', bodyMd: 'Isi', segment: { kind: '
 describe('validateEmailSegment', () => {
   it('accepts the plain kinds and drops unknown fields', () => {
     expect(validateEmailSegment({ kind: 'no_course', extra: 1 })).toEqual({ ok: true, value: { kind: 'no_course' } });
+    expect(validateEmailSegment({ kind: 'graduated_no_order' })).toEqual({ ok: true, value: { kind: 'graduated_no_order' } });
   });
 
   it('needs whole days in range for registered_recent', () => {

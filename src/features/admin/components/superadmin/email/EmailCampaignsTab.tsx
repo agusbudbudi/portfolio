@@ -9,7 +9,7 @@ import { usePagination } from '../../../../../hooks/usePagination';
 import { useAdminAuthStore } from '../../../../../store/useAdminAuthStore';
 import { apiListQaCoursesAdmin, UnauthorizedError } from '../../../../../lib/adminApi';
 import { apiCreateEmailCampaign, apiGetEmailCampaign, apiListEmailCampaigns } from '../../../../../lib/emailCampaignApi';
-import { campaignDraftCopy, type EmailCampaign } from '../../../../../types/emailCampaign';
+import { campaignDraftCopy, EMAIL_SEGMENT_LABEL, type EmailCampaign, type EmailSegmentKind } from '../../../../../types/emailCampaign';
 import type { QaCourseSummary } from '../../../../../types/qaCourse';
 import EmailCampaignEditor from './EmailCampaignEditor';
 import EmailCampaignReport from './EmailCampaignReport';
@@ -19,7 +19,7 @@ import { useEmailSending } from './useEmailSending';
 /**
  * Routes under /dashboard/email-campaigns:
  *   (none)   list
- *   new      editor for a new draft
+ *   new      editor for a new draft (?segmen=<kind> preselects a plain segment)
  *   :id      editor while draft, delivery report once sending starts
  */
 function parseRoute(pathname: string): { view: 'list' } | { view: 'new' } | { view: 'campaign'; id: string } {
@@ -36,6 +36,8 @@ const EmailCampaignsTab: React.FC = () => {
   const navigate = useNavigate();
   const route = parseRoute(location.pathname);
   const routeId = route.view === 'campaign' ? route.id : null;
+  const segmentParam = new URLSearchParams(location.search).get('segmen');
+  const initialSegment = segmentParam && Object.hasOwn(EMAIL_SEGMENT_LABEL, segmentParam) ? (segmentParam as EmailSegmentKind) : undefined;
 
   const [campaigns, setCampaigns] = useState<EmailCampaign[] | null>(null);
   const [current, setCurrent] = useState<EmailCampaign | null>(null);
@@ -102,6 +104,7 @@ const EmailCampaignsTab: React.FC = () => {
       <EmailCampaignEditor
         key="new"
         campaign={null}
+        initialSegmentKind={initialSegment}
         courses={courses}
         onBack={toList}
         onCreated={(c) => { upsert(c); setCurrent(c); navigate(`${EMAIL_BASE}/${c.id}`, { replace: true }); }}
