@@ -16,7 +16,7 @@
 //   POST   /api/kits/admin/:id/files                 { name, dataBase64 } PDF → { path, size }
 //   GET    /api/kits/admin/:id/readers               { readers: KitReaderStats[] }
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { BlobError, get, put } from '@vercel/blob';
+import { blobPut, blobGet, blobErrorMessage } from '../_lib/blob.js';
 import { resolveAdminSession, resolveSession } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
 import { captureServerEvent } from '../_lib/analytics.js';
@@ -210,7 +210,7 @@ async function handleFile(req: VercelRequest, res: VercelResponse) {
   const file = findFile(kit, claim.fileId);
   if (!file) return res.status(404).json({ error: 'not_found' });
 
-  const blob = await get(file.path, { access: 'private', token: blobToken });
+  const blob = await blobGet(file.path, { access: 'private', token: blobToken });
   if (!blob || blob.statusCode !== 200) return res.status(404).json({ error: 'not_found' });
   const original = new Uint8Array(await new Response(blob.stream).arrayBuffer());
   const licensee = await readLicensee(claim.userId, access.orderId);
@@ -283,11 +283,11 @@ async function handleAdminUpload(req: VercelRequest, res: VercelResponse, id: st
   if (buffer.byteLength > KIT_LIMITS.fileBytes) return res.status(413).json({ error: 'file_too_large', message: 'Ukuran PDF maksimal 3 MB.' });
   if (buffer.subarray(0, 5).toString('latin1') !== '%PDF-') return res.status(400).json({ error: 'invalid_file', message: 'File harus PDF.' });
   try {
-    const blob = await put(`Kit/${id}/${Date.now()}.pdf`, buffer, { access: 'private', token, contentType: 'application/pdf', addRandomSuffix: true });
+    const blob = await blobPut(`Kit/${id}/${Date.now()}.pdf`, buffer, { access: 'private', token, contentType: 'application/pdf', addRandomSuffix: true });
     return res.status(200).json({ path: blob.url, size: buffer.byteLength });
   } catch (err) {
     console.error('kit upload failed', err);
-    return res.status(502).json({ error: 'upload_failed', message: err instanceof BlobError ? err.message : 'Upload gagal. Coba lagi.' });
+    return res.status(502).json({ error: 'upload_failed', message: (await blobErrorMessage(err)) ?? 'Upload gagal. Coba lagi.' });
   }
 }
 

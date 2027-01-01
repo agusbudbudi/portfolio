@@ -3,6 +3,7 @@
 // Payload carries the identity (userId + roles) resolved at login time by
 // verifying a Google-signed ID token — see api/login.ts.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { getClient, migrate } from './turso.js';
 
 const enc = new TextEncoder();
 
@@ -40,7 +41,39 @@ export async function signSession(
   return { token: `${b64url(payload)}.${b64url(sig)}`, expiresAt };
 }
 
-export async function verifySession(secret: string, token: string | undefined): Promise<SessionPayload | null> {
+// Roles in a token are a snapshot from login. A valid token is only trusted
+// for who the caller is; what they may do comes from the users row, so a role
+// removed in the database (or a deleted account) stops working within
+// ROLE_CACHE_MS instead of when the 24h token expires. Cached per instance
+// to keep it to one indexed read per user per half minute.
+export const ROLE_CACHE_MS = 30 * 1000;
+const roleCache = new Map<string, { roles: string[] | null; at: number }>();
+
+async function currentRoles(userId: string): Promise<string[] | null> {
+  const cached = roleCache.get(userId);
+  if (cached && Date.now() - cached.at < ROLE_CACHE_MS) return cached.roles;
+  await migrate();
+  const { rows: [row] } = await getClient().execute({ sql: 'SELECT roles FROM users WHERE id = ?', args: [userId] });
+  let roles: string[] | null = null;
+  if (row) {
+    try {
+      const parsed = JSON.parse(String(row.roles));
+      roles = Array.isArray(parsed) ? parsed.filter((r): r is string => typeof r === 'string') : [];
+    } catch {
+      roles = [];
+    }
+  }
+  roleCache.set(userId, { roles, at: Date.now() });
+  return roles;
+}
+
+/** Call after changing a user's roles so this instance sees it at once. */
+export function forgetSessionRoles(userId: string): void {
+  roleCache.delete(userId);
+}
+
+/** Valid signature and not expired; roles as stored in the token. Prefer verifySession. */
+export async function verifySessionToken(secret: string, token: string | undefined): Promise<SessionPayload | null> {
   if (!token) return null;
   const [p, s] = token.split('.');
   if (!p || !s) return null;
@@ -72,6 +105,18 @@ export async function verifySession(secret: string, token: string | undefined): 
   } catch {
     return null;
   }
+}
+
+/**
+ * A signed, unexpired token whose account still exists, with the account's
+ * current roles (see currentRoles). Every session check goes through here.
+ */
+export async function verifySession(secret: string, token: string | undefined): Promise<SessionPayload | null> {
+  const session = await verifySessionToken(secret, token);
+  if (!session) return null;
+  const roles = await currentRoles(session.userId);
+  if (roles === null) return null;
+  return { ...session, roles };
 }
 
 export function bearerToken(authorization: string | undefined): string | undefined {

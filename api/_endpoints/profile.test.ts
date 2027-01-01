@@ -183,7 +183,10 @@ describe('mentor sees a CV uploaded from Profile (no portfolio)', () => {
   });
 
   it('returns the account CV to a mentor or admin', async () => {
-    const mentorToken = (await signSession('test-secret', 'u-mentor', ['mentee', 'mentor'])).token;
+    // Roles come from the users row (api/_lib/auth.ts), so the mentor must exist as an account.
+    const mentor = await upsertUserByGoogleSub({ googleSub: 'sub-mentor', email: 'mentor@example.com', name: 'Mentor', avatarUrl: null });
+    await getClient().execute({ sql: `UPDATE users SET roles = '["mentee","mentor"]' WHERE id = ?`, args: [mentor.id] });
+    const mentorToken = (await signSession('test-secret', mentor.id, ['mentee', 'mentor'])).token;
     const res = await call('GET', `by-owner/${dimas}`, { token: mentorToken, handler: portfoliosHandler });
     expect(res.status).toBe(200);
     expect(res.json).toEqual({ slug: null, cvUrl: CV });

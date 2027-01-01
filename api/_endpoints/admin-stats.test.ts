@@ -121,4 +121,21 @@ describe('admin-stats', () => {
     const joined = await loadAdminStats(30, { fresh: true });
     expect(Date.parse(joined.stats.generatedAt)).toBeGreaterThanOrEqual(Date.parse(stale.stats.generatedAt));
   });
+
+  it('trusts the current roles of the account, not those in the token', async () => {
+    const { forgetSessionRoles } = await import('../_lib/auth');
+    const user = await upsertUserByGoogleSub({ googleSub: 'sub-ex-admin', email: 'ex@example.com', name: 'Ex Admin', avatarUrl: null });
+    await getClient().execute({ sql: `UPDATE users SET roles = '["admin"]' WHERE id = ?`, args: [user.id] });
+    const token = (await signSession('test-secret', user.id, ['admin'])).token;
+    expect((await call('actions', { token })).status).toBe(200);
+
+    // Admin role removed in the database: the same, still unexpired token stops working.
+    await getClient().execute({ sql: `UPDATE users SET roles = '["mentee"]' WHERE id = ?`, args: [user.id] });
+    forgetSessionRoles(user.id);
+    expect((await call('actions', { token })).status).toBe(401);
+
+    // A validly signed token for an account that does not exist.
+    const ghost = (await signSession('test-secret', 'no-such-user', ['admin'])).token;
+    expect((await call('actions', { token: ghost })).status).toBe(401);
+  });
 });

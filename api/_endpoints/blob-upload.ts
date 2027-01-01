@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
+import type { HandleUploadBody } from '@vercel/blob/client';
 import { resolveAdminSession } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
 
@@ -34,6 +34,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
+    // Loaded here, not at cold start (see api/_lib/blob.ts).
+    const { handleUpload } = await import('@vercel/blob/client');
     const jsonResponse = await handleUpload({
       body: req.body as HandleUploadBody,
       request: req,

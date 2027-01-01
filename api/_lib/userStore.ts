@@ -4,6 +4,7 @@
 // (not a UUID) since it's user-facing here (admin Users list).
 import type { Client, Row } from '@libsql/client';
 import { getClient, migrate } from './turso.js';
+import { forgetSessionRoles } from './auth.js';
 import type { OnboardingStatus } from '../../src/types/onboarding.js';
 
 export interface UserRecord {
@@ -114,6 +115,7 @@ export async function grantRole(userId: string, role: string): Promise<void> {
     sql: 'UPDATE users SET roles = ?, updated_at = ? WHERE id = ?',
     args: [JSON.stringify([...roles, role]), now, userId],
   });
+  forgetSessionRoles(userId);
 }
 
 export async function readUserById(userId: string): Promise<UserRecord | null> {

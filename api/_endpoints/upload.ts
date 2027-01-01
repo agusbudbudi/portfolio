@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { BlobError, put } from '@vercel/blob';
+import { blobPut, blobErrorMessage } from '../_lib/blob.js';
 import { resolveSession } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
 
@@ -130,7 +130,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       : `${folder}/${session.email ?? session.userId}/${Date.now()}-${filename}`;
 
   try {
-    const blob = await put(key, buffer, {
+    const blob = await blobPut(key, buffer, {
       access: 'public',
       contentType,
       addRandomSuffix: true,
@@ -140,7 +140,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } catch (err) {
     // Surfaces store misconfiguration (e.g. a private store rejecting
     // access: 'public') as a clean 500 instead of an uncaught throw.
-    const message = err instanceof BlobError ? err.message : 'Gagal upload ke Blob storage.';
+    const message = (await blobErrorMessage(err)) ?? 'Gagal upload ke Blob storage.';
     return res.status(500).json({ error: 'blob_upload_failed', message });
   }
 }

@@ -5,7 +5,6 @@
 // (preview). Every check runs on every request: a refund revokes the
 // entitlement, so the next request is refused.
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import { getClient, migrate } from './turso.js';
 import { kitAvailableFrom } from '../../src/lib/kitValidation.js';
 import { orderCode } from '../../src/lib/orders.js';
@@ -124,6 +123,8 @@ export function pdfSafe(text: string): string {
  * in the private store never leaves the server.
  */
 export async function stampPdf(bytes: Uint8Array, licensee: { name: string; email: string; orderCode: string | null }, title: string): Promise<Uint8Array> {
+  // Loaded here, not at cold start: every /api route shares one function and only PDF downloads need it.
+  const { PDFDocument, StandardFonts, degrees, rgb } = await import('pdf-lib');
   const pdf = await PDFDocument.load(bytes, { ignoreEncryption: false });
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const who = pdfSafe([licensee.name, licensee.email].filter(Boolean).join(' · ')) || 'Pembeli Mentor.QA';
