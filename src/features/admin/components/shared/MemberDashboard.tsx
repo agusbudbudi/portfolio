@@ -39,6 +39,7 @@ import EmptyState from './EmptyState';
 import { ADMIN_CARD, ADMIN_CARD_BODY } from '../shared/adminCard';
 import StatusBadge, { type StatusBadgeTone } from './StatusBadge';
 import ListItemCard, { ListItemPerson } from './ListItemCard';
+import { BOOKING_STATUS_LABEL, BOOKING_STATUS_TONE, DEFAULT_MENTOR_AVATAR } from '../../../mentoring/lib/bookingStatus';
 import DashboardCard from './DashboardCard';
 import DashboardCardHeader from './DashboardCardHeader';
 import DashboardShortcutCard from './DashboardShortcutCard';
@@ -66,23 +67,7 @@ const PORTFOLIO_STATUS_TONE: Record<'draft' | 'published', StatusBadgeTone> = {
   published: 'emerald',
 };
 
-const BOOKING_STATUS_TONE: Record<BookingStatus, StatusBadgeTone> = {
-  booked: 'sky',
-  confirmed: 'emerald',
-  completed: 'slate',
-  canceled: 'red',
-};
-
-const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
-  booked: 'Booked',
-  confirmed: 'Confirmed',
-  completed: 'Completed',
-  canceled: 'Canceled',
-};
-
 type UserRole = 'Mentor' | 'Mentee';
-
-const DEFAULT_MENTOR_AVATAR = '/admin/img/default-avatar-mentor.webp';
 
 const DAY_LABELS: Record<string, string> = {
   monday: 'Senin', tuesday: 'Selasa', wednesday: 'Rabu', thursday: 'Kamis',

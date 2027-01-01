@@ -29,8 +29,9 @@ import { siteUrlFromEnv } from '../_lib/email/compose.js';
 import { readReviewSettings } from '../_lib/portfolioReviewStore.js';
 import {
   cancelOrder, confirmOrderPayment, createOrder, listAdminOrders, listOrdersForUser, markOrderFulfilled, revertOrderFulfilled, readHoldingOrder,
-  readOrderDetail, readPaymentProofRef, refundOrder, rejectOrderPayment, submitManualPayment,
+  readOrderDetail, readPaymentProofRef, refundOrder, rejectOrderPayment, submitManualPayment, syncMirroredOrders,
 } from '../_lib/orderStore.js';
+import { readOrderItem } from '../_lib/orderItem.js';
 import { notifyOrder } from '../_lib/orderEmail.js';
 import {
   canOrder, isInterviewWindow, newOrderId, orderActiveKey, orderEventProps, ORDER_ID_PATTERN, ORDER_STATUSES, productPrice,
@@ -141,9 +142,11 @@ async function handleDetail(req: VercelRequest, res: VercelResponse, id: string)
   if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
   const session = await resolveSession(req, res);
   if (!session) return;
+  // A review or booking made a moment ago may not be mirrored yet (cheap when nothing changed).
+  await syncMirroredOrders(session.userId);
   const order = await readOrderDetail(id, session.userId);
   if (!order) return res.status(404).json({ error: 'not_found' });
-  return res.status(200).json(order);
+  return res.status(200).json({ ...order, item: await readOrderItem(order) });
 }
 
 async function handlePayment(req: VercelRequest, res: VercelResponse, id: string) {
@@ -242,7 +245,7 @@ async function handleAdminDetail(req: VercelRequest, res: VercelResponse, id: st
   if (!(await resolveAdminSession(req, res))) return;
   const order = await readOrderDetail(id, null);
   if (!order) return res.status(404).json({ error: 'not_found' });
-  return res.status(200).json(order);
+  return res.status(200).json({ ...order, item: await readOrderItem(order) });
 }
 
 async function handleAdminAction(req: VercelRequest, res: VercelResponse, id: string, action: string) {

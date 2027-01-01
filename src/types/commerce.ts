@@ -4,6 +4,8 @@
 //
 //   products ──< orders ──< payments (attempts: manual transfer proof, online checkout)
 //                  └──> entitlements (what a paid order gives the buyer)
+import type { PortfolioReviewStatus } from './portfolioReview';
+import type { BookingStatus } from './mentoring';
 
 /** How a paid order is delivered. A new product of an existing kind needs no code; a new kind needs a handler. */
 export type ProductFulfillment =
@@ -177,8 +179,59 @@ export interface OrderPayment {
   createdAt: string;
 }
 
+/**
+ * What was bought, for the left side of the order detail page. Read live from
+ * the product / review / booking the order points at (the snapshot only keeps
+ * name and price). Null when that record is gone.
+ */
+export type OrderItem =
+  | {
+      kind: 'digital';
+      /** Product page, null when the product is no longer public. */
+      productSlug: string | null;
+      subheadline: string | null;
+      includes: string[];
+      cover: ProductImage | null;
+      /** Kit Saya page of a non-draft kit this product opens. */
+      kitSlug: string | null;
+      /** YYYY-MM-DD while the kit is not open yet (pre-order), else null. */
+      kitAvailableFrom: string | null;
+    }
+  | {
+      kind: 'portfolio_review';
+      reviewId: string;
+      projectTitle: string;
+      /** Simulator app name (e.g. SplitBill). */
+      appName: string;
+      mentorName: string;
+      mentorAvatar: string | null;
+      reviewStatus: PortfolioReviewStatus;
+      /** Mentor deadline once paid. */
+      slaDueAt: string | null;
+      reviewedAt: string | null;
+      /** The review flow owns payment: method and proof time come from it. */
+      paymentMethodName: string | null;
+      paymentSubmittedAt: string | null;
+      paymentRejectReason: string | null;
+    }
+  | {
+      kind: 'booking';
+      bookingId: string;
+      /** YYYY-MM-DD and HH:MM, WIB. */
+      date: string;
+      time: string;
+      mentorName: string;
+      mentorAvatar: string | null;
+      /** Topic ids (labels come from the mentoring config). */
+      topics: string[];
+      notes: string;
+      bookingStatus: BookingStatus;
+    };
+
 export interface OrderDetail extends Order {
   payments: OrderPayment[];
+  /** Present on GET /api/orders/:id (and the admin detail); write endpoints leave it out. */
+  item?: OrderItem | null;
 }
 
 /** Admin list row: the buyer's name and email are added. */

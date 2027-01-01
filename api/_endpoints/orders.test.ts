@@ -178,6 +178,12 @@ describe('kit order flow', () => {
     expect((await call(orders, 'GET', 'product/interview-kit', { token: other })).json.order).toBeNull();
   });
 
+  it('describes what was bought on the detail (left side of the page)', async () => {
+    const detail = await call(orders, 'GET', orderId, { token: buyer });
+    expect(detail.json.item).toMatchObject({ kind: 'digital', includes: expect.any(Array) });
+    expect((await call(orders, 'GET', `admin/${orderId}`, { token: admin })).json.item).toMatchObject({ kind: 'digital' });
+  });
+
   it('checks the proof, then reject → re-upload → confirm, once', async () => {
     const fake = await call(orders, 'PUT', `${orderId}/payment`, { token: buyer, body: { ...proof(), dataBase64: Buffer.from('nope').toString('base64') } });
     expect(fake.json.error).toBe('invalid_file');
@@ -255,6 +261,8 @@ describe('Pesanan list', () => {
     expect(list.json.orders.filter((o: { productId: string }) => o.productId === 'interview-kit')).toHaveLength(2);
     // Review orders are paid and managed in the review flow.
     expect((await call(orders, 'POST', `admin/${review.id}/confirm`, { token: admin })).json.error).toBe('managed_elsewhere');
+    const reviewDetail = await call(orders, 'GET', review.id, { token: buyer });
+    expect(reviewDetail.json.item).toMatchObject({ kind: 'portfolio_review', reviewId: 'rv_abcdefabcdef', projectTitle: 'DompetKu', reviewStatus: 'payment_submitted' });
 
     await getClient().execute({ sql: "UPDATE portfolio_reviews SET status = 'in_review', payment_reviewed_at = ?, updated_at = ? WHERE id = 'rv_abcdefabcdef'", args: [now, new Date(Date.now() + 1000).toISOString()] });
     const after = await call(orders, 'GET', '', { token: buyer });
@@ -286,6 +294,9 @@ describe('mentoring bookings in Pesanan', () => {
     });
     expect((await call(orders, 'POST', `admin/${mirrored[0].id}/confirm`, { token: admin })).json.error).toBe('managed_elsewhere');
     expect((await call(orders, 'POST', `${mirrored[0].id}/cancel`, { token: buyer })).status).not.toBe(200);
+    const bookingDetail = await call(orders, 'GET', 'ord_bk_M20270105ab1', { token: buyer });
+    expect(bookingDetail.json.item).toMatchObject({ kind: 'booking', bookingId: 'M20270105ab1', date: '2027-01-05', time: '11:00', bookingStatus: 'booked' });
+    expect((await call(orders, 'GET', 'ord_bk_M20270105ab1', { token: other })).status).toBe(404);
 
     await db.execute({ sql: "UPDATE bookings SET status = 'completed', updated_at = ? WHERE id = 'M20270105ab1'", args: [new Date(Date.now() + 2000).toISOString()] });
     const after = await call(orders, 'GET', '', { token: buyer });
