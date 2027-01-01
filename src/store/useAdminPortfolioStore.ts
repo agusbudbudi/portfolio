@@ -5,7 +5,7 @@ import {
   ApiError, ConflictError, type PortfolioWritePayload, UnauthorizedError,
 } from '../lib/adminApi';
 import { useAdminAuthStore } from './useAdminAuthStore';
-import { dedupeInFlight, type InFlightHolder } from '../lib/dedupeInFlight';
+import { dedupeInFlight, markStale, type InFlightHolder } from '../lib/dedupeInFlight';
 
 export type ActionResult = { ok: boolean; reason?: string };
 
@@ -87,6 +87,7 @@ export const useAdminPortfolioStore = create<AdminPortfolioState>((set, get) => 
     if (!token) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };
     try {
       await apiCreatePortfolio(payload, token);
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {
@@ -104,6 +105,7 @@ export const useAdminPortfolioStore = create<AdminPortfolioState>((set, get) => 
     try {
       const saved = await apiUpdatePortfolio(currentSlug, payload, expectedUpdatedAt, token);
       set({ current: saved });
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {
@@ -123,6 +125,7 @@ export const useAdminPortfolioStore = create<AdminPortfolioState>((set, get) => 
     if (!token) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };
     try {
       await apiDeletePortfolio(slug, token);
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {

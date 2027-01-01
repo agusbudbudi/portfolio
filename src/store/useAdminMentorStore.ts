@@ -5,7 +5,7 @@ import {
   ApiError, ConflictError, type MentorWritePayload, UnauthorizedError,
 } from '../lib/adminApi';
 import { useAdminAuthStore } from './useAdminAuthStore';
-import { dedupeInFlight, type InFlightHolder } from '../lib/dedupeInFlight';
+import { dedupeInFlight, markStale, type InFlightHolder } from '../lib/dedupeInFlight';
 
 export type ActionResult = { ok: boolean; reason?: string };
 
@@ -56,6 +56,7 @@ export const useAdminMentorStore = create<AdminMentorState>((set, get) => ({
     if (!token) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };
     try {
       await apiCreateMentor(payload, token);
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {
@@ -72,11 +73,13 @@ export const useAdminMentorStore = create<AdminMentorState>((set, get) => ({
     if (!expectedUpdatedAt) return { ok: false, reason: 'Data mentor belum dimuat.' };
     try {
       await apiUpdateMentor(id, payload, expectedUpdatedAt, token);
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {
       if (err instanceof UnauthorizedError) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };
       if (err instanceof ConflictError) {
+        markStale(loadRef);
         await get().load();
         return { ok: false, reason: 'Mentor ini berubah di tempat lain. Data sudah dimuat ulang, coba lagi.' };
       }
@@ -90,6 +93,7 @@ export const useAdminMentorStore = create<AdminMentorState>((set, get) => ({
     if (!token) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };
     try {
       await apiDeleteMentor(id, token);
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {
@@ -104,6 +108,7 @@ export const useAdminMentorStore = create<AdminMentorState>((set, get) => ({
     if (!token) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };
     try {
       await apiReviewMentor(id, decision, rejectionReason, token);
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {

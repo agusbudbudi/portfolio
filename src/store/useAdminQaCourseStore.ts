@@ -5,7 +5,7 @@ import {
   ApiError, ConflictError, type QaCourseWritePayload, UnauthorizedError,
 } from '../lib/adminApi';
 import { useAdminAuthStore } from './useAdminAuthStore';
-import { dedupeInFlight, type InFlightHolder } from '../lib/dedupeInFlight';
+import { dedupeInFlight, markStale, type InFlightHolder } from '../lib/dedupeInFlight';
 
 export type ActionResult = { ok: boolean; reason?: string };
 
@@ -89,6 +89,7 @@ export const useAdminQaCourseStore = create<AdminQaCourseState>((set, get) => ({
     if (!token) return { ok: false, reason: SESSION_ENDED };
     try {
       await apiCreateQaCourse(payload, token);
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {
@@ -104,6 +105,7 @@ export const useAdminQaCourseStore = create<AdminQaCourseState>((set, get) => ({
     try {
       const saved = await apiUpdateQaCourse(currentSlug, payload, current.updatedAt, token);
       set({ current: { ...current, ...saved } });
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {
@@ -123,6 +125,7 @@ export const useAdminQaCourseStore = create<AdminQaCourseState>((set, get) => ({
     if (!token) return { ok: false, reason: SESSION_ENDED };
     try {
       await apiDeleteQaCourse(slug, token);
+      markStale(loadRef);
       await get().load();
       return { ok: true };
     } catch (err) {

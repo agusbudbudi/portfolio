@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   RefreshCw, CircleUserRound,
@@ -15,34 +15,40 @@ import { useAdminPortfolioStore } from '../../../../store/useAdminPortfolioStore
 import { useAdminUsersStore } from '../../../../store/useAdminUsersStore';
 import { useAdminQaLibraryCategoriesStore } from '../../../../store/useAdminQaLibraryCategoriesStore';
 import LoadingState from '../../../../components/common/LoadingState';
-import AdminHomeTab from '../superadmin/AdminHomeTab';
-import BookingRulesTab from '../superadmin/BookingRulesTab';
-import TopicsTab from '../superadmin/TopicsTab';
-import MentorsTab from '../mentor/MentorsTab';
-import BookingsTab from '../superadmin/BookingsTab';
-import PortfoliosTab from '../superadmin/PortfoliosTab';
-import ToolsTab from '../superadmin/ToolsTab';
-import SkillsTab from '../superadmin/SkillsTab';
-import UsersTab from '../superadmin/UsersTab';
-import QaLibraryTab from '../superadmin/QaLibraryTab';
-import QaLibraryCategoriesTab from '../superadmin/QaLibraryCategoriesTab';
-import QaCoursesTab from '../superadmin/QaCoursesTab';
-import FeedbackTab from '../superadmin/feedback/FeedbackTab';
-import TestimonialsTab from '../superadmin/TestimonialsTab';
-import AdminOrdersTab from '../superadmin/orders/AdminOrdersTab';
-import AdminProductsTab from '../superadmin/orders/AdminProductsTab';
-import AdminKitsTab from '../superadmin/orders/AdminKitsTab';
-import CertificatesTab from '../superadmin/CertificatesTab';
-import EmailCampaignsTab from '../superadmin/email/EmailCampaignsTab';
-import FaqTab from '../superadmin/faq/FaqTab';
-import PortfolioReviewsTab from '../superadmin/reviews/PortfolioReviewsTab';
-import AnnouncementBannerTab from '../superadmin/banner/AnnouncementBannerTab';
 import ProfileMenu from './ProfileMenu';
-import ProfilePage from '../../../profile/ProfilePage';
+
+// Each tab is its own chunk: the shell paints without downloading every
+// admin screen, and a tab loads on first visit.
+const AdminHomeTab = lazy(() => import('../superadmin/AdminHomeTab'));
+const BookingRulesTab = lazy(() => import('../superadmin/BookingRulesTab'));
+const TopicsTab = lazy(() => import('../superadmin/TopicsTab'));
+const MentorsTab = lazy(() => import('../mentor/MentorsTab'));
+const BookingsTab = lazy(() => import('../superadmin/BookingsTab'));
+const PortfoliosTab = lazy(() => import('../superadmin/PortfoliosTab'));
+const ToolsTab = lazy(() => import('../superadmin/ToolsTab'));
+const SkillsTab = lazy(() => import('../superadmin/SkillsTab'));
+const UsersTab = lazy(() => import('../superadmin/UsersTab'));
+const QaLibraryTab = lazy(() => import('../superadmin/QaLibraryTab'));
+const QaLibraryCategoriesTab = lazy(() => import('../superadmin/QaLibraryCategoriesTab'));
+const QaCoursesTab = lazy(() => import('../superadmin/QaCoursesTab'));
+const FeedbackTab = lazy(() => import('../superadmin/feedback/FeedbackTab'));
+const TestimonialsTab = lazy(() => import('../superadmin/TestimonialsTab'));
+const AdminOrdersTab = lazy(() => import('../superadmin/orders/AdminOrdersTab'));
+const AdminProductsTab = lazy(() => import('../superadmin/orders/AdminProductsTab'));
+const AdminKitsTab = lazy(() => import('../superadmin/orders/AdminKitsTab'));
+const CertificatesTab = lazy(() => import('../superadmin/CertificatesTab'));
+const EmailCampaignsTab = lazy(() => import('../superadmin/email/EmailCampaignsTab'));
+const FaqTab = lazy(() => import('../superadmin/faq/FaqTab'));
+const PortfolioReviewsTab = lazy(() => import('../superadmin/reviews/PortfolioReviewsTab'));
+const AnnouncementBannerTab = lazy(() => import('../superadmin/banner/AnnouncementBannerTab'));
+const ProfilePage = lazy(() => import('../../../profile/ProfilePage'));
 
 type NavId =
   | 'home' | 'bookings' | 'mentors' | 'users' | 'topics' | 'rules' | 'portfolios' | 'tools' | 'skills'
   | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'certificates' | 'email-campaigns' | 'faq' | 'portfolio-reviews' | 'profil' | 'top-banner' | 'testimonials' | 'orders' | 'products';
+
+/** Tabs that read useAdminConfigStore (topics / booking rules) and must wait for it. */
+const CONFIG_TABS: ReadonlySet<NavId> = new Set(['topics', 'rules', 'bookings', 'mentors']);
 
 interface NavSubItem {
   /** Path segment after the item's own path ('' = the item's main page). */
@@ -206,23 +212,22 @@ const AdminDashboard: React.FC = () => {
     loadQaLibraryCategories();
   }, [load, loadMentors, loadBookings, loadPortfolios, loadUsers, loadQaLibraryCategories]);
 
-  if (loading) {
-    return <LoadingState label="Memuat config…" className="min-h-screen" />;
-  }
-
-  if (loadError) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-4">
-        <p className="text-sm text-red-500 m-0">{loadError}</p>
-        <button
-          onClick={load}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-ld-violet text-white text-sm font-medium cursor-pointer border-none"
-        >
-          <RefreshCw size={14} /> Coba lagi
-        </button>
-      </div>
-    );
-  }
+  // Only the tabs that read the mentoring config (topics, booking rules) wait
+  // for it; the shell and every other tab render right away.
+  const needsConfig = CONFIG_TABS.has(activeNav);
+  const configGate = !needsConfig ? null : loading ? (
+    <LoadingState label="Memuat config…" />
+  ) : loadError ? (
+    <div className="flex flex-col items-center justify-center gap-4 p-8">
+      <p className="text-sm text-red-500 m-0">{loadError}</p>
+      <button
+        onClick={load}
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-ld-violet text-white text-sm font-medium cursor-pointer border-none"
+      >
+        <RefreshCw size={14} /> Coba lagi
+      </button>
+    </div>
+  ) : null;
 
   // Profile is reached from the profile menu, not the sidebar.
   const activeItem: NavItem = activeNav === 'profil'
@@ -369,6 +374,8 @@ const AdminDashboard: React.FC = () => {
         </header>
 
         <main className="flex-1 p-2 md:p-6 w-full bg-white/70">
+          {configGate ?? (
+          <Suspense fallback={<LoadingState label="Memuat halaman…" />}>
           {activeNav === 'profil' && <ProfilePage view="admin" />}
           {activeNav === 'home' && <AdminHomeTab onNavigate={(id) => navigate(navPath(id))} />}
           {activeNav === 'bookings' && <BookingsTab />}
@@ -392,6 +399,8 @@ const AdminDashboard: React.FC = () => {
           {activeNav === 'products' && (subSlug === 'kit' ? <AdminKitsTab /> : <AdminProductsTab />)}
           {activeNav === 'portfolio-reviews' && (
             <PortfolioReviewsTab key={subSlug} view={subSlug === 'pengaturan' ? 'settings' : subSlug === 'rekap-fee' ? 'fees' : 'queue'} />
+          )}
+          </Suspense>
           )}
         </main>
       </div>
