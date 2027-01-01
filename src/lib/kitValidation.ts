@@ -83,6 +83,16 @@ export function isSafeKitUrl(v: string): boolean {
   }
 }
 
+/** File covers are public images in our public Blob store (uploaded with /api/upload feature "product"). */
+export function isPublicBlobImage(v: string): boolean {
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' && u.hostname.endsWith('.public.blob.vercel-storage.com') && v.length <= KIT_LIMITS.url;
+  } catch {
+    return false;
+  }
+}
+
 /** Kit PDFs live in the private Blob store only. */
 export function isPrivateBlobPath(v: string): boolean {
   try {
@@ -152,7 +162,12 @@ function section(raw: unknown, n: number, seen: Set<string>, errors: string[]): 
       if (!isPrivateBlobPath(path)) errors.push(`${f}: upload ulang file PDF-nya.`);
       const size = typeof it.size === 'number' && Number.isFinite(it.size) && it.size > 0 ? Math.round(it.size) : 0;
       const note = opt(it.note, KIT_LIMITS.note, `${f}: catatan`, errors);
-      return { id: itemId(it.id, seen, f, errors), label: req(it.label, KIT_LIMITS.label, `${f}: nama`, errors), path, size, ...(note ? { note } : {}) };
+      const coverUrl = text(it.coverUrl);
+      if (coverUrl && !isPublicBlobImage(coverUrl)) errors.push(`${f}: upload ulang gambar cover-nya.`);
+      return {
+        id: itemId(it.id, seen, f, errors), label: req(it.label, KIT_LIMITS.label, `${f}: nama`, errors), path, size,
+        ...(note ? { note } : {}), ...(coverUrl ? { coverUrl } : {}),
+      };
     });
     return { ...base, kind, items };
   }

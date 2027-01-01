@@ -730,22 +730,57 @@ const FilesView: React.FC<{ slug: string; section: Of<'files'>; token: string }>
       setBusy(null);
     }
   };
+  // Two columns only when a cover card still has room for its text next to the 140px cover.
   return (
-    <ul className="m-0 p-0 list-none grid gap-3 sm:grid-cols-2">
-      {section.items.map((f) => (
-        <li key={f.id} className={`${CARD} flex flex-col gap-3 p-4`}>
-          <div className="flex items-start gap-3.5">
-            <GlassDocIcon size={40} className="shrink-0" />
-            <span className="flex-1 min-w-0">
-              <span className="block text-[15px] font-semibold text-ld-onyx">{f.label}</span>
-              <span className="mt-0.5 block text-sm text-ld-slate">PDF · {formatFileSize(f.size)}{f.note ? ` · ${f.note}` : ''}</span>
-            </span>
-          </div>
+    <ul className="m-0 p-0 list-none grid gap-3 xl:grid-cols-2">
+      {section.items.map((f) => {
+        const button = (
           <button type="button" disabled={busy === f.id} onClick={() => download(f.id, f.label)} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ld-violet px-3.5 py-2 text-sm font-medium text-white cursor-pointer border-none hover:bg-[#1f87e6] disabled:opacity-60">
             <Download size={15} aria-hidden="true" /> {busy === f.id ? 'Menyiapkan…' : 'Unduh PDF'}
           </button>
-        </li>
-      ))}
+        );
+        // With a cover: the PDF's first page at A4 ratio sells the file better than an icon.
+        if (f.coverUrl) {
+          return (
+            <li key={f.id} className={`${CARD} flex gap-4 p-4 sm:gap-5 sm:p-5`}>
+              <button
+                type="button"
+                onClick={() => download(f.id, f.label)}
+                disabled={busy === f.id}
+                aria-label={`Unduh ${f.label}`}
+                className="group shrink-0 self-start cursor-pointer border-none bg-transparent p-0"
+              >
+                <img
+                  src={f.coverUrl}
+                  alt={`Cover ${f.label}`}
+                  loading="lazy"
+                  width={420}
+                  height={594}
+                  className="block aspect-[210/297] w-[104px] sm:w-[140px] object-cover shadow-[0_10px_24px_-8px_rgba(26,27,37,0.35),0_0_0_1px_rgba(26,27,37,0.08)] transition-transform duration-200 group-hover:-translate-y-0.5"
+                />
+              </button>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="block text-[15px] font-semibold text-ld-onyx sm:text-base">{f.label}</span>
+                <span className="mt-0.5 block text-[13px] text-ld-steel">PDF · {formatFileSize(f.size)}</span>
+                {f.note && <p className="m-0 mt-2 text-sm leading-relaxed text-ld-slate">{f.note}</p>}
+                <div className="mt-auto pt-3">{button}</div>
+              </div>
+            </li>
+          );
+        }
+        return (
+          <li key={f.id} className={`${CARD} flex flex-col gap-3 p-4`}>
+            <div className="flex items-start gap-3.5">
+              <GlassDocIcon size={40} className="shrink-0" />
+              <span className="flex-1 min-w-0">
+                <span className="block text-[15px] font-semibold text-ld-onyx">{f.label}</span>
+                <span className="mt-0.5 block text-sm text-ld-slate">PDF · {formatFileSize(f.size)}{f.note ? ` · ${f.note}` : ''}</span>
+              </span>
+            </div>
+            {button}
+          </li>
+        );
+      })}
     </ul>
   );
 };

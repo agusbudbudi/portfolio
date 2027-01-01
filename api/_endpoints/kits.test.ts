@@ -65,11 +65,12 @@ let admin = '';
 let kitId = '';
 let pdfPath = '';
 
+const COVER_URL = 'https://abc.public.blob.vercel-storage.com/Products/cheat-cover.webp';
 const kitBody = (status: 'draft' | 'active', filePath: string) => ({
   slug: 'kit-interview', title: 'QA Interview Kit', description: 'Isi kit', status,
   sections: [
     { id: 'secqa0001', kind: 'qa', title: 'Pertanyaan', items: [{ id: 'q00000001', question: 'Apa itu regression test?', answer: 'Jawaban **lengkap**.', level: 'junior' }] },
-    { id: 'secfile01', kind: 'files', title: 'Materi', items: [{ id: 'f00000001', label: 'Cheat sheet', path: filePath, size: 1000 }] },
+    { id: 'secfile01', kind: 'files', title: 'Materi', items: [{ id: 'f00000001', label: 'Cheat sheet', path: filePath, size: 1000, coverUrl: COVER_URL }] },
     { id: 'secwork01', kind: 'worked_project', title: 'SplitBill dikerjakan', projectId: 'splitbill' },
   ],
 });
@@ -145,7 +146,8 @@ describe('buyer access', () => {
     expect(JSON.stringify(outline.json)).not.toContain('regression');
 
     const files = await call(kits, 'GET', 'kit-interview/sections/secfile01', { token: buyer });
-    expect(JSON.stringify(files.json)).not.toContain('blob.vercel-storage.com');
+    expect(JSON.stringify(files.json)).not.toContain('private.blob.vercel-storage.com'); // never the PDF's storage path
+    expect(files.json.items[0].coverUrl).toBe(COVER_URL); // the public cover is meant to be seen
     const worked = await call(kits, 'GET', 'kit-interview/sections/secwork01', { token: buyer });
     const firstKey = worked.json.project.phases[0].assignments.find((a: { answerKey: unknown }) => a.answerKey)?.answerKey;
     expect(firstKey.items.length).toBeGreaterThan(3); // the full key, not the free part

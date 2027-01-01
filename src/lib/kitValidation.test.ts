@@ -20,6 +20,22 @@ describe('validateKitEdit', () => {
     if (r.ok) expect(r.value.sections[0]).not.toHaveProperty('why'); // blank optional fields are dropped
   });
 
+  it('keeps a public cover image on a file and refuses any other cover URL', () => {
+    const file = (coverUrl: string) => validateKitEdit({
+      ...base,
+      sections: [{ id: 'sec000003', kind: 'files', title: 'F', items: [{ id: 'f00000001', label: 'PDF', path: 'https://abc.private.blob.vercel-storage.com/Kit/a.pdf', size: 10, coverUrl }] }],
+    });
+    const ok = file('https://abc.public.blob.vercel-storage.com/Products/cover.webp');
+    expect(ok.ok && ok.value.sections[0].kind === 'files' && ok.value.sections[0].items[0].coverUrl).toBe('https://abc.public.blob.vercel-storage.com/Products/cover.webp');
+    for (const bad of ['https://evil.com/cover.png', 'https://abc.private.blob.vercel-storage.com/c.png', 'javascript:alert(1)']) {
+      const r = file(bad);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.errors.join(' ')).toMatch(/gambar cover/);
+    }
+    const none = file('');
+    expect(none.ok && none.value.sections[0].kind === 'files' && 'coverUrl' in none.value.sections[0].items[0]).toBe(false);
+  });
+
   it('refuses unsafe links, public files, duplicate ids, reserved slugs and an empty active kit', () => {
     const r = validateKitEdit({
       ...base,
