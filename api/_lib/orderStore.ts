@@ -182,6 +182,36 @@ const BOOKING_ORDER_STATUS = `CASE b.status
   WHEN 'completed' THEN 'fulfilled'
   ELSE 'cancelled' END`;
 
+// The mirror upserts are write transactions (and the admin one scans every
+// review and booking), so they run only when a source row changed since this
+// instance last synced that scope. The check is one read: row count + latest
+// updated_at of reviews and bookings (a cleared plan also bumps updated_at).
+const mirrorSignatures = new Map<string, string>();
+
+async function mirrorSignature(userId?: string): Promise<string> {
+  const args = [userId ?? null, userId ?? null];
+  const [reviews, bookings] = await getClient().batch([
+    { sql: 'SELECT COUNT(*) AS n, MAX(updated_at) AS at FROM portfolio_reviews WHERE (? IS NULL OR mentee_user_id = ?)', args },
+    { sql: 'SELECT COUNT(*) AS n, MAX(updated_at) AS at FROM bookings WHERE (? IS NULL OR mentee_user_id = ?)', args },
+  ], 'read');
+  const part = (r: { rows: unknown[] }) => {
+    const row = r.rows[0] as Row | undefined;
+    return `${Number(row?.n ?? 0)}@${str(row?.at) ?? ''}`;
+  };
+  return `${part(reviews)}|${part(bookings)}`;
+}
+
+/** Mirrors reviews and plan bookings into orders when anything changed (see above); `force` always syncs. */
+export async function syncMirroredOrders(userId?: string, opts: { force?: boolean } = {}): Promise<void> {
+  await migrate();
+  const key = userId ?? '*';
+  const signature = await mirrorSignature(userId);
+  if (!opts.force && mirrorSignatures.get(key) === signature) return;
+  await syncReviewOrders(userId);
+  await syncBookingOrders(userId);
+  mirrorSignatures.set(key, signature);
+}
+
 // ---------------------------------------------------------------------------
 // Create and read
 
@@ -248,8 +278,7 @@ export async function readOrderDetail(id: string, userId: string | null): Promis
 /** The buyer's Pesanan list, newest first (Portfolio Review orders included). */
 export async function listOrdersForUser(userId: string): Promise<Order[]> {
   await expireUnpaidOrders();
-  await syncReviewOrders(userId);
-  await syncBookingOrders(userId);
+  await syncMirroredOrders(userId);
   const result = await getClient().execute({
     sql: 'SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC',
     args: [userId],
@@ -271,8 +300,7 @@ export async function readHoldingOrder(userId: string, productId: string): Promi
 
 export async function listAdminOrders(filter: { productId?: string; status?: OrderStatus } = {}): Promise<AdminOrder[]> {
   await expireUnpaidOrders();
-  await syncReviewOrders();
-  await syncBookingOrders();
+  await syncMirroredOrders();
   const where: string[] = [];
   const args: string[] = [];
   if (filter.productId) { where.push('o.product_id = ?'); args.push(filter.productId); }

@@ -117,6 +117,7 @@ export async function settleReviewPayment(payment: PaymentRecord, method: string
  * payment unless `force` (the webhook: Mayar told us something happened).
  */
 export async function checkReviewPayment(payment: PaymentRecord, opts: { force?: boolean; method?: string | null } = {}): Promise<SettleOutcome> {
+  if (payment.purpose !== PURPOSE) throw new Error(`checkReviewPayment: payment ${payment.id} is for ${payment.purpose}, not a review`);
   if (payment.status === 'paid' && payment.fulfilledAt) return 'already_fulfilled';
   if (!payment.providerPaymentId) return 'unpaid';
   if (!opts.force && !(await claimCheck(payment.id, PAYMENT_CHECK_INTERVAL_MS))) return 'unpaid';

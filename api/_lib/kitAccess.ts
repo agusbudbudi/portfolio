@@ -47,8 +47,7 @@ export async function resolveKitAccess(kit: Kit, userId: string, isAdmin: boolea
   return { ok: false, reason: 'not_owned', productSlug: (product.rows[0]?.slug as string | undefined) ?? null };
 }
 
-/** "Kit Saya": kits the user holds through an active entitlement (drafts left out). */
-/** Kit Saya rows; `kitId` is internal (the endpoint adds the section counts) and is not sent. */
+/** "Kit Saya": kits the user holds through an active entitlement (drafts left out). `kitId` is internal (the endpoint adds the section counts) and is not sent. */
 export async function listMyKits(userId: string, nowMs = Date.now()): Promise<(Omit<MyKit, 'counts' | 'sectionCount'> & { kitId: string })[]> {
   await migrate();
   const r = await getClient().execute({

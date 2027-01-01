@@ -61,10 +61,10 @@ export function newOrderId(random: (n: number) => Uint8Array = (n) => crypto.get
   return `ord_${Array.from(random(14), (b) => ID_ALPHABET[b % ID_ALPHABET.length]).join('')}`;
 }
 
-/** Short code people quote on WhatsApp or in a transfer note: ord_k2m9x… → MQA-K2M9X4. */
 /** Mirrored mentoring bookings: order id = BOOKING_ORDER_PREFIX + booking id. */
 export const BOOKING_ORDER_PREFIX = 'ord_bk_';
 
+/** Short code people quote on WhatsApp or in a transfer note: ord_k2m9x… → MQA-K2M9X4 (a booking keeps its own id). */
 export function orderCode(id: string): string {
   if (id.startsWith(BOOKING_ORDER_PREFIX)) return id.slice(BOOKING_ORDER_PREFIX.length).toUpperCase();
   return `MQA-${id.replace(/^ord_/, '').slice(0, 6).toUpperCase()}`;
@@ -128,7 +128,6 @@ export function lowestPrice(product: Pick<Product, 'price' | 'variants'>): numbe
 
 export type OrderStepTone = 'action' | 'waiting' | 'done' | 'ended' | 'problem';
 
-/** What happens next, for the buyer (Pesanan list and detail). */
 /** When a paid kit opens: on the pre-order delivery date, else right after the payment is confirmed. */
 export function kitAccessText(s: { preorder: boolean; deliveryDate: string | null }): string {
   return s.preorder && s.deliveryDate
@@ -136,6 +135,7 @@ export function kitAccessText(s: { preorder: boolean; deliveryDate: string | nul
     : 'Kit sudah bisa dibuka di menu Kit Saya.';
 }
 
+/** What happens next, for the buyer (Pesanan list and detail). */
 export function orderNextStep(order: Pick<Order, 'status' | 'snapshot' | 'fulfillment' | 'expiresAt'>): { tone: OrderStepTone; text: string } {
   if (order.fulfillment === 'mentoring_booking') {
     if (order.status === 'payment_submitted') return { tone: 'waiting', text: 'Menunggu mentor mengonfirmasi jadwal.' };

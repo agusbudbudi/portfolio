@@ -33,6 +33,11 @@ async function handleMayarWebhook(req: VercelRequest, res: VercelResponse, token
     console.warn('mayar webhook: no matching payment', { ids: webhookCandidateIds(payload) });
     return res.status(200).json({ ok: true, matched: false });
   }
+  // Only Portfolio Review checkouts settle here; an order paid online needs its own settle path first.
+  if (payment.purpose !== 'portfolio_review') {
+    console.error('mayar webhook: no settle handler for purpose', { paymentId: payment.id, purpose: payment.purpose });
+    return res.status(200).json({ ok: true, matched: true, ignored: 'unsupported_purpose' });
+  }
   try {
     const outcome = await checkReviewPayment(payment, { force: true, method: webhookPaymentMethod(payload) });
     return res.status(200).json({ ok: true, outcome });

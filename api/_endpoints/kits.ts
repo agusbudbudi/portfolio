@@ -178,10 +178,13 @@ async function handleFileLink(req: VercelRequest, res: VercelResponse, slug: str
   if (!opened) return;
   const { session, kit } = opened;
   if (!findFile(kit, fileId)) return res.status(404).json({ error: 'not_found' });
+  // Never sign with a missing secret (the HMAC key would be guessable).
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) return res.status(500).json({ error: 'server_not_configured' });
   if (!(await checkRateLimit(`kit-file:${session.userId}`, 30, 60 * 60_000))) {
     return res.status(429).json({ error: 'rate_limited', message: 'Batas unduhan per jam tercapai. Coba lagi nanti.' });
   }
-  const token = signFileToken(process.env.SESSION_SECRET!, { userId: session.userId, kitId: kit.id, fileId, expMs: Date.now() + FILE_LINK_TTL_MS });
+  const token = signFileToken(secret, { userId: session.userId, kitId: kit.id, fileId, expMs: Date.now() + FILE_LINK_TTL_MS });
   return res.status(200).json({ url: `/api/kits/file?t=${encodeURIComponent(token)}` });
 }
 

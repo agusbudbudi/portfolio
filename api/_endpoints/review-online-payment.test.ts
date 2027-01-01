@@ -255,6 +255,19 @@ describe('online payment of a portfolio review', () => {
     expect(sync.json).toMatchObject({ outcome: 'fulfilled', review: { status: 'submitted', paymentMethod: { kind: 'online', name: 'Pembayaran online' } } });
   });
 
+  it('never settles a non-review payment through the review webhook path', async () => {
+    await getClient().execute({
+      sql: `INSERT INTO payments (id, user_id, purpose, ref_id, amount, status, provider, provider_payment_id, provider_tx_id, checkout_url, expires_at, created_at, updated_at)
+            VALUES ('pay_orderonline1', 'u-mentee', 'order', 'ord_abcdefabcdef12', 79000, 'pending', 'mayar', 'mayar-order-1', 'tx-order-1', 'https://mayar.test/x', ?, ?, ?)`,
+      args: [new Date(Date.now() + 3600_000).toISOString(), now, now],
+    });
+    const hook = await webhook({ event: 'payment.received', data: { id: 'tx-order-1', transactionId: 'tx-order-1', status: 'SUCCESS', amount: 79000 } });
+    expect(hook.status).toBe(200);
+    expect(hook.json).toMatchObject({ matched: true, ignored: 'unsupported_purpose' });
+    const row = await getClient().execute({ sql: "SELECT status FROM payments WHERE id = 'pay_orderonline1'", args: [] });
+    expect(row.rows[0].status).toBe('pending');
+  });
+
   it('offers no online payment when the gateway is not configured', async () => {
     delete process.env.MAYAR_API_KEY;
     try {
