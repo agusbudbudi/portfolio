@@ -21,7 +21,9 @@ import { lowestReviewPrice } from '../src/lib/portfolioReview.js';
 import { mayarConfigured } from './_lib/mayar.js';
 import { listPublishedFaqs } from './_lib/faqStore.js';
 import { faqAnswerToPlainText, faqPageJsonLd, faqsForLanding } from '../src/lib/faqValidation.js';
-import { readProductBySlug } from './_lib/productStore.js';
+import { listProducts, readProductBySlug } from './_lib/productStore.js';
+import { buildCatalog } from '../src/lib/productCatalog.js';
+import { catalogBotHtml, catalogJsonLd } from '../src/features/orders/data/catalogSeo.js';
 import { productJsonLd } from '../src/features/orders/lib/productSeo.js';
 import { productFaqLanding } from '../src/types/faq.js';
 import { formatRupiah } from '../src/lib/portfolioReview.js';
@@ -32,6 +34,7 @@ import {
   glossaryTermBotHtml, glossaryTermJsonLd, glossaryTermSeo, interviewIndexBotHtml, interviewIndexJsonLd,
   interviewIndexSeo, interviewQuestionBotHtml, interviewQuestionJsonLd, interviewQuestionSeo,
 } from '../src/features/qa-reference/data/referenceSeo.js';
+import { salaryBotHtml, salaryJsonLd, salarySeo } from '../src/features/qa-salary/data/salarySeo.js';
 
 // Bot-only HTML shell for /qa-library/:slug — vercel.json rewrites requests
 // whose User-Agent matches a known crawler (social preview bots + search
@@ -250,6 +253,16 @@ function handleReference(res: VercelResponse, kind: 'glossary' | 'interview', sl
   }), CACHE_REFERENCE);
 }
 
+// /gaji-qa: static survey data in src/features/qa-salary/data (ISQA 2026).
+function handleSalary(res: VercelResponse) {
+  const seo = salarySeo();
+  return sendHtml(res, 200, renderOgHtml({
+    url: `${SITE_URL}${seo.path}`, title: seo.title, description: seo.description,
+    shareTitle: seo.shareTitle, shareDescription: seo.shareDescription, image: seo.image,
+    type: 'article', jsonLd: salaryJsonLd(), bodyHtml: salaryBotHtml(),
+  }), CACHE_REFERENCE);
+}
+
 // /mentor/:slug — same visibility as the public page (verified mentors only).
 async function handleMentor(res: VercelResponse, id: string) {
   const mentor = id ? (await listMentors({ verifiedOnly: true })).find((m) => m.id === id) : undefined;
@@ -360,6 +373,33 @@ async function handleCoursesLanding(res: VercelResponse) {
       // course thumbnails, like the course pages' own bot HTML
       ...courses.map((c) => c.thumbnailUrl && { src: c.thumbnailUrl, alt: `Thumbnail ${c.title}` }),
     ]),
+  }), CACHE_PUBLIC);
+}
+
+// /produk catalog: every listed product (same buildCatalog() rules as the SPA:
+// active, not closed, Portfolio Review only while reviews are open) with price
+// and link, the comparison, how buying works, FAQ, plus ItemList / breadcrumb /
+// FAQPage. A part that can't load is left out, never the whole page.
+async function handleProductCatalog(res: VercelResponse) {
+  const seo = findPageSeo('/produk');
+  if (!seo) return sendHtml(res, 404, notFoundHtml(), 'no-store');
+  const [products, faqs, reviewFrom] = await Promise.all([
+    listProducts().catch(() => []),
+    listPublishedFaqs().then((all) => faqsForLanding(all, 'produk')).catch(() => []),
+    readReviewSettings().then(({ settings }) => lowestReviewPrice({ ...settings, onlinePayment: settings.onlinePayment && mayarConfigured() })).catch(() => null),
+  ]);
+  const groups = buildCatalog(products, { nowMs: Date.now(), reviewFrom });
+  return sendHtml(res, 200, renderOgHtml({
+    url: `${SITE_URL}${seo.path}`,
+    title: seo.title,
+    description: seo.description,
+    shareTitle: seo.shareTitle,
+    shareDescription: seo.shareDescription,
+    image: seo.image,
+    noindex: seo.noindex,
+    type: 'website',
+    jsonLd: catalogJsonLd(seo.description, groups, faqs),
+    bodyHtml: catalogBotHtml(groups, faqs) + imagesHtml(pageImages(seo.path)),
   }), CACHE_PUBLIC);
 }
 
@@ -490,6 +530,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const page = path.replace(/^\/+|\/+$/g, '');
     if (page === 'qa-simulator') return handleSimulatorLanding(req, res);
     if (page === 'courses') return handleCoursesLanding(res);
+    if (page === 'produk') return handleProductCatalog(res);
     return handlePage(res, path);
   }
   if (type === 'mentor') return handleMentor(res, firstParam(req.query.slug));
@@ -498,6 +539,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (type === 'certificate') return handleCertificate(res, firstParam(req.query.code));
   if (type === 'certificate-file') return handleCertificateFile(req, res);
   if (type === 'glossary' || type === 'interview') return handleReference(res, type, firstParam(req.query.slug));
+  if (type === 'salary') return handleSalary(res);
   if (type === 'product') return handleProduct(res, firstParam(req.query.slug));
 
   const slugParam = req.query.slug;

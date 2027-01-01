@@ -297,8 +297,8 @@ const ProductNotFound: React.FC<{ slug: string; products: PublicProduct[] | null
         className="max-w-xl mx-auto"
         title="Produk tidak ditemukan"
         description="Produk ini belum tersedia atau sudah tidak dijual. Lihat produk lain yang bisa kamu pakai sekarang."
-        actionTo="/"
-        actionLabel="Kembali ke beranda"
+        actionTo="/produk"
+        actionLabel="Lihat semua produk"
       />
       {others.length > 0 && (
         <section aria-labelledby="produk-lain" className="max-w-[880px] mx-auto mt-14">
@@ -459,6 +459,14 @@ const ProductLandingPage: React.FC = () => {
       />
       <div className={`max-w-[1120px] mx-auto px-4 sm:px-6 ${c.images?.length ? 'pt-16' : 'pt-24'} sm:pt-24 md:pt-28 pb-16 md:pb-24 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_380px] items-start`}>
         <div className="min-w-0 flex flex-col gap-8 sm:gap-10">
+          {/* visible breadcrumb, same trail as the BreadcrumbList JSON-LD; links back to the catalog */}
+          <nav aria-label="Breadcrumb" className="-mb-4 sm:-mb-6 text-sm">
+            <ol className="m-0 p-0 list-none flex flex-wrap items-center gap-1.5 text-ld-slate">
+              <li><Link to="/produk" className="text-ld-slate no-underline hover:text-ld-violet">Produk</Link></li>
+              <li aria-hidden="true" className="text-ld-ash">/</li>
+              <li aria-current="page" className="min-w-0 truncate font-medium text-ld-graphite">{product.name}</li>
+            </ol>
+          </nav>
           {c.images && c.images.length > 0 && <ProductGallery images={c.images} productId={product.id} />}
           <header>
             {isDigital && (product.saleState === 'preorder' || (product.saleState === 'draft' && product.preorderUntil)) && (

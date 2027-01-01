@@ -18,10 +18,18 @@ const LINK_GROUPS: { title: string; links: { label: string; to: string; external
       { label: 'QA Course', to: '/courses' },
       { label: 'QA Simulator', to: '/qa-simulator' },
       { label: 'QA Library', to: '/qa-library' },
-      { label: 'Glosarium QA', to: '/glosarium-qa' },
-      { label: 'Interview QA', to: '/interview-qa' },
       { label: 'Portfolio QA', to: '/portfolio' },
       { label: 'Mentoring 1-on-1', to: '/mentoring' },
+      { label: 'Semua produk', to: '/produk' },
+    ],
+  },
+  {
+    // free SEO reference pages (static data, no login)
+    title: 'Referensi QA',
+    links: [
+      { label: 'Glosarium QA', to: '/glosarium-qa' },
+      { label: 'Interview QA', to: '/interview-qa' },
+      { label: 'Gaji QA 2026', to: '/gaji-qa' },
     ],
   },
   {
@@ -60,9 +68,9 @@ const LightdashFooter: React.FC = () => {
   return (
     <footer className="bg-ld-canvas border-t border-ld-frost font-ld-sans print:hidden">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-8">
-        <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,1.7fr)_repeat(5,minmax(0,1fr))] gap-x-6 gap-y-10">
           {/* brand */}
-          <div className="col-span-2 md:col-span-4 flex flex-col gap-4 max-w-sm">
+          <div className="col-span-2 sm:col-span-3 lg:col-span-1 flex flex-col gap-4 max-w-sm lg:pr-4">
             <Link to="/" className="flex items-center gap-2 text-lg font-medium text-ld-graphite tracking-tight no-underline">
               <img
                 src="/shared/img/mentor-logo-96.webp"
@@ -96,7 +104,7 @@ const LightdashFooter: React.FC = () => {
 
           {/* link groups */}
           {LINK_GROUPS.map((group) => (
-            <nav key={group.title} aria-label={group.title} className="md:col-span-2 flex flex-col gap-3">
+            <nav key={group.title} aria-label={group.title} className="flex flex-col gap-3">
               <p className="m-0 text-xs font-semibold uppercase tracking-widest text-ld-fog">{group.title}</p>
               <ul className="flex flex-col gap-2.5 list-none p-0 m-0">
                 {group.links.map((l) => (

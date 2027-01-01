@@ -6,6 +6,7 @@
 // Also serves /sitemap.xml (via ?format=sitemap, rewritten in vercel.json) —
 // folded in here rather than its own function to stay under the Hobby plan's
 // 12-serverless-function cap; both are public read-only GETs anyway.
+import { UPDATED_AT as SALARY_UPDATED_AT } from '../../src/features/qa-salary/data/salarySurvey.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { readBookingRules, readTopics } from '../_lib/configStore.js';
 import { listMentors } from '../_lib/mentorStore.js';
@@ -40,6 +41,8 @@ const STATIC_ROUTES: UrlEntry[] = [
   { loc: '/programs', changefreq: 'weekly', priority: '0.7' },
   { loc: '/faq', changefreq: 'weekly', priority: '0.6' },
   { loc: '/kerjasama', changefreq: 'monthly', priority: '0.5' },
+  { loc: '/produk', changefreq: 'weekly', priority: '0.8' },
+  { loc: '/gaji-qa', changefreq: 'monthly', priority: '0.8', lastmod: SALARY_UPDATED_AT },
   { loc: '/syarat-ketentuan', changefreq: 'yearly', priority: '0.3' },
   { loc: '/kebijakan-privasi', changefreq: 'yearly', priority: '0.3' },
 ];

@@ -15,7 +15,7 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import {
-  DashboardIcon, MentoringIcon, QaCourseIcon, QaLibraryIcon, QaPortfolioIcon, QaSimulatorIcon,
+  DashboardIcon, KitIcon, MentoringIcon, QaCourseIcon, QaLibraryIcon, QaPortfolioIcon, QaSimulatorIcon, ReviewMentorIcon,
 } from '../../src/components/illustration/ProductIcons';
 import CartoonAvatar from '../../src/components/illustration/CartoonAvatar';
 import RatingStar from '../../src/components/illustration/RatingStar';
@@ -708,6 +708,29 @@ const KerjasamaVisual = () => {
   );
 };
 
+// /produk catalog: the paid products as a short price list, one highlighted.
+const ProdukVisual = () => {
+  const items: [React.FC<{ size?: number }>, string, string, string, boolean?][] = [
+    [KitIcon, 'QA Interview & Portfolio Kit', 'Contoh jawaban + project lengkap', 'Rp79.000'],
+    [ReviewMentorIcon, 'Review Portfolio', 'Catatan mentor per tugas', 'Mulai Rp99.000', true],
+    [MentoringIcon, 'Mentoring 1-on-1', 'Video call 60 menit', `Mulai ${LOWEST_MENTORING_PRICE}`],
+  ];
+  return (
+    <div style={{ width: 480, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {items.map(([Icon, name, sub, price, on]) => (
+        <div key={name} style={card({ ...row({ gap: 16 }), padding: '18px 20px', border: `${on ? 2 : 1}px solid ${on ? T.violet : T.frost}`, marginLeft: on ? -24 : 0, marginRight: on ? 24 : 0 })}>
+          <Icon size={52} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 19, fontWeight: 600, color: T.onyx }}>{name}</div>
+            <div style={{ fontSize: 14, color: T.slate, marginTop: 3 }}>{sub}</div>
+          </div>
+          <Pill bg={on ? T.violet : T.lilac} fg={on ? T.white : T.violet}>{price}</Pill>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const TestimoniVisual = () => (
   <div style={card({ width: 460, padding: 28 })}>
     <div style={row({ gap: 10, justifyContent: 'center' })}>
@@ -719,6 +742,29 @@ const TestimoniVisual = () => (
     <div style={{ marginTop: 20, borderRadius: 10, background: T.violet, color: T.white, padding: '14px 0', textAlign: 'center', fontSize: 18, fontWeight: 600 }}>Kirim testimoni</div>
   </div>
 );
+
+const SalaryVisual = () => {
+  const bands: [string, number, number][] = [['< 1 th', 5, 8], ['1-2 th', 5, 8], ['3-5 th', 8, 11], ['6-10 th', 11, 16], ['> 10 th', 16, 21]];
+  const max = 24;
+  return (
+    <div style={card({ width: 470, padding: '22px 24px', border: `1px solid ${T.lavender}` })}>
+      <span style={{ fontSize: 13, fontWeight: 600, color: T.violet, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Median take-home pay</span>
+      <div style={{ marginTop: 6, fontSize: 40, fontWeight: 700, color: T.graphite, letterSpacing: '-0.02em' }}>Rp8-11 jt<span style={{ fontSize: 18, fontWeight: 500, color: T.slate }}> / bulan</span></div>
+      <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {bands.map(([label, lo, hi], i) => (
+          <div key={label} style={row({ gap: 12 })}>
+            <span style={{ width: 64, fontSize: 14, color: T.slate }}>{label}</span>
+            <div style={{ position: 'relative', flex: 1, height: 18 }}>
+              <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${(lo / max) * 100}%`, width: `${((hi - lo) / max) * 100}%`, borderRadius: 4, background: i === 3 ? '#1576d6' : '#6fb4ff' }} />
+              <span style={{ position: 'absolute', top: 0, left: `calc(${(hi / max) * 100}% + 8px)`, fontSize: 13, fontWeight: 600, color: T.graphite, whiteSpace: 'nowrap' }}>{lo}-{hi} jt</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: 16, paddingTop: 12, borderTop: `1px solid ${T.frost}`, fontSize: 13, color: T.slate }}>Sumber: ISQA Annual Survey 2026, 327 responden</div>
+    </div>
+  );
+};
 
 // ── Specs ───────────────────────────────────────────────────────────────────
 
@@ -733,10 +779,12 @@ const SPECS: Spec[] = [
   { name: 'career-path', icon: DashboardIcon, label: 'Find Your QA Journey', badge: FREE, headline: ['Level Up Karier QA\u2011mu, ', ['Mulai\u00a0dari\u00a0Sini.']], sub: '4 pertanyaan singkat. Dapatkan program yang cocok dengan tujuanmu.', path: '/career-path', visual: <CareerPathVisual /> },
   { name: 'faq', icon: QaLibraryIcon, label: 'FAQ', headline: ['Pertanyaan seputar belajar ', ['QA Engineer']], sub: 'Biaya, login, sertifikat, sampai cara booking mentoring.', path: '/faq', visual: <FaqVisual /> },
   { name: 'kerjasama', icon: DashboardIcon, label: 'Kerjasama', headline: ['Kolaborasi untuk talenta QA yang ', ['siap kerja']], sub: 'Training tim QA, hiring partner, jadi mentor, kampus, dan komunitas.', path: '/kerjasama', visual: <KerjasamaVisual /> },
+  { name: 'produk', icon: DashboardIcon, label: 'Produk', headline: ['Bantuan mentor saat belajar sendiri ', ['belum cukup']], sub: 'Kit interview, review portfolio, dan sesi 1-on-1 dengan praktisi QA.', path: '/produk', visual: <ProdukVisual /> },
   { name: 'testimoni', icon: DashboardIcon, label: 'Testimoni', headline: ['Gimana pengalamanmu di ', ['Mentor.QA?']], sub: 'Beri rating dan ceritakan singkat. Bisa tanpa login.', path: '/testimoni', visual: <TestimoniVisual /> },
   { name: 'glosarium-qa', icon: QaLibraryIcon, label: 'Glosarium QA', badge: FREE, headline: ['Istilah QA, dijelaskan ', ['dengan contoh']], sub: 'Dari test case dan BVA sampai regression dan Go / No-Go.', path: '/glosarium-qa', visual: <GlossaryVisual /> },
   { name: 'kit-interview-qa', icon: QaLibraryIcon, label: 'QA Interview Kit', headline: ['Siap jawab interview QA ', ['dengan contoh nyata']], sub: '30 pertanyaan, contoh jawaban, dan satu project dikerjakan lengkap.', path: '/produk/interview-kit', visual: <InterviewVisual /> },
   { name: 'interview-qa', icon: QaLibraryIcon, label: 'Interview QA', badge: FREE, headline: ['Pertanyaan interview QA dan ', ['contoh jawabannya']], sub: 'Lengkap dengan poin yang dinilai dan jawaban yang kurang tepat.', path: '/interview-qa', visual: <InterviewVisual /> },
+  { name: 'gaji-qa', icon: QaLibraryIcon, label: 'Gaji QA 2026', badge: FREE, headline: ['Gaji QA Engineer Indonesia ', ['2026']], sub: 'Median per pengalaman dan apa yang berhubungan dengan gaji lebih tinggi.', path: '/gaji-qa', visual: <SalaryVisual /> },
   { name: 'mentoring-booking', icon: MentoringIcon, label: 'Booking mentoring', badge: PAID, headline: ['Pilih mentor, topik, dan ', ['jadwalmu']], sub: 'Sesi 60 menit, termasuk akhir pekan. Konfirmasi lewat WhatsApp.', path: '/mentoring/booking', visual: <BookingVisual /> },
   { name: 'personal-portfolio', icon: QaPortfolioIcon, label: 'Portfolio pribadi', headline: ['Agus Budiman, ', ['QA Engineer']], sub: '6+ tahun di automation, manual, dan API testing.', path: '/personal-portfolio', visual: <PersonalVisual v="base" /> },
   { name: 'personal-about', icon: QaPortfolioIcon, label: 'Tentang', headline: ['Perjalanan karier sebagai ', ['QA Engineer']], sub: 'Pengalaman kerja, pendidikan, dan cerita di baliknya.', path: '/personal-portfolio/about', visual: <PersonalVisual v="about" /> },

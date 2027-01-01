@@ -15,7 +15,7 @@ export const FAQ_CATEGORY_LABEL: Record<FaqCategory, string> = {
 };
 
 /** Fixed landing pages that render a managed FAQ section. */
-export const FAQ_LANDINGS = ['home', 'courses', 'qa-simulator', 'portfolio', 'mentoring', 'programs'] as const;
+export const FAQ_LANDINGS = ['home', 'courses', 'qa-simulator', 'portfolio', 'mentoring', 'programs', 'produk'] as const;
 export type StaticFaqLanding = (typeof FAQ_LANDINGS)[number];
 /** A product page (/produk/:slug): `product:<product id>` (the id never changes, the slug may while draft). */
 export type ProductFaqLanding = `product:${string}`;
@@ -32,6 +32,7 @@ export const FAQ_LANDING_META: Record<StaticFaqLanding, { label: string; path: s
   portfolio: { label: 'Portfolio QA', path: '/portfolio', faqAnchor: 'portfolio' },
   mentoring: { label: 'Mentoring', path: '/mentoring', faqAnchor: 'mentoring' },
   programs: { label: 'Programs', path: '/programs', faqAnchor: null },
+  produk: { label: 'Produk', path: '/produk', faqAnchor: 'produk' },
 };
 
 /** "Lihat semua FAQ" anchor for a landing (product pages link to the purchase category). */

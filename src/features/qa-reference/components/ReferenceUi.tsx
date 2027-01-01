@@ -2,8 +2,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ChevronRight, Search, X } from 'lucide-react';
 import {
-  GlassBookIcon, GlassChatIcon, GlassCourseIcon, GlassLibraryIcon, GlassMentoringIcon,
+  GlassBookIcon, GlassChatIcon, GlassCourseIcon, GlassLibraryIcon, GlassMentoringIcon, GlassSimulatorIcon,
 } from '../../../components/illustration/GlassProgramIcons';
+import MentorMark from '../../../components/illustration/MentorMark';
 import { useArticleMeta } from '../lib/useArticleMeta';
 import { track } from '../../../lib/analytics';
 import { PRACTICE_PROJECTS } from '../data/articleLinks';
@@ -14,7 +15,7 @@ import { articleLinks, articlePath, glossaryTermPath, interviewQuestionPath, pra
 // Shared building blocks for /glosarium-qa and /interview-qa (index + detail).
 // Same visual language as /faq: gradient hero, ld-* tokens, white cards.
 
-export type ReferencePage = 'glossary' | 'interview';
+export type ReferencePage = 'glossary' | 'interview' | 'salary';
 
 /** Soft card surfaces (same tokens as the dashboard / review cards). */
 const SOFT_CARD = 'bg-white rounded-xl border border-ld-frost overflow-hidden';
@@ -283,8 +284,12 @@ export const PracticeCard: React.FC<{ projectId?: string; page: ReferencePage; f
       onClick={() => track('reference_cta_clicked', { page, from, target: 'practice', project_id: projectId ?? null })}
       className="group relative block overflow-hidden rounded-xl no-underline bg-[linear-gradient(160deg,#1576d6_0%,#2590ff_45%,#3b9eff_70%,#6fbaff_100%)]"
     >
-      <div className="relative h-[196px]">
+      {/* 3:2 = the photo's own ratio, so the cut-out is never cropped at any card width */}
+      <div className="relative aspect-[3/2] overflow-hidden">
         <div aria-hidden="true" className="absolute inset-x-[10%] top-[12%] bottom-0 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.35),transparent)] blur-2xl" />
+        {/* tilted Mentor.QA mark behind the photo, same treatment as the course detail hero:
+            bigger than the person, anchored low so the photo area's edge crops it */}
+        <MentorMark className="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-[16%] w-[92%] max-w-none h-auto rotate-[10deg] origin-center text-white opacity-[0.32] [mask-image:linear-gradient(180deg,#000_0%,rgba(0,0,0,0.55)_35%,rgba(0,0,0,0.18)_70%,transparent_100%)]" />
         <img
           src={SIM_PHOTO}
           alt=""
@@ -327,9 +332,52 @@ export const MentorPracticeCard: React.FC<{ page: ReferencePage; from: string }>
   );
 };
 
+/** Mid-article lead block (phones never see the sidebar until the end): the
+ *  free course + a simulator project to practise this topic. */
+export const LearnCta: React.FC<{ topic: string; projectId?: string; page: ReferencePage; from: string }> = ({ topic, projectId, page, from }) => {
+  const project = projectId ? PRACTICE_PROJECTS[projectId] : undefined;
+  const cards = [
+    {
+      to: '/courses', target: 'course', icon: <GlassCourseIcon size={36} />, eyebrow: 'QA Course · Gratis',
+      title: 'Belajar QA terarah dari nol', detail: 'Lesson singkat berurutan, misi praktik, lalu lulus dengan portfolio dan sertifikat.', cta: 'Mulai belajar',
+    },
+    {
+      to: project ? practicePath(projectId!) : '/qa-simulator', target: 'practice', icon: <GlassSimulatorIcon size={36} />, eyebrow: 'QA Simulator · Gratis',
+      title: `Praktikkan ${topic} di kasus nyata`,
+      detail: project ? `Project ${project.title} (${project.level}): review PRD, tulis test case, dan cari bug.` : 'Review PRD, tulis test case, dan cari bug di aplikasi staging.',
+      cta: 'Coba simulasi',
+    },
+  ];
+  return (
+    <aside aria-label="Belajar dan praktik" className="rounded-xl p-4 sm:p-5 bg-[linear-gradient(135deg,#e3f2ff_0%,#eef7ff_60%,#f6fbff_100%)]">
+      <p className="m-0 mb-3 text-sm font-semibold text-[#1f6fbf]">Dari teori ke praktik</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {cards.map((c) => (
+          <Link
+            key={c.target}
+            to={c.to}
+            onClick={() => track('reference_cta_clicked', { page, from, target: c.target, placement: 'inline', project_id: c.target === 'practice' ? projectId ?? null : undefined })}
+            className={`group flex flex-col gap-2 p-4 ${CARD_LINK}`}
+          >
+            <span className="flex items-center gap-2.5">
+              {c.icon}
+              <span className="text-[13px] font-medium text-ld-steel">{c.eyebrow}</span>
+            </span>
+            <span className="text-[15px] font-semibold leading-snug text-ld-onyx group-hover:text-ld-violet">{c.title}</span>
+            <span className="text-[13px] leading-relaxed text-ld-slate">{c.detail}</span>
+            <span className="mt-auto pt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-[#1576d6]">
+              {c.cta} <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </Link>
+        ))}
+      </div>
+    </aside>
+  );
+};
+
 /** Closing band: the other reference + the course. */
 export const ReferenceClosing: React.FC<{ page: ReferencePage; from: string }> = ({ page, from }) => {
-  const other = page === 'glossary'
+  const other = page !== 'interview'
     ? { to: '/interview-qa', target: 'interview', eyebrow: 'Interview QA', title: 'Pertanyaan interview QA dan contoh jawabannya', cta: 'Lihat pertanyaan', icon: <GlassChatIcon size={44} /> }
     : { to: '/glosarium-qa', target: 'glossary', eyebrow: 'Glosarium QA', title: 'Istilah QA dijelaskan dengan contoh', cta: 'Buka glosarium', icon: <GlassBookIcon size={44} /> };
   const cards = [

@@ -71,7 +71,7 @@ const PORTFOLIO_REVIEW: Seed = {
   offer: 'portfolio_review',
   fulfillment: 'portfolio_review',
   status: 'active',
-  price: 49000,
+  price: 99000,
   unit: '/ project',
   sortOrder: 20,
   seoTitle: 'Review Portfolio QA oleh Mentor Praktisi | Mentor.QA',

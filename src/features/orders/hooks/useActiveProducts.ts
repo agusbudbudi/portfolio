@@ -6,7 +6,8 @@ import type { PublicProduct } from '../../../types/commerce';
 // one request per page load shared by every caller. null while loading or on error.
 let cache: Promise<PublicProduct[] | null> | null = null;
 
-function load(): Promise<PublicProduct[] | null> {
+/** Start (or reuse) this page load's catalog request, e.g. to prefetch before /produk opens. */
+export function loadActiveProducts(): Promise<PublicProduct[] | null> {
   if (!cache) cache = fetchProducts().catch(() => { cache = null; return null; });
   return cache;
 }
@@ -15,7 +16,7 @@ export function useActiveProducts(): PublicProduct[] | null {
   const [products, setProducts] = useState<PublicProduct[] | null>(null);
   useEffect(() => {
     let cancelled = false;
-    load().then((list) => { if (!cancelled) setProducts(list); });
+    loadActiveProducts().then((list) => { if (!cancelled) setProducts(list); });
     return () => { cancelled = true; };
   }, []);
   return products;

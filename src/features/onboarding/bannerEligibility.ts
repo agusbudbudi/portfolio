@@ -38,5 +38,5 @@ export function useBannerEligible(): boolean {
   // partners, not learners. /testimoni is a form for people who already know us.
   // Product pages open on a full-bleed gallery right under the header.
   const path = pathname.replace(/\/+$/, '') || '/';
-  return !signedIn && !dismissed && !answered && !BANNER_HIDDEN_PATHS.has(path) && !path.startsWith('/produk/');
+  return !signedIn && !dismissed && !answered && !BANNER_HIDDEN_PATHS.has(path) && path !== '/produk' && !path.startsWith('/produk/');
 }

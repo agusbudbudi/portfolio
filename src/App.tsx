@@ -51,11 +51,13 @@ const PublicPortfolioPage = lazy(() => import('./features/saas-portfolio/pages/P
 const QaLibraryIndexPage = lazy(() => import('./features/qa-library/pages/QaLibraryIndexPage'));
 const TestimonialPage = lazy(() => import('./features/testimonial/TestimonialPage'));
 const ProductLandingPage = lazy(() => import('./features/orders/pages/ProductLandingPage'));
+const ProductCatalogPage = lazy(() => import('./features/orders/pages/ProductCatalogPage'));
 const FaqPage = lazy(() => import('./features/faq/pages/FaqPage'));
 const GlossaryIndexPage = lazy(() => import('./features/qa-reference/pages/GlossaryIndexPage'));
 const GlossaryTermPage = lazy(() => import('./features/qa-reference/pages/GlossaryTermPage'));
 const InterviewIndexPage = lazy(() => import('./features/qa-reference/pages/InterviewIndexPage'));
 const InterviewQuestionPage = lazy(() => import('./features/qa-reference/pages/InterviewQuestionPage'));
+const SalaryPage = lazy(() => import('./features/qa-salary/pages/SalaryPage'));
 const QaLibraryArticleDetailPage = lazy(() => import('./features/qa-library/pages/QaLibraryArticleDetailPage'));
 const CoursesIndexPage = lazy(() => import('./features/qa-course/pages/CoursesIndexPage'));
 const CourseDetailPage = lazy(() => import('./features/qa-course/pages/CourseDetailPage'));
@@ -404,6 +406,15 @@ function App() {
           }
         />
         <Route
+          path="/gaji-qa"
+          element={
+            <LightdashLayout>
+              {/* Seo + JSON-LD rendered inside the page */}
+              <SalaryPage />
+            </LightdashLayout>
+          }
+        />
+        <Route
           path="/kerjasama"
           element={
             <LightdashLayout>
@@ -414,6 +425,15 @@ function App() {
         />
         {/* Old kit address (shared before product pages were dynamic). */}
         <Route path="/kit-interview-qa" element={<Navigate to="/produk/interview-kit" replace />} />
+        <Route
+          path="/produk"
+          element={
+            <LightdashLayout>
+              {/* Seo + JSON-LD rendered inside the page */}
+              <ProductCatalogPage />
+            </LightdashLayout>
+          }
+        />
         <Route
           path="/produk/:slug"
           element={
