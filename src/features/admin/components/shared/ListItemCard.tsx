@@ -14,6 +14,8 @@ interface ListItemCardProps {
   status: React.ReactNode;
   /** Right side of the header: session date, order date. */
   meta?: React.ReactNode;
+  /** Optional picture left of the title (e.g. the product icon in Pesanan). */
+  leading?: React.ReactNode;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   /** Left of the actions: a ListItemPerson, or a short next-step line. */
@@ -25,7 +27,7 @@ interface ListItemCardProps {
 }
 
 const ListItemCard: React.FC<ListItemCardProps> = ({
-  icon, code, status, meta, title, subtitle, footer, actions, stackActionsOnMobile = false,
+  icon, code, status, meta, leading, title, subtitle, footer, actions, stackActionsOnMobile = false,
 }) => (
   <div className="rounded-xl border border-ld-frost bg-white overflow-hidden">
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3.5 py-2.5 bg-ld-cloud/60 border-b border-ld-frost">
@@ -38,8 +40,13 @@ const ListItemCard: React.FC<ListItemCardProps> = ({
       {meta && <span className="text-xs font-semibold text-ld-onyx shrink-0">{meta}</span>}
     </div>
     <div className="p-3.5">
-      <p className={`m-0 font-ld-display text-base font-semibold tracking-[-0.01em] text-ld-onyx ${subtitle ? 'mb-0.5' : 'mb-3'}`}>{title}</p>
-      {subtitle && <p className="m-0 mb-3 text-xs text-ld-slate">{subtitle}</p>}
+      <div className={`flex items-center gap-3 ${footer || actions ? 'mb-3' : ''}`}>
+        {leading}
+        <div className="min-w-0">
+          <p className="m-0 font-ld-display text-base font-semibold tracking-[-0.01em] text-ld-onyx">{title}</p>
+          {subtitle && <p className="m-0 mt-0.5 text-xs text-ld-slate">{subtitle}</p>}
+        </div>
+      </div>
       {(footer || actions) && (
         <div className={stackActionsOnMobile
           ? 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3'

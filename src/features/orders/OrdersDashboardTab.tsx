@@ -11,6 +11,7 @@ import EmptyState from '../admin/components/shared/EmptyState';
 import EmptyInboxIllustration from '../../components/illustration/EmptyInboxIllustration';
 import { useActiveProduct } from './hooks/useActiveProducts';
 import OrderDetailView from './components/OrderDetailView';
+import OrderIconTile from './components/OrderIconTile';
 import { OFFER_ICON, productLabel, TONE_TEXT } from './lib/orderDisplay';
 import { fetchMyOrders, fetchOrder } from './lib/ordersApi';
 import { myOrdersCache, orderDetailCache, orderDetailKey } from './lib/orderCache';
@@ -44,6 +45,7 @@ const OrderRow: React.FC<{ order: Order; token: string }> = ({ order, token }) =
       code={orderCode(order.id)}
       status={<OrderStatusChip status={order.status} fulfillment={order.fulfillment} />}
       meta={formatReviewDate(order.createdAt)}
+      leading={<OrderIconTile offer={order.offer} size="sm" />}
       title={productLabel(order)}
       subtitle={subtitle}
       footer={<p className={`m-0 text-[13px] leading-snug ${TONE_TEXT[step.tone]}`}>{step.text}</p>}

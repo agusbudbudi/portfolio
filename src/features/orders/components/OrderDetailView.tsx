@@ -19,7 +19,7 @@ import {
 } from '../../../lib/orders';
 import type { OrderDetail, OrderItem } from '../../../types/commerce';
 import { OFFER_LABEL, productLabel, TONE_TEXT } from '../lib/orderDisplay';
-import ProductGlassIcon from '../../../components/illustration/ProductGlassIcon';
+import OrderIconTile from './OrderIconTile';
 
 // One order detail page for every kind of purchase (kit, Portfolio Review,
 // mentoring): what was bought on the left, the transaction on the right.
@@ -60,8 +60,8 @@ const Panel: React.FC<{ title: string; children: React.ReactNode }> = ({ title, 
 // ---- left: the product ------------------------------------------------------
 
 /**
- * What was bought, as one card for every kind: the product's glass icon
- * (same as its pricing card), the type, name and one line under it, and an optional footer row
+ * What was bought, as one card for every kind: the purchase's glass icon
+ * on a tile, the type, name and one line under it, and an optional footer row
  * (the mentor). Details stay on the product page / review / booking.
  */
 const ProductCard: React.FC<{
@@ -73,7 +73,7 @@ const ProductCard: React.FC<{
   return (
     <div className="rounded-xl border border-ld-frost bg-white overflow-hidden">
       <div className="flex items-start gap-3.5 p-4">
-        <ProductGlassIcon productId={order.productId} offer={order.offer} size={44} className="shrink-0" />
+        <OrderIconTile offer={order.offer} />
         <div className="min-w-0">
           <p className="m-0 mb-0.5 text-xs font-medium text-ld-slate">{OFFER_LABEL[order.offer] ?? 'Produk'}</p>
           <p className="m-0 font-ld-display text-base font-semibold tracking-[-0.01em] text-ld-onyx leading-snug">{title}</p>
