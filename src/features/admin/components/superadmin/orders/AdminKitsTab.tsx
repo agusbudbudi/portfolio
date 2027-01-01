@@ -5,7 +5,8 @@ import Select from '../../../../../components/common/Select';
 import { useAdminAuthStore } from '../../../../../store/useAdminAuthStore';
 import { useSnackbarStore } from '../../../../../store/useSnackbarStore';
 import { confirmAction } from '../../../../../store/useConfirmStore';
-import { ConflictError } from '../../../../../lib/adminApi';
+import { ConflictError, apiUploadImage } from '../../../../../lib/adminApi';
+import { optimizeImage } from '../../../../../lib/imageOptimize';
 import {
   ADD_ITEM_BUTTON, ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER, ADMIN_FIELD_HINT,
   ADMIN_FORM_FOOTER, ADMIN_INPUT, ADMIN_INPUT_SM,
@@ -89,6 +90,8 @@ const SectionEditor: React.FC<{
   const [uploading, setUploading] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const uploadFor = useRef<string | null>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const coverFor = useRef<string | null>(null);
 
   if (section.kind === 'qa') {
     const items = section.items;
@@ -158,9 +161,29 @@ const SectionEditor: React.FC<{
         setUploading(null);
       }
     };
+    const pickCover = (itemId: string) => { coverFor.current = itemId; coverInput.current?.click(); };
+    const onCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      const target = coverFor.current;
+      if (!file || !token || !target) return;
+      setUploading(`cover:${target}`);
+      try {
+        // First page of the PDF, shown to buyers at ~140px wide (420px covers 3x screens).
+        const out = await optimizeImage(file, 420);
+        const { url } = await apiUploadImage({ filename: out.filename, contentType: out.contentType, dataBase64: out.dataBase64, feature: 'product' }, token);
+        setItems(items.map((x) => (x.id === target ? { ...x, coverUrl: url } : x)));
+        showSnackbar('Cover diunggah. Simpan kit untuk memakainya.', 'success');
+      } catch (err) {
+        showSnackbar(errorText(err, 'Upload cover gagal.'), 'error');
+      } finally {
+        setUploading(null);
+      }
+    };
     return (
       <div className="flex flex-col gap-2.5">
         <input ref={fileInput} type="file" accept="application/pdf" className="hidden" onChange={onFile} />
+        <input ref={coverInput} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onCover} />
         {items.map((f, i) => (
           <div key={f.id} className={ITEM}>
             <div className="flex items-start gap-2">
@@ -172,6 +195,24 @@ const SectionEditor: React.FC<{
               <button type="button" className="inline-flex items-center gap-1 p-0 text-xs font-medium text-ld-violet cursor-pointer border-none bg-transparent" disabled={uploading !== null} onClick={() => pick(f.id)}>
                 <Upload size={12} /> {uploading === f.id ? 'Mengunggah…' : 'Ganti file'}
               </button>
+            </div>
+            <div className="flex items-center gap-3">
+              {f.coverUrl
+                ? <img src={f.coverUrl} alt="" className="h-[68px] w-12 shrink-0 object-cover shadow-[0_0_0_1px_rgba(26,27,37,0.1)]" />
+                : <span className="flex h-[68px] w-12 shrink-0 items-center justify-center border border-dashed border-ld-ash text-[10px] text-ld-fog">A4</span>}
+              <div className="flex flex-col items-start gap-1 text-xs text-ld-slate">
+                <span>Cover untuk pembeli (halaman pertama PDF, JPG/PNG/WebP)</span>
+                <span className="flex items-center gap-3">
+                  <button type="button" className="inline-flex items-center gap-1 p-0 text-xs font-medium text-ld-violet cursor-pointer border-none bg-transparent" disabled={uploading !== null} onClick={() => pickCover(f.id)}>
+                    <Upload size={12} /> {uploading === `cover:${f.id}` ? 'Mengunggah…' : f.coverUrl ? 'Ganti cover' : 'Upload cover'}
+                  </button>
+                  {f.coverUrl && (
+                    <button type="button" className="p-0 text-xs font-medium text-ld-slate cursor-pointer border-none bg-transparent hover:text-red-600" onClick={() => setItems(items.map((x) => (x.id === f.id ? { ...x, coverUrl: undefined } : x)))}>
+                      Hapus cover
+                    </button>
+                  )}
+                </span>
+              </div>
             </div>
             <input className={SM} placeholder="Catatan (opsional), mis. 12 halaman" value={f.note ?? ''} maxLength={KIT_LIMITS.note} onChange={(e) => setItems(items.map((x) => (x.id === f.id ? { ...x, note: e.target.value || undefined } : x)))} />
           </div>

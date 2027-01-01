@@ -13,6 +13,7 @@ import FormField from '../../shared/FormField';
 import StatusBadge from '../../shared/StatusBadge';
 import ProductFaqPicker from './ProductFaqPicker';
 import ProductImagesField from './ProductImagesField';
+import ProductPreviewsField from './ProductPreviewsField';
 import { productFaqLanding } from '../../../../../types/faq';
 import { FULFILLMENT_LABEL, PRODUCT_TYPES, type CreatableProductType } from '../../../../../lib/productTemplates';
 import { productSlugify } from '../../../../../lib/productValidation';
@@ -213,6 +214,13 @@ const ProductForm: React.FC<{ product: Product; onSaved: (p: Product) => void; o
                 onChange={(e) => setContent({ sample: { title: c.sample?.title ?? '', question: c.sample?.question ?? '', answer: e.target.value.split(/\n\s*\n/) } })}
               />
             </FormField>
+          </div>
+        )}
+
+        {draft.fulfillment === 'digital_delivery' && (
+          <div className={GROUP}>
+            <p className={GROUP_TITLE}>Preview ebook</p>
+            <ProductPreviewsField previews={c.previews ?? []} title={c.previewsTitle ?? ''} onChange={setContent} />
           </div>
         )}
 

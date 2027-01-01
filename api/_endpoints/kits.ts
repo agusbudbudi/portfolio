@@ -153,7 +153,7 @@ async function handleSection(req: VercelRequest, res: VercelResponse, slug: stri
   if (!section) return res.status(404).json({ error: 'not_found' });
   let view: KitSectionView;
   if (section.kind === 'files') {
-    view = { ...section, items: section.items.map(({ id, label, size, note }) => ({ id, label, size, ...(note ? { note } : {}) })) };
+    view = { ...section, items: section.items.map(({ id, label, size, note, coverUrl }) => ({ id, label, size, ...(note ? { note } : {}), ...(coverUrl ? { coverUrl } : {}) })) };
   } else if (section.kind === 'worked_project') {
     view = { ...section, project: await workedProject(section.projectId) };
   } else {

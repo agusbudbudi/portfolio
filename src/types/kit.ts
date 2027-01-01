@@ -35,6 +35,8 @@ export interface KitFileItem {
   path: string;
   size: number;
   note?: string;
+  /** Public Blob image of the PDF's first page, shown to buyers as the thumbnail. */
+  coverUrl?: string;
 }
 
 export interface KitGuideStep {
@@ -115,7 +117,7 @@ export interface KitOutline {
 }
 
 /** A file as the buyer sees it: no storage path. */
-export interface KitFileView { id: string; label: string; size: number; note?: string }
+export interface KitFileView { id: string; label: string; size: number; note?: string; coverUrl?: string }
 
 export interface KitWorkedAssignment {
   id: string;
