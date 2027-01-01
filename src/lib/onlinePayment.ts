@@ -6,7 +6,8 @@
 
 export type PaymentPurpose = 'portfolio_review' | 'order';
 /** Online: pending → paid | expired | cancelled. Manual transfer: submitted → paid | rejected (or cancelled). */
-export type PaymentStatus = 'pending' | 'submitted' | 'paid' | 'rejected' | 'expired' | 'cancelled';
+/** `refunded`: an order payment whose money went back (manual refund recorded by the admin). */
+export type PaymentStatus = 'pending' | 'submitted' | 'paid' | 'rejected' | 'expired' | 'cancelled' | 'refunded';
 
 export const PAYMENT_ID_PATTERN = /^pay_[a-z0-9]{16}$/;
 const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';

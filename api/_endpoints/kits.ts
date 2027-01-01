@@ -196,6 +196,10 @@ async function handleFile(req: VercelRequest, res: VercelResponse) {
   const t = typeof req.query.t === 'string' ? req.query.t : '';
   const claim = t ? verifyFileToken(secret, t) : null;
   if (!claim) return res.status(403).json({ error: 'link_expired', message: 'Link unduhan sudah kedaluwarsa. Buka kit lalu klik unduh lagi.' });
+  // A link works for 5 minutes and may be opened again; every open stamps a fresh copy, so cap opens per user too.
+  if (!(await checkRateLimit(`kit-file-open:${claim.userId}`, 60, 60 * 60_000))) {
+    return res.status(429).json({ error: 'rate_limited', message: 'Batas unduhan per jam tercapai. Coba lagi nanti.' });
+  }
   // The link is only a pass for 5 minutes: ownership is checked again now.
   const kit = await readKit(claim.kitId);
   if (!kit) return res.status(404).json({ error: 'not_found' });

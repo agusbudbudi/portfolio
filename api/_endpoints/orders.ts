@@ -18,7 +18,7 @@
 //   GET  /api/orders/admin/:id                         OrderDetail
 //   POST /api/orders/admin/:id/confirm | reject { reason } | refund { note } | deliver
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { BlobError, get, put } from '@vercel/blob';
+import { BlobError, del, get, put } from '@vercel/blob';
 import { resolveAdminSession, resolveSession } from '../_lib/auth.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
 import { captureServerEvent } from '../_lib/analytics.js';
@@ -188,7 +188,11 @@ async function handlePayment(req: VercelRequest, res: VercelResponse, id: string
     paymentId: newPaymentId(), proofPath: url, proofType: proof.contentType, sender: sender.value,
     method: { id: method.id, kind: method.kind, name: method.name },
   });
-  if (!updated) return res.status(409).json({ error: 'invalid_status', message: 'Status pesanan berubah. Muat ulang halaman.' });
+  if (!updated) {
+    // The order changed between the check and the write (cancelled, expired, a second upload): drop the file just stored.
+    await del(url, { token }).catch((err) => console.warn('order proof cleanup failed', id, err));
+    return res.status(409).json({ error: 'invalid_status', message: 'Status pesanan berubah. Muat ulang halaman.' });
+  }
   await captureServerEvent({
     event: 'payment_proof_submitted',
     distinctId: session.userId,

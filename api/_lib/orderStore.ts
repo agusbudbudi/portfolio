@@ -452,6 +452,13 @@ export async function refundOrder(orderId: string, note: string, nowIso = new Da
               AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'refunded' AND refunded_at = ?)`,
       args: [nowIso, orderId, orderId, nowIso],
     },
+    {
+      // The money that came in (confirmed, or a proof still waiting) went back: reports see it as refunded.
+      sql: `UPDATE payments SET status = 'refunded', updated_at = ?
+            WHERE purpose = 'order' AND ref_id = ? AND status IN ('paid','submitted')
+              AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'refunded' AND refunded_at = ?)`,
+      args: [nowIso, orderId, orderId, nowIso],
+    },
   ], 'write');
   return update.rowsAffected > 0;
 }

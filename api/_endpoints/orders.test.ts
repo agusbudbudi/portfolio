@@ -29,6 +29,7 @@ vi.mock('@vercel/blob', () => ({
     if (!body) return null;
     return { statusCode: 200, stream: new Blob([body]).stream(), headers: new Headers(), blob: {} };
   }),
+  del: vi.fn(async (url: string) => { blobStore.delete(url); }),
 }));
 
 const { default: orders } = await import('./orders');
@@ -227,12 +228,27 @@ describe('kit order flow', () => {
     expect(refund.json).toMatchObject({ status: 'refunded', refundNote: 'Ditransfer balik ke BCA' });
     const ent = await getClient().execute({ sql: 'SELECT revoked_at FROM entitlements WHERE order_id = ?', args: [orderId] });
     expect(ent.rows[0].revoked_at).not.toBeNull();
+    // The confirmed payment is marked refunded too (reports), the rejected attempt stays rejected.
+    const pays = await getClient().execute({ sql: "SELECT status FROM payments WHERE purpose = 'order' AND ref_id = ? ORDER BY created_at", args: [orderId] });
+    expect(pays.rows.map((r) => r.status)).toEqual(['rejected', 'refunded']);
     // The slot is free again.
     const next = await call(orders, 'POST', '', { token: buyer, body: { productId: 'interview-kit' } });
     expect(next.status).toBe(201);
     expect((await call(orders, 'POST', `${next.json.id}/cancel`, { token: buyer })).json.status).toBe('cancelled');
     // Cancelled before any proof: no money was sent, so there is nothing to refund.
     expect((await call(orders, 'POST', `admin/${next.json.id}/refund`, { token: admin, body: { note: 'Tes refund' } })).status).toBe(409);
+  });
+
+  it('removes a stored proof when the order changed before the write', async () => {
+    const created = await call(orders, 'POST', '', { token: buyer, body: { productId: 'interview-kit' } });
+    expect(created.status).toBe(201);
+    // The window passed, but the (throttled) expiry sweep hasn't run: the status check passes, the write refuses.
+    await getClient().execute({ sql: 'UPDATE orders SET expires_at = ? WHERE id = ?', args: [new Date(Date.now() - 1000).toISOString(), created.json.id] });
+    const before = blobStore.size;
+    const upload = await call(orders, 'PUT', `${created.json.id}/payment`, { token: buyer, body: proof() });
+    expect(upload.status).toBe(409);
+    expect(blobStore.size).toBe(before);
+    await call(orders, 'POST', `${created.json.id}/cancel`, { token: buyer });
   });
 
   it('expires an unpaid order after 48 hours', async () => {
@@ -259,7 +275,7 @@ describe('Pesanan list', () => {
     const list = await call(orders, 'GET', '', { token: buyer });
     const review = list.json.orders.find((o: { refType: string }) => o.refType === 'portfolio_review');
     expect(review).toMatchObject({ id: 'ord_abcdefabcdef', productId: 'portfolio-review', status: 'payment_submitted', amount: 49000, snapshot: { variantLabel: 'DompetKu' } });
-    expect(list.json.orders.filter((o: { productId: string }) => o.productId === 'interview-kit')).toHaveLength(2);
+    expect(list.json.orders.filter((o: { productId: string }) => o.productId === 'interview-kit')).toHaveLength(3); // refunded, cancelled, expired-window test
     // Review orders are paid and managed in the review flow.
     expect((await call(orders, 'POST', `admin/${review.id}/confirm`, { token: admin })).json.error).toBe('managed_elsewhere');
     const reviewDetail = await call(orders, 'GET', review.id, { token: buyer });

@@ -35,7 +35,7 @@ const TONE_BOX: Record<OrderStepTone, string> = {
 };
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = {
-  submitted: 'Dicek admin', paid: 'Dikonfirmasi', rejected: 'Ditolak', pending: 'Menunggu', expired: 'Kedaluwarsa', cancelled: 'Dibatalkan',
+  submitted: 'Dicek admin', paid: 'Dikonfirmasi', rejected: 'Ditolak', pending: 'Menunggu', expired: 'Kedaluwarsa', cancelled: 'Dibatalkan', refunded: 'Dikembalikan',
 };
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
