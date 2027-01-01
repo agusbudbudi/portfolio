@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Package } from 'lucide-react';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
 import DashboardCard from '../admin/components/shared/DashboardCard';
 import ListItemCard from '../admin/components/shared/ListItemCard';
@@ -12,7 +11,7 @@ import EmptyInboxIllustration from '../../components/illustration/EmptyInboxIllu
 import { useActiveProduct } from './hooks/useActiveProducts';
 import OrderDetailView from './components/OrderDetailView';
 import OrderIconTile from './components/OrderIconTile';
-import { OFFER_ICON, productLabel, TONE_TEXT } from './lib/orderDisplay';
+import { productLabel, TONE_TEXT } from './lib/orderDisplay';
 import { fetchMyOrders, fetchOrder } from './lib/ordersApi';
 import { myOrdersCache, orderDetailCache, orderDetailKey } from './lib/orderCache';
 import { ListItemCardSkeleton } from '../admin/components/shared/DashboardSkeletons';
@@ -35,13 +34,11 @@ const OrderRow: React.FC<{ order: Order; token: string }> = ({ order, token }) =
   // Start loading the detail when the pointer or focus reaches the button, so it usually opens at once.
   const warm = () => orderDetailCache.prefetch(orderDetailKey(token, order.id), () => fetchOrder(order.id, token), 'Gagal memuat pesanan.');
   const step = orderNextStep(order);
-  const Icon = OFFER_ICON[order.offer] ?? Package;
   // A digital order waiting for the buyer's transfer gets a clear call to pay; everything else just opens.
   const toPay = order.fulfillment !== 'mentoring_booking' && (step.tone === 'action' || step.tone === 'problem');
   const subtitle = [formatRupiah(order.amount), order.snapshot.preorder ? 'Pre-order' : null].filter(Boolean).join(' · ');
   return (
     <ListItemCard
-      icon={<Icon size={14} />}
       code={orderCode(order.id)}
       status={<OrderStatusChip status={order.status} fulfillment={order.fulfillment} />}
       meta={formatReviewDate(order.createdAt)}

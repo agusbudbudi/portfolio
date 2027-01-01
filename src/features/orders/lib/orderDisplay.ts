@@ -1,14 +1,6 @@
 // Display helpers shared by the Pesanan list and the order detail page.
-import { CalendarCheck, ClipboardCheck, Layers, Package, type LucideIcon } from 'lucide-react';
 import type { OrderStepTone } from '../../../lib/orders';
 import type { Order, ProductOffer } from '../../../types/commerce';
-
-export const OFFER_ICON: Record<ProductOffer, LucideIcon> = {
-  kit: Package,
-  portfolio_review: ClipboardCheck,
-  mentoring: CalendarCheck,
-  bundle: Layers,
-};
 
 export const OFFER_LABEL: Record<ProductOffer, string> = {
   kit: 'Kit digital',

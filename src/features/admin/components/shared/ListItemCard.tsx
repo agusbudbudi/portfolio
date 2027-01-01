@@ -6,8 +6,8 @@ import React from 'react';
 // next) with the row actions. Keep lists on this so they look the same.
 
 interface ListItemCardProps {
-  /** Small header icon (14px lucide, brand colour). */
-  icon: React.ReactNode;
+  /** Small header icon (14px lucide, brand colour); leave out when `leading` already shows one. */
+  icon?: React.ReactNode;
   /** Booking id or order code, shown in capitals. */
   code: string;
   /** A StatusBadge (or OrderStatusChip). */
@@ -32,7 +32,7 @@ const ListItemCard: React.FC<ListItemCardProps> = ({
   <div className="rounded-xl border border-ld-frost bg-white overflow-hidden">
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3.5 py-2.5 bg-ld-cloud/60 border-b border-ld-frost">
       <div className="flex items-center gap-2 min-w-0">
-        <span className="flex shrink-0 text-ld-violet" aria-hidden="true">{icon}</span>
+        {icon && <span className="flex shrink-0 text-ld-violet" aria-hidden="true">{icon}</span>}
         <span className="text-xs font-medium text-ld-graphite truncate uppercase">{code}</span>
         <span className="text-xs text-ld-ash shrink-0" aria-hidden="true">|</span>
         <span className="flex shrink-0">{status}</span>
