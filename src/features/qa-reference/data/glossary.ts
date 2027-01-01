@@ -5,6 +5,7 @@
 // `articles` / `practice` reference exists, no em dash in the copy.
 
 import type { PracticeProjectId } from './articleLinks.js';
+import { GLOSSARY_DETAILS, type GlossaryDetail } from './glossaryDetails.js';
 
 export const GLOSSARY_CATEGORIES = ['dasar', 'teknik', 'jenis', 'bug', 'api', 'proses', 'automation'] as const;
 export type GlossaryCategory = (typeof GLOSSARY_CATEGORIES)[number];
@@ -19,7 +20,8 @@ export const GLOSSARY_CATEGORY_LABEL: Record<GlossaryCategory, string> = {
   automation: 'Automation',
 };
 
-export interface GlossaryTerm {
+/** Deeper sections (why, steps, mistakes, compare, faqs) live in glossaryDetails.ts. */
+export interface GlossaryTerm extends GlossaryDetail {
   slug: string;
   term: string;
   /** Other names people search for (shown under the title). */
@@ -36,7 +38,7 @@ export interface GlossaryTerm {
   practice?: PracticeProjectId;
 }
 
-export const GLOSSARY_TERMS: GlossaryTerm[] = [
+const BASE_TERMS: GlossaryTerm[] = [
   // ---- Dasar QA ----------------------------------------------------------
   {
     slug: 'quality-assurance',
@@ -673,6 +675,9 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     related: ['unit-testing', 'integration-testing', 'end-to-end-testing'],
   },
 ];
+
+/** Every term, with its deeper sections merged in by slug. */
+export const GLOSSARY_TERMS: GlossaryTerm[] = BASE_TERMS.map((t) => ({ ...t, ...GLOSSARY_DETAILS[t.slug] }));
 
 const BY_SLUG = new Map(GLOSSARY_TERMS.map((t) => [t.slug, t]));
 

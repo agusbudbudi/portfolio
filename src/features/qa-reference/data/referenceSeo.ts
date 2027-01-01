@@ -135,8 +135,20 @@ export function glossaryTermJsonLd(t: GlossaryTerm): Record<string, unknown>[] {
       '@context': 'https://schema.org',
       ...breadcrumb([{ name: 'Glosarium QA', path: GLOSSARY_PATH }, { name: plainTerm(t), path: glossaryTermPath(t.slug) }]),
     },
+    ...(t.faqs?.length
+      ? [{
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        inLanguage: 'id-ID',
+        url: `${SITE_URL}${glossaryTermPath(t.slug)}`,
+        mainEntity: t.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+      }]
+      : []),
   ];
 }
+
+/** Heading of the comparison block: "Beda Smoke Testing dan Sanity Testing". */
+export const compareTitle = (t: GlossaryTerm) => (t.compare ? `Beda ${plainTerm(t)} dan ${t.compare.other}` : '');
 
 export function interviewIndexJsonLd(): Record<string, unknown>[] {
   const seo = interviewIndexSeo();
@@ -213,11 +225,21 @@ export function glossaryTermBotHtml(t: GlossaryTerm): string {
     + (t.aka?.length ? `<p>Disebut juga: ${escapeHtml(t.aka.join(', '))}</p>` : '')
     + `<p><strong>${escapeHtml(t.short)}</strong></p>`
     + t.body.map((p) => `<p>${escapeHtml(p)}</p>`).join('')
+    + (t.why?.length ? `<h2>Kenapa ${escapeHtml(plainTerm(t))} penting</h2>${list(t.why.map(escapeHtml))}` : '')
+    + (t.steps?.length ? `<h2>${escapeHtml(t.stepsTitle ?? 'Cara melakukannya')}</h2><ol>${t.steps.map((st) => `<li><strong>${escapeHtml(st.title)}</strong>. ${escapeHtml(st.detail)}</li>`).join('')}</ol>` : '')
     + (t.example ? `<h2>Contoh</h2><p>${escapeHtml(t.example)}</p>` : '')
+    + (t.mistakes?.length ? `<h2>Kesalahan umum</h2>${list(t.mistakes.map(escapeHtml))}` : '')
+    + (t.compare
+      ? `<h2>${escapeHtml(compareTitle(t))}</h2><table><thead><tr><th></th><th>${escapeHtml(plainTerm(t))}</th><th>${t.compare.slug ? link(glossaryTermPath(t.compare.slug), t.compare.other) : escapeHtml(t.compare.other)}</th></tr></thead><tbody>${
+        t.compare.rows.map((row) => `<tr><td>${escapeHtml(row.aspect)}</td><td>${escapeHtml(row.self)}</td><td>${escapeHtml(row.other)}</td></tr>`).join('')
+      }</tbody></table>`
+      : '')
+    + (t.faqs?.length ? `<h2>Pertanyaan umum</h2>${t.faqs.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}` : '')
     + (related.length ? `<h2>Istilah terkait</h2>${list(related.map((r) => link(glossaryTermPath(r.slug), r.term)))}` : '')
     + (questions.length ? `<h2>Muncul di pertanyaan interview</h2>${list(questions.map((q) => link(interviewQuestionPath(q.slug), q.question)))}` : '')
     + articlesHtml(t.articles)
     + practiceHtml(t.practice)
+    + `<p>${link('/courses', 'Belajar QA terarah di QA Course gratis')}</p>`
     + `</article></main>`;
 }
 

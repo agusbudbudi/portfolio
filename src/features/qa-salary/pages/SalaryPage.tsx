@@ -5,6 +5,7 @@ import { GlassBulbIcon, GlassChartIcon } from '../../../components/illustration/
 import Seo from '../../../components/common/Seo';
 import FaqAccordion from '../../../components/common/FaqAccordion';
 import { track } from '../../../lib/analytics';
+import { useStickyTop } from '../../../hooks/useStickyTop';
 import {
   Breadcrumb, ChipRow, JumpNav, MentorPracticeCard, PracticeCard, ReferenceClosing, SectionHeading,
 } from '../../qa-reference/components/ReferenceUi';
@@ -266,6 +267,7 @@ const CitationCard: React.FC<{ placement: string }> = ({ placement }) => {
 
 const SalaryPage: React.FC = () => {
   const [band, setBand] = useState<ExperienceKey>('3-5');
+  const [stickyRef, stickyStyle] = useStickyTop<HTMLDivElement>();
   const active = EXPERIENCE_BANDS.find((b) => b.key === band)!;
 
   const pickBand = (k: ExperienceKey) => {
@@ -526,8 +528,8 @@ const SalaryPage: React.FC = () => {
         {/* stretches with the article; the simulator banner then stays in view (sticky) */}
         <aside className="flex flex-col gap-4">
           <CitationCard placement="sidebar" />
-          {/* sticky pair (~650px): only when it fits the viewport under the header */}
-          <div className="flex flex-col gap-4 lg:[@media(min-height:780px)]:sticky lg:top-24">
+          {/* sticky pair; useStickyTop keeps its bottom in view on short screens */}
+          <div ref={stickyRef} style={stickyStyle} className="flex flex-col gap-4 lg:sticky">
             <PracticeCard page="salary" from="index" />
             <MentorPracticeCard page="salary" from="index" />
           </div>

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ARTICLE_TITLES, PRACTICE_PROJECTS } from './articleLinks';
 import { GLOSSARY_CATEGORIES, GLOSSARY_TERMS } from './glossary';
+import { GLOSSARY_DETAILS } from './glossaryDetails';
 import { INTERVIEW_CATEGORIES, INTERVIEW_QUESTIONS } from './interviewQuestions';
 import {
   glossaryIndexBotHtml, glossaryIndexJsonLd, glossaryTermBotHtml, glossaryTermJsonLd, glossaryTermSeo,
@@ -40,6 +41,54 @@ describe('glossary data', () => {
       expect(t.short.length, t.slug).toBeGreaterThan(40);
       expect(t.body.length, t.slug).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('glossary details (deeper sections)', () => {
+  const words = (t: (typeof GLOSSARY_TERMS)[number]) => [
+    t.short, ...t.body, t.example ?? '', ...(t.why ?? []),
+    ...(t.steps ?? []).flatMap((st) => [st.title, st.detail]), ...(t.mistakes ?? []),
+    ...(t.compare?.rows ?? []).flatMap((r) => [r.aspect, r.self, r.other]),
+    ...(t.faqs ?? []).flatMap((f) => [f.q, f.a]),
+  ].join(' ').split(/\s+/).filter(Boolean).length;
+
+  it('only adds details to terms that exist, and compare links point at real terms', () => {
+    for (const slug of Object.keys(GLOSSARY_DETAILS)) expect(termSlugs.has(slug), slug).toBe(true);
+    for (const t of GLOSSARY_TERMS) {
+      if (t.compare?.slug) {
+        expect(termSlugs.has(t.compare.slug), `${t.slug} → compare ${t.compare.slug}`).toBe(true);
+        expect(t.compare.slug).not.toBe(t.slug);
+      }
+    }
+  });
+
+  it('gives every detailed term the full set and at least 300 words', () => {
+    for (const slug of Object.keys(GLOSSARY_DETAILS)) {
+      const t = GLOSSARY_TERMS.find((x) => x.slug === slug)!;
+      expect(t.why?.length, slug).toBeGreaterThan(1);
+      expect(t.steps?.length, slug).toBeGreaterThan(2);
+      expect(t.mistakes?.length, slug).toBeGreaterThan(1);
+      expect(t.faqs?.length, slug).toBeGreaterThan(1);
+      expect(words(t), slug).toBeGreaterThanOrEqual(300);
+    }
+  });
+
+  it('adds a FAQPage and renders the new sections for bots', () => {
+    const t = GLOSSARY_TERMS.find((x) => x.slug === 'smoke-testing')!;
+    const ld = glossaryTermJsonLd(t);
+    const faq = ld.find((x) => x['@type'] === 'FAQPage')!;
+    expect((faq.mainEntity as unknown[]).length).toBe(t.faqs!.length);
+    const html = glossaryTermBotHtml(t);
+    expect(html).toContain('<h2>Kenapa Smoke Testing penting</h2>');
+    expect(html).toContain('<h2>Cara melakukannya</h2>');
+    expect(html).toContain('<h2>Beda Smoke Testing dan Sanity Testing</h2>');
+    expect(html).toContain('/glosarium-qa/sanity-testing"');
+    expect(html).toContain('<h2>Pertanyaan umum</h2>');
+  });
+
+  it('keeps a short term page without FAQPage', () => {
+    const t = GLOSSARY_TERMS.find((x) => !x.faqs)!;
+    expect(glossaryTermJsonLd(t).some((x) => x['@type'] === 'FAQPage')).toBe(false);
   });
 });
 

@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ChevronRight, Search, X } from 'lucide-react';
 import {
-  GlassBookIcon, GlassChatIcon, GlassCourseIcon, GlassLibraryIcon, GlassMentoringIcon,
+  GlassBookIcon, GlassChatIcon, GlassCourseIcon, GlassLibraryIcon, GlassMentoringIcon, GlassSimulatorIcon,
 } from '../../../components/illustration/GlassProgramIcons';
 import MentorMark from '../../../components/illustration/MentorMark';
 import { useArticleMeta } from '../lib/useArticleMeta';
@@ -329,6 +329,49 @@ export const MentorPracticeCard: React.FC<{ page: ReferencePage; from: string }>
         </Link>
       </div>
     </div>
+  );
+};
+
+/** Mid-article lead block (phones never see the sidebar until the end): the
+ *  free course + a simulator project to practise this topic. */
+export const LearnCta: React.FC<{ topic: string; projectId?: string; page: ReferencePage; from: string }> = ({ topic, projectId, page, from }) => {
+  const project = projectId ? PRACTICE_PROJECTS[projectId] : undefined;
+  const cards = [
+    {
+      to: '/courses', target: 'course', icon: <GlassCourseIcon size={36} />, eyebrow: 'QA Course · Gratis',
+      title: 'Belajar QA terarah dari nol', detail: 'Lesson singkat berurutan, misi praktik, lalu lulus dengan portfolio dan sertifikat.', cta: 'Mulai belajar',
+    },
+    {
+      to: project ? practicePath(projectId!) : '/qa-simulator', target: 'practice', icon: <GlassSimulatorIcon size={36} />, eyebrow: 'QA Simulator · Gratis',
+      title: `Praktikkan ${topic} di kasus nyata`,
+      detail: project ? `Project ${project.title} (${project.level}): review PRD, tulis test case, dan cari bug.` : 'Review PRD, tulis test case, dan cari bug di aplikasi staging.',
+      cta: 'Coba simulasi',
+    },
+  ];
+  return (
+    <aside aria-label="Belajar dan praktik" className="rounded-xl p-4 sm:p-5 bg-[linear-gradient(135deg,#e3f2ff_0%,#eef7ff_60%,#f6fbff_100%)]">
+      <p className="m-0 mb-3 text-sm font-semibold text-[#1f6fbf]">Dari teori ke praktik</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {cards.map((c) => (
+          <Link
+            key={c.target}
+            to={c.to}
+            onClick={() => track('reference_cta_clicked', { page, from, target: c.target, placement: 'inline', project_id: c.target === 'practice' ? projectId ?? null : undefined })}
+            className={`group flex flex-col gap-2 p-4 ${CARD_LINK}`}
+          >
+            <span className="flex items-center gap-2.5">
+              {c.icon}
+              <span className="text-[13px] font-medium text-ld-steel">{c.eyebrow}</span>
+            </span>
+            <span className="text-[15px] font-semibold leading-snug text-ld-onyx group-hover:text-ld-violet">{c.title}</span>
+            <span className="text-[13px] leading-relaxed text-ld-slate">{c.detail}</span>
+            <span className="mt-auto pt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-[#1576d6]">
+              {c.cta} <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </Link>
+        ))}
+      </div>
+    </aside>
   );
 };
 

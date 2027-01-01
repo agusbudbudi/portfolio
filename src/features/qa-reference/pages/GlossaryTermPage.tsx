@@ -1,26 +1,34 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { GlassBookIcon, GlassBulbIcon } from '../../../components/illustration/GlassProgramIcons';
+import { GlassAlertIcon, GlassBookIcon, GlassBulbIcon, GlassCheckIcon } from '../../../components/illustration/GlassProgramIcons';
+import { AMBER_HUE } from '../../portfolio-review/lib/reviewHues';
+import FaqAccordion from '../../../components/common/FaqAccordion';
+import { useStickyTop } from '../../../hooks/useStickyTop';
 import Seo from '../../../components/common/Seo';
 import NotFoundState from '../../../components/common/NotFoundState';
 import { track } from '../../../lib/analytics';
 import { GLOSSARY_CATEGORY_LABEL, findGlossaryTerm } from '../data/glossary';
 import {
-  GLOSSARY_PATH, articleLinks, glossaryTermJsonLd, glossaryTermPath, glossaryTermSeo, questionsForTerm, relatedTerms,
+  GLOSSARY_PATH, articleLinks, compareTitle, glossaryTermJsonLd, glossaryTermPath, glossaryTermSeo, questionsForTerm, relatedTerms,
 } from '../data/referenceSeo';
 import {
-  ArticleCards, Breadcrumb, JumpNav, PracticeCard, QuestionCards, ReferenceClosing, SectionHeading, TermChips,
+  ArticleCards, Breadcrumb, JumpNav, LearnCta, MentorPracticeCard, PracticeCard, QuestionCards, ReferenceClosing,
+  SectionHeading, TermChips,
 } from '../components/ReferenceUi';
 import { GlossaryCategoryIcon } from '../components/CategoryIcon';
 
-// /glosarium-qa/:slug: one term, same reading order as the interview pages:
-// definition first (featured snippet) + explanation → example → interview
-// questions that use it → further reading. Section headings + a jump row.
+// /glosarium-qa/:slug: one term. Reading order: definition first (featured
+// snippet) + explanation → why it matters → how to do it → lead block (course
+// + simulator, so phones see it mid-article) → example → common mistakes →
+// comparison with the term people confuse it with → interview questions →
+// FAQ (FAQPage JSON-LD) → further reading. Every deeper section is optional
+// (glossaryDetails.ts); a term without them renders the short layout.
 
 const GlossaryTermPage: React.FC = () => {
   const { slug = '' } = useParams();
   const term = findGlossaryTerm(slug);
+  const [stickyRef, stickyStyle] = useStickyTop<HTMLElement>();
 
   if (!term) {
     return (
@@ -42,12 +50,19 @@ const GlossaryTermPage: React.FC = () => {
   const articles = articleLinks(term.articles);
   const hasMore = related.length > 0 || articles.length > 0;
 
+  const stepsTitle = term.stepsTitle ?? 'Cara melakukannya';
   const jumps = [
     { id: 'pengertian', label: 'Pengertian' },
+    ...(term.why?.length ? [{ id: 'kenapa-penting', label: 'Kenapa penting' }] : []),
+    ...(term.steps?.length ? [{ id: 'cara', label: stepsTitle }] : []),
     ...(term.example ? [{ id: 'contoh', label: 'Contoh' }] : []),
+    ...(term.mistakes?.length ? [{ id: 'kesalahan', label: 'Kesalahan umum' }] : []),
+    ...(term.compare ? [{ id: 'perbandingan', label: `Beda dengan ${term.compare.other}` }] : []),
     ...(questions.length ? [{ id: 'di-interview', label: 'Di interview' }] : []),
+    ...(term.faqs?.length ? [{ id: 'faq', label: 'FAQ' }] : []),
     ...(hasMore ? [{ id: 'pelajari', label: 'Pelajari lagi' }] : []),
   ];
+  const cta = (from: string) => () => track('reference_cta_clicked', { page: 'glossary', from: term.slug, target: from });
 
   return (
     <div className="w-full bg-white font-ld-sans">
@@ -92,12 +107,105 @@ const GlossaryTermPage: React.FC = () => {
             </div>
           </section>
 
+          {term.why?.length ? (
+            <section aria-labelledby="kenapa-penting">
+              <SectionHeading id="kenapa-penting" title={`Kenapa ${name} penting`} />
+              <ul className="m-0 p-0 list-none grid gap-3">
+                {term.why.map((w) => (
+                  <li key={w} className="flex items-start gap-3 p-4 rounded-xl border border-ld-frost bg-white">
+                    <GlassCheckIcon size={24} className="shrink-0" />
+                    <span className="text-[15px] leading-relaxed text-ld-graphite">{w}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {term.steps?.length ? (
+            <section aria-labelledby="cara">
+              <SectionHeading id="cara" title={stepsTitle} />
+              <ol className="m-0 p-0 list-none flex flex-col">
+                {term.steps.map((st, i) => (
+                  <li key={st.title} className="relative flex gap-4 pb-6 last:pb-0">
+                    {i < term.steps!.length - 1 && <span aria-hidden="true" className="absolute left-[15px] top-9 bottom-1 w-px bg-ld-frost" />}
+                    <span className="relative shrink-0 grid place-items-center w-8 h-8 rounded-full bg-ld-lilac text-[13px] font-semibold text-[#1576d6] tabular-nums">{i + 1}</span>
+                    <div className="min-w-0 pt-1">
+                      <h3 className="m-0 text-[15px] sm:text-base font-semibold text-ld-onyx">{st.title}</h3>
+                      <p className="m-0 mt-1 text-[15px] leading-[1.7] text-ld-graphite">{st.detail}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
+
+          <LearnCta topic={name} projectId={term.practice} page="glossary" from={term.slug} />
+
           {term.example && (
             <section aria-labelledby="contoh">
               <SectionHeading id="contoh" title="Contoh" hint="Bagaimana istilah ini muncul di pekerjaan sehari-hari." />
               <div className="flex items-start gap-4 p-5 sm:p-6 rounded-xl border border-ld-frost bg-white">
                 <GlassBulbIcon size={32} className="shrink-0" />
                 <p className="m-0 text-[15px] sm:text-base leading-[1.75] text-ld-graphite">{term.example}</p>
+              </div>
+            </section>
+          )}
+
+          {term.mistakes?.length ? (
+            <section aria-labelledby="kesalahan">
+              <SectionHeading id="kesalahan" title="Kesalahan umum" hint="Yang sering terjadi, termasuk di jawaban interview." />
+              <ul className="m-0 p-0 list-none flex flex-col gap-2.5">
+                {term.mistakes.map((m) => (
+                  <li key={m} className="flex items-start gap-3 px-4 py-3 rounded-xl border border-amber-100 bg-amber-50/50">
+                    <GlassAlertIcon size={22} hue={AMBER_HUE} className="shrink-0" />
+                    <span className="text-[15px] leading-snug text-ld-graphite">{m}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {term.compare && (
+            <section aria-labelledby="perbandingan">
+              <SectionHeading id="perbandingan" title={compareTitle(term)} />
+              {/* table from sm; stacked rows on phones */}
+              <div className="hidden sm:block rounded-xl border border-ld-frost bg-white overflow-hidden">
+                <table className="w-full border-collapse text-[14px]">
+                  <thead>
+                    <tr className="text-left bg-ld-cloud">
+                      <th scope="col" className="w-[22%] px-4 py-3 text-[12px] font-semibold uppercase tracking-wider text-ld-steel">Aspek</th>
+                      <th scope="col" className="px-4 py-3 font-semibold text-ld-onyx">{name}</th>
+                      <th scope="col" className="px-4 py-3 font-semibold text-ld-onyx">
+                        {term.compare.slug
+                          ? <Link to={glossaryTermPath(term.compare.slug)} onClick={cta('glossary')} className="text-[#1576d6] no-underline hover:underline">{term.compare.other}</Link>
+                          : term.compare.other}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {term.compare.rows.map((row) => (
+                      <tr key={row.aspect} className="border-0 border-t border-solid border-ld-frost align-top">
+                        <th scope="row" className="px-4 py-3 text-left font-medium text-ld-slate">{row.aspect}</th>
+                        <td className="px-4 py-3 leading-relaxed text-ld-graphite">{row.self}</td>
+                        <td className="px-4 py-3 leading-relaxed text-ld-graphite">{row.other}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="sm:hidden flex flex-col gap-3">
+                {term.compare.rows.map((row) => (
+                  <div key={row.aspect} className="rounded-xl border border-ld-frost bg-white p-4">
+                    <p className="m-0 text-[12px] font-semibold uppercase tracking-wider text-ld-steel">{row.aspect}</p>
+                    <p className="m-0 mt-2 text-[14px] leading-relaxed text-ld-graphite"><span className="font-semibold text-ld-onyx">{name}:</span> {row.self}</p>
+                    <p className="m-0 mt-1.5 text-[14px] leading-relaxed text-ld-graphite"><span className="font-semibold text-ld-onyx">{term.compare!.other}:</span> {row.other}</p>
+                  </div>
+                ))}
+                {term.compare.slug && (
+                  <Link to={glossaryTermPath(term.compare.slug)} onClick={cta('glossary')} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1576d6] no-underline">
+                    Apa itu {term.compare.other}? <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                )}
               </div>
             </section>
           )}
@@ -112,6 +220,17 @@ const GlossaryTermPage: React.FC = () => {
             </section>
           )}
 
+          {term.faqs?.length ? (
+            <section aria-labelledby="faq">
+              <SectionHeading id="faq" title={`Pertanyaan umum tentang ${name}`} />
+              <FaqAccordion
+                className="!mx-0"
+                items={term.faqs.map((f) => ({ q: f.q, a: f.a }))}
+                onOpen={(item) => track('faq_opened', { slug: item.q, source: `glossary_${term.slug}` })}
+              />
+            </section>
+          ) : null}
+
           {hasMore && (
             <section aria-labelledby="pelajari" className="pt-10 border-0 border-t border-solid border-ld-frost">
               <h2 id="pelajari" className="scroll-mt-24 m-0 mb-1 text-lg sm:text-xl font-semibold tracking-[-0.01em] text-ld-graphite">Pelajari lagi</h2>
@@ -120,16 +239,15 @@ const GlossaryTermPage: React.FC = () => {
               {articles.length > 0 && <ArticleCards slugs={term.articles} page="glossary" from={term.slug} className={related.length ? 'mt-4' : ''} />}
             </section>
           )}
+          {/* out of the sticky sidebar so the banner + Sesi 1:1 fit a laptop screen */}
+          <Link to={GLOSSARY_PATH} className="self-start inline-flex items-center gap-1.5 text-sm font-semibold text-[#1576d6] no-underline hover:underline">
+            Lihat semua istilah QA <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </article>
 
-        <aside className="lg:sticky lg:top-24 self-start flex flex-col gap-4">
+        <aside ref={stickyRef} style={stickyStyle} className="lg:sticky self-start flex flex-col gap-4">
           <PracticeCard projectId={term.practice} page="glossary" from={term.slug} />
-          <Link
-            to={GLOSSARY_PATH}
-            className="flex items-center justify-between gap-2 p-4 rounded-xl border border-ld-frost bg-white text-sm font-medium text-ld-graphite no-underline hover:text-ld-violet transition-[border-color,box-shadow] duration-300 hover:border-ld-lavender hover:shadow-[0_8px_20px_-12px_rgba(16,60,120,0.3)]"
-          >
-            Semua istilah QA <ArrowRight size={15} aria-hidden="true" />
-          </Link>
+          <MentorPracticeCard page="glossary" from={term.slug} />
         </aside>
       </div>
 
