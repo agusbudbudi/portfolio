@@ -23,7 +23,7 @@ const PAGE_URL = `${SITE_URL}${CATALOG_PATH}`;
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** "Rp49.000 / project", with "Mulai" for variants and per-project prices. */
+/** "Rp79.000 / project", with "Mulai" for variants and per-project prices. */
 export function catalogPriceLabel(item: Pick<CatalogItem, 'price' | 'from'> & { product: { unit: string | null } }): string {
   return `${item.from ? 'Mulai ' : ''}${formatRupiah(item.price)}${item.product.unit ? ` ${item.product.unit}` : ''}`;
 }

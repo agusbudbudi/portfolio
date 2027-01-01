@@ -712,7 +712,7 @@ const KerjasamaVisual = () => {
 const ProdukVisual = () => {
   const items: [React.FC<{ size?: number }>, string, string, string, boolean?][] = [
     [KitIcon, 'QA Interview & Portfolio Kit', 'Contoh jawaban + project lengkap', 'Rp79.000'],
-    [ReviewMentorIcon, 'Review Portfolio', 'Catatan mentor per tugas', 'Mulai Rp49.000', true],
+    [ReviewMentorIcon, 'Review Portfolio', 'Catatan mentor per tugas', 'Mulai Rp99.000', true],
     [MentoringIcon, 'Mentoring 1-on-1', 'Video call 60 menit', `Mulai ${LOWEST_MENTORING_PRICE}`],
   ];
   return (

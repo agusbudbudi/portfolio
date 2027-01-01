@@ -56,7 +56,7 @@ export const PAYMENT_PROOF_TYPES: readonly string[] = ['image/jpeg', 'image/png'
 export const DEFAULT_MENTOR_QUOTA = 5;
 
 export const DEFAULT_REVIEW_SETTINGS: PortfolioReviewSettings = {
-  prices: { splitbill: 49000, ewallet: 79000, ecommerce: 79000 },
+  prices: { splitbill: 99000, ewallet: 129000, ecommerce: 149000 },
   paymentMethods: [],
   mentors: [],
   onlinePayment: false,

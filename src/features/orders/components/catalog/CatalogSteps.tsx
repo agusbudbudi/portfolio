@@ -41,7 +41,7 @@ const StepArt: React.FC<{ step: number }> = ({ step }) => {
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {[
             { Icon: GlassBookIcon, name: 'QA Interview & Portfolio Kit', price: 'Rp79.000', on: true },
-            { Icon: GlassChecklistIcon, name: 'Review Portfolio', price: 'Mulai Rp49.000' },
+            { Icon: GlassChecklistIcon, name: 'Review Portfolio', price: 'Mulai Rp99.000' },
             { Icon: GlassMentoringIcon, name: 'Mentoring 1-on-1', price: 'Mulai Rp99.000' },
           ].map((p) => (
             <li key={p.name} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${p.on ? 'bg-ld-lilac/60 ring-2 ring-ld-violet' : 'bg-ld-cloud/70'}`}>
