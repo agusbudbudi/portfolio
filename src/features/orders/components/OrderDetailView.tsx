@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import DashboardCard from '../../admin/components/shared/DashboardCard';
 import { LIST_ACTION_NEUTRAL, LIST_ACTION_PRIMARY } from '../../admin/components/shared/DashboardCardHeader';
 import { ListItemPerson } from '../../admin/components/shared/ListItemCard';
 import StatusBadge from '../../admin/components/shared/StatusBadge';
-import LoadingState from '../../../components/common/LoadingState';
+import { OrderDetailSkeleton } from '../../admin/components/shared/DashboardSkeletons';
+import { orderDetailCache, orderDetailKey } from '../lib/orderCache';
 import OrderStatusChip from './OrderStatusChip';
 import OrderPaymentPanel from './OrderPaymentPanel';
 import { fetchOrder } from '../lib/ordersApi';
@@ -243,18 +244,19 @@ const TransactionInfo: React.FC<{ order: OrderDetail; token: string; onChange: (
 
 const OrderDetailView: React.FC<{ id: string; token: string; backTo: string }> = ({ id, token, backTo }) => {
   const navigate = useNavigate();
-  const [order, setOrder] = useState<OrderDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const key = orderDetailKey(token, id);
+  // Cached (orderCache): reopening an order renders at once and refreshes in the background.
+  const entry = orderDetailCache.useEntry(key, () => fetchOrder(id, token), 'Gagal memuat pesanan.');
+  // A pay / cancel answer shows at once (it carries no product info: keep ours) until the refetch lands.
+  const [local, setLocal] = useState<OrderDetail | null>(null);
+  const update = useCallback((next: OrderDetail) => {
+    setLocal((prev) => ({ ...next, item: next.item ?? prev?.item ?? entry.value?.item ?? null }));
+    void orderDetailCache.refresh(key, () => fetchOrder(id, token), 'Gagal memuat pesanan.').then(() => setLocal(null));
+  }, [entry.value, key, id, token]);
+  const order = local ?? entry.value ?? null;
 
-  const load = useCallback(() => {
-    fetchOrder(id, token).then(setOrder).catch((err) => setError(err instanceof Error ? err.message : 'Gagal memuat pesanan.'));
-  }, [id, token]);
-  useEffect(load, [load]);
-  // Pay / cancel answers carry no product info: keep the one we have.
-  const update = useCallback((next: OrderDetail) => setOrder((prev) => ({ ...next, item: next.item ?? prev?.item ?? null })), []);
-
-  if (error) return <p className="m-0 text-sm text-red-600">{error}</p>;
-  if (!order) return <LoadingState label="Memuat pesanan…" />;
+  if (!order && entry.error) return <p className="m-0 text-sm text-red-600">{entry.error}</p>;
+  if (!order) return <OrderDetailSkeleton />;
   return (
     <DashboardCard
       onBack={() => navigate(backTo)}

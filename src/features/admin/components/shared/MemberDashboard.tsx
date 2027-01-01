@@ -25,6 +25,8 @@ import ProfilePage from '../../../profile/ProfilePage';
 import SimulatorDashboardTab from '../../../qa-simulator/components/SimulatorDashboardTab';
 import ReviewsDashboardTab from '../../../portfolio-review/ReviewsDashboardTab';
 import { prefetchReviewData } from '../../../portfolio-review/lib/reviewCache';
+import { myOrdersCache } from '../../../orders/lib/orderCache';
+import { fetchMyOrders } from '../../../orders/lib/ordersApi';
 import CourseDashboardTab from '../../../qa-course/components/CourseDashboardTab';
 import HomeLearningCards from './HomeLearningCards';
 import { ShortcutCardSkeleton } from './DashboardSkeletons';
@@ -178,6 +180,8 @@ const MemberDashboard: React.FC<{ mode?: 'user' | 'mentor' }> = ({ mode: request
   // Warm Review Mentor's list and mentor queue (shared SWR cache) so opening
   // that tab renders at once, like QA Course / QA Simulator.
   useEffect(() => { if (token) prefetchReviewData(token, requestedMode); }, [token, requestedMode]);
+  // Pesanan opens from cache too (learner view only; mentors have no orders tab).
+  useEffect(() => { if (token && requestedMode === 'user') myOrdersCache.prefetch(token, () => fetchMyOrders(token), 'Gagal memuat pesanan.'); }, [token, requestedMode]);
   // "Kit Saya" shows once the account owns a kit.
   const [hasKits, setHasKits] = useState(false);
   useEffect(() => {

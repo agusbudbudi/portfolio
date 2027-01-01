@@ -4,6 +4,7 @@ import {
   apiCreateMyBooking, apiGetMyBookings, apiUpdateBooking, ApiError, UnauthorizedError,
 } from '../lib/adminApi';
 import { useAdminAuthStore } from './useAdminAuthStore';
+import { invalidateOrderData } from '../features/orders/lib/orderCache';
 
 /** `code`: server error code when there is one (e.g. 'slot_taken'). */
 export type ActionResult = { ok: boolean; reason?: string; code?: string };
@@ -57,6 +58,7 @@ export const useBookingProfileStore = create<BookingProfileState>((set, get) => 
     if (!token) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };
     try {
       await apiCreateMyBooking(booking, token);
+      invalidateOrderData(); // bookings with a plan are mirrored into Pesanan
       await get().load();
       return { ok: true };
     } catch (err) {
@@ -79,6 +81,7 @@ export const useBookingProfileStore = create<BookingProfileState>((set, get) => 
         token
       );
       set({ bookings: get().bookings.map((b) => (b.id === bookingId ? saved : b)) });
+      invalidateOrderData();
       return { ok: true };
     } catch (err) {
       if (err instanceof UnauthorizedError) return { ok: false, reason: 'Sesi berakhir, silakan login ulang.' };

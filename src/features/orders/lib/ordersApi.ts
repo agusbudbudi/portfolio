@@ -4,6 +4,7 @@ import { fetchProofFile, fileToBase64, type PaymentProofFile } from '../../portf
 import type { AdminOrder, InterviewWindow, Order, OrderDetail, OrderStatus, Product, PublicProduct } from '../../../types/commerce';
 import type { SaleState } from '../../../lib/orders';
 import type { ReviewPaymentMethod } from '../../../types/portfolioReview';
+import { invalidateOrderData } from './orderCache';
 
 async function request<T>(url: string, token: string | null, init: RequestInit = {}, fallback = 'Terjadi kesalahan.'): Promise<T> {
   const res = await fetch(url, {
@@ -60,8 +61,15 @@ export async function fetchOrderForProduct(productId: string, token: string): Pr
   return body.order;
 }
 
+/** Resolves after the write, with Pesanan marked stale so the next screen refetches. */
+async function invalidating<T>(p: Promise<T>): Promise<T> {
+  const value = await p;
+  invalidateOrderData();
+  return value;
+}
+
 export function createOrder(input: { productId: string; variantKey?: string; interviewWindow?: InterviewWindow; source?: string }, token: string): Promise<OrderDetail> {
-  return request('/api/orders', token, {
+  return invalidating(request('/api/orders', token, {
     method: 'POST',
     body: JSON.stringify({
       productId: input.productId,
@@ -69,7 +77,7 @@ export function createOrder(input: { productId: string; variantKey?: string; int
       details: input.interviewWindow ? { interviewWindow: input.interviewWindow } : {},
       source: input.source,
     }),
-  }, 'Gagal membuat pesanan');
+  }, 'Gagal membuat pesanan'));
 }
 
 export async function fetchPaymentMethods(token: string): Promise<ReviewPaymentMethod[]> {
@@ -79,14 +87,14 @@ export async function fetchPaymentMethods(token: string): Promise<ReviewPaymentM
 
 export async function uploadOrderProof(id: string, methodId: string, file: File, sender: string, token: string): Promise<OrderDetail> {
   const dataBase64 = await fileToBase64(file);
-  return request(`/api/orders/${encodeURIComponent(id)}/payment`, token, {
+  return invalidating(request(`/api/orders/${encodeURIComponent(id)}/payment`, token, {
     method: 'PUT',
     body: JSON.stringify({ methodId, contentType: file.type, dataBase64, sender }),
-  }, 'Gagal mengunggah bukti');
+  }, 'Gagal mengunggah bukti'));
 }
 
 export function cancelOrder(id: string, token: string): Promise<OrderDetail> {
-  return request(`/api/orders/${encodeURIComponent(id)}/cancel`, token, { method: 'POST' }, 'Gagal membatalkan');
+  return invalidating(request(`/api/orders/${encodeURIComponent(id)}/cancel`, token, { method: 'POST' }, 'Gagal membatalkan'));
 }
 
 export function fetchOrderProof(orderId: string, paymentId: string, token: string): Promise<PaymentProofFile> {

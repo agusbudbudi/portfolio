@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Package } from 'lucide-react';
 import { useAdminAuthStore } from '../../store/useAdminAuthStore';
@@ -6,14 +6,15 @@ import DashboardCard from '../admin/components/shared/DashboardCard';
 import ListItemCard from '../admin/components/shared/ListItemCard';
 import { LIST_ACTION_NEUTRAL, LIST_ACTION_PRIMARY } from '../admin/components/shared/DashboardCardHeader';
 import { OrdersIcon } from '../../components/illustration/ProductIcons';
-import LoadingState from '../../components/common/LoadingState';
 import OrderStatusChip from './components/OrderStatusChip';
 import EmptyState from '../admin/components/shared/EmptyState';
 import EmptyInboxIllustration from '../../components/illustration/EmptyInboxIllustration';
 import { useActiveProduct } from './hooks/useActiveProducts';
 import OrderDetailView from './components/OrderDetailView';
 import { OFFER_ICON, productLabel, TONE_TEXT } from './lib/orderDisplay';
-import { fetchMyOrders } from './lib/ordersApi';
+import { fetchMyOrders, fetchOrder } from './lib/ordersApi';
+import { myOrdersCache, orderDetailCache, orderDetailKey } from './lib/orderCache';
+import { ListItemCardSkeleton } from '../admin/components/shared/DashboardSkeletons';
 import { formatRupiah } from '../../lib/portfolioReview';
 import { formatReviewDate } from '../portfolio-review/lib/reviewProgress';
 import { orderCode, orderNextStep } from '../../lib/orders';
@@ -29,7 +30,9 @@ const BASE = '/dashboard/pesanan';
 const payHref = (o: Order) => (o.refType === 'portfolio_review' && o.refId ? `/dashboard/reviews/${o.refId}` : `${BASE}/${o.id}`);
 
 /** Same row as Booking Saya (ListItemCard): header with code, status and order date, then product, price and next step. */
-const OrderRow: React.FC<{ order: Order }> = ({ order }) => {
+const OrderRow: React.FC<{ order: Order; token: string }> = ({ order, token }) => {
+  // Start loading the detail when the pointer or focus reaches the button, so it usually opens at once.
+  const warm = () => orderDetailCache.prefetch(orderDetailKey(token, order.id), () => fetchOrder(order.id, token), 'Gagal memuat pesanan.');
   const step = orderNextStep(order);
   const Icon = OFFER_ICON[order.offer] ?? Package;
   // A digital order waiting for the buyer's transfer gets a clear call to pay; everything else just opens.
@@ -46,7 +49,7 @@ const OrderRow: React.FC<{ order: Order }> = ({ order }) => {
       footer={<p className={`m-0 text-[13px] leading-snug ${TONE_TEXT[step.tone]}`}>{step.text}</p>}
       actions={(
         <>
-          <Link to={`${BASE}/${order.id}`} className={LIST_ACTION_NEUTRAL}>Lihat Detail</Link>
+          <Link to={`${BASE}/${order.id}`} onMouseEnter={warm} onFocus={warm} onTouchStart={warm} className={LIST_ACTION_NEUTRAL}>Lihat Detail</Link>
           {toPay && <Link to={payHref(order)} className={LIST_ACTION_PRIMARY}>Bayar sekarang</Link>}
         </>
       )}
@@ -55,23 +58,16 @@ const OrderRow: React.FC<{ order: Order }> = ({ order }) => {
 };
 
 const OrderList: React.FC<{ token: string }> = ({ token }) => {
-  const [orders, setOrders] = useState<Order[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Cached (orderCache): a revisit renders at once and refreshes in the background.
+  const entry = myOrdersCache.useEntry(token, () => fetchMyOrders(token), 'Gagal memuat pesanan.');
+  const orders = entry.value ?? null;
   // Suggest the kit only while it is on sale.
   const kit = useActiveProduct('interview-kit');
 
-  useEffect(() => {
-    let cancelled = false;
-    fetchMyOrders(token)
-      .then((list) => { if (!cancelled) setOrders(list); })
-      .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat pesanan.'); });
-    return () => { cancelled = true; };
-  }, [token]);
-
+  if (!orders && !entry.error) return <ListItemCardSkeleton label="Memuat pesanan" />;
   return (
     <DashboardCard icon={<OrdersIcon size={44} />} eyebrow="Pembelian kamu" title="Pesanan" actions={orders ? <span className="text-sm text-ld-slate">{orders.length} pesanan</span> : undefined}>
-      {!orders && !error && <LoadingState label="Memuat pesanan…" />}
-      {error && <p className="m-0 text-sm text-red-600">{error}</p>}
+      {!orders && entry.error && <p className="m-0 text-sm text-red-600">{entry.error}</p>}
       {orders && orders.length === 0 && (
         <EmptyState
           illustration={<EmptyInboxIllustration />}
@@ -84,7 +80,7 @@ const OrderList: React.FC<{ token: string }> = ({ token }) => {
       )}
       {orders && orders.length > 0 && (
         <div className="flex flex-col gap-3">
-          {orders.map((o) => <OrderRow key={o.id} order={o} />)}
+          {orders.map((o) => <OrderRow key={o.id} order={o} token={token} />)}
         </div>
       )}
     </DashboardCard>
