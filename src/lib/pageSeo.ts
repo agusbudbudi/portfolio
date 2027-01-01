@@ -37,6 +37,7 @@ export type OgImageName =
   | 'career-path'
   | 'faq'
   | 'kerjasama'
+  | 'produk'
   | 'testimoni'
   | 'glosarium-qa'
   | 'interview-qa'
@@ -76,6 +77,7 @@ export type PageSeoPath =
   | '/career-path'
   | '/faq'
   | '/kerjasama'
+  | '/produk'
   | '/testimoni'
   | '/glosarium-qa'
   | '/interview-qa'
@@ -179,6 +181,14 @@ export const PAGE_SEO: Record<PageSeoPath, PageSeo> = {
     shareTitle: 'Kolaborasi untuk talenta QA yang siap kerja',
     shareDescription:
       'Training tim QA, hiring partner, jadi mentor, kampus, dan komunitas. Pilih bentuk kerjasamanya, ngobrol langsung dengan tim Mentor.QA.',
+  }),
+  '/produk': page('/produk', 'produk', {
+    title: 'Produk Mentor.QA: Kit Interview, Review Portfolio & Mentoring QA',
+    description:
+      'Produk berbayar Mentor.QA: kit persiapan interview QA, review portfolio QA Simulator oleh mentor praktisi, dan sesi mentoring 1-on-1. Lihat isi, harga, dan syaratnya.',
+    shareTitle: 'Bantuan mentor saat belajar sendiri belum cukup',
+    shareDescription:
+      'Persiapan interview, review portfolio, dan sesi 1-on-1 dengan praktisi QA. Pilih sesuai yang sedang kamu butuhkan.',
   }),
   '/testimoni': page('/testimoni', 'testimoni', {
     // a form reached from emails and banners, nothing to find in search

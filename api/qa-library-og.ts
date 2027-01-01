@@ -21,7 +21,9 @@ import { lowestReviewPrice } from '../src/lib/portfolioReview.js';
 import { mayarConfigured } from './_lib/mayar.js';
 import { listPublishedFaqs } from './_lib/faqStore.js';
 import { faqAnswerToPlainText, faqPageJsonLd, faqsForLanding } from '../src/lib/faqValidation.js';
-import { readProductBySlug } from './_lib/productStore.js';
+import { listProducts, readProductBySlug } from './_lib/productStore.js';
+import { buildCatalog } from '../src/lib/productCatalog.js';
+import { catalogBotHtml, catalogJsonLd } from '../src/features/orders/data/catalogSeo.js';
 import { productJsonLd } from '../src/features/orders/lib/productSeo.js';
 import { productFaqLanding } from '../src/types/faq.js';
 import { formatRupiah } from '../src/lib/portfolioReview.js';
@@ -374,6 +376,33 @@ async function handleCoursesLanding(res: VercelResponse) {
   }), CACHE_PUBLIC);
 }
 
+// /produk catalog: every listed product (same buildCatalog() rules as the SPA:
+// active, not closed, Portfolio Review only while reviews are open) with price
+// and link, the comparison, how buying works, FAQ, plus ItemList / breadcrumb /
+// FAQPage. A part that can't load is left out, never the whole page.
+async function handleProductCatalog(res: VercelResponse) {
+  const seo = findPageSeo('/produk');
+  if (!seo) return sendHtml(res, 404, notFoundHtml(), 'no-store');
+  const [products, faqs, reviewFrom] = await Promise.all([
+    listProducts().catch(() => []),
+    listPublishedFaqs().then((all) => faqsForLanding(all, 'produk')).catch(() => []),
+    readReviewSettings().then(({ settings }) => lowestReviewPrice({ ...settings, onlinePayment: settings.onlinePayment && mayarConfigured() })).catch(() => null),
+  ]);
+  const groups = buildCatalog(products, { nowMs: Date.now(), reviewFrom });
+  return sendHtml(res, 200, renderOgHtml({
+    url: `${SITE_URL}${seo.path}`,
+    title: seo.title,
+    description: seo.description,
+    shareTitle: seo.shareTitle,
+    shareDescription: seo.shareDescription,
+    image: seo.image,
+    noindex: seo.noindex,
+    type: 'website',
+    jsonLd: catalogJsonLd(seo.description, groups, faqs),
+    bodyHtml: catalogBotHtml(groups, faqs) + imagesHtml(pageImages(seo.path)),
+  }), CACHE_PUBLIC);
+}
+
 // /qa-simulator/:projectId
 async function handleProject(req: VercelRequest, res: VercelResponse, projectId: string) {
   const projects = await fetchSimulatorProjects(req);
@@ -501,6 +530,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const page = path.replace(/^\/+|\/+$/g, '');
     if (page === 'qa-simulator') return handleSimulatorLanding(req, res);
     if (page === 'courses') return handleCoursesLanding(res);
+    if (page === 'produk') return handleProductCatalog(res);
     return handlePage(res, path);
   }
   if (type === 'mentor') return handleMentor(res, firstParam(req.query.slug));

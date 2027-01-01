@@ -28,7 +28,8 @@ export function productJsonLd(product: Pick<PublicProduct, 'name' | 'price' | 'v
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Mentor.QA', item: SITE_URL },
-        { '@type': 'ListItem', position: 2, name: product.name, item: url },
+        { '@type': 'ListItem', position: 2, name: 'Produk', item: `${SITE_URL}/produk` },
+        { '@type': 'ListItem', position: 3, name: product.name, item: url },
       ],
     },
   ];

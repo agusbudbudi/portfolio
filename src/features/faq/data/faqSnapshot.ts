@@ -305,6 +305,56 @@ export const FAQ_SNAPSHOT: PublicFaq[] = [
     answer: 'Disarankan untuk menyiapkan pertanyaan spesifik atau kasus nyata yang ingin didiskusikan. Semakin spesifik pertanyaanmu, semakin efektif sesinya. Untuk topik coding, siapkan environment lokal yang sudah terinstall.',
     landings: ['mentoring', 'product:mentoring-single', 'product:mentoring-pack-3', 'product:mentoring-interview-prep'],
   },
+  // ---- Produk & pembelian (catalog /produk: landing produk) ----
+  {
+    slug: 'produk-mana-yang-cocok',
+    category: 'produk',
+    question: 'Produk mana yang cocok untuk saya?',
+    answer: 'Kalau interview sudah dekat dan kamu butuh contoh jawaban, mulai dari **QA Interview & Portfolio Kit**. Kalau sudah menyelesaikan satu project QA Simulator dan ingin tahu kualitas test case dan bug report-mu, pilih **Review Portfolio**. Kalau butuh jawaban langsung atau latihan interview, pilih **Mentoring 1-on-1**. Bandingkan ketiganya di bagian [Mana yang cocok?](/produk#bandingkan).',
+    landings: ['produk'],
+  },
+  {
+    slug: 'produk-harus-beli-untuk-belajar',
+    category: 'produk',
+    question: 'Apakah saya harus membeli produk untuk belajar di Mentor.QA?',
+    answer: 'Tidak. [QA Course](/courses), [QA Simulator](/qa-simulator), QA Library, portfolio online, dan sertifikat bisa dipakai gratis. Produk berbayar untuk saat kamu butuh bahan persiapan interview atau masukan langsung dari mentor praktisi.',
+    landings: ['produk'],
+  },
+  {
+    slug: 'produk-cara-bayar',
+    category: 'produk',
+    question: 'Bagaimana cara membayar produk di Mentor.QA?',
+    answer: 'Login dengan Google, buka halaman produknya, lalu ikuti petunjuk pembayarannya. Kamu bisa transfer bank, e-wallet, atau QRIS lalu mengunggah bukti transfer di halaman yang sama. Review Portfolio juga bisa dibayar online bila pilihan itu tersedia di halaman pembayarannya; pembayaran online terkonfirmasi otomatis.',
+    landings: ['produk'],
+  },
+  {
+    slug: 'produk-batas-waktu-bayar',
+    category: 'produk',
+    question: 'Berapa lama batas waktu pembayaran?',
+    answer: 'Pesanan kit dan pengajuan Review Portfolio yang belum dibayar batal otomatis setelah 48 jam. Kalau terlewat, kamu cukup membuat pesanan baru.',
+    landings: ['produk'],
+  },
+  {
+    slug: 'produk-dimana-membuka',
+    category: 'produk',
+    question: 'Di mana saya membuka produk yang sudah dibeli?',
+    answer: 'Semuanya ada di dashboard akun yang membeli: **Pesanan** untuk status pembayaran, **Kit Saya** untuk kit, **Review** untuk Review Portfolio, dan **Booking** untuk sesi mentoring.',
+    landings: ['produk'],
+  },
+  {
+    slug: 'produk-batal-dan-refund',
+    category: 'produk',
+    question: 'Apakah pesanan bisa dibatalkan dan uangnya kembali?',
+    answer: 'Bisa. Sebelum pembayaran dikonfirmasi, kamu bisa membatalkan sendiri dari dashboard, dan dana yang sudah ditransfer dikembalikan penuh. Setelah dikonfirmasi tetapi kit belum dikirim atau mentor belum mulai mereview, minta pembatalan lewat email dan dana dikembalikan penuh. Sesi mentoring yang dibatalkan paling lambat 24 jam sebelum jadwal juga dikembalikan penuh, atau dijadwalkan ulang. Detailnya di [ketentuan pembatalan](/syarat-ketentuan#pembatalan).',
+    landings: ['produk'],
+  },
+  {
+    slug: 'produk-perlu-akun',
+    category: 'produk',
+    question: 'Apakah saya perlu akun untuk membeli?',
+    answer: 'Ya, cukup login dengan Google. Pesanan, kit, review, dan booking tersimpan di akun itu, jadi gunakan akun yang sama setiap kali membuka produkmu.',
+    landings: ['produk'],
+  },
   // ---- Produk & pembelian (QA Interview Kit page: landing product:interview-kit) ----
   {
     slug: 'beda-kit-dengan-interview-qa-gratis',

@@ -15,7 +15,7 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import {
-  DashboardIcon, MentoringIcon, QaCourseIcon, QaLibraryIcon, QaPortfolioIcon, QaSimulatorIcon,
+  DashboardIcon, KitIcon, MentoringIcon, QaCourseIcon, QaLibraryIcon, QaPortfolioIcon, QaSimulatorIcon, ReviewMentorIcon,
 } from '../../src/components/illustration/ProductIcons';
 import CartoonAvatar from '../../src/components/illustration/CartoonAvatar';
 import RatingStar from '../../src/components/illustration/RatingStar';
@@ -708,6 +708,29 @@ const KerjasamaVisual = () => {
   );
 };
 
+// /produk catalog: the paid products as a short price list, one highlighted.
+const ProdukVisual = () => {
+  const items: [React.FC<{ size?: number }>, string, string, string, boolean?][] = [
+    [KitIcon, 'QA Interview & Portfolio Kit', 'Contoh jawaban + project lengkap', 'Rp79.000'],
+    [ReviewMentorIcon, 'Review Portfolio', 'Catatan mentor per tugas', 'Mulai Rp49.000', true],
+    [MentoringIcon, 'Mentoring 1-on-1', 'Video call 60 menit', `Mulai ${LOWEST_MENTORING_PRICE}`],
+  ];
+  return (
+    <div style={{ width: 480, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {items.map(([Icon, name, sub, price, on]) => (
+        <div key={name} style={card({ ...row({ gap: 16 }), padding: '18px 20px', border: `${on ? 2 : 1}px solid ${on ? T.violet : T.frost}`, marginLeft: on ? -24 : 0, marginRight: on ? 24 : 0 })}>
+          <Icon size={52} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 19, fontWeight: 600, color: T.onyx }}>{name}</div>
+            <div style={{ fontSize: 14, color: T.slate, marginTop: 3 }}>{sub}</div>
+          </div>
+          <Pill bg={on ? T.violet : T.lilac} fg={on ? T.white : T.violet}>{price}</Pill>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const TestimoniVisual = () => (
   <div style={card({ width: 460, padding: 28 })}>
     <div style={row({ gap: 10, justifyContent: 'center' })}>
@@ -756,6 +779,7 @@ const SPECS: Spec[] = [
   { name: 'career-path', icon: DashboardIcon, label: 'Find Your QA Journey', badge: FREE, headline: ['Level Up Karier QA\u2011mu, ', ['Mulai\u00a0dari\u00a0Sini.']], sub: '4 pertanyaan singkat. Dapatkan program yang cocok dengan tujuanmu.', path: '/career-path', visual: <CareerPathVisual /> },
   { name: 'faq', icon: QaLibraryIcon, label: 'FAQ', headline: ['Pertanyaan seputar belajar ', ['QA Engineer']], sub: 'Biaya, login, sertifikat, sampai cara booking mentoring.', path: '/faq', visual: <FaqVisual /> },
   { name: 'kerjasama', icon: DashboardIcon, label: 'Kerjasama', headline: ['Kolaborasi untuk talenta QA yang ', ['siap kerja']], sub: 'Training tim QA, hiring partner, jadi mentor, kampus, dan komunitas.', path: '/kerjasama', visual: <KerjasamaVisual /> },
+  { name: 'produk', icon: DashboardIcon, label: 'Produk', headline: ['Bantuan mentor saat belajar sendiri ', ['belum cukup']], sub: 'Kit interview, review portfolio, dan sesi 1-on-1 dengan praktisi QA.', path: '/produk', visual: <ProdukVisual /> },
   { name: 'testimoni', icon: DashboardIcon, label: 'Testimoni', headline: ['Gimana pengalamanmu di ', ['Mentor.QA?']], sub: 'Beri rating dan ceritakan singkat. Bisa tanpa login.', path: '/testimoni', visual: <TestimoniVisual /> },
   { name: 'glosarium-qa', icon: QaLibraryIcon, label: 'Glosarium QA', badge: FREE, headline: ['Istilah QA, dijelaskan ', ['dengan contoh']], sub: 'Dari test case dan BVA sampai regression dan Go / No-Go.', path: '/glosarium-qa', visual: <GlossaryVisual /> },
   { name: 'kit-interview-qa', icon: QaLibraryIcon, label: 'QA Interview Kit', headline: ['Siap jawab interview QA ', ['dengan contoh nyata']], sub: '30 pertanyaan, contoh jawaban, dan satu project dikerjakan lengkap.', path: '/produk/interview-kit', visual: <InterviewVisual /> },

@@ -20,6 +20,7 @@ const LINK_GROUPS: { title: string; links: { label: string; to: string; external
       { label: 'QA Library', to: '/qa-library' },
       { label: 'Portfolio QA', to: '/portfolio' },
       { label: 'Mentoring 1-on-1', to: '/mentoring' },
+      { label: 'Semua produk', to: '/produk' },
     ],
   },
   {

@@ -51,6 +51,7 @@ const PublicPortfolioPage = lazy(() => import('./features/saas-portfolio/pages/P
 const QaLibraryIndexPage = lazy(() => import('./features/qa-library/pages/QaLibraryIndexPage'));
 const TestimonialPage = lazy(() => import('./features/testimonial/TestimonialPage'));
 const ProductLandingPage = lazy(() => import('./features/orders/pages/ProductLandingPage'));
+const ProductCatalogPage = lazy(() => import('./features/orders/pages/ProductCatalogPage'));
 const FaqPage = lazy(() => import('./features/faq/pages/FaqPage'));
 const GlossaryIndexPage = lazy(() => import('./features/qa-reference/pages/GlossaryIndexPage'));
 const GlossaryTermPage = lazy(() => import('./features/qa-reference/pages/GlossaryTermPage'));
@@ -424,6 +425,15 @@ function App() {
         />
         {/* Old kit address (shared before product pages were dynamic). */}
         <Route path="/kit-interview-qa" element={<Navigate to="/produk/interview-kit" replace />} />
+        <Route
+          path="/produk"
+          element={
+            <LightdashLayout>
+              {/* Seo + JSON-LD rendered inside the page */}
+              <ProductCatalogPage />
+            </LightdashLayout>
+          }
+        />
         <Route
           path="/produk/:slug"
           element={

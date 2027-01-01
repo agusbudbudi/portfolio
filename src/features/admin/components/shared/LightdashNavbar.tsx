@@ -7,6 +7,7 @@ import { useAdminAuthStore } from '../../../../store/useAdminAuthStore';
 import { ProductsMobileList, ProductsTrayPanel } from './ProductsTray';
 import CoursesTrayPanel from '../../../qa-course/components/CoursesTrayPanel';
 import { prefetchTrayCourses } from '../../../qa-course/lib/trayCourses';
+import { prefetchCatalog } from '../../../orders/lib/catalogData';
 import OnboardingBanner, { OnboardingBannerSpacer } from '../../../onboarding/components/OnboardingBanner';
 import { useAnnouncementBannerStore } from '../../../announcement-banner/announcementBannerStore';
 
@@ -22,6 +23,8 @@ const portfolioLink = { label: 'Portfolio QA', to: '/portfolio' };
 const qaLibraryLink = { label: 'QA Library', to: '/qa-library' };
 const qaSimulatorLink = { label: 'QA Simulator', to: '/qa-simulator' };
 const qaCourseLink = { label: 'QA Course', to: '/courses' };
+// Paid catalog (/produk), right of the Program tray; prefix match also lights it on /produk/:slug.
+const produkLink = { label: 'Produk', to: '/produk' };
 
 // Desktop menu after the QA Course tray button, in order. NavLink matches by
 // prefix, so /mentoring/booking highlights "Mentoring" and /qa-library/:slug
@@ -125,7 +128,7 @@ const LightdashNavbar: React.FC = () => {
   // midnight; "/": blue) also get a transparent, white-text header while at the top.
   // trailing slash ignored (/qa-simulator/ still matches the route)
   const path = pathname.replace(/\/+$/, '') || '/';
-  const hasBlueHero = path === '/mentoring' || path === '/kerjasama' || path === '/' || path === '/qa-simulator' || path === '/courses' || path === '/career-path';
+  const hasBlueHero = path === '/mentoring' || path === '/kerjasama' || path === '/produk' || path === '/' || path === '/qa-simulator' || path === '/courses' || path === '/career-path';
   // With the site top banner shown, the header slides up with it first and
   // turns white a little later, so the colour change doesn't land on top of
   // the movement.
@@ -181,6 +184,29 @@ const LightdashNavbar: React.FC = () => {
               <ChevronDown size={15} className={`transition-transform ${tray === 'program' ? 'rotate-180' : ''}`} />
               <span aria-hidden="true" className={`absolute left-0 right-0 -bottom-px h-0.5 rounded-full bg-ld-violet transition-opacity ${tray === 'program' ? 'opacity-100' : 'opacity-0'}`} />
             </button>
+            <NavLink
+              to={produkLink.to}
+              // warm the page chunk and the catalog before the click
+              onPointerEnter={prefetchCatalog}
+              onFocus={prefetchCatalog}
+              className={({ isActive }) =>
+                `relative inline-flex items-center h-full text-sm font-medium no-underline transition-colors ${
+                  onBlue
+                    ? isActive ? 'text-white' : 'text-white/85 hover:text-white'
+                    : isActive ? 'text-ld-violet' : 'text-ld-graphite hover:text-ld-violet'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  {produkLink.label}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 right-0 -bottom-px h-0.5 rounded-full transition-opacity ${onBlue ? 'bg-white' : 'bg-ld-violet'} ${isActive ? 'opacity-100' : 'opacity-0'}`}
+                  />
+                </>
+              )}
+            </NavLink>
             <button
               ref={(el) => { trayBtnRefs.current.courses = el; }}
               type="button"
@@ -333,6 +359,16 @@ const LightdashNavbar: React.FC = () => {
                 <ProductsMobileList onNavigate={closeMenu} />
               </div>
               <ul className="list-none m-0 p-0 divide-y divide-ld-ash">
+                <motion.li initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.18 }}>
+                  <NavLink
+                    to={produkLink.to}
+                    onClick={closeMenu}
+                    onTouchStart={prefetchCatalog}
+                    className={({ isActive }) => `flex items-center px-6 py-4 text-[15px] font-medium transition-colors duration-150 no-underline ${isActive ? 'text-ld-violet bg-ld-lilac/50 shadow-[inset_3px_0_0_#3b9eff]' : 'text-ld-graphite hover:text-ld-violet hover:bg-ld-cloud'}`}
+                  >
+                    {produkLink.label}
+                  </NavLink>
+                </motion.li>
                 <motion.li initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.18 }}>
                   <NavLink
                     to={qaSimulatorLink.to}
