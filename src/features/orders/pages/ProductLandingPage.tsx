@@ -480,17 +480,18 @@ const ProductLandingPage: React.FC = () => {
           </header>
 
           {bullets.length > 0 && (
-            <section aria-labelledby="yang-kamu-dapat" className="relative overflow-hidden rounded-3xl border border-ld-violet/15 bg-gradient-to-br from-ld-lilac via-[#f5faff] to-white p-5 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="yang-kamu-dapat" className="m-0 font-semibold text-xl sm:text-2xl tracking-[-0.02em] text-ld-onyx">Yang kamu dapat</h2>
-                {isDigital && <span className="px-2.5 py-1 rounded-full bg-white/80 ring-1 ring-ld-violet/15 text-xs font-medium text-ld-graphite">{bullets.length} materi, sekali bayar</span>}
+            // Same blue block as the reference pages' "Dari teori ke praktik" (LearnCta in qa-reference/ReferenceUi).
+            <section aria-labelledby="yang-kamu-dapat" className="rounded-xl p-4 sm:p-5 bg-[linear-gradient(135deg,#e3f2ff_0%,#eef7ff_60%,#f6fbff_100%)]">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <h2 id="yang-kamu-dapat" className="m-0 text-sm font-semibold text-[#1f6fbf]">Yang kamu dapat</h2>
+                {isDigital && <span className="text-[13px] font-medium text-ld-steel">{bullets.length} materi, sekali bayar</span>}
               </div>
-              <ul className="m-0 mt-5 p-0 list-none grid gap-3 sm:grid-cols-2">
+              <ul className="m-0 p-0 list-none grid gap-3 sm:grid-cols-2">
                 {bullets.map((item, i) => {
                   const Icon = INCLUDE_ICONS[i % INCLUDE_ICONS.length];
                   return (
-                    <li key={item} className="flex gap-3.5 rounded-2xl bg-white p-4 shadow-[0_6px_20px_rgba(59,158,255,0.08)] ring-1 ring-ld-frost/70">
-                      <Icon size={40} className="shrink-0" />
+                    <li key={item} className="flex gap-3.5 rounded-xl border border-ld-frost bg-white p-4">
+                      <Icon size={36} className="shrink-0" />
                       <span className="text-[15px] font-medium leading-relaxed text-ld-onyx">{item}</span>
                     </li>
                   );
@@ -508,6 +509,31 @@ const ProductLandingPage: React.FC = () => {
               <div className="mt-3 flex flex-col gap-3">
                 {c.sample.answer.map((para) => <p key={para.slice(0, 40)} className="m-0 text-[15px] leading-relaxed text-ld-graphite">{para}</p>)}
               </div>
+            </section>
+          )}
+
+          {c.previews && c.previews.length > 0 && (
+            <section aria-labelledby="preview-ebook">
+              <h2 id="preview-ebook" className="m-0 font-semibold text-xl sm:text-2xl tracking-[-0.02em] text-ld-onyx">{c.previewsTitle ?? 'Preview ebook di dalam kit'}</h2>
+              <ul className="m-0 mt-4 p-0 list-none grid gap-4 sm:grid-cols-2">
+                {c.previews.map((p) => (
+                  <li key={p.url} className={`${CARD} flex gap-4 p-4 sm:flex-col sm:gap-0 sm:p-0 sm:overflow-hidden`}>
+                    {/* The cover at its own ratio (never cropped), on a soft panel like a book on a table. */}
+                    <div className="shrink-0 sm:flex sm:justify-center sm:bg-ld-cloud sm:px-6 sm:pt-6 sm:pb-5">
+                      <img
+                        src={p.url}
+                        alt={p.title}
+                        loading="lazy"
+                        className="block w-[96px] h-auto sm:w-[58%] shadow-[0_14px_28px_-10px_rgba(26,27,37,0.4),0_0_0_1px_rgba(26,27,37,0.08)]"
+                      />
+                    </div>
+                    <div className="min-w-0 sm:p-5">
+                      <h3 className="m-0 font-semibold text-base sm:text-lg text-ld-onyx">{p.title}</h3>
+                      {p.description && <p className="m-0 mt-1.5 text-sm sm:text-[15px] leading-relaxed text-ld-slate">{p.description}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 

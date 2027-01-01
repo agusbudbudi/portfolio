@@ -44,6 +44,18 @@ export interface ProductContent {
   highlighted?: boolean;
   /** Gallery at the top of the product page: 16:9 WebP files in the public Blob store, first = cover. Max 10. */
   images?: ProductImage[];
+  /** Ebook previews under the sample, two per row: cover + title + description. Max 6. */
+  previews?: ProductPreview[];
+  /** Heading of the preview section; empty = "Preview ebook di dalam kit". */
+  previewsTitle?: string;
+}
+
+export interface ProductPreview {
+  /** Cover image in the public Blob store (any ratio, shown uncropped). */
+  url: string;
+  /** Also the image's alt text. */
+  title: string;
+  description?: string;
 }
 
 export interface ProductImage {

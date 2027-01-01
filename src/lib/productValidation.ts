@@ -1,6 +1,6 @@
 // Validates an admin edit of a product (Admin › Produk), for the API and the form.
 // `id`, `offer` and `fulfillment` are fixed by code and never read from input.
-import type { Product, ProductContent, ProductImage, ProductStatus, ProductVariant } from '../types/commerce';
+import type { Product, ProductContent, ProductImage, ProductPreview, ProductStatus, ProductVariant } from '../types/commerce';
 
 export const PRODUCT_LIMITS = {
   name: 80,
@@ -21,6 +21,10 @@ export const PRODUCT_LIMITS = {
   seoDescription: 170,
   images: 10,
   imageAlt: 140,
+  previews: 6,
+  previewTitle: 80,
+  previewDescription: 300,
+  previewsTitle: 80,
   maxPrice: 100_000_000,
 } as const;
 
@@ -84,6 +88,10 @@ function validateContent(v: unknown, errors: string[]): ProductContent {
   if (c.askInterviewWindow === true) content.askInterviewWindow = true;
   const images = validateImages(c.images, errors);
   if (images.length) content.images = images;
+  const previews = validatePreviews(c.previews, errors);
+  if (previews.length) content.previews = previews;
+  const previewsTitle = optionalText(c.previewsTitle, PRODUCT_LIMITS.previewsTitle, 'Judul preview', errors);
+  if (previewsTitle) content.previewsTitle = previewsTitle;
   if (c.highlighted === true) content.highlighted = true;
 
   if (c.sample !== undefined && c.sample !== null) {
@@ -124,6 +132,23 @@ function validateImages(v: unknown, errors: string[]): ProductImage[] {
     if (!alt) errors.push(`Gambar ${i + 1}: isi teks alternatif (deskripsi gambar).`);
     else if (alt.length > PRODUCT_LIMITS.imageAlt) errors.push(`Gambar ${i + 1}: teks alternatif maksimal ${PRODUCT_LIMITS.imageAlt} karakter.`);
     return { url, alt };
+  });
+}
+
+function validatePreviews(v: unknown, errors: string[]): ProductPreview[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v)) { errors.push('Preview: harus daftar.'); return []; }
+  if (v.length > PRODUCT_LIMITS.previews) errors.push(`Preview: maksimal ${PRODUCT_LIMITS.previews}.`);
+  return v.slice(0, PRODUCT_LIMITS.previews).map((raw, i) => {
+    const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+    const url = text(r.url);
+    const title = text(r.title);
+    const description = text(r.description);
+    if (!isProductImageUrl(url)) errors.push(`Preview ${i + 1}: upload ulang gambarnya.`);
+    if (!title) errors.push(`Preview ${i + 1}: isi judul.`);
+    else if (title.length > PRODUCT_LIMITS.previewTitle) errors.push(`Preview ${i + 1}: judul maksimal ${PRODUCT_LIMITS.previewTitle} karakter.`);
+    if (description.length > PRODUCT_LIMITS.previewDescription) errors.push(`Preview ${i + 1}: deskripsi maksimal ${PRODUCT_LIMITS.previewDescription} karakter.`);
+    return { url, title, ...(description ? { description } : {}) };
   });
 }
 

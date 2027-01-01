@@ -58,3 +58,22 @@ describe('product gallery images', () => {
   });
 });
 
+
+describe('ebook previews', () => {
+  const pv = (n: number, description?: string) => ({ url: `https://abc.public.blob.vercel-storage.com/Products/cover-${n}.jpg`, title: `Ebook ${n}`, ...(description ? { description } : {}) });
+  it('keeps up to 6 previews in order, with an optional description and section title', () => {
+    const r = validateProductEdit({ ...kit, content: { ...kit.content, previews: [pv(1, 'Isi ebook'), pv(2)], previewsTitle: '  Bonus ebook  ' } });
+    expect(r.ok && r.value.content.previews).toEqual([pv(1, 'Isi ebook'), pv(2)]);
+    expect(r.ok && r.value.content.previewsTitle).toBe('Bonus ebook');
+  });
+  it('refuses more than 6, outside images and a missing title', () => {
+    const many = validateProductEdit({ ...kit, content: { ...kit.content, previews: Array.from({ length: 7 }, (_, i) => pv(i)) } });
+    expect(many.ok).toBe(false);
+    const bad = validateProductEdit({ ...kit, content: { ...kit.content, previews: [{ url: 'https://evil.example.com/a.png', title: ' ' }] } });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) {
+      expect(bad.errors.join(' ')).toMatch(/Preview 1: upload ulang/);
+      expect(bad.errors.join(' ')).toMatch(/Preview 1: isi judul/);
+    }
+  });
+});

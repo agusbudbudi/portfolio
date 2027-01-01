@@ -510,6 +510,8 @@ async function handleProduct(res: VercelResponse, slug: string) {
     bodyHtml: `<main><h1>${escapeHtml(c.headline || product.name)}</h1><p>${escapeHtml(description)}</p>${imagesHtml((c.images ?? []).map((im) => ({ src: im.url, alt: im.alt })))}${prices}${
       bullets.length ? `<h2>Yang kamu dapat</h2><ul>${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>` : ''
     }${c.sample ? `<h2>${escapeHtml(c.sample.title)}</h2><p>${escapeHtml(c.sample.question)}</p>${c.sample.answer.map((a) => `<p>${escapeHtml(a)}</p>`).join('')}` : ''}${
+      c.previews?.length ? `<h2>${escapeHtml(c.previewsTitle || 'Preview ebook di dalam kit')}</h2>${c.previews.map((p) => `<h3>${escapeHtml(p.title)}</h3>${imagesHtml([{ src: p.url, alt: p.title }])}${p.description ? `<p>${escapeHtml(p.description)}</p>` : ''}`).join('')}` : ''
+    }${
       faqs.length ? `<h2>Pertanyaan umum</h2>${faqs.map((f) => `<h3>${escapeHtml(f.question)}</h3><p>${escapeHtml(faqAnswerToPlainText(f.answer))}</p>`).join('')}` : ''
     }</main>`,
   }), 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
