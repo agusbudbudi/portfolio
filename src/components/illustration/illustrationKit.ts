@@ -7,6 +7,8 @@ import { useReducedMotion, type TargetAndTransition, type Variants } from 'frame
 
 export const C = {
   blue: '#3b9eff',
+  // Shaded side of the focal element only (docs/ILLUSTRATION.md → Palette).
+  blueDeep: '#1f87e6',
   wash: '#c9e4ff',
   whisper: '#e3f2ff',
   white: '#ffffff',
@@ -18,7 +20,13 @@ export const C = {
   honey: '#f5b301',
   butter: '#ffe3a1',
   cream: '#fff6dc',
+  // Success art only (docs/ILLUSTRATION.md → Success art): replaces blue as
+  // the focal colour of a "done / sent" moment.
+  success: '#10b981',
 };
+
+/** One-off confetti burst on success art (multicolour, fades out). */
+export const CONFETTI_COLORS = ['#3b9eff', '#f5b301', '#10b981', '#f472b6', '#8b5cf6'] as const;
 
 /** The brand rating star (48x48 box): RatingStar and the testimonial mascot. */
 export const STAR_BODY =

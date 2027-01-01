@@ -1,34 +1,43 @@
-import React from 'react';
+import React, { useId } from 'react';
+import { C } from '../../../components/illustration/illustrationKit';
+import { Shadow } from '../../../components/illustration/IllustrationParts';
 
-// Static flat-vector padlock for locked states in the Labs workspace (locked
-// phase, portfolio not ready, login prompt). Same palette as the animated
-// illustrations (docs/DESIGN.md → Mentor.QA Adaptations) but intentionally
-// still — these are blocking states, motion would only distract.
+// Static padlock for locked states in the Labs workspace (locked phase,
+// portfolio not ready, login prompt): a document with a solid Sky Blue
+// padlock and Graphite shackle in front of it. Intentionally still: these
+// are blocking states, motion would only distract.
+// House style: docs/ILLUSTRATION.md (small object, 120×96).
 
-const LockIllustration: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <svg viewBox="0 0 120 96" className={className} fill="none" aria-hidden="true">
-    <circle cx="60" cy="50" r="40" fill="#e3f2ff" />
-    <circle cx="20" cy="28" r="3" fill="#c9e4ff" />
-    <circle cx="101" cy="22" r="2.5" fill="#3b9eff" />
-    <circle cx="104" cy="70" r="2" fill="#c9e4ff" />
+const LockIllustration: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const shadowId = `lk-sh-${useId().replace(/:/g, '')}`;
 
-    {/* locked document behind */}
-    <g transform="rotate(-8 50 52)">
-      <rect x="26" y="22" width="48" height="60" rx="8" fill="#ffffff" stroke="#cdd2d9" />
-      <rect x="34" y="32" width="24" height="4" rx="2" fill="#3b9eff" opacity="0.55" />
-      <rect x="34" y="42" width="32" height="3" rx="1.5" fill="#eceff3" />
-      <rect x="34" y="49" width="26" height="3" rx="1.5" fill="#eceff3" />
-      <rect x="34" y="56" width="30" height="3" rx="1.5" fill="#eceff3" />
-    </g>
+  return (
+    <svg viewBox="0 0 120 96" className={className} fill="none" aria-hidden="true">
+      <defs>
+        <Shadow id={shadowId} />
+      </defs>
 
-    {/* padlock */}
-    <ellipse cx="72" cy="83" rx="20" ry="3" fill="#36394a" opacity="0.08" />
-    <path d="M60 50 v-9 a12 12 0 0 1 24 0 v9" stroke="#36394a" strokeWidth="6" strokeLinecap="round" />
-    <rect x="52" y="47" width="40" height="33" rx="9" fill="#3b9eff" />
-    <rect x="52" y="47" width="40" height="9" rx="4.5" fill="#ffffff" opacity="0.18" />
-    <circle cx="72" cy="61" r="4.5" fill="#ffffff" />
-    <rect x="70.5" y="62" width="3" height="8" rx="1.5" fill="#ffffff" />
-  </svg>
-);
+      <circle cx="60" cy="48" r="40" fill={C.whisper} />
+
+      {/* the locked document */}
+      <g filter={`url(#${shadowId})`}>
+        <rect x="30" y="18" width="50" height="62" rx="7" fill={C.white} stroke={C.ash} />
+      </g>
+      <rect x="38" y="27" width="24" height="4.5" rx="2.25" fill={C.ash} />
+      <rect x="38" y="37" width="32" height="3" rx="1.5" fill={C.frost} />
+      <rect x="38" y="44" width="26" height="3" rx="1.5" fill={C.frost} />
+      <rect x="38" y="51" width="18" height="3" rx="1.5" fill={C.frost} />
+
+      {/* padlock */}
+      <path d="M64 52v-9a11 11 0 0 1 22 0v9" stroke={C.graphite} strokeWidth="5.5" strokeLinecap="round" />
+      <g filter={`url(#${shadowId})`}>
+        <rect x="56" y="49" width="38" height="32" rx="8" fill={C.blue} />
+      </g>
+      <rect x="56" y="49" width="38" height="8" rx="4" fill={C.white} opacity="0.18" />
+      <circle cx="75" cy="62" r="4.3" fill={C.white} />
+      <rect x="73.5" y="63" width="3" height="8" rx="1.5" fill={C.white} />
+    </svg>
+  );
+};
 
 export default LockIllustration;

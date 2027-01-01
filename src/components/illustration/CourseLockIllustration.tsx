@@ -1,24 +1,13 @@
 import React, { useId } from 'react';
 import { motion } from 'framer-motion';
-import { C, draw, fadeUp, pop, slide, useLoop } from './illustrationKit';
+import { C, draw, pop, slide, useLoop } from './illustrationKit';
 import { Bar, IllustrationFrame, Shadow } from './IllustrationParts';
 
 // "Lanjutan artikel ini ada di course" art: the article's pages stack up,
 // the lower ones dimmed (locked), a padlock drops onto them and its shackle
 // snaps shut, then a graduation-cap badge pops onto the lock: the rest lives
 // in the course. Idle: the lock gives a small shake now and then, a glint
-// crosses its body, pixels twinkle. Same flat-vector kit as the other
-// illustrations (docs/DESIGN.md → Mentor.QA Adaptations).
-
-// Pixel squares around the scene: [x, y, size, color, twinkle delay]
-const PIXELS: [number, number, number, string, number][] = [
-  [26, 34, 7, C.wash, 0.2],
-  [36, 24, 5, C.blue, 1.1],
-  [182, 40, 6, C.wash, 0.6],
-  [192, 28, 4, C.blue, 1.7],
-  [190, 122, 7, C.wash, 1.3],
-  [22, 118, 5, C.wash, 2.0],
-];
+// crosses its body. House style: docs/ILLUSTRATION.md.
 
 const CourseLockIllustration: React.FC<{ className?: string }> = ({ className }) => {
   const loop = useLoop();
@@ -35,11 +24,6 @@ const CourseLockIllustration: React.FC<{ className?: string }> = ({ className })
 
       <motion.circle variants={pop(0)} style={{ originX: 0.5, originY: 0.5 }} cx="110" cy="84" r="64" fill={C.whisper} />
 
-      {PIXELS.map(([x, y, s, fill, d]) => (
-        <motion.g key={`${x}-${y}`} variants={pop(0.9 + d * 0.1)} style={{ originX: 0.5, originY: 0.5 }}>
-          <motion.rect x={x} y={y} width={s} height={s} rx="1" fill={fill} {...loop({ opacity: [1, 0.35, 1] }, 2.6, d)} />
-        </motion.g>
-      ))}
 
       {/* article pages: back two dimmed (locked part), front one readable */}
       <motion.g {...loop({ y: [0, -2, 0] }, 4.2, 1.6)}>
@@ -112,9 +96,6 @@ const CourseLockIllustration: React.FC<{ className?: string }> = ({ className })
         </motion.g>
       </motion.g>
 
-      <motion.g variants={fadeUp(1.7)}>
-        <rect x="84" y="140" width="52" height="6" rx="3" fill={C.wash} opacity="0.6" />
-      </motion.g>
     </IllustrationFrame>
   );
 };

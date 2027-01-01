@@ -11,6 +11,7 @@ import {
   type PartnershipOffer,
 } from '../data/partnerships';
 import { OFFER_ICON } from './offerIcons';
+import PartnershipGroupArt from './PartnershipGroupArt';
 import { partnershipEmailUrl, partnershipWhatsAppUrl, trackPartnershipContact } from './contactActions';
 
 // "Pilih jalur kerjasama" (same pattern as the /mentoring "Untuk siapa"
@@ -107,24 +108,6 @@ const OfferRow: React.FC<{ offer: PartnershipOffer; eyebrow: string; highlighted
   );
 };
 
-/** One audience image. All three stay mounted and cross-fade on tab change,
- *  so switching never shows an empty frame while an image loads. */
-const GroupArt: React.FC<{ group: PartnershipGroup; active: boolean }> = ({ group, active }) => (
-  <img
-    src={group.image}
-    alt={group.imageAlt}
-    aria-hidden={!active}
-    width={900}
-    height={900}
-    decoding="async"
-    className={`absolute transition-opacity duration-300 ease-out ${active ? 'opacity-100' : 'opacity-0'} ${
-      group.imageKind === 'photo'
-        ? 'inset-0 w-full h-full object-cover'
-        : 'bottom-0 left-1/2 -translate-x-1/2 w-[96%] max-w-none h-auto'
-    }`}
-  />
-);
-
 const PartnershipPathsSection: React.FC = () => {
   const { hash } = useLocation();
   const [active, setActive] = useState<GroupId>(() => groupForHash(hash)?.group ?? PARTNERSHIP_GROUPS[0].id);
@@ -204,7 +187,7 @@ const PartnershipPathsSection: React.FC = () => {
               className="relative aspect-square w-full max-w-[480px] mx-auto lg:max-w-none overflow-hidden rounded-3xl border border-ld-frost bg-ld-canvas"
             >
               {PARTNERSHIP_GROUPS.map((g) => (
-                <GroupArt key={g.id} group={g} active={g.id === group.id} />
+                <PartnershipGroupArt key={g.id} group={g} active={g.id === group.id} />
               ))}
             </div>
           </div>

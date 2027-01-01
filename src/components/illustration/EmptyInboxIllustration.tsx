@@ -1,38 +1,77 @@
-import React from 'react';
-import { C } from './illustrationKit';
+import React, { useId } from 'react';
+import { motion } from 'framer-motion';
+import { C, pop, slide, useLoop } from './illustrationKit';
+import { Bar, IllustrationFrame, Shadow } from './IllustrationParts';
 
-// Empty-state art for "no incoming bookings" (mentor side): an empty inbox
-// tray with an envelope hovering above it and a small clock badge —
-// same flat-vector language as EmptyCalendarIllustration.
-const EmptyInboxIllustration: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <svg viewBox="0 0 240 170" className={className} fill="none" aria-hidden="true">
-    {/* ground shadow */}
-    <ellipse cx="120" cy="158" rx="78" ry="7" fill={C.frost} />
+// Empty-state art for "nothing here yet" lists (incoming bookings, orders,
+// kits): an empty inbox tray settles in, then an open Sky Blue envelope drops
+// into it, tucked behind the front lip, and a letter slides up out of it: something is on its way.
+// Idle: the envelope bobs. House style: docs/ILLUSTRATION.md.
 
-    {/* background pixel blocks */}
-    <rect x="24" y="40" width="14" height="14" rx="3" fill={C.whisper} />
-    <rect x="40" y="56" width="10" height="10" rx="2.5" fill={C.wash} />
-    <rect x="200" y="30" width="12" height="12" rx="3" fill={C.wash} />
-    <rect x="206" y="120" width="9" height="9" rx="2" fill={C.whisper} />
+const TRAY = 'l14.6-21a8 8 0 0 1 6.6-3.5h73.6a8 8 0 0 1 6.6 3.5L168 110v20a10 10 0 0 1-10 10H62a10 10 0 0 1-10-10z';
 
-    {/* envelope floating above the tray */}
-    <g transform="rotate(-6 120 52)">
-      <rect x="88" y="26" width="64" height="44" rx="8" fill={C.white} stroke={C.graphite} strokeWidth="2.5" />
-      <path d="M90 30l30 21 30-21" stroke={C.graphite} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="98" y="56" width="18" height="5" rx="2.5" fill={C.wash} />
-    </g>
-    {/* motion dashes */}
-    <path d="M74 44h8M70 54h8M158 40h8M162 50h8" stroke={C.ash} strokeWidth="2.5" strokeLinecap="round" />
+const EmptyInboxIllustration: React.FC<{ className?: string }> = ({ className }) => {
+  const loop = useLoop();
+  const uid = useId().replace(/:/g, '');
+  const shadowId = `ei-sh-${uid}`;
+  const clipId = `ei-env-${uid}`;
 
-    {/* inbox tray */}
-    <path d="M56 104l14-22a8 8 0 0 1 6.8-3.8h86.4a8 8 0 0 1 6.8 3.8l14 22v34a12 12 0 0 1-12 12H68a12 12 0 0 1-12-12z" fill={C.white} stroke={C.graphite} strokeWidth="2.5" strokeLinejoin="round" />
-    <path d="M56 104h36l6 12h44l6-12h36" stroke={C.graphite} strokeWidth="2.5" strokeLinejoin="round" />
-    <path d="M58.5 106h32l6 12h46l6-12h32v32a10 10 0 0 1-10 10H68.5a10 10 0 0 1-10-10z" fill={C.whisper} />
+  return (
+    <IllustrationFrame className={className}>
+      <defs>
+        <Shadow id={shadowId} />
+        {/* the letter shows only above the envelope's front pocket */}
+        <clipPath id={clipId}><rect x="70" y="0" width="80" height="60" /></clipPath>
+      </defs>
 
-    {/* clock badge — waiting for mentees */}
-    <circle cx="184" cy="88" r="15" fill={C.blue} stroke={C.graphite} strokeWidth="2.5" />
-    <path d="M184 80v8l5 4" stroke={C.white} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+      <motion.circle variants={pop(0)} style={{ originX: 0.5, originY: 0.5 }} cx="110" cy="82" r="66" fill={C.whisper} />
+
+      {/* tray + envelope, nudged up to sit centred on the circle */}
+      <g transform="translate(0 -10)">
+        {/* inbox tray: back and floor (the envelope sits in front of this) */}
+        <motion.g variants={slide(0, 14, 0.15)}>
+          <g filter={`url(#${shadowId})`}>
+            <path d={`M52 110${TRAY}`} fill={C.white} stroke={C.ash} />
+          </g>
+        </motion.g>
+
+        {/* open envelope: drops into the tray, a letter slides up, then it bobs */}
+        <motion.g
+          variants={{
+            hidden: { opacity: 0, y: -24 },
+            show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 260, damping: 14, delay: 0.45 } },
+          }}
+        >
+          <motion.g {...loop({ y: [0, -3, 0] }, 3, 1.8)}>
+            <g transform="translate(0 32)">
+              {/* back of the envelope */}
+              <g filter={`url(#${shadowId})`}>
+                <rect x="80" y="40" width="60" height="40" rx="7" fill={C.blueDeep} />
+              </g>
+              {/* letter */}
+              <g clipPath={`url(#${clipId})`}>
+                <motion.g variants={slide(0, 22, 0.85)}>
+                  <rect x="88" y="24" width="44" height="44" rx="5" fill={C.white} stroke={C.ash} />
+                  <Bar delay={1.05} x="95" y="32" width="22" height="5" rx="2.5" fill={C.blue} />
+                  <Bar delay={1.1} x="95" y="42" width="30" height="3.5" rx="1.75" fill={C.ash} />
+                  <Bar delay={1.15} x="95" y="50" width="24" height="3.5" rx="1.75" fill={C.frost} />
+                </motion.g>
+              </g>
+              {/* front pocket */}
+              <path d="M80 47l30 19 30-19v26a7 7 0 0 1-7 7H87a7 7 0 0 1-7-7z" fill={C.blue} />
+              <path d="M82 48.5l28 17.5 28-17.5" stroke={C.white} strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          </motion.g>
+        </motion.g>
+        {/* tray front lip, drawn over the envelope so it sits inside */}
+        <motion.g variants={slide(0, 14, 0.15)}>
+          <path d="M52.5 110.5h33l6 10h37l6-10h33V130a9.5 9.5 0 0 1-9.5 9.5H62a9.5 9.5 0 0 1-9.5-9.5z" fill={C.frost} stroke={C.ash} strokeLinejoin="round" />
+          <path d="M52.5 110.5h33l6 10h37l6-10h33" stroke={C.ash} strokeLinejoin="round" />
+          <Bar delay={0.5} x="96" y="127" width="28" height="5" rx="2.5" fill={C.graphite} />
+        </motion.g>
+      </g>
+    </IllustrationFrame>
+  );
+};
 
 export default EmptyInboxIllustration;

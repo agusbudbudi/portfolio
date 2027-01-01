@@ -1,57 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { Check, Copy, Link2, Linkedin, Loader2, LogIn } from 'lucide-react';
+import ShareLinkArt from '../../../components/illustration/ShareLinkArt';
 import { useAdminAuthStore } from '../../../store/useAdminAuthStore';
 import { apiGetSimulatorProgress, apiSetSimulatorShare, simulatorShareUrl } from '../lib/simulatorApi';
 
 type LoadState = 'loading' | 'ready' | 'error';
-
-const EASE = [0.4, 0, 0.2, 1] as const;
-const pop = (delay: number): Variants => ({
-  hidden: { opacity: 0, scale: 0.6 },
-  show: { opacity: 1, scale: 1, transition: { type: 'spring', stiffness: 340, damping: 18, delay } },
-});
-const rise = (delay: number): Variants => ({
-  hidden: { opacity: 0, y: 8 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE, delay } },
-});
-
-// Compact share art: a mini portfolio card, a blue link bubble and a LinkedIn
-// badge landing on it. Plays once on mount; static under reduced motion.
-const ShareArt: React.FC<{ active: boolean }> = ({ active }) => {
-  const reduce = !!useReducedMotion();
-  return (
-    <motion.div
-      aria-hidden="true"
-      className="relative w-[88px] h-[64px] shrink-0"
-      initial={reduce ? 'show' : 'hidden'}
-      animate="show"
-    >
-      <motion.div variants={rise(0.05)} className="absolute left-0 top-1 w-[64px] h-[50px] rounded-lg bg-white border border-ld-frost shadow-[0_8px_18px_-10px_rgba(39,40,53,0.35)] p-2 flex flex-col gap-1.5">
-        <span className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded-full bg-ld-violet" />
-          <span className="h-1.5 w-7 rounded-full bg-ld-graphite/70" />
-        </span>
-        <span className="h-1 w-11 rounded-full bg-ld-frost" />
-        <span className="h-1 w-8 rounded-full bg-ld-frost" />
-        <span className="h-1 w-10 rounded-full bg-ld-lavender" />
-      </motion.div>
-      <motion.span
-        variants={pop(0.35)}
-        className={`absolute right-1 top-0 w-7 h-7 rounded-full flex items-center justify-center text-white shadow-[0_6px_14px_-6px_rgba(16,60,120,0.6)] ${active ? 'bg-ld-violet' : 'bg-ld-steel'}`}
-      >
-        <Link2 size={14} />
-      </motion.span>
-      <motion.span
-        variants={pop(0.55)}
-        className="absolute right-3 bottom-0 w-6 h-6 rounded-md bg-[#0a66c2] flex items-center justify-center text-white shadow-[0_6px_14px_-6px_rgba(10,102,194,0.6)]"
-      >
-        <Linkedin size={13} />
-      </motion.span>
-    </motion.div>
-  );
-};
 
 /**
  * Owner-only share banner above a finished simulator portfolio: turns the
@@ -179,7 +133,7 @@ const ShareBanner: React.FC<{ projectId: string }> = ({ projectId }) => {
       aria-label="Bagikan portfolio"
       className="print:hidden mb-4 rounded-xl border border-ld-lavender bg-gradient-to-r from-ld-lilac to-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center gap-x-4 gap-y-3"
     >
-      <ShareArt active={Boolean(url)} />
+      <ShareLinkArt active={Boolean(url)} />
       <div className="flex-1 min-w-[200px]">
         <p className="m-0 text-sm font-semibold text-ld-onyx">{title}</p>
         <div className="m-0 mt-1 text-xs text-ld-slate">{subtitle}</div>

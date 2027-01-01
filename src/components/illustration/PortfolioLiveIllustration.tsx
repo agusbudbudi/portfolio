@@ -1,28 +1,30 @@
 import React, { useId } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { C, draw, fadeUp, pop, slide, useLoop } from './illustrationKit';
-import { Bar, IllustrationFrame, Shadow } from './IllustrationParts';
+import { Bar, ConfettiBurst, IllustrationFrame, Shadow, type ConfettiPiece } from './IllustrationParts';
 
 // "Portfolio kamu sudah live!" art: a mini browser window rises, the URL
 // types into the address bar, then the portfolio page builds itself section
-// by section (profile, experience, project cards). A "Live" badge springs
-// onto the window corner with a broadcast ring, and confetti bursts out.
-// Idle afterwards: the window floats, the live dot pulses, confetti twinkles.
-// Same flat-vector kit as the other illustrations (docs/DESIGN.md →
-// Mentor.QA Adaptations); emerald is the allowed success-status exception.
+// by section (profile, experience, project cards). A green "Live" badge
+// springs onto the window corner and a burst of confetti flies out of it and
+// fades away. Idle afterwards: the live dot pulses.
+// Success art (green focal, one-off confetti): docs/ILLUSTRATION.md.
 
-const EMERALD = '#10b981';
-const EMERALD_DEEP = '#059669';
+// "Live" badge centre: confetti bursts out from here.
+const OX = 180;
+const OY = 22;
 
-// Confetti: [x, y, burst-from dx, dy, shape, color]
-const CONFETTI: [number, number, number, number, 'dot' | 'bar', string][] = [
-  [24, 46, 22, 14, 'bar', C.blue],
-  [18, 92, 26, 0, 'dot', C.wash],
-  [28, 128, 18, -16, 'bar', C.wash],
-  [200, 58, -20, 10, 'dot', C.blue],
-  [204, 104, -24, 0, 'bar', C.blue],
-  [192, 138, -16, -14, 'dot', C.wash],
-  [110, 10, 0, 16, 'dot', C.wash],
+const CONFETTI: ConfettiPiece[] = [
+  [138, 12, 'bar', 0, 30],
+  [156, 6, 'dot', 1, 0],
+  [198, 6, 'bar', 2, -40],
+  [208, 30, 'dot', 3, 0],
+  [204, 52, 'bar', 4, 60],
+  [190, 64, 'dot', 0, 0],
+  [152, 42, 'bar', 1, -20],
+  [124, 22, 'dot', 3, 0],
+  [172, 50, 'bar', 4, 15],
+  [210, 74, 'dot', 2, 0],
 ];
 
 interface Props {
@@ -33,7 +35,6 @@ interface Props {
 
 const PortfolioLiveIllustration: React.FC<Props> = ({ className, photoUrl }) => {
   const loop = useLoop();
-  const reduce = useReducedMotion();
   const uid = useId().replace(/:/g, '');
   const avatarClip = `pl-avatar-${uid}`;
   const shadowId = `pl-sh-${uid}`;
@@ -47,14 +48,14 @@ const PortfolioLiveIllustration: React.FC<Props> = ({ className, photoUrl }) => 
 
       <motion.circle variants={pop(0)} style={{ originX: 0.5, originY: 0.5 }} cx="110" cy="82" r="66" fill={C.whisper} />
 
-      {/* browser window: rises in, then floats */}
+      {/* browser window */}
       <motion.g
         variants={{
           hidden: { opacity: 0, y: 26 },
           show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.4, 0, 0.2, 1], delay: 0.05 } },
         }}
       >
-        <motion.g {...loop({ y: [0, -2, 0] }, 4, 2.4)}>
+        <g>
           <g filter={`url(#${shadowId})`}>
             <rect x="34" y="24" width="152" height="118" rx="12" fill={C.white} stroke={C.ash} />
           </g>
@@ -113,23 +114,8 @@ const PortfolioLiveIllustration: React.FC<Props> = ({ className, photoUrl }) => 
               <rect x={x + 4} y="127" width="15" height="2" rx="1" fill={C.frost} />
             </motion.g>
           ))}
-        </motion.g>
+        </g>
       </motion.g>
-
-      {/* broadcast ring from the live dot */}
-      {!reduce && (
-        <motion.circle
-          cx="176" cy="22" r="8" fill="none" stroke={EMERALD} strokeWidth="1.8"
-          style={{ originX: 0.5, originY: 0.5 }}
-          variants={{
-            hidden: { scale: 0.6, opacity: 0 },
-            show: {
-              scale: [0.6, 2.6], opacity: [0.55, 0],
-              transition: { duration: 1.4, delay: 1.95, repeat: Infinity, repeatDelay: 1.2, ease: 'easeOut' },
-            },
-          }}
-        />
-      )}
 
       {/* "Live" badge on the window corner */}
       <motion.g
@@ -140,7 +126,7 @@ const PortfolioLiveIllustration: React.FC<Props> = ({ className, photoUrl }) => 
         style={{ originX: 0.5, originY: 0.5 }}
       >
         <rect x="158" y="13" width="44" height="18" rx="9" fill={C.white} />
-        <rect x="160" y="15" width="40" height="14" rx="7" fill={EMERALD} />
+        <rect x="160" y="15" width="40" height="14" rx="7" fill={C.success} />
         <motion.circle
           cx="168" cy="22" r="2.4" fill={C.white}
           style={{ originX: 0.5, originY: 0.5 }}
@@ -149,25 +135,11 @@ const PortfolioLiveIllustration: React.FC<Props> = ({ className, photoUrl }) => 
         <text x="174" y="25.2" fontSize="8.5" fontWeight="700" fill={C.white} fontFamily="Inter, ui-sans-serif, system-ui, sans-serif" letterSpacing="0.3">
           Live
         </text>
-        <rect x="160" y="15" width="40" height="14" rx="7" fill="none" stroke={EMERALD_DEEP} strokeOpacity="0.25" />
+        <rect x="160" y="15" width="40" height="14" rx="7" fill="none" stroke={C.graphite} strokeOpacity="0.15" />
       </motion.g>
 
-      {/* confetti burst, then twinkle */}
-      {CONFETTI.map(([x, y, dx, dy, shape, color], i) => (
-        <motion.g
-          key={i}
-          variants={{
-            hidden: { x: dx, y: dy, scale: 0, opacity: 0 },
-            show: { x: 0, y: 0, scale: 1, opacity: 1, transition: { type: 'spring', stiffness: 170, damping: 13, delay: 1.8 + (i % 3) * 0.05 } },
-          }}
-        >
-          <motion.g {...loop({ opacity: [1, 0.4, 1] }, 1.8, 2.6 + i * 0.2)}>
-            {shape === 'dot'
-              ? <circle cx={x} cy={y} r="3" fill={color} />
-              : <rect x={x - 4} y={y - 1.6} width="8" height="3.2" rx="1.6" fill={color} transform={`rotate(${i * 35} ${x} ${y})`} />}
-          </motion.g>
-        </motion.g>
-      ))}
+      {/* confetti: bursts out of the Live badge once, then fades away */}
+      <ConfettiBurst ox={OX} oy={OY} pieces={CONFETTI} delay={1.85} />
     </IllustrationFrame>
   );
 };

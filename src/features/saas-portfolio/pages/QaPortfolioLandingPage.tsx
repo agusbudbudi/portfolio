@@ -14,11 +14,9 @@ import {
   ExternalLink,
   FileText,
   Hand,
-  Link2,
   Loader2,
   Lock,
   Mouse,
-  MousePointer2,
   Linkedin,
   Search,
   Timer,
@@ -32,6 +30,8 @@ import {
   ReviewCvIcon, ReviewPortfolioIcon,
 } from '../../../components/illustration/ProjectTypeIcons';
 import LandingFaqSection from '../../faq/components/LandingFaqSection';
+import { GoogleLoginVisual, ProfileFormVisual, PublishVisual } from '../components/PortfolioStepVisuals';
+import PortfolioBuildIllustration from '../components/PortfolioBuildIllustration';
 import { SKILL_LEVEL_LABELS, type SkillLevel } from '../../../types/portfolio';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { apiCheckSlug } from '../../../lib/adminApi';
@@ -667,169 +667,6 @@ const NoExperienceSection: React.FC = () => (
 /* How it works                                                        */
 /* ------------------------------------------------------------------ */
 
-const GoogleG: React.FC = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-    <path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.4-.2-2.1H12v4h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-7.9z" />
-    <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z" />
-    <path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z" />
-    <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z" />
-  </svg>
-);
-
-/**
- * Steps through `durations` (ms per phase) on a loop while `ref` is on screen.
- * Reduced motion: parks on the last phase, the "done" state.
- */
-function useLoopPhase(durations: readonly number[], ref: React.RefObject<Element | null>) {
-  const reduce = useReducedMotion();
-  const inView = useInView(ref, { amount: 0.5 });
-  const [phase, setPhase] = useState(0);
-  useEffect(() => {
-    if (reduce || !inView) return;
-    const t = window.setTimeout(() => setPhase(p => (p + 1) % durations.length), durations[phase]);
-    return () => window.clearTimeout(t);
-  }, [phase, inView, reduce, durations]);
-  return reduce ? durations.length - 1 : phase;
-}
-
-const EASE_OUT = [0.22, 1, 0.36, 1] as const;
-
-// idle → cursor moves in → press → signed in
-const LOGIN_TIMING = [700, 650, 220, 2000] as const;
-
-const GoogleLoginVisual: React.FC = () => {
-  const ref = useRef<HTMLDivElement>(null);
-  const phase = useLoopPhase(LOGIN_TIMING, ref);
-  const signedIn = phase === 3;
-  const cursor =
-    phase === 0 ? { x: 80, y: 40, opacity: 0 } : phase === 3 ? { x: 34, y: 26, opacity: 0 } : { x: 26, y: 8, opacity: 1 };
-  return (
-    <div ref={ref} className="relative flex items-center justify-center">
-      <motion.span
-        animate={{ scale: phase === 2 ? 0.94 : 1 }}
-        transition={{ duration: 0.15 }}
-        className={`inline-flex min-w-[200px] items-center justify-center gap-2.5 rounded-[10px] border bg-white px-[18px] py-3 text-sm font-semibold text-ld-onyx transition-colors duration-300 ${
-          signedIn ? 'border-emerald-300' : 'border-ld-ash'
-        }`}
-      >
-        <AnimatePresence mode="wait" initial={false}>
-          {signedIn ? (
-            <motion.span
-              key="in"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.25 }}
-              className="inline-flex items-center gap-2"
-            >
-              <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-emerald-500">
-                <Check size={11} strokeWidth={3.5} className="text-white" />
-              </span>
-              Akun terhubung
-            </motion.span>
-          ) : (
-            <motion.span
-              key="google"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.25 }}
-              className="inline-flex items-center gap-2.5"
-            >
-              <GoogleG />
-              Masuk dengan Google
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </motion.span>
-      <motion.span
-        className="pointer-events-none absolute left-1/2 top-1/2"
-        initial={false}
-        animate={cursor}
-        transition={{ duration: phase === 1 ? 0.6 : 0.3, ease: EASE_OUT }}
-      >
-        <MousePointer2 size={22} className="fill-ld-graphite text-white" strokeWidth={1.5} />
-      </motion.span>
-    </div>
-  );
-};
-
-const FIELD_TITLE = 'Automation Checkout';
-const FIELD_TOOLS = 'Cypress, Postman';
-const TYPED_TOTAL = FIELD_TITLE.length + FIELD_TOOLS.length;
-// empty → one phase per typed character → hold the filled form
-const TYPE_TIMING = [600, ...Array<number>(TYPED_TOTAL).fill(55), 2000] as const;
-
-const FormField: React.FC<{ label: string; value: string; active: boolean }> = ({ label, value, active }) => (
-  <div
-    className={`flex h-[30px] items-center whitespace-nowrap rounded-lg border bg-white px-3 text-xs text-ld-graphite transition-shadow duration-200 ${
-      active ? 'border-ld-violet ring-1 ring-ld-violet' : 'border-ld-frost'
-    }`}
-  >
-    <span className="mr-1 shrink-0 text-ld-slate">{label}:</span>
-    <span className="min-w-0 truncate">{value}</span>
-    {active && <span className="ml-0.5 h-3.5 w-px animate-pulse bg-ld-violet" />}
-  </div>
-);
-
-const ProfileFormVisual: React.FC = () => {
-  const ref = useRef<HTMLDivElement>(null);
-  const typed = Math.min(useLoopPhase(TYPE_TIMING, ref), TYPED_TOTAL);
-  const onTitle = typed < FIELD_TITLE.length;
-  return (
-    <div ref={ref} className="flex w-full flex-col gap-2.5 px-5">
-      <FormField label="Judul proyek" value={FIELD_TITLE.slice(0, typed)} active={onTitle} />
-      <FormField label="Tools" value={FIELD_TOOLS.slice(0, Math.max(0, typed - FIELD_TITLE.length))} active={!onTitle} />
-    </div>
-  );
-};
-
-// draft → published → link copied
-const PUBLISH_TIMING = [1100, 900, 1900] as const;
-
-const PublishVisual: React.FC = () => {
-  const ref = useRef<HTMLDivElement>(null);
-  const phase = useLoopPhase(PUBLISH_TIMING, ref);
-  const live = phase >= 1;
-  const copied = phase === 2;
-  return (
-    <div ref={ref} className="flex w-full flex-col items-center gap-3">
-      <span className="inline-flex items-center gap-2 text-xs font-semibold text-ld-graphite">
-        <span className={`relative h-5 w-9 rounded-full transition-colors duration-300 ${live ? 'bg-emerald-500' : 'bg-ld-ash'}`}>
-          <motion.span
-            className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm"
-            initial={false}
-            animate={{ x: live ? 16 : 0 }}
-            transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-          />
-        </span>
-        <span className="w-9">{live ? 'Live' : 'Draft'}</span>
-      </span>
-      <span className="inline-flex max-w-full items-center gap-2 whitespace-nowrap rounded-[10px] border border-ld-frost bg-white px-3 py-2.5 font-ld-mono text-[11px] text-ld-graphite sm:gap-2.5 sm:px-3.5 sm:text-xs md:text-[11px] xl:text-xs">
-        <span className="relative flex h-2 w-2 shrink-0">
-          {live && <span className="absolute inset-0 rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />}
-          <span className={`relative h-2 w-2 rounded-full transition-colors duration-300 ${live ? 'bg-emerald-500' : 'bg-ld-ash'}`} />
-        </span>
-        <span className="min-w-0 truncate">
-          mentorqa.com/portfolio/<span className="hidden xl:inline">nama-</span>kamu
-        </span>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={copied ? 'copied' : 'link'}
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.5, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="flex shrink-0"
-          >
-            {copied ? <Check size={14} strokeWidth={3} className="text-emerald-600" /> : <Link2 size={14} className="text-ld-violet" />}
-          </motion.span>
-        </AnimatePresence>
-      </span>
-    </div>
-  );
-};
-
 const STEPS: { title: string; desc: string; visual: React.ReactNode }[] = [
   { title: 'Login dengan Google', desc: 'Gratis, tanpa kartu kredit, langsung bisa dipakai.', visual: <GoogleLoginVisual /> },
   { title: 'Isi Profil & Proyek', desc: 'Lengkapi profil, proyek, sertifikasi, dan pengalaman kerjamu.', visual: <ProfileFormVisual /> },
@@ -1268,50 +1105,6 @@ const FinalCtaSection: React.FC = () => (
 );
 
 /* ------------------------------------------------------------------ */
-
-/**
- * Looping mini illustration for the sticky claim bar: a profile card fills in
- * (name, role, two skill chips) and gets a blue "published" tick, then resets.
- * Brand icon style: white tile (sits on the bar's blue gradient), Graphite outline,
- * one Sky Blue focal element.
- * Reduced motion shows the finished card, still.
- */
-const PortfolioBuildIllustration: React.FC = () => {
-  const reduce = useReducedMotion();
-  // One 3.2s loop: each part animates in at `start` (fraction of the loop),
-  // holds, and everything resets together near the end.
-  const loop = (key: 'scaleX' | 'scale' | 'opacity', start: number, overshoot = false) => {
-    if (reduce) return { initial: false as const, animate: { [key]: 1 } };
-    const times = overshoot ? [0, start, start + 0.08, start + 0.13, 0.88, 1] : [0, start, start + 0.14, 0.88, 1];
-    const values = overshoot ? [0, 0, 1.2, 1, 1, 0] : [0, 0, 1, 1, 0];
-    // Explicit `initial`, not `initial: false`: false makes framer jump to
-    // the last keyframe (0) on mount and skip the loop, leaving the card blank.
-    return {
-      initial: { [key]: 0 },
-      animate: { [key]: values },
-      transition: { duration: 3.2, times, repeat: Infinity, ease: 'easeInOut' as const },
-    };
-  };
-  const fromLeft = { transformBox: 'fill-box' as const, transformOrigin: 'left center' };
-  const fromCenter = { transformBox: 'fill-box' as const, transformOrigin: 'center' };
-  return (
-    <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
-      <rect x="0.5" y="0.5" width="47" height="47" rx="12" fill="#fff" stroke="#c9e4ff" />
-      {/* profile card */}
-      <rect x="8" y="10" width="32" height="28" rx="4.5" fill="#fff" stroke="#36394a" strokeWidth="1.8" />
-      <circle cx="15.5" cy="18" r="3.6" fill="#3b9eff" />
-      <motion.rect x="22" y="15.2" width="13" height="2.6" rx="1.3" fill="#36394a" style={fromLeft} {...loop('scaleX', 0.08)} />
-      <motion.rect x="22" y="20" width="9" height="2.2" rx="1.1" fill="#cdd2d9" style={fromLeft} {...loop('scaleX', 0.22)} />
-      <motion.rect x="12" y="26.5" width="9" height="4.5" rx="2.25" fill="#c9e4ff" {...loop('opacity', 0.36)} />
-      <motion.rect x="23" y="26.5" width="11" height="4.5" rx="2.25" fill="#c9e4ff" {...loop('opacity', 0.44)} />
-      {/* published tick */}
-      <motion.g style={fromCenter} {...loop('scale', 0.56, true)}>
-        <circle cx="38" cy="36" r="6.5" fill="#3b9eff" stroke="#fff" strokeWidth="2" />
-        <path d="M35.3 36.1l1.8 1.8 3.6-3.7" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-      </motion.g>
-    </svg>
-  );
-};
 
 /**
  * Mobile-only bar pinned to the bottom once the pinned demo is behind the reader, so the CTA is never more than a tap away on a ~13-screen page. Hidden
