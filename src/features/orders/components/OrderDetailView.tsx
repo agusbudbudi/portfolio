@@ -258,7 +258,6 @@ const OrderDetailView: React.FC<{ id: string; token: string; backTo: string }> =
   return (
     <DashboardCard
       onBack={() => navigate(backTo)}
-      eyebrow={`Pesanan ${orderCode(order.id)}`}
       title={productLabel(order)}
       badge={<OrderStatusChip status={order.status} fulfillment={order.fulfillment} />}
     >
