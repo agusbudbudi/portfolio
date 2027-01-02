@@ -1,0 +1,423 @@
+/* Dark theme of the personal portfolio (/personal-portfolio only).
+   Everything here is scoped to .pp-dark, set on the RevampLayout root, so the
+   rest of Mentor.QA keeps the global ld-* tokens from src/index.css.
+   Tailwind v4 utilities read the tokens at use time (bg-ld-canvas =
+   var(--color-ld-canvas)), so redefining them here flips every page. */
+@import '@fontsource-variable/raleway/wght.css';
+@import '@fontsource-variable/raleway/wght-italic.css';
+
+.pp-dark {
+  color-scheme: dark;
+
+  --color-ld-canvas: #0c0c10; /* cards, raised bands */
+  --color-ld-cloud: #000000; /* page */
+  --color-ld-frost: #1f1f28; /* hairlines, card rings */
+  --color-ld-ash: #2e2e3a;
+  --color-ld-mist: #3c3c4a;
+  --color-ld-fog: #5f5f6e;
+  --color-ld-steel: #8c8c9c;
+  --color-ld-slate: #a9a9b8;
+  --color-ld-graphite: #eeeef8; /* main text */
+  --color-ld-midnight: #000000;
+  --color-ld-onyx: #000000;
+  --color-ld-violet: #7c6dff; /* accent: buttons, links */
+  --color-ld-lavender: #2d2960;
+  --color-ld-lilac: #17152e; /* accent tint behind chips */
+
+  --pp-ink: #b4abff; /* accent text on hover */
+  --pp-accent-hover: #6a5af5;
+  --pp-ok-bg: rgba(46, 160, 67, 0.16);
+  --pp-ok-ink: #56d364;
+  --pp-bad-bg: rgba(229, 83, 75, 0.16);
+  --pp-bad-ink: #ff7b72;
+  --pp-tile-from: #15142a;
+  --pp-tile-to: #1c1a3a;
+
+  background-color: #000;
+}
+
+/* Pieces that stay light on the dark page (the ID card is a physical badge). */
+.pp-dark .pp-light {
+  color-scheme: light;
+  --color-ld-canvas: #ffffff;
+  --color-ld-cloud: #f6f8fa;
+  --color-ld-frost: #eceff3;
+  --color-ld-ash: #cdd2d9;
+  --color-ld-steel: #818898;
+  --color-ld-slate: #666d80;
+  --color-ld-graphite: #36394a;
+  --color-ld-violet: #3b9eff;
+  --color-ld-lilac: #e3f2ff;
+}
+
+/* Display face for section headings (butternut.ai pairs Inter headlines with
+   Raleway section titles). Bundled by Vite from @fontsource, so it is served
+   from our own origin (CSP font-src 'self') and only loads on these pages. */
+.pp-dark h2,
+.pp-dark .pp-display {
+  font-family: 'Raleway Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.005em;
+}
+
+/* The big rounded panel that frames a whole section (butternut "How it works"). */
+.pp-dark .pp-panel {
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, #101014 0%, #08080b 100%);
+}
+/* Navy variant (butternut comparison table): the panel tinted with the accent. */
+.pp-dark .pp-panel-navy {
+  border-radius: 24px;
+  border: 1px solid rgba(124, 109, 255, 0.22);
+  background:
+    radial-gradient(70% 60% at 50% 0%, rgba(80, 70, 229, 0.22), rgba(80, 70, 229, 0) 70%),
+    linear-gradient(180deg, #0d0c1f 0%, #07070d 100%);
+}
+
+/* Card with a thin gradient border: lilac at the corners, faint in between.
+   `pp-card-featured` keeps the accent border at rest (butternut "Most popular"). */
+.pp-dark .pp-card {
+  --pp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, #0f0f14, #0a0a0e) padding-box,
+    linear-gradient(140deg, rgba(180, 170, 255, 0.35), rgba(255, 255, 255, 0.06) 35%, rgba(255, 255, 255, 0.06) 65%, rgba(124, 109, 255, 0.3)) border-box;
+  /* `translate` too: Tailwind v4's hover:-translate-y-* sets that property, not `transform`,
+     so without it the lift jumped. One long ease-out for every part of the hover. */
+  transition:
+    translate 0.55s var(--pp-ease-out),
+    transform 0.55s var(--pp-ease-out),
+    box-shadow 0.55s var(--pp-ease-out);
+}
+.pp-dark .pp-card:hover {
+  box-shadow: 0 0 48px -14px rgba(124, 109, 255, 0.5);
+}
+.pp-dark .pp-card-featured {
+  background:
+    radial-gradient(80% 50% at 50% 0%, rgba(80, 70, 229, 0.28), rgba(80, 70, 229, 0) 70%) padding-box,
+    linear-gradient(180deg, #12112a, #0a0a12) padding-box,
+    linear-gradient(140deg, #8b7dff, rgba(124, 109, 255, 0.35) 50%, #8b7dff) border-box;
+}
+
+/* Glass tile behind an icon: translucent gradient, hairline border, a light
+   sheen on the top half and a soft violet glow under it. */
+.pp-dark .pp-glass {
+  /* Sheen, rim tint and body are all background layers of the tile itself,
+     so its own border-radius clips them: no separate layer with its own corners. */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 55%, rgba(124, 109, 255, 0.18));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background-clip: padding-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 26px -12px rgba(124, 109, 255, 0.6);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* Huge faded step number behind a step title. */
+.pp-dark .pp-ghost-num {
+  font-family: 'Raleway Variable', 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 132px;
+  line-height: 0.8;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.14));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  user-select: none;
+}
+
+/* Faint starburst behind a centred heading (butternut showcase section). */
+.pp-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% 45%, rgba(255, 255, 255, 0.06) 0deg 1.2deg, transparent 1.2deg 9deg);
+  -webkit-mask-image: radial-gradient(40% 55% at 50% 45%, #000 0%, transparent 100%);
+  mask-image: radial-gradient(40% 55% at 50% 45%, #000 0%, transparent 100%);
+}
+
+/* Endless horizontal scroll. The track holds the items twice, so -50% loops
+   seamlessly; hover pauses it; reduced motion turns it into a wrapping list. */
+.pp-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.pp-marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 12px;
+  animation: pp-marquee 70s linear infinite;
+}
+.pp-marquee-track[data-reverse] {
+  animation-direction: reverse;
+}
+.pp-marquee:hover .pp-marquee-track {
+  animation-play-state: paused;
+}
+@keyframes pp-marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .pp-marquee-track {
+    animation: none;
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .pp-marquee-track [data-dup] {
+    display: none;
+  }
+}
+
+/* Animations off screen are paused (usePauseOffscreen sets data-paused). */
+.pp-dark [data-paused],
+.pp-dark [data-paused] * {
+  animation-play-state: paused !important;
+}
+
+/* Lilac to pink gradient on key words of a heading (butternut.ai style). */
+.pp-dark .pp-gradient-text {
+  background: linear-gradient(90deg, #c4b5fd 0%, #e9a8f5 55%, #f5a3c7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Card hover: a thin glowing ring instead of a drop shadow. */
+.pp-dark .pp-glow {
+  transition: box-shadow 0.3s ease;
+}
+.pp-dark .pp-glow:hover {
+  box-shadow:
+    0 0 0 1px rgba(164, 150, 255, 0.45),
+    0 0 40px -10px rgba(124, 109, 255, 0.45);
+}
+
+/* Aurora behind the dark heroes: soft, blurred colour blobs on black. */
+.pp-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #000;
+}
+/* Fade the bottom into the page so a band never ends on a hard line. */
+.pp-aurora::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 35%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0), #000);
+}
+/* Home hero ribbon (DarkBackdrop glow="hero"). Blur is a CSS filter on each layer,
+   so the browser composites it on the GPU instead of rasterising an SVG filter. */
+.pp-ribbon {
+  position: absolute;
+  inset: -10% -5%;
+  width: 110%;
+  height: 120%;
+}
+.pp-ribbon-glow {
+  filter: blur(80px);
+  opacity: 0.6;
+}
+.pp-ribbon-core {
+  filter: blur(36px);
+  opacity: 0.45;
+  mix-blend-mode: screen;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pp-ribbon {
+    animation: pp-ribbon-drift 20s ease-in-out infinite alternate;
+  }
+}
+@keyframes pp-ribbon-drift {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(0, 2.5%, 0) scale(1.03);
+  }
+}
+
+/* Rocket in the home bento's release illustration: a slow lift and settle. */
+@media (prefers-reduced-motion: no-preference) {
+  .pp-dark .pp-rocket {
+    animation: pp-rocket 3.6s ease-in-out infinite;
+  }
+}
+@keyframes pp-rocket {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(3px, -4px);
+  }
+}
+
+/* Header "available" dot: a ring that grows and fades every ~2.4s. */
+@media (prefers-reduced-motion: no-preference) {
+  .pp-dark .pp-status-pulse {
+    animation: pp-status 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+}
+@keyframes pp-status {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+/* Headline robot (GlassAgentIcon): a quick blink every ~5s. */
+@media (prefers-reduced-motion: no-preference) {
+  .pp-dark .glass-agent-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pp-blink 5.2s ease-in-out infinite;
+  }
+}
+@keyframes pp-blink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+/* Footer band: glows at the bottom edge, fades in from the top instead. */
+.pp-aurora.pp-aurora-up::after {
+  inset: 0 0 auto 0;
+  background: linear-gradient(180deg, #000, rgba(0, 0, 0, 0));
+}
+.pp-aurora span {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pp-aurora span {
+    animation: pp-drift 18s ease-in-out infinite alternate;
+  }
+  .pp-aurora span:nth-child(2) {
+    animation-duration: 22s;
+    animation-delay: -6s;
+  }
+  .pp-aurora span:nth-child(3) {
+    animation-duration: 26s;
+    animation-delay: -12s;
+  }
+}
+@keyframes pp-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4%, -6%, 0) scale(1.08);
+  }
+}
+
+/* Home entrance (Reveal + hero): content rises 14px and fades in once.
+   Hidden only while motion is allowed, so reduced motion shows everything at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .pp-reveal {
+    transition:
+      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--pp-delay, 0ms),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--pp-delay, 0ms);
+  }
+  .pp-reveal:not([data-shown]) {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+
+  /* Heading squiggle draws itself once its section is in view. */
+  .pp-squiggle path {
+    stroke-dasharray: 1;
+    transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.35s;
+  }
+  .pp-squiggle path + path {
+    transition-delay: 0.6s;
+  }
+  .pp-reveal:not([data-shown]) .pp-squiggle path {
+    stroke-dashoffset: 1;
+  }
+  /* Round caps would leave a dot at the start while hidden. */
+  .pp-reveal:not([data-shown]) .pp-squiggle {
+    opacity: 0;
+  }
+
+  /* Hero: each line follows the previous one on first paint. */
+  .pp-enter {
+    animation: pp-enter 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--pp-delay, 0ms) both;
+  }
+}
+@keyframes pp-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+}
+
+/* Hero proof pill: company logos pop in one by one after the pill lands.
+   Scroll cue: the chevron nudges down every ~2.4s. */
+@media (prefers-reduced-motion: no-preference) {
+  .pp-pop {
+    animation: pp-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--pp-delay, 0ms) both;
+  }
+  .pp-nudge {
+    animation: pp-nudge 2.4s ease-in-out 1.6s infinite;
+  }
+}
+@keyframes pp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes pp-nudge {
+  0%, 60%, 100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(4px);
+  }
+}
+
+/* Headline photo greeting: the bubble grows from its tail, the caret blinks. */
+@media (prefers-reduced-motion: no-preference) {
+  .pp-bubble {
+    transform-origin: 12px 100%;
+    animation: pp-bubble 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .pp-caret {
+    animation: pp-caret 1s steps(1) infinite;
+  }
+}
+@keyframes pp-bubble {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+}
+@keyframes pp-caret {
+  50% {
+    opacity: 0;
+  }
+}

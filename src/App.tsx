@@ -41,6 +41,14 @@ const ProgramsPage: React.FC = () => {
 const CareerPathPage = lazy(() => import('./features/home/pages/CareerPathPage'));
 const MentoringPage = lazy(() => import('./features/mentoring/pages/MentoringPage'));
 const PartnershipPage = lazy(() => import('./features/partnership/pages/PartnershipPage'));
+// Lazy, so its theme.css (and the Raleway font faces) stay out of the main site's bundle.
+const PersonalPortfolioLayout = lazy(() => import('./features/personal-portfolio/revamp/components/RevampLayout'));
+const PersonalPortfolioHome = lazy(() => import('./features/personal-portfolio/revamp/pages/Home'));
+const PersonalPortfolioCaseStudy = lazy(() => import('./features/personal-portfolio/revamp/pages/CaseStudy'));
+const PersonalPortfolioCaseStudyMentorQa = lazy(() => import('./features/personal-portfolio/revamp/pages/CaseStudyMentorQa'));
+const PersonalPortfolioProjectCaseStudy = lazy(() => import('./features/personal-portfolio/revamp/pages/ProjectCaseStudy'));
+const PersonalPortfolioAbout = lazy(() => import('./features/personal-portfolio/revamp/pages/About'));
+const PersonalPortfolioProjects = lazy(() => import('./features/personal-portfolio/revamp/pages/Projects'));
 const PortfolioHome = lazy(() => import('./features/personal-portfolio/pages/Home'));
 const PortfolioAbout = lazy(() => import('./features/personal-portfolio/pages/About'));
 const PortfolioProjects = lazy(() => import('./features/personal-portfolio/pages/Projects'));
@@ -278,44 +286,175 @@ function App() {
         <Route
           path="/personal-portfolio"
           element={
-            <PortfolioLayout>
+            <PersonalPortfolioLayout>
               <Seo
                 {...pageSeo('/personal-portfolio')}
                 jsonLd={personJsonLd}
+              />
+              <PersonalPortfolioHome />
+            </PersonalPortfolioLayout>
+          }
+        />
+        <Route
+          path="/personal-portfolio/case-studies/diri-care-automation"
+          element={
+            <PersonalPortfolioLayout>
+              <Seo
+                {...pageSeo('/personal-portfolio/case-studies/diri-care-automation')}
+                jsonLd={personJsonLd}
+              />
+              <PersonalPortfolioCaseStudy />
+            </PersonalPortfolioLayout>
+          }
+        />
+        <Route
+          path="/personal-portfolio/case-studies/mentor-qa-test-strategy"
+          element={
+            <PersonalPortfolioLayout>
+              <Seo
+                {...pageSeo('/personal-portfolio/case-studies/mentor-qa-test-strategy')}
+                jsonLd={personJsonLd}
+              />
+              <PersonalPortfolioCaseStudyMentorQa />
+            </PersonalPortfolioLayout>
+          }
+        />
+        <Route
+          path="/personal-portfolio/case-studies/testgen-qa-workspace"
+          element={
+            <PersonalPortfolioLayout>
+              <Seo
+                {...pageSeo('/personal-portfolio/case-studies/testgen-qa-workspace')}
+                jsonLd={personJsonLd}
+              />
+              <PersonalPortfolioProjectCaseStudy slug="testgen-qa-workspace" />
+            </PersonalPortfolioLayout>
+          }
+        />
+        <Route
+          path="/personal-portfolio/case-studies/agentic-qa"
+          element={
+            <PersonalPortfolioLayout>
+              <Seo
+                {...pageSeo('/personal-portfolio/case-studies/agentic-qa')}
+                jsonLd={personJsonLd}
+              />
+              <PersonalPortfolioProjectCaseStudy slug="agentic-qa" />
+            </PersonalPortfolioLayout>
+          }
+        />
+        <Route
+          path="/personal-portfolio/case-studies/allure-google-chat-report"
+          element={
+            <PersonalPortfolioLayout>
+              <Seo
+                {...pageSeo('/personal-portfolio/case-studies/allure-google-chat-report')}
+                jsonLd={personJsonLd}
+              />
+              <PersonalPortfolioProjectCaseStudy slug="allure-google-chat-report" />
+            </PersonalPortfolioLayout>
+          }
+        />
+        <Route
+          path="/personal-portfolio/case-studies/splitbill"
+          element={
+            <PersonalPortfolioLayout>
+              <Seo
+                {...pageSeo('/personal-portfolio/case-studies/splitbill')}
+                jsonLd={personJsonLd}
+              />
+              <PersonalPortfolioProjectCaseStudy slug="splitbill" />
+            </PersonalPortfolioLayout>
+          }
+        />
+        <Route
+          path="/personal-portfolio/case-studies/gous-studio"
+          element={
+            <PersonalPortfolioLayout>
+              <Seo
+                {...pageSeo('/personal-portfolio/case-studies/gous-studio')}
+                jsonLd={personJsonLd}
+              />
+              <PersonalPortfolioProjectCaseStudy slug="gous-studio" />
+            </PersonalPortfolioLayout>
+          }
+        />
+        <Route
+          path="/personal-portfolio/about"
+          element={
+            <PersonalPortfolioLayout>
+              <Seo
+                {...pageSeo('/personal-portfolio/about')}
+                jsonLd={personJsonLd}
+              />
+              <PersonalPortfolioAbout />
+            </PersonalPortfolioLayout>
+          }
+        />
+        <Route
+          path="/personal-portfolio/projects"
+          element={
+            <PersonalPortfolioLayout>
+              <Seo {...pageSeo('/personal-portfolio/projects')} />
+              <PersonalPortfolioProjects />
+            </PersonalPortfolioLayout>
+          }
+        />
+        {/* Old sub-page lands on its section of the revamp. */}
+        <Route path="/personal-portfolio/certifications" element={<Navigate to="/personal-portfolio/about#certifications" replace />} />
+        {/* Previous personal portfolio, kept (noindex) until the revamp has
+            proven itself; delete with features/personal-portfolio/{pages,components}. */}
+        <Route
+          path="/personal-portfolio-old"
+          element={
+            <PortfolioLayout>
+              <Seo
+                path="/personal-portfolio-old"
+                title="Agus Budiman | Portfolio QA Engineer (versi lama)"
+                description="Versi lama portfolio QA Engineer Agus Budiman."
+                noindex
               />
               <PortfolioHome />
             </PortfolioLayout>
           }
         />
         <Route
-          path="/personal-portfolio/about"
+          path="/personal-portfolio-old/about"
           element={
             <PortfolioLayout>
               <Seo
-                {...pageSeo('/personal-portfolio/about')}
-                jsonLd={personJsonLd}
+                path="/personal-portfolio-old/about"
+                title="Tentang Agus Budiman (versi lama)"
+                description="Versi lama halaman tentang Agus Budiman."
+                noindex
               />
               <PortfolioAbout />
             </PortfolioLayout>
           }
         />
         <Route
-          path="/personal-portfolio/projects"
+          path="/personal-portfolio-old/projects"
           element={
             <PortfolioLayout>
               <Seo
-                {...pageSeo('/personal-portfolio/projects')}
+                path="/personal-portfolio-old/projects"
+                title="Proyek QA Engineer Agus Budiman (versi lama)"
+                description="Versi lama halaman proyek Agus Budiman."
+                noindex
               />
               <PortfolioProjects />
             </PortfolioLayout>
           }
         />
         <Route
-          path="/personal-portfolio/certifications"
+          path="/personal-portfolio-old/certifications"
           element={
             <PortfolioLayout>
               <Seo
-                {...pageSeo('/personal-portfolio/certifications')}
+                path="/personal-portfolio-old/certifications"
+                title="Sertifikasi QA Engineer Agus Budiman"
+                description="Sertifikasi profesional Agus Budiman di bidang QA, performance testing, dan cloud."
+                noindex
               />
               <PortfolioCertifications />
             </PortfolioLayout>
@@ -688,7 +827,7 @@ function App() {
         <Route path="/portfolio/mentoring/booking" element={<Navigate to="/mentoring/booking" replace />} />
         <Route path="/portfolio/about" element={<Navigate to="/personal-portfolio/about" replace />} />
         <Route path="/portfolio/projects" element={<Navigate to="/personal-portfolio/projects" replace />} />
-        <Route path="/portfolio/certifications" element={<Navigate to="/personal-portfolio/certifications" replace />} />
+        <Route path="/portfolio/certifications" element={<Navigate to="/personal-portfolio/about#certifications" replace />} />
         <Route path="/:slug/portfolio" element={<LegacySlugPortfolioRedirect />} />
         <Route
           path="*"

@@ -5,7 +5,11 @@
     "role": "QA Engineer",
     "period": "August 2026 - Present",
     "responsibilities": [
-      "Description will be added soon."
+      "Own the full test cycle, from grooming to production release",
+      "Define risk-based test strategies and test plans for every release",
+      "Build web test automation with Playwright and mobile automation with WebdriverIO + Appium",
+      "Build API test automation",
+      "Build agentic QA testing workflows with AI"
     ],
     "employmentType": "Full-time",
     "locationType": "Onsite",
@@ -14,15 +18,13 @@
   {
     "company": "Diri Care",
     "logo": "/personal-portfolio/img/company/diricare-logo.webp",
-    "role": "QA Engineer I",
+    "role": "QA Engineer",
     "period": "Feb 2023 - August 2026",
     "responsibilities": [
-      "Led QA for Web and Mobile Web, ensuring 100% sprint QA completion in Agile/SCRUM sprints",
-      "Achieved ~89% web test coverage with ~95% pass rate",
-      "Reduced sanity test cycle from ~3 hours to ~30 mins (improved efficiency by ~83%)",
-      "Improved productivity by ~25% using AI-assisted workflows",
-      "Designed, built, and maintained a Cypress-based Web Automation Framework with Allure Reports, enabling weekly sanity testing and CI/CD integration",
-      "Conducted requirement analysis during grooming sessions to develop comprehensive test plans and structured test cases for regression, functional, and end-to-end testing"
+      "Designed, built, and maintained a Cypress web automation framework with Allure Reports, running weekly sanity tests in CI/CD",
+      "Reduced the sanity test cycle from ~3 hours to ~30 mins (~83% faster) and automated ~89% of sanity test cases with a ~95% pass rate",
+      "Led QA for Web and Mobile Web in Agile/SCRUM sprints, from requirement analysis in grooming to test plans and regression, functional and end-to-end test cases",
+      "Improved productivity by ~25% using AI-assisted workflows"
     ],
     "employmentType": "Full-time",
     "locationType": "Hybrid",
@@ -33,15 +35,12 @@
     "logo": "/personal-portfolio/img/company/pegipegi-logo.webp",
     "role": "Software QA",
     "period": "Sept 2022 - Jan 2023",
+    "endReason": "Ended by company layoff",
     "responsibilities": [
-      "Delivered high-quality releases for Web and Mobile platforms, ensuring alignment with business requirements",
-      "Improved defect detection rate by 15% through enhanced QA integration into SDLC via Agile ceremonies",
-      "Mentored and onboarded new QA team members, accelerating their contributions to the team",
-      "Designed and maintained detailed test plans and test cases based on PRDs",
-      "Defined and implemented test strategies across Web, Mobile Web, and Mobile Apps, ensuring comprehensive test coverage",
-      "Performed functional, regression, smoke, and UI testing, identifying and resolving critical defects",
-      "Managed bug reporting and lifecycle, collaborating with developers to ensure timely resolution",
-      "Conducted test effort estimation, scope analysis, and reporting to support project planning and execution"
+      "Improved defect detection rate by 15% by bringing QA into the SDLC through Agile ceremonies",
+      "Defined test strategies across Web, Mobile Web, and Mobile Apps, from PRDs to test plans and test cases",
+      "Ran test effort estimation, scope analysis, and reporting for project planning",
+      "Mentored and onboarded new QA team members"
     ],
     "employmentType": "Full-time",
     "locationType": "Hybrid",
@@ -53,14 +52,9 @@
     "role": "QA Engineer",
     "period": "Sept 2021 - Sept 2022",
     "responsibilities": [
-      "Ensured consistent product reliability and compliance in the Financial Services domain",
-      "Enhanced automation coverage, leading to a reduction in defects",
-      "Partnered with Product Managers, Engineers, and other stakeholders to align QA with requirements",
-      "Designed, developed, and maintained test plans and suites via TestRail",
-      "Executed functional, regression, sanity, and smoke testing, ensuring comprehensive test coverage",
-      "Reported, tracked, and monitored defects in JIRA, facilitating effective defect management",
-      "Led end-to-end mobile application testing for Android & iOS, ensuring high-quality mobile experiences",
-      "Collaborated with SDETs to enhance automation coverage, improving testing efficiency"
+      "Led end-to-end testing of the Android and iOS apps in the Financial Services domain",
+      "Worked with SDETs to grow automation coverage, reducing defects",
+      "Aligned QA with requirements alongside Product Managers and Engineers; test plans and suites in TestRail, defects in Jira"
     ],
     "employmentType": "Contract",
     "locationType": "Hybrid",

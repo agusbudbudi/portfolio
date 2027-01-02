@@ -22,9 +22,11 @@
     "sync:answer-keys": "tsx scripts/sync-answer-keys.ts",
     "seed:tools": "tsx --env-file=.env.local scripts/seed-tools.ts",
     "seed:skills": "tsx --env-file=.env.local scripts/seed-skills.ts",
-    "seed:faq": "tsx --env-file=.env.local scripts/seed-faqs.ts"
+    "seed:faq": "tsx --env-file=.env.local scripts/seed-faqs.ts",
+    "portfolio:thumbs": "tsx scripts/portfolio-thumbs/build.ts"
   },
   "dependencies": {
+    "@fontsource-variable/raleway": "^6.0.2",
     "@libsql/client": "^0.17.4",
     "@resvg/resvg-js": "^2.6.2",
     "@vercel/blob": "^2.6.1",

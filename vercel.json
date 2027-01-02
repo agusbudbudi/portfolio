@@ -10,6 +10,7 @@
     "api/qa-library-og.ts": { "includeFiles": "api/_assets/{fonts/*.ttf,mentor-logo.png}" }
   },
   "redirects": [
+    { "source": "/personal-portfolio/certifications", "destination": "/personal-portfolio/about#certifications", "permanent": true },
     { "source": "/portfolio/mentoring/booking", "destination": "/mentoring/booking", "permanent": true },
     { "source": "/kit-interview-qa", "destination": "/produk/interview-kit", "permanent": true }
   ],
@@ -53,7 +54,7 @@
       "destination": "/api/qa-library-og?type=page&path=/"
     },
     {
-      "source": "/:page(courses|qa-simulator|qa-library|portfolio|mentoring|mentoring/booking|programs|career-path|faq|kerjasama|produk|testimoni|personal-portfolio|personal-portfolio/about|personal-portfolio/projects|personal-portfolio/certifications)",
+      "source": "/:page(courses|qa-simulator|qa-library|portfolio|mentoring|mentoring/booking|programs|career-path|faq|kerjasama|produk|testimoni|personal-portfolio|personal-portfolio/about|personal-portfolio/projects|personal-portfolio/case-studies/diri-care-automation|personal-portfolio/case-studies/mentor-qa-test-strategy|personal-portfolio/case-studies/testgen-qa-workspace|personal-portfolio/case-studies/allure-google-chat-report|personal-portfolio/case-studies/splitbill|personal-portfolio/case-studies/gous-studio|personal-portfolio/case-studies/agentic-qa)",
       "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|Slackbot|LinkedInBot|TelegramBot|Discordbot|Pinterest|redditbot|SkypeUriPreview|vkShare|Applebot|Googlebot|bingbot|DuckDuckBot|YandexBot|Baiduspider).*" }],
       "destination": "/api/qa-library-og?type=page&path=:page"
     },
