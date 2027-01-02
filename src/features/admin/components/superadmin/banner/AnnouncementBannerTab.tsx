@@ -6,23 +6,21 @@ import LoadingState from '../../../../../components/common/LoadingState';
 import Select from '../../../../../components/common/Select';
 import TabToggle from '../../../../../components/common/TabToggle';
 import ImageUploadField from '../ImageUploadField';
-import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD, ADMIN_CARD_BODY, ADMIN_CARD_HEADER } from '../../shared/adminCard';
+import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY } from '../../shared/adminCard';
 import { ApiError, ConflictError, apiGetAnnouncementBanner, apiPutAnnouncementBanner } from '../../../../../lib/adminApi';
 import {
   BANNER_ANGLES, BANNER_LIMITS, BANNER_PRESETS, DEFAULT_BANNER, bannerBackground, bannerContrast, bannerState, normalizeHex,
   resolveTextTone, type BannerState,
 } from '../../../../../lib/announcementBanner';
 import type { AnnouncementBanner, AnnouncementBannerDocument, BannerTextTone } from '../../../../../types/announcementBanner';
+import { Counter, HINT, INPUT, LABEL, Section, Switch } from './bannerFormParts';
+import { fromLocalInput, toLocalInput } from './bannerDates';
 import AnnouncementBannerView from '../../../../announcement-banner/AnnouncementBannerView';
 import { useAnnouncementBannerStore } from '../../../../announcement-banner/announcementBannerStore';
 
 // Admin › Marketing › Top Banner: the strip shown above the header on every
 // page (src/features/announcement-banner). One document, saved whole (CAS on
 // updatedAt). Live preview at the top follows the draft, desktop or phone.
-
-const INPUT = 'w-full box-border h-10 px-3 rounded-lg border border-ld-frost bg-white text-sm text-ld-onyx font-[inherit] focus:outline-none focus:border-ld-violet focus:ring-2 focus:ring-ld-violet/15';
-const LABEL = 'block mb-1 text-xs font-medium text-ld-graphite';
-const HINT = 'm-0 mt-1 text-[11px] text-ld-fog';
 
 const STATE_LABEL: Record<BannerState, { text: string; className: string }> = {
   live: { text: 'Sedang tayang', className: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
@@ -31,51 +29,6 @@ const STATE_LABEL: Record<BannerState, { text: string; className: string }> = {
   incomplete: { text: 'Judul belum diisi', className: 'bg-amber-50 text-amber-800 border-amber-100' },
   hidden: { text: 'Disembunyikan', className: 'bg-ld-cloud text-ld-slate border-ld-frost' },
 };
-
-/** ISO → value for <input type="datetime-local"> in the browser's time zone. */
-function toLocalInput(iso?: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function fromLocalInput(value: string): string | undefined {
-  if (!value) return undefined;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
-}
-
-const Section: React.FC<{ title: string; description: string; actions?: React.ReactNode; children: React.ReactNode }> = ({ title, description, actions, children }) => (
-  <section className={ADMIN_CARD}>
-    <div className={`${ADMIN_CARD_HEADER} justify-between flex-wrap`}>
-      <div className="min-w-0">
-        <h2 className="m-0 text-sm font-semibold text-ld-onyx">{title}</h2>
-        <p className="m-0 text-xs text-ld-slate">{description}</p>
-      </div>
-      {actions}
-    </div>
-    <div className={ADMIN_CARD_BODY}>{children}</div>
-  </section>
-);
-
-const Switch: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label: string }> = ({ checked, onChange, label }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={checked}
-    aria-label={label}
-    onClick={() => onChange(!checked)}
-    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-none cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ld-violet ${checked ? 'bg-ld-violet' : 'bg-ld-ash'}`}
-  >
-    <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-[22px]' : 'translate-x-0.5'}`} />
-  </button>
-);
-
-const Counter: React.FC<{ value?: string; max: number }> = ({ value, max }) => (
-  <span className={`text-[11px] tabular-nums ${(value?.length ?? 0) > max ? 'text-red-500' : 'text-ld-fog'}`}>{value?.length ?? 0}/{max}</span>
-);
 
 const ColorField: React.FC<{ label: string; value: string; onChange: (hex: string) => void }> = ({ label, value, onChange }) => {
   // Typed text while editing; null = show the saved value.

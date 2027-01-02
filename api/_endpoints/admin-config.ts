@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { resolveAdminSession, resolveSession } from '../_lib/auth.js';
 import {
-  readAnnouncementBanner, readBookingRules, readQaLibraryCategories, readSkills, readTools, readTopics,
-  writeAnnouncementBanner, writeBookingRules, writeQaLibraryCategories, writeSkills, writeTools, writeTopics,
+  readAnnouncementBanner, readPopupBanner, readBookingRules, readQaLibraryCategories, readSkills, readTools, readTopics,
+  writeAnnouncementBanner, writePopupBanner, writeBookingRules, writeQaLibraryCategories, writeSkills, writeTools, writeTopics,
 } from '../_lib/configStore.js';
 import { listMentors } from '../_lib/mentorStore.js';
 import { isCategoryInUse } from '../_lib/qaLibraryStore.js';
@@ -10,6 +10,7 @@ import { validateBookingRules, validateTopics } from '../../src/lib/configValida
 import { validateSkills, validateTools } from '../../src/lib/portfolioValidation.js';
 import { validateQaLibraryCategories } from '../../src/lib/qaLibraryValidation.js';
 import { validateAnnouncementBanner } from '../../src/lib/announcementBanner.js';
+import { validatePopupBanner } from '../../src/lib/popupBanner.js';
 
 async function handleTopicsGet(_req: VercelRequest, res: VercelResponse) {
   const doc = await readTopics();
@@ -236,6 +237,29 @@ async function handleAnnouncementBanner(req: VercelRequest, res: VercelResponse)
   return res.status(405).json({ error: 'method_not_allowed' });
 }
 
+// First-visit popup banner: same contract as the top banner (public GET,
+// edge-cached ~60s; admin PUT with its own CAS header).
+async function handlePopupBanner(req: VercelRequest, res: VercelResponse) {
+  if (req.method === 'GET') {
+    const doc = await readPopupBanner();
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+    return res.status(200).json(doc);
+  }
+  if (req.method === 'PUT') {
+    if (!(await resolveAdminSession(req, res))) return;
+    const body = typeof req.body === 'object' && req.body !== null ? (req.body as { popup?: unknown }) : {};
+    const result = validatePopupBanner(body.popup);
+    if (!result.ok) return res.status(400).json({ error: 'invalid_popup', errors: result.errors });
+    const clientVersion = req.headers['x-popup-banner-updated-at'];
+    const write = await writePopupBanner(result.popup, typeof clientVersion === 'string' ? clientVersion : undefined);
+    if (!write.ok) return res.status(409).json({ error: 'conflict', current: write.current });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json(write.doc);
+  }
+  res.setHeader('Allow', 'GET, PUT');
+  return res.status(405).json({ error: 'method_not_allowed' });
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { resource } = req.query;
 
@@ -245,5 +269,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (resource === 'booking-rules') return handleBookingRules(req, res);
   if (resource === 'qa-library-categories') return handleQaLibraryCategories(req, res);
   if (resource === 'announcement-banner') return handleAnnouncementBanner(req, res);
+  if (resource === 'popup-banner') return handlePopupBanner(req, res);
   return res.status(404).json({ error: 'not_found' });
 }

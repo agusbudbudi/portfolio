@@ -6,6 +6,7 @@ import { useSimulatorIndex } from '../../../qa-simulator/hooks/useSimulatorData'
 import { PROJECT_MOCKUPS } from '../../../qa-simulator/components/landing/projectMockupMap';
 import type { SimulatorProjectSummary } from '../../../../types/qaSimulator';
 import CtaLink from './CtaLink';
+import { useSwipeSlider } from '../../../../hooks/useSwipeSlider';
 import DifficultyBadge from '../../../../components/common/DifficultyBadge';
 
 // One QA Simulator project per slide (from /qa-simulator/config/index.json).
@@ -65,11 +66,14 @@ const Slide: React.FC<{ project: SimulatorProjectSummary; active: boolean }> = (
 const ProjectSlider: React.FC = () => {
   const { index, loading, error } = useSimulatorIndex();
   const [current, setCurrent] = useState(0);
+  const count = index?.projects.length ?? 0;
+  const at = Math.min(current, Math.max(0, count - 1));
+  // phones: swipe the cards left / right (the track follows the finger)
+  const swipe = useSwipeSlider({ atStart: at === 0, atEnd: at >= count - 1, onStep: (d) => setCurrent(at + d) });
   if (!loading && (error || !index || index.projects.length === 0)) return null;
 
   const projects = index?.projects ?? [];
   const last = Math.max(0, projects.length - 1);
-  const at = Math.min(current, last);
 
   return (
     <section id="project" className="bg-ld-canvas scroll-mt-16 font-ld-sans">
@@ -87,10 +91,11 @@ const ProjectSlider: React.FC = () => {
           <div className="h-[420px] rounded-2xl bg-ld-cloud animate-pulse" aria-label="Memuat project" />
         ) : (
           <>
-            <div className="overflow-hidden rounded-2xl" aria-roledescription="carousel" aria-label="Project QA Simulator">
+            <div className="overflow-hidden touch-pan-y -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 lg:rounded-2xl" aria-roledescription="carousel" aria-label="Project QA Simulator" {...swipe.bind}>
               <div
-                className="flex transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
-                style={{ transform: `translateX(-${at * 100}%)` }}
+                className={`flex gap-4 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${swipe.dragging ? '' : 'transition-transform duration-500'}`}
+                // one step = a card (100%) + the gap (gap-4 = 16px)
+            style={{ transform: `translateX(calc(${-at} * (100% + 16px) + ${swipe.dragX}px))` }}
               >
                 {projects.map((p, i) => <Slide key={p.id} project={p} active={i === at} />)}
               </div>

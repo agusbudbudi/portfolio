@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { mentoringPlansFrom, planDiscount } from '../../../mentoring/data/pricingPlans';
 import { useActiveProducts } from '../../../orders/hooks/useActiveProducts';
 import PremiumBadge from '../../../../components/common/PremiumBadge';
@@ -54,6 +54,70 @@ const RevampPricing: React.FC = () => {
     return () => { cancelled = true; };
   }, []);
   const showReview = reviewFrom !== null;
+  const cards = [
+    <PricingPlanCard
+      key="free"
+      Icon={GlassCourseIcon}
+      name="Gratis"
+      tagline="Belajar dan praktik mandiri"
+      price="Rp0"
+      note="Tanpa kartu kredit, cukup login Google."
+      features={FREE_FEATURES}
+      cta={{ to: PRIMARY_CTA.to, label: 'Mulai Gratis', tone: 'blue' }}
+    />,
+    ...(showReview ? [
+      <PricingPlanCard
+        key="review"
+        Icon={GlassChecklistIcon}
+        name="Review Portfolio"
+        tagline="Async, tanpa jadwal sesi"
+        badges={[<PremiumBadge key="premium" size="md" className="shrink-0" />]}
+        priceHint="Mulai dari, tergantung project"
+        price={reviewFrom === undefined ? null : formatRupiah(reviewFrom)}
+        unit="/ project"
+        note="Mentor membedah hasil simulasi kamu lewat catatan tertulis."
+        features={REVIEW_FEATURES}
+        cta={{ to: '/dashboard/reviews', label: 'Minta Review', tone: 'ghost' }}
+        offer="portfolio_review"
+      />,
+    ] : []),
+    <PricingPlanCard
+      key="mentoring"
+      Icon={GlassMentoringIcon}
+      name="Mentoring 1-on-1"
+      tagline={plan.name}
+      badges={[<PremiumBadge key="premium" size="md" className="shrink-0" />]}
+      price={plan.price}
+      unit={plan.unit}
+      originalPrice={plan.originalPrice}
+      discount={planDiscount(plan)}
+      note={plan.description}
+      features={mentoringFeatures(plan.features)}
+      cta={{ to: bookingTo, label: 'Booking Mentoring', tone: 'dark' }}
+      highlighted
+      offer="mentoring"
+    />,
+  ];
+
+  // phone rail: which card is centred (for the dots), and scrolling to one
+  const railRef = useRef<HTMLDivElement>(null);
+  const [railAt, setRailAt] = useState(0);
+  const onRailScroll = () => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const mid = rail.scrollLeft + rail.clientWidth / 2;
+    let best = 0;
+    const dist = (el: Element) => Math.abs((el as HTMLElement).offsetLeft + (el as HTMLElement).offsetWidth / 2 - mid);
+    Array.from(rail.children).forEach((el, i) => { if (dist(el) < dist(rail.children[best])) best = i; });
+    setRailAt(best);
+  };
+  const scrollToCard = (i: number) => {
+    const rail = railRef.current;
+    const el = rail?.children[i] as HTMLElement | undefined;
+    if (!rail || !el) return;
+    rail.scrollTo({ left: el.offsetLeft - (rail.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
+  };
+
   return (
     <section
       id="harga"
@@ -71,47 +135,34 @@ const RevampPricing: React.FC = () => {
           </p>
         </div>
 
-        <div className={`grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 ${showReview ? 'lg:grid-cols-3' : ''}`}>
-          <PricingPlanCard
-            Icon={GlassCourseIcon}
-            name="Gratis"
-            tagline="Belajar dan praktik mandiri"
-            price="Rp0"
-            note="Tanpa kartu kredit, cukup login Google."
-            features={FREE_FEATURES}
-            cta={{ to: PRIMARY_CTA.to, label: 'Mulai Gratis', tone: 'blue' }}
-          />
-          {showReview && (
-            <PricingPlanCard
-              Icon={GlassChecklistIcon}
-              name="Review Portfolio"
-              tagline="Async, tanpa jadwal sesi"
-              badges={[<PremiumBadge key="premium" size="md" className="shrink-0" />]}
-              priceHint="Mulai dari, tergantung project"
-              price={reviewFrom === undefined ? null : formatRupiah(reviewFrom)}
-              unit="/ project"
-              note="Mentor membedah hasil simulasi kamu lewat catatan tertulis."
-              features={REVIEW_FEATURES}
-              cta={{ to: '/dashboard/reviews', label: 'Minta Review', tone: 'ghost' }}
-              offer="portfolio_review"
-            />
-          )}
-          <PricingPlanCard
-            Icon={GlassMentoringIcon}
-            name="Mentoring 1-on-1"
-            tagline={plan.name}
-            badges={[<PremiumBadge key="premium" size="md" className="shrink-0" />]}
-            price={plan.price}
-            unit={plan.unit}
-            originalPrice={plan.originalPrice}
-            discount={planDiscount(plan)}
-            note={plan.description}
-            features={mentoringFeatures(plan.features)}
-            cta={{ to: bookingTo, label: 'Booking Mentoring', tone: 'dark' }}
-            highlighted
-            offer="mentoring"
-          />
+        {/* phones: a swipe rail (scroll-snap, the next card peeks in) with dots;
+            md+: the grid. pt-4 keeps the highlighted card's top badge unclipped. */}
+        <div
+          ref={railRef}
+          onScroll={onRailScroll}
+          aria-label="Pilihan paket"
+          className={`-mx-4 -mt-4 px-4 pt-4 sm:-mx-6 sm:px-6 flex gap-4 overflow-x-auto snap-x snap-mandatory scrollbar-none md:mx-0 md:px-0 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible lg:gap-6 ${showReview ? 'lg:grid-cols-3' : ''}`}
+        >
+          {cards.map((card) => (
+            <div key={card.key} className="flex shrink-0 basis-[86%] snap-center min-w-0 md:basis-auto [&>*]:w-full">{card}</div>
+          ))}
         </div>
+        {cards.length > 1 && (
+          <div className="-mt-4 flex justify-center gap-1 md:hidden">
+            {cards.map((card, i) => (
+              <button
+                key={card.key}
+                type="button"
+                aria-label={`Tampilkan paket ${i + 1}`}
+                aria-current={i === railAt}
+                onClick={() => scrollToCard(i)}
+                className="w-7 h-7 border-0 bg-transparent p-0 flex items-center justify-center cursor-pointer"
+              >
+                <span className={`block h-2 rounded-full transition-[width,background-color] duration-300 ${i === railAt ? 'w-7 bg-ld-violet' : 'w-2 bg-ld-ash'}`} />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

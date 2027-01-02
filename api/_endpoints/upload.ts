@@ -85,7 +85,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(403).json({ error: 'forbidden', message: 'Upload QRIS hanya untuk admin.' });
   }
   if (feature === 'banner' && !session.roles.includes('admin')) {
-    return res.status(403).json({ error: 'forbidden', message: 'Upload ikon banner hanya untuk admin.' });
+    return res.status(403).json({ error: 'forbidden', message: 'Upload gambar banner hanya untuk admin.' });
   }
   if (feature === 'product' && !session.roles.includes('admin')) {
     return res.status(403).json({ error: 'forbidden', message: 'Upload gambar produk hanya untuk admin.' });

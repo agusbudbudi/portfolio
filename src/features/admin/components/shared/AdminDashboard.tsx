@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   RefreshCw, CircleUserRound,
   Users, BookOpen, SlidersHorizontal, CalendarCheck, Menu, X,
-  UserSquare2, Wrench, ClipboardCheck, LayoutDashboard, UserCog, Sparkles, Newspaper, Tag, GraduationCap, MessageSquareText, Mail, Award, HelpCircle, Megaphone, Quote,
+  UserSquare2, Wrench, ClipboardCheck, LayoutDashboard, UserCog, Sparkles, Newspaper, Tag, GraduationCap, MessageSquareText, Mail, Award, HelpCircle, Megaphone, PictureInPicture2, Quote,
   type LucideIcon,
   ShoppingBag, Package, ChevronDown,
 } from 'lucide-react';
@@ -37,11 +37,12 @@ const EmailCampaignsTab = lazy(() => import('../superadmin/email/EmailCampaignsT
 const FaqTab = lazy(() => import('../superadmin/faq/FaqTab'));
 const PortfolioReviewsTab = lazy(() => import('../superadmin/reviews/PortfolioReviewsTab'));
 const AnnouncementBannerTab = lazy(() => import('../superadmin/banner/AnnouncementBannerTab'));
+const PopupBannerTab = lazy(() => import('../superadmin/banner/PopupBannerTab'));
 const ProfilePage = lazy(() => import('../../../profile/ProfilePage'));
 
 type NavId =
   | 'home' | 'bookings' | 'mentors' | 'users' | 'topics' | 'rules' | 'portfolios' | 'tools' | 'skills'
-  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'certificates' | 'email-campaigns' | 'faq' | 'portfolio-reviews' | 'profil' | 'top-banner' | 'testimonials' | 'orders' | 'products';
+  | 'qa-library' | 'qa-library-categories' | 'qa-courses' | 'feedback' | 'certificates' | 'email-campaigns' | 'faq' | 'portfolio-reviews' | 'profil' | 'top-banner' | 'popup-banner' | 'testimonials' | 'orders' | 'products';
 
 /** Tabs that read useAdminConfigStore (topics / booking rules) and must wait for it. */
 const CONFIG_TABS: ReadonlySet<NavId> = new Set(['topics', 'rules', 'bookings', 'mentors']);
@@ -126,6 +127,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'email-campaigns', label: 'Email Campaign', description: 'Kirim info dan pengingat ke user terdaftar', icon: Mail },
       { id: 'top-banner', label: 'Top Banner', description: 'Banner event di atas header semua halaman', icon: Megaphone },
+      { id: 'popup-banner', label: 'Popup Banner', description: 'Gambar promo yang muncul sekali saat pertama kali membuka situs', icon: PictureInPicture2 },
       { id: 'testimonials', label: 'Testimoni', description: 'Testimoni dari halaman /testimoni, ditinjau sebelum tampil', icon: Quote },
     ],
   },
@@ -169,7 +171,7 @@ const AdminDashboard: React.FC = () => {
     const seg = location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
     const validIds: NavId[] = [
       'bookings', 'mentors', 'users', 'topics', 'rules', 'portfolios', 'tools', 'skills',
-      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'certificates', 'email-campaigns', 'faq', 'portfolio-reviews', 'profil', 'top-banner', 'testimonials', 'orders', 'products',
+      'qa-library', 'qa-library-categories', 'qa-courses', 'feedback', 'certificates', 'email-campaigns', 'faq', 'portfolio-reviews', 'profil', 'top-banner', 'popup-banner', 'testimonials', 'orders', 'products',
     ];
     return (validIds as string[]).includes(seg) ? (seg as NavId) : 'home';
   })();
@@ -381,6 +383,7 @@ const AdminDashboard: React.FC = () => {
           {activeNav === 'email-campaigns' && <EmailCampaignsTab />}
           {activeNav === 'faq' && <FaqTab />}
           {activeNav === 'top-banner' && <AnnouncementBannerTab />}
+          {activeNav === 'popup-banner' && <PopupBannerTab />}
           {activeNav === 'testimonials' && <TestimonialsTab />}
           {activeNav === 'orders' && <AdminOrdersTab />}
           {activeNav === 'products' && (subSlug === 'kit' ? <AdminKitsTab /> : <AdminProductsTab />)}

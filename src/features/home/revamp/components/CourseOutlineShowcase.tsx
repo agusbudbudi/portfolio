@@ -52,12 +52,12 @@ const CourseOutlineShowcase: React.FC = () => {
                 variants={
                   r.state === 'next'
                     ? {
-                        hidden: { backgroundColor: 'rgba(255,255,255,0.7)', borderColor: 'rgba(236,239,243,1)' },
-                        show: { backgroundColor: 'rgba(227,242,255,1)', borderColor: 'rgba(59,158,255,0.5)', transition: { duration: 0.3, delay: d(T.next) } },
+                        hidden: { backgroundColor: 'rgba(246,248,250,1)' },
+                        show: { backgroundColor: 'rgba(227,242,255,1)', transition: { duration: 0.3, delay: d(T.next) } },
                       }
                     : undefined
                 }
-                className="flex-1 rounded-xl border border-ld-frost bg-white/70 px-3 flex items-center gap-3"
+                className="flex-1 rounded-xl bg-ld-cloud px-3 flex items-center gap-3"
               >
                 <span className="w-9 h-9 shrink-0 rounded-lg bg-white flex items-center justify-center"><r.Icon size={28} /></span>
                 <span className="flex-1 min-w-0 leading-tight">
@@ -70,10 +70,10 @@ const CourseOutlineShowcase: React.FC = () => {
                 {r.state === 'doing' && (
                   <motion.span
                     variants={{
-                      hidden: { backgroundColor: '#ffffff', borderColor: '#cdd2d9' },
-                      show: { backgroundColor: '#10b981', borderColor: '#10b981', transition: { duration: 0.25, delay: d(T.tick) } },
+                      hidden: { backgroundColor: '#eceff3' },
+                      show: { backgroundColor: '#10b981', transition: { duration: 0.25, delay: d(T.tick) } },
                     }}
-                    className="w-6 h-6 rounded-full border-2 text-white flex items-center justify-center"
+                    className="w-6 h-6 rounded-full text-white flex items-center justify-center"
                   >
                     <motion.span variants={pop(d(T.tick + 0.05))}><Check size={14} strokeWidth={3.5} /></motion.span>
                   </motion.span>
