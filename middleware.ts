@@ -4,6 +4,9 @@
 // the same static index.html title/image. This intercepts known bot user-agents
 // only, rewrites the relevant meta tags for the requested path, and serves that.
 // Real browsers and Googlebot (which does render JS) are untouched.
+// /personal-portfolio/** is not here: vercel.json rewrites those bots to
+// api/qa-library-og, which also sends each page's own og:image (this file only
+// swaps title and description into the generic index.html).
 
 const BOT_UA = /facebookexternalhit|Facebot|Twitterbot|LinkedInBot|WhatsApp|TelegramBot|Slackbot|Discordbot|Pinterest|redditbot|SkypeUriPreview|Applebot|line-poker|vkShare/i;
 
@@ -27,26 +30,6 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: 'Booking Mentoring QA - Pilih Mentor & Jadwal | Mentor.QA',
     description:
       'Booking sesi mentoring QA 1-on-1. Pilih topik, mentor QA berpengalaman, dan jadwal yang sesuai untuk kelas atau kursus QA kamu.',
-  },
-  '/personal-portfolio': {
-    title: 'Agus Budiman | Portfolio QA Engineer & Automation Testing',
-    description:
-      'Portfolio QA Engineer Agus Budiman: 6+ tahun pengalaman automation testing, manual testing, dan API testing. Lihat proyek, skill, dan pengalaman kerja.',
-  },
-  '/personal-portfolio/about': {
-    title: 'Tentang Agus Budiman | Portfolio QA Engineer',
-    description:
-      'Kenali perjalanan karier, pengalaman kerja, dan latar belakang pendidikan Agus Budiman sebagai QA Engineer dengan 6+ tahun pengalaman testing.',
-  },
-  '/personal-portfolio/projects': {
-    title: 'Proyek QA Engineer | Portfolio Agus Budiman',
-    description:
-      'Kumpulan proyek automation testing, manual testing, dan tooling QA yang dikerjakan Agus Budiman, QA Engineer berpengalaman 6+ tahun.',
-  },
-  '/personal-portfolio/certifications': {
-    title: 'Sertifikasi QA Engineer | Agus Budiman',
-    description:
-      'Daftar sertifikasi profesional Agus Budiman di bidang Quality Assurance, software testing, dan automation testing.',
   },
 };
 
@@ -84,9 +67,5 @@ export const config = {
     '/',
     '/portfolio',
     '/mentoring/booking',
-    '/personal-portfolio',
-    '/personal-portfolio/about',
-    '/personal-portfolio/projects',
-    '/personal-portfolio/certifications',
   ],
 };

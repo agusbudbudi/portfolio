@@ -195,6 +195,57 @@ export const GlassChecklistIcon: React.FC<GlassIconProps> = (p) => (
   </Duo>
 );
 
+// Eyes and mouth of the agent: white by default, a dark colour when the head is light.
+const FACE: React.CSSProperties = { fill: 'var(--duo-face, #fff)' };
+
+/** AI agent: robot head with an antenna and a sparkle (agentic QA). Face colour: CSS var `--duo-face` (default white), for a light head; the eyes group has class `glass-agent-eyes` for an optional blink. */
+export const GlassAgentIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        {/* translucent halo behind the head, offset down-left like the other duo icons */}
+        <rect x="5" y="17" width="34" height="25" rx="10" {...LIGHT} />
+        {/* antenna */}
+        <path d="M24 15V9.5" style={ACCENT} strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="24" cy="7.5" r="2.8" fill={g} />
+        {/* ears */}
+        <rect x="8" y="23" width="4" height="9" rx="2" fill={g} />
+        <rect x="36" y="23" width="4" height="9" rx="2" fill={g} />
+        {/* head */}
+        <rect x="11" y="15" width="26" height="23" rx="8" fill={g} />
+        {/* eyes with a catchlight each (class glass-agent-eyes: a page may animate a blink on it) */}
+        <g className="glass-agent-eyes">
+          <ellipse cx="19" cy="25.5" rx="2.9" ry="3.2" style={FACE} />
+          <ellipse cx="29" cy="25.5" rx="2.9" ry="3.2" style={FACE} />
+          <circle cx="20.1" cy="24.3" r="1.05" fill="#fff" />
+          <circle cx="30.1" cy="24.3" r="1.05" fill="#fff" />
+        </g>
+        {/* small smile */}
+        <path d="M20.5 31q3.5 2.6 7 0" fill="none" style={{ stroke: 'var(--duo-face, #fff)' }} strokeOpacity="0.85" strokeWidth="2" strokeLinecap="round" />
+        {/* sparkle top right: the "AI" */}
+        <path d="M40 4.5l1.3 3.2 3.2 1.3-3.2 1.3L40 13.5l-1.3-3.2-3.2-1.3 3.2-1.3z" fill={g} />
+      </>
+    )}
+  </Duo>
+);
+
+/** Heart (recommendations, "loved"). */
+export const GlassHeartIcon: React.FC<GlassIconProps> = (p) => (
+  <Duo {...p}>
+    {(g) => (
+      <>
+        {/* translucent back heart, offset down-left like the other duo icons */}
+        <path d="M20 43S5 34 5 22.5A8.5 8.5 0 0 1 20 17a8.5 8.5 0 0 1 15 5.5C35 34 20 43 20 43z" {...LIGHT} />
+        <path d="M25 40S9 30.5 9 18.5A9 9 0 0 1 25 12.6a9 9 0 0 1 16 5.9C41 30.5 25 40 25 40z" fill={g} />
+        {/* white shine on the upper left lobe */}
+        <path d="M14.5 18.5a4.5 4.5 0 0 1 4.5-4" fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="2.2" strokeLinecap="round" />
+        {/* small sparkle top right */}
+        <path d="M41 4.5l1.2 3 3 1.2-3 1.2L41 13l-1.2-3.1-3-1.2 3-1.2z" fill={g} />
+      </>
+    )}
+  </Duo>
+);
+
 /** Bug found. */
 export const GlassBugIcon: React.FC<GlassIconProps> = (p) => (
   <Duo {...p}>

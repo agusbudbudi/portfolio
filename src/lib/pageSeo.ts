@@ -23,7 +23,7 @@ export const LOWEST_MENTORING_PRICE = MENTORING_PLANS.reduce(
 );
 
 /** Bump after regenerating images so chat apps drop their cached preview. */
-const OG_VERSION = 1;
+const OG_VERSION = 2;
 
 export type OgImageName =
   | 'home'
@@ -46,7 +46,14 @@ export type OgImageName =
   | 'personal-portfolio'
   | 'personal-about'
   | 'personal-projects'
-  | 'personal-certifications';
+  | 'personal-certifications'
+  | 'personal-case-study'
+  | 'personal-case-study-mentorqa'
+  | 'personal-cs-testgen'
+  | 'personal-cs-allure'
+  | 'personal-cs-splitbill'
+  | 'personal-cs-gous'
+  | 'personal-cs-agentic-qa';
 
 export function ogImageUrl(name: OgImageName): string {
   return `${SITE_URL}/shared/img/og/${name}.png?v=${OG_VERSION}`;
@@ -85,7 +92,14 @@ export type PageSeoPath =
   | '/personal-portfolio'
   | '/personal-portfolio/about'
   | '/personal-portfolio/projects'
-  | '/personal-portfolio/certifications';
+  | '/personal-portfolio/certifications'
+  | '/personal-portfolio/case-studies/diri-care-automation'
+  | '/personal-portfolio/case-studies/mentor-qa-test-strategy'
+  | '/personal-portfolio/case-studies/testgen-qa-workspace'
+  | '/personal-portfolio/case-studies/allure-google-chat-report'
+  | '/personal-portfolio/case-studies/splitbill'
+  | '/personal-portfolio/case-studies/gous-studio'
+  | '/personal-portfolio/case-studies/agentic-qa';
 
 const page = (path: PageSeoPath, image: OgImageName, copy: Omit<PageSeo, 'path' | 'image'>): PageSeo => ({
   path,
@@ -226,9 +240,58 @@ export const PAGE_SEO: Record<PageSeoPath, PageSeo> = {
   '/personal-portfolio': page('/personal-portfolio', 'personal-portfolio', {
     title: 'Agus Budiman | Portfolio QA Engineer & Automation Testing',
     description:
-      'Portfolio QA Engineer Agus Budiman: 6+ tahun pengalaman automation testing, manual testing, dan API testing. Lihat proyek, skill, dan pengalaman kerja.',
-    shareTitle: 'Agus Budiman, QA Engineer dengan 6+ tahun pengalaman',
-    shareDescription: 'Automation testing, manual testing, dan API testing. Lihat proyek, skill, dan perjalanan kariernya.',
+      'Portfolio QA Engineer Agus Budiman: 6+ tahun di fintech, travel, dan health. Membangun agentic QA di Fit Hub dan memangkas sanity test dari 3 jam jadi 30 menit.',
+    shareTitle: 'Agus Budiman, QA Engineer yang membangun test automation',
+    shareDescription: 'Agentic QA, case study automation, dan dokumen QA nyata. Sanity test 3 jam jadi 30 menit.',
+  }),
+  '/personal-portfolio/case-studies/diri-care-automation': page('/personal-portfolio/case-studies/diri-care-automation', 'personal-case-study', {
+    title: 'Case Study: Sanity Test 3 Jam jadi 30 Menit | Agus Budiman',
+    description:
+      'Bagaimana Agus Budiman membangun framework Cypress + Allure di Diri Care: sanity cycle ~83% lebih cepat, ~89% sanity test case terotomasi.',
+    shareTitle: 'Case study: sanity test 3 jam jadi 30 menit',
+    shareDescription: 'Framework Cypress + Allure + CI + Google Chat di Diri Care, dari masalah sampai hasil.',
+  }),
+  '/personal-portfolio/case-studies/mentor-qa-test-strategy': page('/personal-portfolio/case-studies/mentor-qa-test-strategy', 'personal-case-study-mentorqa', {
+    title: 'Case Study: Test Strategy Mentor.QA | Agus Budiman',
+    description:
+      'Test plan berbasis risiko, bug report nyata, dan test summary dari Mentor.QA, produk yang Agus Budiman bangun dan uji sendiri. 185 unit test.',
+    shareTitle: 'Case study: menguji produk yang saya miliki sendiri',
+    shareDescription: 'Test plan berbasis risiko, bug report nyata, dan test summary dari Mentor.QA.',
+  }),
+  '/personal-portfolio/case-studies/testgen-qa-workspace': page('/personal-portfolio/case-studies/testgen-qa-workspace', 'personal-cs-testgen', {
+    title: 'Case Study: TestGen, AI QA Workspace | Agus Budiman',
+    description:
+      'TestGen: dari generator test case berbasis AI jadi workspace QA. Review test case, AC analyzer, test management, dan integrasi Jira.',
+    shareTitle: 'Case study: TestGen, AI untuk pekerjaan QA yang berulang',
+    shareDescription: 'Generator test case, AC analyzer, test management, dan integrasi Jira dalam satu workspace.',
+  }),
+  '/personal-portfolio/case-studies/allure-google-chat-report': page('/personal-portfolio/case-studies/allure-google-chat-report', 'personal-cs-allure', {
+    title: 'Case Study: Allure + Google Chat Report | Agus Budiman',
+    description:
+      'Integrasi Allure Report dan Google Chat di Diri Care: hasil automation test langsung masuk ke chat tim, lengkap dengan ringkasan dan link ke report.',
+    shareTitle: 'Case study: hasil test yang benar-benar dilihat tim',
+    shareDescription: 'Setiap run automation dikirim ke Google Chat, dengan ringkasan pass/fail dan link ke Allure report.',
+  }),
+  '/personal-portfolio/case-studies/splitbill': page('/personal-portfolio/case-studies/splitbill', 'personal-cs-splitbill', {
+    title: 'Case Study: SplitBill, Menguji Perhitungan Uang | Agus Budiman',
+    description:
+      'SplitBill: aplikasi split bill dengan scan struk AI. Edge case perhitungan pajak, diskon, dan settlement yang diuji sebelum fitur lain.',
+    shareTitle: 'Case study: SplitBill, setiap rupiah harus pas',
+    shareDescription: 'Edge case pajak, service, diskon, dan settlement di aplikasi split bill.',
+  }),
+  '/personal-portfolio/case-studies/gous-studio': page('/personal-portfolio/case-studies/gous-studio', 'personal-cs-gous', {
+    title: 'Case Study: Gous Studio, Order & Pembayaran QRIS | Agus Budiman',
+    description:
+      'Gous Studio: order dan pembayaran QRIS untuk studio. Webhook pembayaran tahan partial payment, webhook ganda, dan pembayaran setelah order dibatalkan.',
+    shareTitle: 'Case study: pembayaran QRIS yang tahan edge case',
+    shareDescription: 'Webhook pembayaran tahan partial payment, webhook ganda, dan pembayaran terlambat.',
+  }),
+  '/personal-portfolio/case-studies/agentic-qa': page('/personal-portfolio/case-studies/agentic-qa', 'personal-cs-agentic-qa', {
+    title: 'Case Study: Agentic QA di Fit Hub | Agus Budiman',
+    description:
+      'Sistem AI agent untuk setiap fase STLC di Fit Hub, dengan human-in-the-loop dan eval: 98% test case diterima QA, precision analisis requirement 80%.',
+    shareTitle: 'Case study: satu AI agent untuk setiap fase testing',
+    shareDescription: 'Agentic QA di Fit Hub: 18 agent, human-in-the-loop, dan diukur dengan eval dari fitur nyata.',
   }),
   '/personal-portfolio/about': page('/personal-portfolio/about', 'personal-about', {
     title: 'Tentang Agus Budiman | Portfolio QA Engineer',

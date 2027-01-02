@@ -5,8 +5,8 @@
 // with the React components (same image, same description).
 import { SITE_URL } from '../../src/lib/pageSeo.js';
 import { PARTNERSHIP_GROUPS } from '../../src/features/partnership/data/partnerships.js';
-import projects from '../../src/features/personal-portfolio/data/projects.json' with { type: 'json' };
-import deliverables from '../../src/features/personal-portfolio/data/deliverables.json' with { type: 'json' };
+import { CASE_STUDIES, HOME_PROJECT_IDS, PROJECTS } from '../../src/features/personal-portfolio/revamp/data.js';
+import { CASE_STUDY_CONTENT } from '../../src/features/personal-portfolio/revamp/caseStudies.js';
 import certifications from '../../src/features/personal-portfolio/data/certifications.json' with { type: 'json' };
 
 export interface BotImage {
@@ -17,6 +17,12 @@ export interface BotImage {
 
 const fromData = (items: { title: string; image?: string }[]): BotImage[] =>
   items.filter((i) => i.image).map((i) => ({ src: i.image as string, alt: i.title }));
+
+const PORTFOLIO_PHOTO = '/personal-portfolio/img/profile/id-card-agus.webp';
+const projectImage = (p?: { title: string; thumbnail?: string; image?: string }): BotImage[] => {
+  const src = p?.thumbnail ?? p?.image;
+  return p && src ? [{ src, alt: p.title }] : [];
+};
 
 const JOURNEY_CTA: BotImage = {
   src: '/shared/img/journey/cta.webp',
@@ -67,14 +73,23 @@ const PAGE_IMAGES: Record<string, BotImage[]> = {
     { src: '/qa-portfolio/img/mentoring-benefit.webp', alt: 'Review portfolio bersama mentor QA' },
     JOURNEY_CTA,
   ],
+  // Personal portfolio (src/features/personal-portfolio/revamp): alt = the project titles
+  // shown on the cards; drawn illustrations (no image file) are left out.
   '/personal-portfolio': [
-    { src: '/personal-portfolio/img/profile/hero-agus.webp', alt: 'Agus Budiman' },
+    { src: PORTFOLIO_PHOTO, alt: 'Agus Budiman, QA Engineer' },
+    ...HOME_PROJECT_IDS.flatMap((id) => projectImage(PROJECTS.find((p) => p.id === id))),
   ],
-  '/personal-portfolio/about': [
-    { src: '/personal-portfolio/img/profile/profile-agus.webp', alt: 'Agus Budiman' },
-  ],
-  '/personal-portfolio/projects': [...fromData(projects), ...fromData(deliverables)],
+  '/personal-portfolio/about': [{ src: PORTFOLIO_PHOTO, alt: 'Agus Budiman, QA Engineer' }, ...fromData(certifications)],
+  '/personal-portfolio/projects': PROJECTS.flatMap((p) => projectImage(p)),
   '/personal-portfolio/certifications': fromData(certifications),
+  // Each case study: the image its page shows (caseStudies.ts), else the image of the
+  // project card that links to it.
+  ...Object.fromEntries(
+    CASE_STUDIES.map((c) => {
+      const shown = CASE_STUDY_CONTENT[c.slug]?.image;
+      return [c.path, shown ? [{ src: shown.src, alt: shown.alt }] : projectImage(PROJECTS.find((p) => p.links[0]?.href === c.path))];
+    }),
+  ),
 };
 
 export function pageImages(path: string): BotImage[] {
