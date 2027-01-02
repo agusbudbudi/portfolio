@@ -52,11 +52,11 @@ const CaseStudy: React.FC = () => (
       meta={META}
     />
 
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-20 sm:pb-24">
+    <div className="max-w-[1200px] mx-auto px-3 sm:px-6 pb-20 sm:pb-24">
       <CaseStats stats={HEADLINE_STATS} />
     </div>
 
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-20 sm:pb-24 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-12 lg:gap-16">
+    <div className="max-w-[1200px] mx-auto px-3 sm:px-6 pb-20 sm:pb-24 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-12 lg:gap-16">
       <CaseSideNav items={SECTIONS.map((label, i) => ({ id: `cs-${i + 1}`, label }))} />
 
       <div className="min-w-0 flex flex-col gap-16">

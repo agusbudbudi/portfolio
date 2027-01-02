@@ -17,7 +17,7 @@ const Hero: React.FC = () => (
   // Centred aurora hero, pulled up under the transparent header (same as home, shorter).
   <section className="relative overflow-hidden -mt-[68px] pt-[68px]">
     <DarkBackdrop glow="heroShort" />
-    <div className="relative max-w-[900px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-8 sm:pb-10 flex flex-col items-center text-center gap-5">
+    <div className="relative max-w-[900px] mx-auto px-3 sm:px-6 pt-10 sm:pt-14 pb-8 sm:pb-10 flex flex-col items-center text-center gap-5">
       <h1 className="m-0 text-[40px] sm:text-[60px] leading-[1.04] tracking-[-0.025em] font-semibold text-[#eeeef8]">
         Things I've <span className="pp-gradient-text">built and tested</span>
       </h1>
@@ -32,7 +32,7 @@ const ProjectList: React.FC = () => {
   const [filter, setFilter] = useState<Filter>('all');
   const shown = filter === 'all' ? PROJECTS : PROJECTS.filter((p) => p.kind === filter);
   return (
-    <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-20 sm:pb-24 flex flex-col gap-8">
+    <section className="max-w-[1200px] mx-auto px-3 sm:px-6 pt-12 sm:pt-16 pb-20 sm:pb-24 flex flex-col gap-8">
       <div role="tablist" aria-label="Filter projects" className="flex flex-wrap justify-center gap-2">
         {FILTERS.map((f) => {
           const active = f.id === filter;

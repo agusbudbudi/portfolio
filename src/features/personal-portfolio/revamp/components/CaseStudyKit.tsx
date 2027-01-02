@@ -51,7 +51,7 @@ export const CaseHero: React.FC<{
     <DarkBackdrop glow="heroShort" />
     <div className="relative">
       <CaseStudyTopBar slug={slug} />
-      <header className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-12 flex flex-col gap-7">
+      <header className="max-w-[1200px] mx-auto px-3 sm:px-6 pt-12 sm:pt-16 pb-12 flex flex-col gap-7">
         <div className="flex gap-2 flex-wrap text-xs">
           <span className="px-2.5 py-1 rounded-full bg-white/10 text-white">{code}</span>
           {tags.map((t) => (

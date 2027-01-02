@@ -33,7 +33,7 @@ const Group: React.FC<{ title: string; partners: Partner[] }> = ({ title, partne
 
 /** Compact strip under the Mentor.QA band: where else I mentor, and brand work. */
 const MentoringPartners: React.FC = () => (
-  <section className="max-w-[1100px] mx-auto px-4 sm:px-6">
+  <section className="max-w-[1100px] mx-auto px-3 sm:px-6">
     {/* Logo strip under the offer cards, centred like the reference's trust rows. */}
     <div className="py-8 border-y border-white/[0.07] flex flex-col lg:flex-row lg:items-center justify-center gap-6 lg:gap-14">
       <Group title="Also mentoring at" partners={MENTORING_PLATFORMS} />

@@ -16,10 +16,10 @@ export const Squiggle: React.FC<{ children: React.ReactNode }> = ({ children }) 
       aria-hidden="true"
       viewBox="0 0 220 24"
       preserveAspectRatio="none"
-      className="absolute left-[-2%] -bottom-[0.32em] w-[104%] h-[0.42em] text-ld-violet"
+      className="pp-squiggle absolute left-[-2%] -bottom-[0.32em] w-[104%] h-[0.42em] text-ld-violet"
     >
-      <path d="M3 15 C 45 5, 95 4, 217 10" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M40 20 C 90 13, 140 12, 190 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" opacity="0.55" />
+      <path d="M3 15 C 45 5, 95 4, 217 10" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" pathLength={1} />
+      <path d="M40 20 C 90 13, 140 12, 190 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" opacity="0.55" pathLength={1} />
     </svg>
   </span>
 );
@@ -117,7 +117,7 @@ const SOCIALS = [
  * header's Contact link lands here on every page.
  */
 export const FooterCard: React.FC<{ onContact: () => void }> = ({ onContact }) => (
-  <footer id="contact" className="scroll-mt-[68px] relative overflow-hidden pt-16 sm:pt-24 pb-10 px-4 sm:px-6">
+  <footer id="contact" className="scroll-mt-[68px] relative overflow-hidden pt-16 sm:pt-24 pb-10 px-3 sm:px-6">
     <div className="absolute inset-x-0 bottom-0 h-[70%]">
       <DarkBackdrop glow="footer" />
     </div>

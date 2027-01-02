@@ -4,6 +4,9 @@ export type ProofIconKind = 'ai-check' | 'timer' | 'automation' | 'bug';
 // Copy for the revamped /personal-portfolio. Every number here comes from
 // ../data/experience.json. Keep them in sync instead of inventing new ones.
 
+/** Hero status pill ("open to work") and the matching headline greeting line.
+ *  `show: false` hides both without losing the copy. */
+export const OPEN_TO = { show: false, role: 'Senior QA Engineer', location: 'Jakarta' };
 export const CV_URL = '/personal-portfolio/assets/CV_Agus_Budiman_QA_Engineer.pdf';
 export const EMAIL = 'agus.buddiman@gmail.com';
 export const LINKEDIN_URL = 'https://linkedin.com/in/agus-budiman';

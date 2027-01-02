@@ -29,7 +29,7 @@ const ProjectCard: React.FC<{ p: Project; className?: string }> = ({ p, classNam
         </div>
         <div className="flex items-start justify-between gap-4">
           <h3 className="m-0 text-[20px] leading-snug tracking-[-0.015em] font-semibold text-ld-graphite">{p.title}</h3>
-          <span className="w-9 h-9 flex-shrink-0 rounded-full border border-white/15 grid place-items-center text-ld-slate transition-colors group-hover:bg-ld-violet group-hover:text-white group-hover:border-ld-violet">
+          <span className="w-9 h-9 flex-shrink-0 rounded-full border border-white/15 grid place-items-center text-ld-slate transition-colors duration-300 group-hover:bg-ld-violet group-hover:text-white group-hover:border-ld-violet">
             <ArrowUpRight size={17} />
           </span>
         </div>

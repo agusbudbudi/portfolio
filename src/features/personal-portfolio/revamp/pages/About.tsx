@@ -44,7 +44,7 @@ const Hero: React.FC = () => (
   // Centred aurora hero, pulled up under the transparent header (same as home, shorter).
   <section className="relative overflow-hidden -mt-[68px] pt-[68px]">
     <DarkBackdrop glow="heroShort" />
-    <div className="relative max-w-[900px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-8 sm:pb-10 flex flex-col items-center text-center gap-5">
+    <div className="relative max-w-[900px] mx-auto px-3 sm:px-6 pt-10 sm:pt-14 pb-8 sm:pb-10 flex flex-col items-center text-center gap-5">
       <h1 className="m-0 text-[40px] sm:text-[60px] leading-[1.04] tracking-[-0.025em] font-semibold text-[#eeeef8]">
         The QA behind <span className="pp-gradient-text">the work</span>
       </h1>
@@ -57,7 +57,7 @@ const Hero: React.FC = () => (
 
 // Profile card right under the hero: photo, who I am, CV, and the headline facts.
 const Profile: React.FC = () => (
-  <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-12 sm:pt-16">
+  <section className="max-w-[1200px] mx-auto px-3 sm:px-6 pt-12 sm:pt-16">
     <div className="pp-card overflow-hidden">
       <div className="grid grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)]">
         {/* Zoomed in from the bottom edge: shoulders stay on the card's base, the face grows into the top padding. */}
@@ -108,7 +108,7 @@ const Profile: React.FC = () => (
       </div>
       <dl className="m-0 grid grid-cols-1 sm:grid-cols-3 border-t border-white/[0.07]">
         {FACTS.map((f, i) => (
-          <div key={f.label} className={`px-6 sm:px-10 py-6 flex flex-col gap-1 ${i > 0 ? 'border-t sm:border-t-0 sm:border-l border-white/[0.07]' : ''}`}>
+          <div key={f.label} className={`px-5 sm:px-10 py-6 flex flex-col gap-1 ${i > 0 ? 'border-t sm:border-t-0 sm:border-l border-white/[0.07]' : ''}`}>
             <dt className="order-2 text-sm text-ld-slate">{f.label}</dt>
             <dd className="order-1 m-0 text-2xl sm:text-[28px] font-semibold tracking-[-0.02em]">{f.value}</dd>
           </div>
@@ -120,7 +120,7 @@ const Profile: React.FC = () => (
 
 // Sections follow the home page: centred heads, gradient-border cards, glass icons.
 const Domains: React.FC = () => (
-  <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-20 sm:py-24 flex flex-col gap-10">
+  <section className="max-w-[1200px] mx-auto px-3 sm:px-6 py-14 sm:py-24 flex flex-col gap-10">
     <SectionHeading title="Industries I've tested" intro="Each one tied to a role below." />
     <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {DOMAINS.map((d) => (
@@ -158,7 +158,7 @@ const Experience: React.FC = () => {
 
   return (
     <section id="experience" className="scroll-mt-[68px]">
-      <div className="max-w-[1100px] mx-auto px-4 sm:px-6 py-20 sm:py-28 flex flex-col gap-10">
+      <div className="max-w-[1100px] mx-auto px-3 sm:px-6 py-14 sm:py-28 flex flex-col gap-10">
         <div className="flex flex-col items-center gap-6">
           <SectionHeading title="Experience" intro="Every role, with what I owned there." />
           <button
@@ -280,7 +280,7 @@ const Experience: React.FC = () => {
 };
 
 const EducationAndCerts: React.FC = () => (
-  <section id="certifications" className="scroll-mt-[68px] max-w-[1200px] mx-auto px-4 sm:px-6 py-20 sm:py-28 flex flex-col gap-12">
+  <section id="certifications" className="scroll-mt-[68px] max-w-[1200px] mx-auto px-3 sm:px-6 py-14 sm:py-28 flex flex-col gap-9 sm:gap-12">
     <SectionHeading title="Education & certifications" intro="A degree earned while working full-time, and certificates you can verify." />
     <div className="flex flex-col gap-5">
       <ul className="pp-card m-0 p-2 list-none flex flex-col">
@@ -395,7 +395,7 @@ const EndorsementCard: React.FC<{ e: (typeof endorsementData)[number] }> = ({ e 
 
 const Endorsements: React.FC = () => (
   <section id="endorsement" className="scroll-mt-[68px]">
-    <div className="max-w-[1100px] mx-auto px-4 sm:px-6 py-20 sm:py-28 flex flex-col gap-12">
+    <div className="max-w-[1100px] mx-auto px-3 sm:px-6 py-14 sm:py-28 flex flex-col gap-9 sm:gap-12">
       <SectionHeading title="What people I've worked with say" intro="From managers and colleagues, as written on LinkedIn." />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {endorsementData.map((e) => (

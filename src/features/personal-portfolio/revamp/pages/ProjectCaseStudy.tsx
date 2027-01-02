@@ -113,7 +113,7 @@ const ProjectCaseStudy: React.FC<{ slug: string }> = ({ slug }) => {
     <article>
       <CaseHero slug={slug} code={ref.code} tags={c.tags} title={c.title} lead={c.lead} links={c.links} meta={c.meta} />
 
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-12 flex flex-col gap-6">
+      <div className="max-w-[1200px] mx-auto px-3 sm:px-6 pb-12 flex flex-col gap-6">
         <CaseStats stats={c.stats} />
         {c.image && (
           <img
@@ -126,7 +126,7 @@ const ProjectCaseStudy: React.FC<{ slug: string }> = ({ slug }) => {
         )}
       </div>
 
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-8 pb-20 sm:pb-24 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-12 lg:gap-16">
+      <div className="max-w-[1200px] mx-auto px-3 sm:px-6 pt-8 pb-20 sm:pb-24 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-12 lg:gap-16">
         <CaseSideNav items={c.sections.map((s, i) => ({ id: sectionId(i), label: s.label }))} />
         <div className="min-w-0 flex flex-col gap-16">
           {c.sections.map((s, i) => (

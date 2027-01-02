@@ -77,14 +77,18 @@
 /* Card with a thin gradient border: lilac at the corners, faint in between.
    `pp-card-featured` keeps the accent border at rest (butternut "Most popular"). */
 .pp-dark .pp-card {
+  --pp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   border: 1px solid transparent;
   border-radius: 16px;
   background:
     linear-gradient(180deg, #0f0f14, #0a0a0e) padding-box,
     linear-gradient(140deg, rgba(180, 170, 255, 0.35), rgba(255, 255, 255, 0.06) 35%, rgba(255, 255, 255, 0.06) 65%, rgba(124, 109, 255, 0.3)) border-box;
+  /* `translate` too: Tailwind v4's hover:-translate-y-* sets that property, not `transform`,
+     so without it the lift jumped. One long ease-out for every part of the hover. */
   transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
+    translate 0.55s var(--pp-ease-out),
+    transform 0.55s var(--pp-ease-out),
+    box-shadow 0.55s var(--pp-ease-out);
 }
 .pp-dark .pp-card:hover {
   box-shadow: 0 0 48px -14px rgba(124, 109, 255, 0.5);
@@ -327,5 +331,93 @@
   }
   to {
     transform: translate3d(4%, -6%, 0) scale(1.08);
+  }
+}
+
+/* Home entrance (Reveal + hero): content rises 14px and fades in once.
+   Hidden only while motion is allowed, so reduced motion shows everything at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .pp-reveal {
+    transition:
+      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--pp-delay, 0ms),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--pp-delay, 0ms);
+  }
+  .pp-reveal:not([data-shown]) {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+
+  /* Heading squiggle draws itself once its section is in view. */
+  .pp-squiggle path {
+    stroke-dasharray: 1;
+    transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.35s;
+  }
+  .pp-squiggle path + path {
+    transition-delay: 0.6s;
+  }
+  .pp-reveal:not([data-shown]) .pp-squiggle path {
+    stroke-dashoffset: 1;
+  }
+  /* Round caps would leave a dot at the start while hidden. */
+  .pp-reveal:not([data-shown]) .pp-squiggle {
+    opacity: 0;
+  }
+
+  /* Hero: each line follows the previous one on first paint. */
+  .pp-enter {
+    animation: pp-enter 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--pp-delay, 0ms) both;
+  }
+}
+@keyframes pp-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+}
+
+/* Hero proof pill: company logos pop in one by one after the pill lands.
+   Scroll cue: the chevron nudges down every ~2.4s. */
+@media (prefers-reduced-motion: no-preference) {
+  .pp-pop {
+    animation: pp-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--pp-delay, 0ms) both;
+  }
+  .pp-nudge {
+    animation: pp-nudge 2.4s ease-in-out 1.6s infinite;
+  }
+}
+@keyframes pp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes pp-nudge {
+  0%, 60%, 100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(4px);
+  }
+}
+
+/* Headline photo greeting: the bubble grows from its tail, the caret blinks. */
+@media (prefers-reduced-motion: no-preference) {
+  .pp-bubble {
+    transform-origin: 12px 100%;
+    animation: pp-bubble 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .pp-caret {
+    animation: pp-caret 1s steps(1) infinite;
+  }
+}
+@keyframes pp-bubble {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+}
+@keyframes pp-caret {
+  50% {
+    opacity: 0;
   }
 }

@@ -1,5 +1,5 @@
-import React, { Suspense, useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Download } from 'lucide-react';
 import LoadingState from '../../../../components/common/LoadingState';
 import { CV_URL } from '../data';
@@ -10,22 +10,41 @@ import '../theme.css';
 
 // The app-wide ScrollToTop leaves hash links alone, and the page is a lazy
 // chunk, so "/personal-portfolio#work" from the case study has to wait for
-// its target to mount before scrolling to it.
+// its target to mount before scrolling to it. A hash on the page already open
+// glides there (smooth); arriving from another page jumps straight to it.
 function useScrollToHash() {
   // `key` changes on every navigation, so clicking the same hash link twice still scrolls.
   const { pathname, hash, key } = useLocation();
+  const lastPath = useRef<string | null>(null);
   useEffect(() => {
+    const samePage = lastPath.current === pathname;
+    lastPath.current = pathname;
     if (!hash) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = samePage && !reduce ? 'smooth' : 'auto';
     let frame = 0;
     let tries = 0;
     const tryScroll = () => {
       const el = document.getElementById(decodeURIComponent(hash.slice(1)));
-      if (el) el.scrollIntoView();
+      if (el) el.scrollIntoView({ behavior });
       else if (tries++ < 60) frame = requestAnimationFrame(tryScroll);
     };
     tryScroll();
     return () => cancelAnimationFrame(frame);
   }, [pathname, hash, key]);
+}
+
+/** Plain <a href="#id"> links go through the router too, so they get the same smooth scroll. */
+function useHashLinkClicks() {
+  const navigate = useNavigate();
+  return (e: React.MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element).closest?.('a[href^="#"]');
+    const href = a?.getAttribute('href');
+    if (!href || href.length < 2) return;
+    e.preventDefault();
+    navigate({ hash: href });
+  };
 }
 
 // Floating pill bottom right (butternut "Try For Free"): shows once the hero
@@ -45,11 +64,12 @@ function useScrolledPast(px: number) {
 
 const RevampLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useScrollToHash();
+  const onHashLinkClick = useHashLinkClicks();
   const showPill = useScrolledPast(640);
   const [contactOpen, setContactOpen] = useState(false);
   return (
   // pp-dark: the dark theme tokens of ../theme.css, scoped to this layout only.
-  <div className="pp-dark min-h-screen flex flex-col bg-ld-cloud text-ld-graphite font-ld-sans">
+  <div className="pp-dark min-h-screen flex flex-col bg-ld-cloud text-ld-graphite font-ld-sans" onClick={onHashLinkClick}>
     <PortfolioHeader onContact={() => setContactOpen(true)} />
     <main className="flex-grow">
       <Suspense fallback={<LoadingState className="min-h-[60vh]" />}>{children}</Suspense>

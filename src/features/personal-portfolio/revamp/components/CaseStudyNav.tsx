@@ -12,7 +12,7 @@ const indexOf = (slug: string) => {
 /** Top bar of every case study: back to projects + "CS-0n of 0N". */
 export const CaseStudyTopBar: React.FC<{ slug: string }> = ({ slug }) => (
   <div className="border-b border-white/[0.07]">
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-4 flex justify-between items-center gap-3">
+    <div className="max-w-[1200px] mx-auto px-3 sm:px-6 py-4 flex justify-between items-center gap-3">
       <Link to={PROJECTS_PATH} className="inline-flex items-center gap-2 text-sm text-ld-slate hover:text-ld-graphite no-underline">
         <ArrowLeft size={16} /> All projects
       </Link>
@@ -30,8 +30,8 @@ export const CaseStudyNextBand: React.FC<{ slug: string }> = ({ slug }) => {
   const next = CASE_STUDIES[isLast ? 0 : i + 1];
   return (
     // Featured card in the theme (same as the home's featured surfaces), before the footer card.
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-4">
-      <div className="pp-card pp-card-featured px-6 sm:px-10 py-8 sm:py-10 flex flex-col sm:flex-row justify-between sm:items-center gap-5">
+    <div className="max-w-[1200px] mx-auto px-3 sm:px-6 pb-4">
+      <div className="pp-card pp-card-featured px-5 sm:px-10 py-8 sm:py-10 flex flex-col sm:flex-row justify-between sm:items-center gap-5">
         <div className="flex flex-col gap-2">
           <span className="text-[13px] font-medium text-[var(--pp-ink)]">
             {isLast ? 'Back to the start' : 'Next case study'} · {next.code}

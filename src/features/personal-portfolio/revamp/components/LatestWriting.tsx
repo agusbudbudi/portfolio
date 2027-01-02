@@ -58,7 +58,7 @@ const LatestWriting: React.FC = () => {
   const mine = articles.filter(isMine).slice(0, SHOWN);
 
   return (
-    <section id="writing" className="scroll-mt-[68px] max-w-[1200px] mx-auto px-4 sm:px-6 py-20 sm:py-24 flex flex-col gap-10">
+    <section id="writing" className="scroll-mt-[68px] max-w-[1200px] mx-auto px-3 sm:px-6 py-14 sm:py-24 flex flex-col gap-10">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="flex flex-col gap-3 max-w-[640px]">
           <h2 className="m-0 text-[32px] sm:text-[46px] leading-[1.12] font-semibold">Latest writing</h2>
