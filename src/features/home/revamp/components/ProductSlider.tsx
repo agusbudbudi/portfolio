@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import PremiumBadge from '../../../../components/common/PremiumBadge';
+import NewBadge from '../../../../components/common/NewBadge';
 import PixelMosaic from '../../../../components/illustration/PixelMosaic';
 import { PIXEL_PATTERN_SMALL } from '../../../../components/illustration/pixelPattern';
 import { GLASS_DARK, GLASS_SURFACE } from '../../../../components/common/glass';
@@ -17,10 +18,10 @@ import SimulatorBoardShowcase from './SimulatorBoardShowcase';
 import LibrarySearchShowcase from './LibrarySearchShowcase';
 import PortfolioBuildShowcase from './PortfolioBuildShowcase';
 import MentorReviewShowcase from './MentorReviewShowcase';
-import { ShowcaseGlass } from '../../components/showcaseStyle';
 import { useConfig } from '../../../../hooks/useConfig';
 import { MENTORING_PLANS } from '../../../mentoring/data/pricingPlans';
 import CtaLink from './CtaLink';
+import { useSwipeSlider } from '../../../../hooks/useSwipeSlider';
 import RevampPersonalizeCard from './RevampPersonalizeCard';
 
 // "Semua di Mentor.QA": the five products as a slider (glass tabs on top,
@@ -108,6 +109,8 @@ const ProductSlider: React.FC = () => {
     setAt(next);
     setOpened((s) => (s.has(next) ? s : new Set(s).add(next)));
   };
+  // phones: swipe the cards left / right (the track follows the finger)
+  const swipe = useSwipeSlider({ atStart: at === 0, atEnd: at === last, onStep: (d) => go(at + d) });
 
   return (
     <section
@@ -147,10 +150,11 @@ const ProductSlider: React.FC = () => {
           ))}
         </div>
 
-        <div className="overflow-hidden rounded-3xl">
+        <div className="overflow-hidden touch-pan-y -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 lg:rounded-3xl" {...swipe.bind}>
           <div
-            className="flex transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
-            style={{ transform: `translateX(-${at * 100}%)` }}
+            className={`flex gap-4 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${swipe.dragging ? '' : 'transition-transform duration-500'}`}
+            // one step = a card (100%) + the gap (gap-4 = 16px)
+            style={{ transform: `translateX(calc(${-at} * (100% + 16px) + ${swipe.dragX}px))` }}
           >
             {products.map((p, i) => (
               <article
@@ -170,9 +174,7 @@ const ProductSlider: React.FC = () => {
                       <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-ld-graphite">
                         {p.label}
                         {p.paid && <PremiumBadge className="normal-case tracking-normal" />}
-                        {p.isNew && (
-                          <span className="px-1.5 py-[3px] rounded-full bg-ld-violet text-white text-[10px] font-semibold leading-none normal-case tracking-normal">New</span>
-                        )}
+                        {p.isNew && <NewBadge className="normal-case" />}
                       </span>
                     </span>
                   </div>
@@ -205,12 +207,11 @@ const ProductSlider: React.FC = () => {
                   </div>
                 </div>
                 <div className={`relative flex items-center justify-center p-4 sm:p-5 min-h-[260px] lg:min-h-[360px] rounded-2xl overflow-hidden ${p.panel}`}>
-                  {/* showcases in glass mode: glass cards, no drop shadows (showcaseStyle.ts) */}
-                  {opened.has(i) && (
-                    <ShowcaseGlass.Provider value>
-                      {/* the art stages are 360 × 320 (showcaseKit) */}
-                      <div className="w-full"><p.Visual /></div>
-                    </ShowcaseGlass.Provider>
+                  {/* showcases in their default look: white cards, hairline border, no shadow (showcaseStyle.ts) */}
+                  {/* neighbours mount while dragging, so the card being pulled in isn't empty */}
+                  {(opened.has(i) || (swipe.dragging && Math.abs(i - at) === 1)) && (
+                    /* the art stages are 360 × 320 (showcaseKit) */
+                    <div className="w-full"><p.Visual /></div>
                   )}
                 </div>
               </article>

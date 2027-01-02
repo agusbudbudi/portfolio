@@ -46,7 +46,7 @@ const MentorReviewShowcase: React.FC = () => {
           </motion.div>
 
           {/* the case added from the feedback */}
-          <motion.div variants={rise(d(T.add))} className="relative rounded-2xl border-2 border-emerald-400 bg-emerald-50/90 px-4 py-3.5 flex items-center gap-3">
+          <motion.div variants={rise(d(T.add))} className="relative rounded-2xl bg-emerald-50 px-4 py-3.5 flex items-center gap-3">
             <span className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center"><Plus size={14} strokeWidth={3.5} /></span>
             <span className="font-ld-mono text-[11px] text-emerald-700">TC-05</span>
             <span className="flex-1 min-w-0 text-[14px] font-semibold text-ld-onyx">Diskon 100%</span>

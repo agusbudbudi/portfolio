@@ -2,7 +2,6 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import { GlassCertificateIcon, GlassLinkIcon, GlassSimulatorIcon } from '../../../../components/illustration/GlassProgramIcons';
-import { GLASS_DARK } from '../../../../components/common/glass';
 import { useShowcaseCard } from '../../components/showcaseStyle';
 import { ShowcaseStage } from './showcaseKit';
 import { pop, rise } from './showcaseMotion';
@@ -54,7 +53,7 @@ const PortfolioBuildShowcase: React.FC = () => {
           </motion.div>
 
           {/* certificate */}
-          <motion.div variants={pop(d(T.cert))} className={`relative flex-1 rounded-2xl ${GLASS_DARK} px-4 flex items-center gap-3`}>
+          <motion.div variants={pop(d(T.cert))} className={`relative flex-1 rounded-2xl bg-ld-midnight px-4 flex items-center gap-3`}>
             <span className="w-12 h-12 shrink-0 rounded-xl bg-white flex items-center justify-center"><GlassCertificateIcon size={34} /></span>
             <span className="flex-1 min-w-0">
               <span className="block text-[15px] font-semibold text-white">Sertifikat QA Course</span>
