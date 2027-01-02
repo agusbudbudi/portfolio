@@ -9,6 +9,8 @@ import type { SkillConfig, SkillsDocument, ToolConfig, ToolsDocument } from '../
 import type { QaLibraryCategoriesDocument, QaLibraryCategory } from '../../src/types/qaLibrary';
 import type { AnnouncementBanner, AnnouncementBannerDocument } from '../../src/types/announcementBanner';
 import { DEFAULT_BANNER } from '../../src/lib/announcementBanner.js';
+import type { PopupBanner, PopupBannerDocument } from '../../src/types/popupBanner';
+import { DEFAULT_POPUP } from '../../src/lib/popupBanner.js';
 // Bundled into the function at build time — the pre-seed fallback and the
 // permanent degradation path if a resource hasn't been written to Turso yet.
 import staticConfig from '../../public/mentoring/config/qa-mentoring-config.json' with { type: 'json' };
@@ -161,4 +163,21 @@ export async function writeAnnouncementBanner(
   const result = await casWriteDocument('announcement-banner', banner, expectedUpdatedAt);
   if (!result.ok) return { ok: false, current: await readAnnouncementBanner() };
   return { ok: true, doc: { banner, updatedAt: result.updatedAt } };
+}
+
+// First-visit popup banner (src/lib/popupBanner.ts). Same shape of storage as
+// the top banner: one document, replaced whole, hidden until the first save.
+export async function readPopupBanner(): Promise<PopupBannerDocument> {
+  const doc = await readDocument<PopupBanner>('popup-banner');
+  if (doc) return { popup: { ...DEFAULT_POPUP, ...doc.data }, updatedAt: doc.updatedAt };
+  return { popup: DEFAULT_POPUP };
+}
+
+export async function writePopupBanner(
+  popup: PopupBanner,
+  expectedUpdatedAt: string | undefined
+): Promise<WriteResult<PopupBannerDocument>> {
+  const result = await casWriteDocument('popup-banner', popup, expectedUpdatedAt);
+  if (!result.ok) return { ok: false, current: await readPopupBanner() };
+  return { ok: true, doc: { popup, updatedAt: result.updatedAt } };
 }

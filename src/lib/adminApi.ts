@@ -10,6 +10,7 @@ import type {
 import type { Faq, FaqCategory, FaqData, FaqPatch } from '../types/faq';
 import type { Testimonial, TestimonialPatch } from '../types/testimonial';
 import type { AnnouncementBannerDocument, AnnouncementBanner } from '../types/announcementBanner';
+import type { PopupBanner, PopupBannerDocument } from '../types/popupBanner';
 import type { OnboardingAnswers, OnboardingConfig, OnboardingMeResponse, OnboardingResultRecord, OnboardingStatus } from '../types/onboarding';
 
 export class UnauthorizedError extends Error {
@@ -274,6 +275,18 @@ async function apiDeleteAuth(url: string, token: string): Promise<void> {
     const resBody = await res.json().catch(() => null);
     throw new ApiError(res.status, resBody?.message ?? `Gagal menghapus (HTTP ${res.status}).`);
   }
+}
+
+export function apiGetPopupBanner(): Promise<PopupBannerDocument> {
+  return apiGet<PopupBannerDocument>('/api/admin-config/popup-banner');
+}
+
+export function apiPutPopupBanner(
+  popup: PopupBanner,
+  updatedAt: string | undefined,
+  token: string
+): Promise<PopupBannerDocument> {
+  return apiPut<PopupBannerDocument>('/api/admin-config/popup-banner', { popup }, updatedAt, 'x-popup-banner-updated-at', token);
 }
 
 export function apiGetAnnouncementBanner(): Promise<AnnouncementBannerDocument> {

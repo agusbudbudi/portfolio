@@ -11,6 +11,7 @@ import PublicPortfolioFooter from './features/saas-portfolio/components/PublicPo
 import { pageSeo } from './lib/pageSeo';
 import Seo from './components/common/Seo';
 import AnnouncementBanner from './features/announcement-banner/AnnouncementBanner';
+import PopupBanner from './features/popup-banner/PopupBanner';
 import RouteFallback from './components/common/RouteFallback';
 import LoadingState from './components/common/LoadingState';
 import { loadedHomePage, preloadHomePage } from './features/home/homePageLoader';
@@ -236,6 +237,7 @@ function App() {
       <OnboardingGate />
       <OnboardingClaimSync />
       <AnnouncementBanner />
+      <PopupBanner />
       <Routes>
         <Route
           path="/"
